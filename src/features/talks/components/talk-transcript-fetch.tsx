@@ -160,7 +160,6 @@ function TalkTranscriptFetchControls({
     setConfirmOpen(true);
   }
 
-  // The button names the cost, so clicking it is the confirmation.
   function handleGenerate() {
     mutate({ confirmCost: true, confirmRefetch: saved, talkId });
   }

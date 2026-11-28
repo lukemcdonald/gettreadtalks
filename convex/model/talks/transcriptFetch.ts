@@ -5,6 +5,7 @@ import type {
   TranscriptFetchErrorCode,
 } from './validators';
 
+import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { internal } from '../../_generated/api';
@@ -23,15 +24,16 @@ export async function loadLatestTalkTranscriptFetch(
     .first();
 }
 
-/** A talk with no saved transcript keeps drafting if its latest run was. */
 async function isTalkAutoDrafting(
   ctx: MutationCtx,
   { talkId }: { talkId: Id<'talks'> }
 ) {
-  const transcript = await ctx.db
-    .query('talkTranscripts')
-    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-    .unique();
+  const transcript = await getOneFrom(
+    ctx.db,
+    'talkTranscripts',
+    'by_talkId',
+    talkId
+  );
 
   if (transcript?.text?.trim()) {
     return false;
@@ -49,12 +51,14 @@ export async function createPendingTalkTranscriptFetch(
   const continueDraft =
     args.continueDraft === true || (await isTalkAutoDrafting(ctx, args));
 
-  return await ctx.db.insert('talkTranscriptFetches', {
+  const runId = await ctx.db.insert('talkTranscriptFetches', {
     checkedAt: Date.now(),
     ...(continueDraft ? { continueDraft } : {}),
     status: 'pending',
     talkId: args.talkId,
   });
+
+  return { continueDraft, runId };
 }
 
 const TRANSCRIPTS_API_URL =
@@ -148,7 +152,6 @@ function parseCredits(value: unknown) {
     : undefined;
 }
 
-/** Keeps only the numbers it can trust; without a reset time the cost is dropped. */
 function parseTranscriptFetchCost(
   value: unknown
 ): TranscriptFetchCost | undefined {
@@ -313,7 +316,7 @@ export async function fetchAndCompleteTalkTranscript(
   const result = await talkTranscriptFetcher.fetch(
     args.mediaUrl,
     process.env.TRANSCRIPTS_API_TOKEN ?? '',
-    args.jobId ? { jobId: args.jobId } : { confirm: args.confirm }
+    { confirm: args.confirm, jobId: args.jobId }
   );
 
   if (result.status === 'processing') {
@@ -372,7 +375,9 @@ export const insertPendingTalkTranscriptFetch = internalMutation({
       return { jobId: processing.jobId };
     }
 
-    return await createPendingTalkTranscriptFetch(ctx, { talkId });
+    const { runId } = await createPendingTalkTranscriptFetch(ctx, { talkId });
+
+    return runId;
   },
   returns: v.union(
     v.id('talkTranscriptFetches'),

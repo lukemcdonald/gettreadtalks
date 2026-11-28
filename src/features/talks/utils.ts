@@ -166,16 +166,13 @@ function formatTranscriptFetchEstimate({
       : `about ${formatCredits(estimatedCredits)}`;
 
   if (durationSeconds === undefined) {
-    return estimatedCredits === undefined
-      ? 'Cost unknown.'
-      : `About ${formatCredits(estimatedCredits)}.`;
+    return `${estimate.charAt(0).toUpperCase()}${estimate.slice(1)}.`;
   }
 
   // Rounded up, as generation is billed by the started minute.
   return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
 }
 
-/** The cost as the transcripts service last reported it; over budget leads with the shortfall. */
 function formatTranscriptFetchCost(
   cost: TranscriptFetchCost,
   errorCode?: string

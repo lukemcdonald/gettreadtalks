@@ -174,7 +174,6 @@ function getTranscriptStage({
     return { kind: 'fetching' };
   }
 
-  // Needs the admin, not a retry, so it is not a failure.
   if (isTranscriptFetchAwaitingConfirmation(fetch)) {
     return { kind: 'waiting', message: formatTranscriptConfirmMessage(fetch) };
   }

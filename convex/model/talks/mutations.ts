@@ -258,7 +258,7 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      const runId = await createPendingTalkTranscriptFetch(ctx, {
+      const { runId } = await createPendingTalkTranscriptFetch(ctx, {
         continueDraft: true,
         talkId,
       });
@@ -603,7 +603,6 @@ export const updateTalkTranscript = mutation({
 
 export const createTalkTranscriptFetch = mutation({
   args: {
-    /** Approves the cost of generating a transcript from the audio. */
     confirmCost: v.optional(v.boolean()),
     confirmRefetch: v.optional(v.boolean()),
     talkId: v.id('talks'),
@@ -635,7 +634,6 @@ export const createTalkTranscriptFetch = mutation({
       throwValidationError(TRANSCRIPT_PROCESSING_MESSAGE);
     }
 
-    // Only a run waiting on the cost may be confirmed, so a second click never pays twice.
     if (confirmCost) {
       const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
 
@@ -649,12 +647,13 @@ export const createTalkTranscriptFetch = mutation({
       }
     }
 
-    const runId = await createPendingTalkTranscriptFetch(ctx, { talkId });
-    const run = await ctx.db.get(runId);
+    const { continueDraft, runId } = await createPendingTalkTranscriptFetch(
+      ctx,
+      { talkId }
+    );
 
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
-      ...(confirmCost ? { confirm: true } : {}),
-      ...(confirmCost && run?.continueDraft ? { continueDraft: true } : {}),
+      ...(confirmCost ? { confirm: true, continueDraft } : {}),
       mediaUrl: talk.mediaUrl,
       runId,
       talkId,

@@ -111,7 +111,6 @@ export type TranscriptFetchErrorCode = Infer<
   typeof talkTranscriptFetchErrorCode
 >;
 
-/** What generating a transcript would cost, as the service last reported it. */
 export const talkTranscriptFetchCost = v.object({
   creditsLeft: v.optional(v.number()),
   creditsResetAt: v.number(),

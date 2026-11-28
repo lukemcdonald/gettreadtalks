@@ -52,7 +52,6 @@ const SUCCESS_REPLY = {
   text: FETCHED_TRANSCRIPT,
 } as const satisfies FetchReply;
 
-/** Answers each fetch with the next reply, repeating the last one. */
 function replyWith(...replies: FetchReply[]) {
   const fetchMock = vi.fn(
     (_url: string, _token: string, _options?: FetchOptions) =>
