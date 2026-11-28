@@ -13,6 +13,19 @@ import { internalAction, internalMutation } from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 
+/** A confirmed run has no job until the service answers, so any pending run may already be paying. */
+export async function hasPendingTalkTranscriptFetch(
+  ctx: MutationCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  const runs = await ctx.db
+    .query('talkTranscriptFetches')
+    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+    .collect();
+
+  return runs.some((run) => run.status === 'pending');
+}
+
 export async function loadLatestTalkTranscriptFetch(
   ctx: MutationCtx | QueryCtx,
   { talkId }: { talkId: Id<'talks'> }

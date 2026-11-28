@@ -52,4 +52,23 @@ describe('TalkGenerationStatusList', () => {
     ).toHaveTextContent('Summary service returned an error.');
     expect(screen.queryByText('pending')).not.toBeInTheDocument();
   });
+
+  it('includes the detail on a stage waiting for the admin', () => {
+    render(
+      <TalkGenerationStatusList
+        stages={{
+          study: { kind: 'missing' },
+          summary: { kind: 'missing' },
+          transcript: {
+            kind: 'waiting',
+            message: 'Confirm the cost on the transcript row.',
+          },
+        }}
+      />
+    );
+
+    expect(
+      screen.getByTestId('talk-generation-status-transcript')
+    ).toHaveTextContent('Confirm the cost on the transcript row.');
+  });
 });

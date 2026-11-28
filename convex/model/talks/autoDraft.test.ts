@@ -527,6 +527,38 @@ describe('confirmed transcript generation', () => {
     });
   });
 
+  it('refuses a confirm while a confirmed run is still waiting on the service', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      // A summary request in that window records a newer needs-confirmation run.
+      await t.run(async (ctx) => {
+        await ctx.db.insert('talkTranscriptFetches', {
+          checkedAt: Date.now(),
+          errorCode: 'NEEDS_CONFIRMATION',
+          message: 'Needs confirmation.',
+          status: 'failed',
+          talkId,
+        });
+      });
+
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+          confirmCost: true,
+          talkId,
+        })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+    });
+  });
+
   it('replaces a saved transcript on a confirmed re-fetch', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
       const talkId = await createTalk(asAdmin, speakerId, 'Saved Talk');

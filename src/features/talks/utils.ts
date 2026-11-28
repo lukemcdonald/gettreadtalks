@@ -166,7 +166,9 @@ function formatTranscriptFetchEstimate({
       : `about ${formatCredits(estimatedCredits)}`;
 
   if (durationSeconds === undefined) {
-    return `${estimate.charAt(0).toUpperCase()}${estimate.slice(1)}.`;
+    return estimatedCredits === undefined
+      ? 'Cost unknown.'
+      : `About ${formatCredits(estimatedCredits)}.`;
   }
 
   // Rounded up, as generation is billed by the started minute.

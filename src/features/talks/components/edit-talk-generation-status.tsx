@@ -19,7 +19,7 @@ const STAGE_ORDER = ['transcript', 'summary', 'study'] as const;
 function formatStageText(stage: TalkGenerationStage) {
   const label = TALK_GENERATION_STAGE_LABEL[stage.kind];
 
-  if (stage.kind === 'failed' && stage.message) {
+  if ((stage.kind === 'failed' || stage.kind === 'waiting') && stage.message) {
     return `${label}. ${stage.message}`;
   }
 
