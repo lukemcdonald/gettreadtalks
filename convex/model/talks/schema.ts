@@ -65,6 +65,8 @@ export const talkTranscriptFields = {
 
 export const talkTranscriptFetchFields = {
   checkedAt: v.number(),
+  /** The run belongs to a talk that drafts its summary and study once a transcript is saved. */
+  continueDraft: v.optional(v.boolean()),
   cost: v.optional(talkTranscriptFetchCost),
   errorCode: v.optional(talkTranscriptFetchErrorCode),
   /** Set while the transcripts service is still generating; the run resumes this job. */

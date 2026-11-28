@@ -30,6 +30,7 @@ import { clearTalkDraftStep } from './autoDraft';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
+  loadLatestTalkTranscriptFetch,
   loadProcessingTalkTranscriptFetch,
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
@@ -257,7 +258,10 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      const runId = await createPendingTalkTranscriptFetch(ctx, { talkId });
+      const runId = await createPendingTalkTranscriptFetch(ctx, {
+        continueDraft: true,
+        talkId,
+      });
 
       await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
         continueDraft: true,
@@ -599,10 +603,15 @@ export const updateTalkTranscript = mutation({
 
 export const createTalkTranscriptFetch = mutation({
   args: {
+    /** Approves the cost of generating a transcript from the audio. */
+    confirmCost: v.optional(v.boolean()),
     confirmRefetch: v.optional(v.boolean()),
     talkId: v.id('talks'),
   },
-  handler: async (ctx, { confirmRefetch = false, talkId }) => {
+  handler: async (
+    ctx,
+    { confirmCost = false, confirmRefetch = false, talkId }
+  ) => {
     await requireAdmin(ctx);
 
     const talk = await getOrThrow(ctx, {
@@ -626,9 +635,26 @@ export const createTalkTranscriptFetch = mutation({
       throwValidationError(TRANSCRIPT_PROCESSING_MESSAGE);
     }
 
+    // Only a run waiting on the cost may be confirmed, so a second click never pays twice.
+    if (confirmCost) {
+      const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+
+      if (
+        latest?.status !== 'failed' ||
+        latest.errorCode !== 'NEEDS_CONFIRMATION'
+      ) {
+        throwValidationError(
+          'This transcript is not waiting for cost confirmation.'
+        );
+      }
+    }
+
     const runId = await createPendingTalkTranscriptFetch(ctx, { talkId });
+    const run = await ctx.db.get(runId);
 
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
+      ...(confirmCost ? { confirm: true } : {}),
+      ...(confirmCost && run?.continueDraft ? { continueDraft: true } : {}),
       mediaUrl: talk.mediaUrl,
       runId,
       talkId,

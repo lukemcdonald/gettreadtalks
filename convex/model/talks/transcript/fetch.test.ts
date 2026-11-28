@@ -55,12 +55,25 @@ describe('fetchTranscript', () => {
   it('sends the job reference when resuming a job', async () => {
     const fetchMock = mockResponse(200, { text: 'Hello world' });
 
-    await fetchTranscript(MEDIA_URL, 'secret', 'job-1');
+    await fetchTranscript(MEDIA_URL, 'secret', { confirm: true, jobId: 'job-1' });
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
         body: JSON.stringify({ jobId: 'job-1', url: MEDIA_URL }),
+      })
+    );
+  });
+
+  it('asks the service to generate only when confirmed', async () => {
+    const fetchMock = mockResponse(200, { text: 'Hello world' });
+
+    await fetchTranscript(MEDIA_URL, 'secret', { confirm: true });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({ confirm: true, url: MEDIA_URL }),
       })
     );
   });
@@ -85,7 +98,7 @@ describe('fetchTranscript', () => {
   it('keeps an expired job reference as JOB_NOT_FOUND', async () => {
     mockResponse(404, { code: 'JOB_NOT_FOUND', message: 'x' });
 
-    await expect(fetchTranscript(MEDIA_URL, 'secret', 'old')).resolves.toEqual({
+    await expect(fetchTranscript(MEDIA_URL, 'secret', { jobId: 'old' })).resolves.toEqual({
       errorCode: 'JOB_NOT_FOUND',
       message: expect.any(String),
       status: 'failed',

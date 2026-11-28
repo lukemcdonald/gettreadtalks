@@ -12,12 +12,46 @@ import { internalAction, internalMutation } from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 
+export async function loadLatestTalkTranscriptFetch(
+  ctx: MutationCtx | QueryCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  return await ctx.db
+    .query('talkTranscriptFetches')
+    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+    .order('desc')
+    .first();
+}
+
+/** A talk with no saved transcript keeps drafting if its latest run was. */
+async function isTalkAutoDrafting(
+  ctx: MutationCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  const transcript = await ctx.db
+    .query('talkTranscripts')
+    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+    .unique();
+
+  if (transcript?.text?.trim()) {
+    return false;
+  }
+
+  const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+
+  return latest?.continueDraft === true;
+}
+
 export async function createPendingTalkTranscriptFetch(
   ctx: MutationCtx,
-  args: { talkId: Id<'talks'> }
+  args: { continueDraft?: boolean; talkId: Id<'talks'> }
 ) {
+  const continueDraft =
+    args.continueDraft === true || (await isTalkAutoDrafting(ctx, args));
+
   return await ctx.db.insert('talkTranscriptFetches', {
     checkedAt: Date.now(),
+    ...(continueDraft ? { continueDraft } : {}),
     status: 'pending',
     talkId: args.talkId,
   });
@@ -193,10 +227,11 @@ function toTranscriptFetchResult(
   );
 }
 
+/** `confirm` approves the cost of generating; a resumed job never needs it again. */
 export async function fetchTranscript(
   mediaUrl: string,
   token: string,
-  jobId?: string
+  { confirm, jobId }: { confirm?: boolean; jobId?: string } = {}
 ): Promise<TranscriptFetchResult> {
   if (!token) {
     return toFailedResult('PROVIDER_AUTH_FAILED');
@@ -204,9 +239,11 @@ export async function fetchTranscript(
 
   try {
     const response = await fetch(TRANSCRIPTS_API_URL, {
-      body: JSON.stringify(
-        jobId ? { jobId, url: mediaUrl } : { url: mediaUrl }
-      ),
+      body: JSON.stringify({
+        ...(confirm && !jobId ? { confirm: true } : {}),
+        ...(jobId ? { jobId } : {}),
+        url: mediaUrl,
+      }),
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -259,6 +296,7 @@ function toCompleteTalkTranscriptFetchArgs(
 export async function fetchAndCompleteTalkTranscript(
   ctx: ActionCtx,
   args: {
+    confirm?: boolean;
     continueDraft?: boolean;
     jobId?: string;
     mediaUrl: string;
@@ -269,7 +307,7 @@ export async function fetchAndCompleteTalkTranscript(
   const result = await talkTranscriptFetcher.fetch(
     args.mediaUrl,
     process.env.TRANSCRIPTS_API_TOKEN ?? '',
-    args.jobId
+    args.jobId ? { jobId: args.jobId } : { confirm: args.confirm }
   );
 
   if (result.status === 'processing') {
@@ -338,6 +376,7 @@ export const insertPendingTalkTranscriptFetch = internalMutation({
 
 export const fetchTalkTranscript = internalAction({
   args: {
+    confirm: v.optional(v.boolean()),
     continueDraft: v.optional(v.boolean()),
     jobId: v.optional(v.string()),
     mediaUrl: v.string(),
