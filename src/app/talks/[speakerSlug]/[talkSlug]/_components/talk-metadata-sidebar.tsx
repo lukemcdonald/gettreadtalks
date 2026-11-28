@@ -3,7 +3,6 @@ import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
 import type { Topic } from '@/features/topics/types';
 
-import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { AdminEditButton } from '@/components/admin-edit-button';
 import { MetadataGroup } from '@/components/metadata-group';
 import {
@@ -49,6 +48,10 @@ export function TalkMetadataSidebar({
       <MetadataGroup label="Actions">
         <MetadataSidebarActions layout={layout}>
           <TalkActions speaker={speaker} talk={talk} />
+          <div>
+            <AdminEditButton entity="talks" id={talk._id} />
+            <FeatureTalkButton speaker={speaker} talk={talk} />
+          </div>
         </MetadataSidebarActions>
       </MetadataGroup>
 
@@ -61,11 +64,6 @@ export function TalkMetadataSidebar({
       )}
 
       {!hasAbout && <TalkFormatGroup format={talk.format} />}
-
-      <AdminActionsGroup layout={layout}>
-        <AdminEditButton entity="talks" id={talk._id} />
-        <FeatureTalkButton speaker={speaker} talk={talk} />
-      </AdminActionsGroup>
     </MetadataSidebar>
   );
 }

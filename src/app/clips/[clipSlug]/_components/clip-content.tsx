@@ -3,7 +3,6 @@ import type { Clip } from '@/features/clips/types';
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
 
-import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { AdminEditButton } from '@/components/admin-edit-button';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { MetadataGroup } from '@/components/metadata-group';
@@ -33,15 +32,16 @@ function ClipMetadataSidebar({
     <MetadataSidebar layout={layout}>
       <MetadataGroup label="Actions">
         <MetadataSidebarActions layout={layout}>
-          <ShareClipButton clip={clip} />
+          <div>
+            <ShareClipButton clip={clip} />
+          </div>
+          <div>
+            <AdminEditButton entity="clips" id={clip._id} />
+          </div>
         </MetadataSidebarActions>
       </MetadataGroup>
 
       <ScriptureGroup scripture={talk?.scripture} />
-
-      <AdminActionsGroup layout={layout}>
-        <AdminEditButton entity="clips" id={clip._id} />
-      </AdminActionsGroup>
     </MetadataSidebar>
   );
 }

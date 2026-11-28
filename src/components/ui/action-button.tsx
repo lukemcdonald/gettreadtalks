@@ -29,8 +29,7 @@ export function ActionButton({
       disabled={disabled}
       loading={loading}
       onClick={onClick}
-      size="sm"
-      variant="outline"
+      variant="secondary"
     >
       <Icon
         className={pressed ? 'fill-current' : undefined}

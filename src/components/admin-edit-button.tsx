@@ -1,5 +1,6 @@
 import type { AdminEntity } from '@/lib/entities/paths';
 
+import { PencilIcon } from 'lucide-react';
 import { Suspense } from 'react';
 
 import { Button } from '@/components/ui';
@@ -24,9 +25,9 @@ async function AdminEditLink({ entity, id }: AdminEditButtonProps) {
     <Button
       data-testid="admin-edit"
       render={<Link href={buildEntityEditPath(entity, id)} />}
-      size="sm"
-      variant="outline"
+      variant="secondary"
     >
+      <PencilIcon strokeWidth={2.5} />
       Edit
     </Button>
   );
