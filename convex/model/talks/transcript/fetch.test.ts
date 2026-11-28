@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '../summary/prompt';
 import {
+  TRANSCRIPT_CONFIRM_COST_MESSAGE,
+  TRANSCRIPT_OVER_BUDGET_MESSAGE,
   fetchTranscript,
   toGenerateTranscriptEnsureFailure,
 } from '../transcriptFetch';
@@ -234,6 +236,29 @@ describe('toGenerateTranscriptEnsureFailure', () => {
     expect(toGenerateTranscriptEnsureFailure(result)).toEqual({
       errorCode: 'UPSTREAM_ERROR',
       message: 'The transcript service is out of transcription credits.',
+    });
+  });
+
+  it('points a talk waiting on the cost to the transcript row', () => {
+    expect(
+      toGenerateTranscriptEnsureFailure({
+        errorCode: 'NEEDS_CONFIRMATION',
+        message: 'Needs confirmation.',
+        status: 'failed',
+      })
+    ).toEqual({
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_CONFIRM_COST_MESSAGE,
+    });
+    expect(
+      toGenerateTranscriptEnsureFailure({
+        errorCode: 'OVER_BUDGET',
+        message: 'Over budget.',
+        status: 'failed',
+      })
+    ).toEqual({
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_OVER_BUDGET_MESSAGE,
     });
   });
 

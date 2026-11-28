@@ -79,6 +79,12 @@ const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
   UNSUPPORTED_URL: 'The transcript service does not support this media URL.',
 };
 
+export const TRANSCRIPT_CONFIRM_COST_MESSAGE =
+  'This transcript must be generated from the audio, which costs credits. Confirm the cost on the transcript row first.';
+
+export const TRANSCRIPT_OVER_BUDGET_MESSAGE =
+  'There are not enough transcript credits left this month. The transcript row shows when they reset.';
+
 export const TRANSCRIPT_PROCESSING_MESSAGE =
   'The transcript is still being generated. Try again in a few minutes.';
 
@@ -451,6 +457,20 @@ export function toGenerateTranscriptEnsureFailure(
     return {
       errorCode: 'NO_TRANSCRIPT_SOURCE',
       message: NO_TRANSCRIPT_SOURCE_MESSAGE,
+    };
+  }
+
+  if (ensured.errorCode === 'NEEDS_CONFIRMATION') {
+    return {
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_CONFIRM_COST_MESSAGE,
+    };
+  }
+
+  if (ensured.errorCode === 'OVER_BUDGET') {
+    return {
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_OVER_BUDGET_MESSAGE,
     };
   }
 

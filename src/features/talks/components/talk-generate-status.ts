@@ -3,6 +3,7 @@ import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import {
   formatTranscriptFetchFailure,
   hasTalkTranscriptSource,
+  isTranscriptFetchAwaitingConfirmation,
   isTranscriptSourceUnsupported,
 } from '@/features/talks/utils';
 
@@ -140,17 +141,16 @@ function getTalkDraftStep(draft: string | null | undefined) {
   return { kind: 'draft' } as const;
 }
 
+type TranscriptFetchStageInput = Parameters<
+  typeof formatTranscriptFetchFailure
+>[0] & { status?: string };
+
 function getTranscriptStage({
   fetch,
   hasSource,
   hasTranscript,
 }: {
-  fetch: {
-    errorCode?: string;
-    message?: string;
-    retryAfter?: number;
-    status?: string;
-  } | null;
+  fetch: TranscriptFetchStageInput | null;
   hasSource: boolean;
   hasTranscript: boolean;
 }): TalkGenerationStage {
@@ -160,6 +160,14 @@ function getTranscriptStage({
 
   if (fetch?.status === 'pending') {
     return { kind: 'fetching' };
+  }
+
+  // Needs the admin, not a retry, so it is not a failure.
+  if (fetch && isTranscriptFetchAwaitingConfirmation(fetch)) {
+    return {
+      kind: 'waiting',
+      message: `Confirm the cost on the transcript row. ${formatTranscriptFetchFailure(fetch) ?? ''}`.trim(),
+    };
   }
 
   if (fetch?.status === 'failed' && isTranscriptSourceUnsupported(fetch)) {
@@ -263,12 +271,7 @@ export function getTalkGenerationStatus({
 }: {
   draftStudy?: string;
   draftSummary?: string;
-  fetch: {
-    errorCode?: string;
-    message?: string;
-    retryAfter?: number;
-    status?: string;
-  } | null;
+  fetch: TranscriptFetchStageInput | null;
   hasTranscript: boolean;
   mediaUrl: string;
   study: { hasBody: boolean; status: 'draft' | 'published' } | null;
