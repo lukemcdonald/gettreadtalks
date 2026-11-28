@@ -6,6 +6,7 @@ import {
   talkFormat,
   talkStudyContentFields,
   talkStudyStatus,
+  talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
   talkTranscriptFetchStatus,
   talkTranscriptQuality,
@@ -64,6 +65,7 @@ export const talkTranscriptFields = {
 
 export const talkTranscriptFetchFields = {
   checkedAt: v.number(),
+  cost: v.optional(talkTranscriptFetchCost),
   errorCode: v.optional(talkTranscriptFetchErrorCode),
   /** Set while the transcripts service is still generating; the run resumes this job. */
   jobId: v.optional(v.string()),

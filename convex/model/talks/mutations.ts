@@ -36,6 +36,7 @@ import {
 import {
   statusType,
   talkFormat,
+  talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
 } from './validators';
 
@@ -640,6 +641,7 @@ export const createTalkTranscriptFetch = mutation({
 
 export const completeTalkTranscriptFetch = internalMutation({
   args: {
+    cost: v.optional(talkTranscriptFetchCost),
     errorCode: v.optional(talkTranscriptFetchErrorCode),
     keepExistingTranscript: v.optional(v.boolean()),
     message: v.optional(v.string()),
@@ -659,6 +661,7 @@ export const completeTalkTranscriptFetch = internalMutation({
 
     await ctx.db.patch(args.runId, {
       checkedAt: Date.now(),
+      cost: args.cost,
       errorCode: args.errorCode,
       message: args.message,
       retryAfter: args.retryAfter,

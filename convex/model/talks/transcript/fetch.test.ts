@@ -114,6 +114,99 @@ describe('fetchTranscript', () => {
   });
 });
 
+describe('fetchTranscript cost replies', () => {
+  const creditsResetAt = '2026-12-01T00:00:00.000Z';
+
+  it('keeps a needs-confirmation reply and its cost without a cooldown', async () => {
+    mockResponse(402, {
+      code: 'NEEDS_CONFIRMATION',
+      cost: {
+        creditsLeft: 100,
+        creditsResetAt,
+        durationSeconds: 2520,
+        estimatedCredits: 42,
+      },
+      message: 'Call again with confirm set to true.',
+    });
+
+    const result = await fetchTranscript(MEDIA_URL, 'secret');
+
+    expect(result).toMatchObject({
+      cost: {
+        creditsLeft: 100,
+        creditsResetAt: Date.parse(creditsResetAt),
+        durationSeconds: 2520,
+        estimatedCredits: 42,
+      },
+      errorCode: 'NEEDS_CONFIRMATION',
+      status: 'failed',
+    });
+    expect(result).not.toHaveProperty('retryAfter');
+    expect(result).not.toMatchObject({ message: expect.stringContaining('confirm') });
+  });
+
+  it('treats a needs-confirmation estimate over the credits left as over budget', async () => {
+    mockResponse(402, {
+      code: 'NEEDS_CONFIRMATION',
+      cost: { creditsLeft: 30, creditsResetAt, estimatedCredits: 84 },
+    });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
+      errorCode: 'OVER_BUDGET',
+      retryAfter: Date.parse(creditsResetAt),
+    });
+  });
+
+  it('cools an over-budget reply down until the credits reset', async () => {
+    mockResponse(402, {
+      code: 'OVER_BUDGET',
+      cost: { creditsLeft: 30, creditsResetAt, estimatedCredits: 84 },
+    });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
+      errorCode: 'OVER_BUDGET',
+      retryAfter: Date.parse(creditsResetAt),
+    });
+  });
+
+  it('keeps an unknown cost as needs confirmation', async () => {
+    mockResponse(402, {
+      code: 'NEEDS_CONFIRMATION',
+      cost: { creditsLeft: 100, creditsResetAt },
+    });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
+      cost: { creditsLeft: 100, creditsResetAt: Date.parse(creditsResetAt) },
+      errorCode: 'NEEDS_CONFIRMATION',
+    });
+  });
+
+  it('drops cost fields it cannot trust', async () => {
+    mockResponse(402, {
+      code: 'NEEDS_CONFIRMATION',
+      cost: { creditsLeft: 'lots', creditsResetAt, estimatedCredits: 42 },
+    });
+
+    const partial = await fetchTranscript(MEDIA_URL, 'secret');
+
+    expect(partial).toMatchObject({
+      cost: { estimatedCredits: 42 },
+      errorCode: 'NEEDS_CONFIRMATION',
+    });
+    expect(partial).not.toHaveProperty('cost.creditsLeft');
+
+    mockResponse(402, {
+      code: 'NEEDS_CONFIRMATION',
+      cost: { creditsLeft: 100, creditsResetAt: 'soon', estimatedCredits: 42 },
+    });
+
+    const dropped = await fetchTranscript(MEDIA_URL, 'secret');
+
+    expect(dropped).toMatchObject({ errorCode: 'NEEDS_CONFIRMATION' });
+    expect(dropped).not.toHaveProperty('cost');
+  });
+});
+
 describe('toGenerateTranscriptEnsureFailure', () => {
   it('keeps out of credits as a retryable upstream error', async () => {
     mockResponse(402, { code: 'QUOTA_EXCEEDED' });

@@ -1,6 +1,9 @@
 import type { Id } from '../../_generated/dataModel';
 import type { ActionCtx, MutationCtx, QueryCtx } from '../../_generated/server';
-import type { TranscriptFetchErrorCode } from './validators';
+import type {
+  TranscriptFetchCost,
+  TranscriptFetchErrorCode,
+} from './validators';
 
 import { v } from 'convex/values';
 
@@ -26,8 +29,12 @@ const TRANSCRIPTS_API_URL =
 const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
   JOB_NOT_FOUND:
     'The transcript job expired before it finished. Fetch the transcript again.',
+  NEEDS_CONFIRMATION:
+    'This media has no captions, so its transcript must be generated from the audio, which costs credits.',
   NO_TRANSCRIPT: 'No transcript is available for this talk.',
   NOT_FOUND: 'The video was not found. It may be deleted or private.',
+  OVER_BUDGET:
+    'Generating this transcript would cost more credits than are left this month.',
   PROVIDER_AUTH_FAILED: 'Transcript service is not configured correctly.',
   PROVIDER_ERROR: 'Transcript service returned an error.',
   QUOTA_EXCEEDED: 'The transcript service is out of transcription credits.',
@@ -70,9 +77,10 @@ type TranscriptFetchResult =
 
 function toFailedResult(
   errorCode: TranscriptFetchErrorCode,
-  retryAfter?: number
+  { cost, retryAfter }: { cost?: TranscriptFetchCost; retryAfter?: number } = {}
 ): TranscriptFetchFailure {
   return {
+    ...(cost ? { cost } : {}),
     errorCode,
     message: TRANSCRIPT_FETCH_MESSAGES[errorCode],
     ...(retryAfter ? { retryAfter } : {}),
@@ -92,6 +100,63 @@ function parseRetryAfter(value: unknown) {
   const retryAfter = typeof value === 'string' ? Date.parse(value) : Number.NaN;
 
   return Number.isFinite(retryAfter) ? retryAfter : undefined;
+}
+
+function parseCredits(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+/** Keeps only the numbers it can trust; without a reset time the cost is dropped. */
+function parseTranscriptFetchCost(
+  value: unknown
+): TranscriptFetchCost | undefined {
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+
+  const cost = value as Record<string, unknown>;
+  const creditsResetAt = parseRetryAfter(cost.creditsResetAt);
+
+  if (creditsResetAt === undefined) {
+    return;
+  }
+
+  const fields = {
+    creditsLeft: parseCredits(cost.creditsLeft),
+    durationSeconds: parseCredits(cost.durationSeconds),
+    estimatedCredits: parseCredits(cost.estimatedCredits),
+  };
+
+  return {
+    ...Object.fromEntries(
+      Object.entries(fields).filter(([, field]) => field !== undefined)
+    ),
+    creditsResetAt,
+  };
+}
+
+/** An unconfirmed call never says over budget, so an estimate above the credits left is treated as one. */
+function toCostFailure(
+  code: 'NEEDS_CONFIRMATION' | 'OVER_BUDGET',
+  value: unknown
+): TranscriptFetchFailure {
+  const cost = parseTranscriptFetchCost(value);
+  const isOverBudget =
+    code === 'OVER_BUDGET' ||
+    (cost?.estimatedCredits !== undefined &&
+      cost.creditsLeft !== undefined &&
+      cost.estimatedCredits > cost.creditsLeft);
+
+  if (isOverBudget) {
+    return toFailedResult('OVER_BUDGET', {
+      cost,
+      retryAfter: cost?.creditsResetAt,
+    });
+  }
+
+  return toFailedResult('NEEDS_CONFIRMATION', { cost });
 }
 
 /** Unknown failures, including INVALID_REQUEST, become PROVIDER_ERROR. */
@@ -118,9 +183,13 @@ function toTranscriptFetchResult(
     };
   }
 
+  if (data.code === 'NEEDS_CONFIRMATION' || data.code === 'OVER_BUDGET') {
+    return toCostFailure(data.code, data.cost);
+  }
+
   return toFailedResult(
     isTranscriptFetchErrorCode(data.code) ? data.code : 'PROVIDER_ERROR',
-    parseRetryAfter(data.retryAfter)
+    { retryAfter: parseRetryAfter(data.retryAfter) }
   );
 }
 
@@ -153,6 +222,7 @@ export async function fetchTranscript(
 }
 
 export interface TranscriptFetchFailure {
+  cost?: TranscriptFetchCost;
   errorCode: TranscriptFetchErrorCode;
   message: string;
   retryAfter?: number;
@@ -173,6 +243,7 @@ function toCompleteTalkTranscriptFetchArgs(
     talkId,
     ...(result.status === 'failed'
       ? {
+          cost: result.cost,
           errorCode: result.errorCode,
           message: result.message,
           retryAfter: result.retryAfter,

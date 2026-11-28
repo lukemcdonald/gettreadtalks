@@ -93,8 +93,10 @@ export const talkTranscriptStatus = v.union(
 
 export const talkTranscriptFetchErrorCode = v.union(
   v.literal('JOB_NOT_FOUND'),
+  v.literal('NEEDS_CONFIRMATION'),
   v.literal('NO_TRANSCRIPT'),
   v.literal('NOT_FOUND'),
+  v.literal('OVER_BUDGET'),
   v.literal('PROVIDER_AUTH_FAILED'),
   v.literal('PROVIDER_ERROR'),
   v.literal('QUOTA_EXCEEDED'),
@@ -109,6 +111,16 @@ export type TranscriptFetchErrorCode = Infer<
   typeof talkTranscriptFetchErrorCode
 >;
 
+/** What generating a transcript would cost, as the service last reported it. */
+export const talkTranscriptFetchCost = v.object({
+  creditsLeft: v.optional(v.number()),
+  creditsResetAt: v.number(),
+  durationSeconds: v.optional(v.number()),
+  estimatedCredits: v.optional(v.number()),
+});
+
+export type TranscriptFetchCost = Infer<typeof talkTranscriptFetchCost>;
+
 export const TALK_DRAFT_PENDING = 'pending';
 
 export const talkTranscriptFetchStatus = v.union(
@@ -118,6 +130,7 @@ export const talkTranscriptFetchStatus = v.union(
 );
 
 export const talkTranscriptFetchLastError = v.object({
+  cost: v.optional(talkTranscriptFetchCost),
   errorCode: talkTranscriptFetchErrorCode,
   message: v.string(),
   retryAfter: v.optional(v.number()),

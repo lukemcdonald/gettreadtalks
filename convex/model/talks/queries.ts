@@ -887,6 +887,7 @@ export const listTalksWithoutTranscript = query({
           lastError:
             fetch?.errorCode && fetch.message
               ? {
+                  cost: fetch.cost,
                   errorCode: fetch.errorCode,
                   message: fetch.message,
                   retryAfter: fetch.retryAfter,
