@@ -34,12 +34,7 @@ function TalkReadingSections({
   return (
     <div className="order-2 space-y-12 lg:order-1 lg:space-y-16">
       {about && (
-        <FeaturedGrid
-          columns={{ default: 1 }}
-          description="What this talk covers."
-          sticky
-          title="About"
-        >
+        <FeaturedGrid columns={{ default: 1 }} sticky title="About">
           <ProseParagraphs text={about} />
         </FeaturedGrid>
       )}
@@ -47,7 +42,6 @@ function TalkReadingSections({
       {study && (
         <FeaturedGrid
           columns={{ default: 1 }}
-          description="Go deeper on your own or with a group."
           quickLinks={getStudyJumpLinks(study)}
           sticky
           title="Study"

@@ -88,12 +88,7 @@ export function ClipContent({ clip, speaker, talk }: ClipContentProps) {
       {about ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-[1fr_280px]">
           <div className="order-2 lg:order-1">
-            <FeaturedGrid
-              columns={{ default: 1 }}
-              description="What this clip covers."
-              sticky
-              title="About"
-            >
+            <FeaturedGrid columns={{ default: 1 }} sticky title="About">
               <ProseParagraphs text={about} />
             </FeaturedGrid>
           </div>
