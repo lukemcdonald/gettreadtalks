@@ -3,6 +3,7 @@ import type { Id } from '../../_generated/dataModel';
 import { vi } from 'vitest';
 
 import { api, internal } from '../../_generated/api';
+import { ErrorCodes } from '../../lib/errors';
 import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { talkStudyGenerator } from '../talkFeatures/study/generate';
@@ -17,6 +18,61 @@ const GENERATED_SUMMARY = 'Generated summary draft.';
 const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
+type FetchOptions = Parameters<typeof talkTranscriptFetcher.fetch>[2];
+type FetchReply = Awaited<ReturnType<typeof talkTranscriptFetcher.fetch>>;
+
+const CREDITS_RESET_AT = Date.parse('2026-12-01T00:00:00.000Z');
+
+const NEEDS_CONFIRMATION_REPLY = {
+  cost: {
+    creditsLeft: 100,
+    creditsResetAt: CREDITS_RESET_AT,
+    durationSeconds: 2520,
+    estimatedCredits: 42,
+  },
+  errorCode: 'NEEDS_CONFIRMATION',
+  message: 'Needs confirmation.',
+  status: 'failed',
+} as const satisfies FetchReply;
+
+const OVER_BUDGET_REPLY = {
+  cost: {
+    creditsLeft: 30,
+    creditsResetAt: CREDITS_RESET_AT,
+    estimatedCredits: 84,
+  },
+  errorCode: 'OVER_BUDGET',
+  message: 'Over budget.',
+  retryAfter: CREDITS_RESET_AT,
+  status: 'failed',
+} as const satisfies FetchReply;
+
+const SUCCESS_REPLY = {
+  status: 'success',
+  text: FETCHED_TRANSCRIPT,
+} as const satisfies FetchReply;
+
+function replyWith(...replies: FetchReply[]) {
+  const fetchMock = vi.fn(
+    (_url: string, _token: string, _options?: FetchOptions) =>
+      Promise.resolve(replies.length > 1 ? replies.shift() : replies[0])
+  );
+
+  talkTranscriptFetcher.fetch = fetchMock as typeof talkTranscriptFetcher.fetch;
+
+  return fetchMock;
+}
+
+async function loadLatestFetch(t: ConvexTest, talkId: Id<'talks'>) {
+  return await t.run(
+    async (ctx) =>
+      await ctx.db
+        .query('talkTranscriptFetches')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .order('desc')
+        .first()
+  );
+}
 
 async function seedAdmin() {
   const t = createConvexTest();
@@ -162,16 +218,17 @@ describe('auto draft', () => {
 
   it('resumes a still-processing transcript with its job reference', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const fetchMock = vi.fn((_url: string, _token: string, jobId?: string) =>
-        Promise.resolve(
-          jobId
-            ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
-            : {
-                jobId: 'job-1',
-                retryAfter: Date.now() + 15_000,
-                status: 'processing' as const,
-              }
-        )
+      const fetchMock = vi.fn(
+        (_url: string, _token: string, options?: FetchOptions) =>
+          Promise.resolve(
+            options?.jobId
+              ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
+              : {
+                  jobId: 'job-1',
+                  retryAfter: Date.now() + 15_000,
+                  status: 'processing' as const,
+                }
+          )
       );
       talkTranscriptFetcher.fetch = fetchMock;
       const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
@@ -180,7 +237,7 @@ describe('auto draft', () => {
 
       const saved = await loadDraft(t, talkId);
 
-      expect(fetchMock.mock.calls.map((call) => call[2])).toEqual([
+      expect(fetchMock.mock.calls.map((call) => call[2]?.jobId)).toEqual([
         undefined,
         'job-1',
       ]);
@@ -283,5 +340,285 @@ describe('auto draft', () => {
     expect(skipped?.summary).toBe('Saved summary.');
     expect(skipped?.draftSummary).toBeUndefined();
     expect(skipped?.draftStudy).toBeUndefined();
+  });
+});
+
+describe('confirmed transcript generation', () => {
+  it('stops for confirmation and remembers the talk was auto-drafting', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        continueDraft: true,
+        errorCode: 'NEEDS_CONFIRMATION',
+        status: 'failed',
+      });
+      expect(saved.talk?.summary).toBeUndefined();
+      expect(saved.study).toBeNull();
+    });
+  });
+
+  it('resumes a confirmed job without confirming again, then drafts', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const fetchMock = replyWith(
+        {
+          jobId: 'job-1',
+          retryAfter: Date.now() + 15_000,
+          status: 'processing',
+        },
+        SUCCESS_REPLY
+      );
+
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(fetchMock.mock.calls.map((call) => call[2])).toEqual([
+        { confirm: true },
+        { jobId: 'job-1' },
+      ]);
+      expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study).toMatchObject({ body: GENERATED_STUDY });
+    });
+  });
+
+  it('starts no drafts for a talk that was not auto-drafting', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await t.run(async (ctx) => {
+        const id = await insertTalk(ctx, { speakerId, status: 'backlog' });
+
+        await ctx.db.insert('talkTranscriptFetches', {
+          checkedAt: Date.now(),
+          errorCode: 'NEEDS_CONFIRMATION',
+          message: 'Needs confirmation.',
+          status: 'failed',
+          talkId: id,
+        });
+
+        return id;
+      });
+
+      replyWith(SUCCESS_REPLY);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
+      expect(saved.talk?.summary).toBeUndefined();
+      expect(saved.study).toBeNull();
+    });
+  });
+
+  it('stores over budget after a confirm and starts no drafts', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      replyWith(OVER_BUDGET_REPLY);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        cost: OVER_BUDGET_REPLY.cost,
+        errorCode: 'OVER_BUDGET',
+        retryAfter: CREDITS_RESET_AT,
+      });
+      expect(saved.transcript).toBeNull();
+      expect(saved.talk?.summary).toBeUndefined();
+    });
+  });
+
+  it('keeps the auto-draft marker through a plain get after over budget', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(OVER_BUDGET_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        continueDraft: true,
+        errorCode: 'NEEDS_CONFIRMATION',
+      });
+
+      replyWith(SUCCESS_REPLY);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+    });
+  });
+
+  it('refuses a confirm unless the latest run needs confirmation', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const fetchMock = replyWith(SUCCESS_REPLY);
+
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+          confirmCost: true,
+          talkId,
+        })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await t.run(async (ctx) => {
+        await ctx.db.insert('talkTranscriptFetches', {
+          checkedAt: Date.now(),
+          errorCode: 'NO_TRANSCRIPT',
+          message: 'No transcript.',
+          status: 'failed',
+          talkId,
+        });
+      });
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+          confirmCost: true,
+          confirmRefetch: true,
+          talkId,
+        })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+    });
+  });
+
+  it('refuses a confirm while a confirmed run is still waiting on the service', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      // A summary request in that window records a newer needs-confirmation run.
+      await t.run(async (ctx) => {
+        await ctx.db.insert('talkTranscriptFetches', {
+          checkedAt: Date.now(),
+          errorCode: 'NEEDS_CONFIRMATION',
+          message: 'Needs confirmation.',
+          status: 'failed',
+          talkId,
+        });
+      });
+
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+          confirmCost: true,
+          talkId,
+        })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+    });
+  });
+
+  it('starts no second run while a confirmed run is waiting on the service', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+
+      const run = await t.mutation(
+        internal.talks.insertPendingTalkTranscriptFetch,
+        { talkId }
+      );
+
+      expect(run).toBeNull();
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        status: 'pending',
+      });
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, { talkId })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+    });
+  });
+
+  it('replaces a saved transcript on a confirmed re-fetch', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await createTalk(asAdmin, speakerId, 'Saved Talk');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      await t.run(async (ctx) => {
+        await ctx.db.insert('talkTranscriptFetches', {
+          checkedAt: Date.now(),
+          continueDraft: true,
+          errorCode: 'NEEDS_CONFIRMATION',
+          message: 'Needs confirmation.',
+          status: 'failed',
+          talkId,
+        });
+      });
+
+      const fetchMock = replyWith({
+        status: 'success',
+        text: 'Replacement transcript.',
+      });
+
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        confirmRefetch: true,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(fetchMock.mock.calls[0]?.[2]).toEqual({ confirm: true });
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript?.text).toBe('Replacement transcript.');
+    });
   });
 });

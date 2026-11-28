@@ -1,7 +1,11 @@
 import type { Id } from '../../_generated/dataModel';
 import type { ActionCtx, MutationCtx, QueryCtx } from '../../_generated/server';
-import type { TranscriptFetchErrorCode } from './validators';
+import type {
+  TranscriptFetchCost,
+  TranscriptFetchErrorCode,
+} from './validators';
 
+import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { internal } from '../../_generated/api';
@@ -9,15 +13,52 @@ import { internalAction, internalMutation } from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 
+export async function loadLatestTalkTranscriptFetch(
+  ctx: MutationCtx | QueryCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  return await ctx.db
+    .query('talkTranscriptFetches')
+    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+    .order('desc')
+    .first();
+}
+
+async function isTalkAutoDrafting(
+  ctx: MutationCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  const transcript = await getOneFrom(
+    ctx.db,
+    'talkTranscripts',
+    'by_talkId',
+    talkId
+  );
+
+  if (transcript?.text?.trim()) {
+    return false;
+  }
+
+  const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+
+  return latest?.continueDraft === true;
+}
+
 export async function createPendingTalkTranscriptFetch(
   ctx: MutationCtx,
-  args: { talkId: Id<'talks'> }
+  args: { continueDraft?: boolean; talkId: Id<'talks'> }
 ) {
-  return await ctx.db.insert('talkTranscriptFetches', {
+  const continueDraft =
+    args.continueDraft === true || (await isTalkAutoDrafting(ctx, args));
+
+  const runId = await ctx.db.insert('talkTranscriptFetches', {
     checkedAt: Date.now(),
+    ...(continueDraft ? { continueDraft } : {}),
     status: 'pending',
     talkId: args.talkId,
   });
+
+  return { continueDraft, runId };
 }
 
 const TRANSCRIPTS_API_URL =
@@ -26,8 +67,12 @@ const TRANSCRIPTS_API_URL =
 const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
   JOB_NOT_FOUND:
     'The transcript job expired before it finished. Fetch the transcript again.',
+  NEEDS_CONFIRMATION:
+    'This media has no captions, so its transcript must be generated from the audio, which costs credits.',
   NO_TRANSCRIPT: 'No transcript is available for this talk.',
   NOT_FOUND: 'The video was not found. It may be deleted or private.',
+  OVER_BUDGET:
+    'Generating this transcript would cost more credits than are left this month.',
   PROVIDER_AUTH_FAILED: 'Transcript service is not configured correctly.',
   PROVIDER_ERROR: 'Transcript service returned an error.',
   QUOTA_EXCEEDED: 'The transcript service is out of transcription credits.',
@@ -38,23 +83,29 @@ const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
   UNSUPPORTED_URL: 'The transcript service does not support this media URL.',
 };
 
+export const TRANSCRIPT_CONFIRM_COST_MESSAGE =
+  'This transcript must be generated from the audio, which costs credits. Confirm the cost on the Transcript tab first.';
+
+export const TRANSCRIPT_OVER_BUDGET_MESSAGE =
+  'There are not enough transcript credits left this month. The Transcript tab shows when they reset.';
+
 export const TRANSCRIPT_PROCESSING_MESSAGE =
   'The transcript is still being generated. Try again in a few minutes.';
 
 /** The service's suggested wait when a still-processing answer names none. */
 const PROCESSING_RETRY_MS = 15_000;
 
-/** A pending run that is resuming a job, so a new fetch would pay for the same transcript twice. */
-export async function loadProcessingTalkTranscriptFetch(
+/** One run at a time: a pending run may already be paying, even before the service returns a job. */
+export async function loadPendingTalkTranscriptFetch(
   ctx: MutationCtx | QueryCtx,
-  talkId: Id<'talks'>
+  { talkId }: { talkId: Id<'talks'> }
 ) {
   const runs = await ctx.db
     .query('talkTranscriptFetches')
     .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
     .collect();
 
-  return runs.find((run) => run.status === 'pending' && run.jobId) ?? null;
+  return runs.find((run) => run.status === 'pending') ?? null;
 }
 
 interface TranscriptFetchProcessing {
@@ -70,9 +121,10 @@ type TranscriptFetchResult =
 
 function toFailedResult(
   errorCode: TranscriptFetchErrorCode,
-  retryAfter?: number
+  { cost, retryAfter }: { cost?: TranscriptFetchCost; retryAfter?: number } = {}
 ): TranscriptFetchFailure {
   return {
+    ...(cost ? { cost } : {}),
     errorCode,
     message: TRANSCRIPT_FETCH_MESSAGES[errorCode],
     ...(retryAfter ? { retryAfter } : {}),
@@ -92,6 +144,62 @@ function parseRetryAfter(value: unknown) {
   const retryAfter = typeof value === 'string' ? Date.parse(value) : Number.NaN;
 
   return Number.isFinite(retryAfter) ? retryAfter : undefined;
+}
+
+function parseCredits(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+function parseTranscriptFetchCost(
+  value: unknown
+): TranscriptFetchCost | undefined {
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+
+  const cost = value as Record<string, unknown>;
+  const creditsResetAt = parseRetryAfter(cost.creditsResetAt);
+
+  if (creditsResetAt === undefined) {
+    return;
+  }
+
+  const fields = {
+    creditsLeft: parseCredits(cost.creditsLeft),
+    durationSeconds: parseCredits(cost.durationSeconds),
+    estimatedCredits: parseCredits(cost.estimatedCredits),
+  };
+
+  return {
+    ...Object.fromEntries(
+      Object.entries(fields).filter(([, field]) => field !== undefined)
+    ),
+    creditsResetAt,
+  };
+}
+
+/** An unconfirmed call never says over budget, so an estimate above the credits left is treated as one. */
+function toCostFailure(
+  code: 'NEEDS_CONFIRMATION' | 'OVER_BUDGET',
+  value: unknown
+): TranscriptFetchFailure {
+  const cost = parseTranscriptFetchCost(value);
+  const isOverBudget =
+    code === 'OVER_BUDGET' ||
+    (cost?.estimatedCredits !== undefined &&
+      cost.creditsLeft !== undefined &&
+      cost.estimatedCredits > cost.creditsLeft);
+
+  if (isOverBudget) {
+    return toFailedResult('OVER_BUDGET', {
+      cost,
+      retryAfter: cost?.creditsResetAt,
+    });
+  }
+
+  return toFailedResult('NEEDS_CONFIRMATION', { cost });
 }
 
 /** Unknown failures, including INVALID_REQUEST, become PROVIDER_ERROR. */
@@ -118,16 +226,21 @@ function toTranscriptFetchResult(
     };
   }
 
+  if (data.code === 'NEEDS_CONFIRMATION' || data.code === 'OVER_BUDGET') {
+    return toCostFailure(data.code, data.cost);
+  }
+
   return toFailedResult(
     isTranscriptFetchErrorCode(data.code) ? data.code : 'PROVIDER_ERROR',
-    parseRetryAfter(data.retryAfter)
+    { retryAfter: parseRetryAfter(data.retryAfter) }
   );
 }
 
+/** `confirm` approves the cost of generating; a resumed job never needs it again. */
 export async function fetchTranscript(
   mediaUrl: string,
   token: string,
-  jobId?: string
+  { confirm, jobId }: { confirm?: boolean; jobId?: string } = {}
 ): Promise<TranscriptFetchResult> {
   if (!token) {
     return toFailedResult('PROVIDER_AUTH_FAILED');
@@ -135,9 +248,11 @@ export async function fetchTranscript(
 
   try {
     const response = await fetch(TRANSCRIPTS_API_URL, {
-      body: JSON.stringify(
-        jobId ? { jobId, url: mediaUrl } : { url: mediaUrl }
-      ),
+      body: JSON.stringify({
+        ...(confirm && !jobId ? { confirm: true } : {}),
+        ...(jobId ? { jobId } : {}),
+        url: mediaUrl,
+      }),
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
@@ -153,6 +268,7 @@ export async function fetchTranscript(
 }
 
 export interface TranscriptFetchFailure {
+  cost?: TranscriptFetchCost;
   errorCode: TranscriptFetchErrorCode;
   message: string;
   retryAfter?: number;
@@ -173,6 +289,7 @@ function toCompleteTalkTranscriptFetchArgs(
     talkId,
     ...(result.status === 'failed'
       ? {
+          cost: result.cost,
           errorCode: result.errorCode,
           message: result.message,
           retryAfter: result.retryAfter,
@@ -188,6 +305,7 @@ function toCompleteTalkTranscriptFetchArgs(
 export async function fetchAndCompleteTalkTranscript(
   ctx: ActionCtx,
   args: {
+    confirm?: boolean;
     continueDraft?: boolean;
     jobId?: string;
     mediaUrl: string;
@@ -198,7 +316,7 @@ export async function fetchAndCompleteTalkTranscript(
   const result = await talkTranscriptFetcher.fetch(
     args.mediaUrl,
     process.env.TRANSCRIPTS_API_TOKEN ?? '',
-    args.jobId
+    { confirm: args.confirm, jobId: args.jobId }
   );
 
   if (result.status === 'processing') {
@@ -245,28 +363,26 @@ export const saveTalkTranscriptFetchJob = internalMutation({
   returns: v.null(),
 });
 
-/** Starts a run, or returns the job a pending run is already resuming. */
+/** Starts a run, or returns null while another run is still pending. */
 export const insertPendingTalkTranscriptFetch = internalMutation({
   args: {
     talkId: v.id('talks'),
   },
   handler: async (ctx, { talkId }) => {
-    const processing = await loadProcessingTalkTranscriptFetch(ctx, talkId);
-
-    if (processing?.jobId) {
-      return { jobId: processing.jobId };
+    if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
+      return null;
     }
 
-    return await createPendingTalkTranscriptFetch(ctx, { talkId });
+    const { runId } = await createPendingTalkTranscriptFetch(ctx, { talkId });
+
+    return runId;
   },
-  returns: v.union(
-    v.id('talkTranscriptFetches'),
-    v.object({ jobId: v.string() })
-  ),
+  returns: v.union(v.id('talkTranscriptFetches'), v.null()),
 });
 
 export const fetchTalkTranscript = internalAction({
   args: {
+    confirm: v.optional(v.boolean()),
     continueDraft: v.optional(v.boolean()),
     jobId: v.optional(v.string()),
     mediaUrl: v.string(),
@@ -311,7 +427,7 @@ export const fetchTalkTranscript = internalAction({
 
 export type EnsureTalkTranscriptResult =
   | TranscriptFetchFailure
-  | TranscriptFetchProcessing
+  | { status: 'processing' }
   | {
       errorCode: 'NO_TRANSCRIPT_SOURCE';
       message: string;
@@ -341,6 +457,20 @@ export function toGenerateTranscriptEnsureFailure(
     return {
       errorCode: 'NO_TRANSCRIPT_SOURCE',
       message: NO_TRANSCRIPT_SOURCE_MESSAGE,
+    };
+  }
+
+  if (ensured.errorCode === 'NEEDS_CONFIRMATION') {
+    return {
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_CONFIRM_COST_MESSAGE,
+    };
+  }
+
+  if (ensured.errorCode === 'OVER_BUDGET') {
+    return {
+      errorCode: 'UPSTREAM_ERROR',
+      message: TRANSCRIPT_OVER_BUDGET_MESSAGE,
     };
   }
 
@@ -397,8 +527,8 @@ export async function ensureTalkTranscriptText(
     { talkId: args.talkId }
   );
 
-  if (typeof run !== 'string') {
-    return { jobId: run.jobId, status: 'processing' };
+  if (!run) {
+    return { status: 'processing' };
   }
 
   return await fetchAndCompleteTalkTranscript(ctx, {

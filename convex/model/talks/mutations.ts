@@ -30,12 +30,14 @@ import { clearTalkDraftStep } from './autoDraft';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
-  loadProcessingTalkTranscriptFetch,
+  loadLatestTalkTranscriptFetch,
+  loadPendingTalkTranscriptFetch,
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
 import {
   statusType,
   talkFormat,
+  talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
 } from './validators';
 
@@ -256,7 +258,10 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      const runId = await createPendingTalkTranscriptFetch(ctx, { talkId });
+      const { runId } = await createPendingTalkTranscriptFetch(ctx, {
+        continueDraft: true,
+        talkId,
+      });
 
       await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
         continueDraft: true,
@@ -598,10 +603,14 @@ export const updateTalkTranscript = mutation({
 
 export const createTalkTranscriptFetch = mutation({
   args: {
+    confirmCost: v.optional(v.boolean()),
     confirmRefetch: v.optional(v.boolean()),
     talkId: v.id('talks'),
   },
-  handler: async (ctx, { confirmRefetch = false, talkId }) => {
+  handler: async (
+    ctx,
+    { confirmCost = false, confirmRefetch = false, talkId }
+  ) => {
     await requireAdmin(ctx);
 
     const talk = await getOrThrow(ctx, {
@@ -621,13 +630,30 @@ export const createTalkTranscriptFetch = mutation({
       );
     }
 
-    if (await loadProcessingTalkTranscriptFetch(ctx, talkId)) {
+    if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
       throwValidationError(TRANSCRIPT_PROCESSING_MESSAGE);
     }
 
-    const runId = await createPendingTalkTranscriptFetch(ctx, { talkId });
+    if (confirmCost) {
+      const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+
+      if (
+        latest?.status !== 'failed' ||
+        latest.errorCode !== 'NEEDS_CONFIRMATION'
+      ) {
+        throwValidationError(
+          'This transcript is not waiting for cost confirmation.'
+        );
+      }
+    }
+
+    const { continueDraft, runId } = await createPendingTalkTranscriptFetch(
+      ctx,
+      { talkId }
+    );
 
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
+      ...(confirmCost ? { confirm: true, continueDraft } : {}),
       mediaUrl: talk.mediaUrl,
       runId,
       talkId,
@@ -640,6 +666,7 @@ export const createTalkTranscriptFetch = mutation({
 
 export const completeTalkTranscriptFetch = internalMutation({
   args: {
+    cost: v.optional(talkTranscriptFetchCost),
     errorCode: v.optional(talkTranscriptFetchErrorCode),
     keepExistingTranscript: v.optional(v.boolean()),
     message: v.optional(v.string()),
@@ -659,6 +686,7 @@ export const completeTalkTranscriptFetch = internalMutation({
 
     await ctx.db.patch(args.runId, {
       checkedAt: Date.now(),
+      cost: args.cost,
       errorCode: args.errorCode,
       message: args.message,
       retryAfter: args.retryAfter,

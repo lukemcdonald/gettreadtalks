@@ -175,6 +175,33 @@ describe('getTalkGenerationStatus', () => {
     });
   });
 
+  it('waits on a cost confirmation instead of calling it failed', () => {
+    const { transcript } = status({
+      fetch: {
+        cost: { creditsLeft: 100, creditsResetAt: Date.UTC(2026, 11, 1, 12) },
+        errorCode: 'NEEDS_CONFIRMATION',
+        message: 'Needs confirmation.',
+        status: 'failed',
+      },
+    });
+
+    expect(transcript.kind).toBe('waiting');
+    expect(transcript.message).toMatch(
+      /^Confirm the cost on the Transcript tab\./u
+    );
+    expect(transcript.message).toContain('100 credits left.');
+
+    expect(
+      status({
+        fetch: {
+          errorCode: 'OVER_BUDGET',
+          message: 'Over budget.',
+          status: 'failed',
+        },
+      }).transcript.kind
+    ).toBe('failed');
+  });
+
   it('marks a missing media URL unavailable and never waiting', () => {
     expect(
       status({

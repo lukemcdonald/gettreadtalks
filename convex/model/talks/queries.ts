@@ -44,6 +44,7 @@ import {
   talksByStatusQuery,
 } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
+import { loadLatestTalkTranscriptFetch } from './transcriptFetch';
 import { talkFormat, talkTranscriptFetchLastError } from './validators';
 
 const talkPageValidator = paginationResultValidator(
@@ -887,6 +888,7 @@ export const listTalksWithoutTranscript = query({
           lastError:
             fetch?.errorCode && fetch.message
               ? {
+                  cost: fetch.cost,
                   errorCode: fetch.errorCode,
                   message: fetch.message,
                   retryAfter: fetch.retryAfter,
@@ -962,11 +964,7 @@ export const getTalkTranscriptFetch = query({
   handler: async (ctx, { talkId }) => {
     await requireAdmin(ctx);
 
-    return await ctx.db
-      .query('talkTranscriptFetches')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .order('desc')
-      .first();
+    return await loadLatestTalkTranscriptFetch(ctx, { talkId });
   },
   returns: doc('talkTranscriptFetches').nullable(),
 });

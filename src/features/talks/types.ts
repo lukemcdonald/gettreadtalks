@@ -9,6 +9,7 @@ export type TalkId = Id<'talks'>;
 export type TalkTranscriptFetch = Doc<'talkTranscriptFetches'>;
 export type TalkWithoutTranscript = Talk & {
   lastError: {
+    cost?: TalkTranscriptFetch['cost'];
     errorCode: TalkTranscriptFetch['errorCode'];
     message: string;
     retryAfter?: number;
