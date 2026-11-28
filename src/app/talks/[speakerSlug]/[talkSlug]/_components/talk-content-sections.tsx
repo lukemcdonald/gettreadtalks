@@ -11,7 +11,7 @@ import { ProseParagraphs } from '@/components/prose-paragraphs';
 import { ClipCard } from '@/features/clips/components/clip-card';
 import { CollectionMediaCard } from '@/features/collections/components/collection-media-card';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
-import { getStudyJumpLinks } from '@/features/talks/utils';
+import { formatTalkFormat, getStudyJumpLinks } from '@/features/talks/utils';
 
 interface TalkContentSectionsProps {
   clips: Clip[];
@@ -24,20 +24,38 @@ interface TalkContentSectionsProps {
   topics: Topic[];
 }
 
+function TalkFormatMeta({ format }: { format: NonNullable<Talk['format']> }) {
+  return (
+    <dl className="flex gap-1.5">
+      <dt className="after:content-[':']">Format</dt>
+      <dd className="text-foreground">{formatTalkFormat(format)}</dd>
+    </dl>
+  );
+}
+
 function TalkReadingSections({
   about,
+  format,
   study,
 }: {
   about?: string;
+  format: Talk['format'];
   study?: string;
 }) {
   return (
     <div className="order-2 space-y-12 lg:order-1 lg:space-y-16">
       {about && (
-        <FeaturedGrid columns={{ default: 1 }} sticky title="About">
+        <FeaturedGrid
+          columns={{ default: 1 }}
+          description={format && <TalkFormatMeta format={format} />}
+          sticky
+          title="About"
+        >
           <ProseParagraphs text={about} />
         </FeaturedGrid>
       )}
+
+      {about && study && <hr className="border-input" />}
 
       {study && (
         <FeaturedGrid
@@ -109,10 +127,15 @@ export function TalkContentSections({
     <div className="space-y-12 lg:space-y-16">
       {about || study ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-[1fr_280px]">
-          <TalkReadingSections about={about} study={study} />
+          <TalkReadingSections
+            about={about}
+            format={talk.format}
+            study={study}
+          />
 
           <aside className="order-1 lg:sticky lg:top-20 lg:order-2 lg:h-fit">
             <TalkMetadataSidebar
+              hasAbout={!!about}
               layout="column"
               speaker={speaker}
               talk={talk}

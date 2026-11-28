@@ -62,7 +62,7 @@ export function FeaturedGrid({
               <nav className="flex flex-col gap-2">
                 {quickLinks.map((item) => (
                   <Link
-                    className="text-muted-foreground hover:text-foreground text-sm transition-colors sm:text-base"
+                    className="text-foreground decoration-input hover:decoration-foreground text-sm underline underline-offset-4 transition-colors sm:text-base"
                     href={item.href}
                     key={item.href}
                   >

@@ -29,6 +29,8 @@ function TalkFormatGroup({ format }: { format: Talk['format'] }) {
 }
 
 interface TalkMetadataSidebarProps {
+  /** About already shows the format, so the sidebar skips it. */
+  hasAbout?: boolean;
   layout: MetadataSidebarLayout;
   speaker: Speaker | null;
   talk: Talk;
@@ -36,6 +38,7 @@ interface TalkMetadataSidebarProps {
 }
 
 export function TalkMetadataSidebar({
+  hasAbout,
   layout,
   speaker,
   talk,
@@ -57,7 +60,7 @@ export function TalkMetadataSidebar({
         </MetadataGroup>
       )}
 
-      <TalkFormatGroup format={talk.format} />
+      {!hasAbout && <TalkFormatGroup format={talk.format} />}
 
       <AdminActionsGroup layout={layout}>
         <AdminEditButton entity="talks" id={talk._id} />
