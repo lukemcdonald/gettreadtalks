@@ -65,7 +65,7 @@ describe('TalkTranscriptFetch cost confirmation', () => {
 
     const generate = screen.getByTestId('generate-transcript');
 
-    expect(generate).toHaveAccessibleName(/42 credits/);
+    expect(generate).toHaveAccessibleName(/42 credits/u);
     await click(generate);
 
     expect(mutate).toHaveBeenCalledTimes(1);

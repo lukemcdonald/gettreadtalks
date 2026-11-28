@@ -1,7 +1,9 @@
-import type { TalkFormat } from '@/convex/model/talks/validators';
+import type {
+  TalkFormat,
+  TranscriptFetchCost,
+} from '@/convex/model/talks/validators';
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk, TalkId } from '@/features/talks/types';
-import type { TranscriptFetchCost } from '@/convex/model/talks/validators';
 
 import { site } from '@/configs/site';
 import { slugify } from '@/convex/lib/utils';

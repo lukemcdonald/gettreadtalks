@@ -186,10 +186,10 @@ describe('formatTranscriptFetchFailure with a cost', () => {
       message: 'Needs confirmation.',
     });
 
-    expect(text).toMatch(/^Needs confirmation\. /);
+    expect(text).toMatch(/^Needs confirmation\. /u);
     expect(text).toContain('About 42 minutes, about 42 credits.');
     expect(text).toContain('100 credits left.');
-    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+    expect(text).toMatch(/Credits reset Dec 1, 2026/u);
   });
 
   it('says the cost is unknown and still names credits left', () => {
@@ -201,7 +201,7 @@ describe('formatTranscriptFetchFailure with a cost', () => {
 
     expect(text).toContain('Cost unknown.');
     expect(text).toContain('100 credits left.');
-    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+    expect(text).toMatch(/Credits reset Dec 1, 2026/u);
   });
 
   it('names the shortfall when over budget, without a separate retry time', () => {
@@ -213,7 +213,7 @@ describe('formatTranscriptFetchFailure with a cost', () => {
     });
 
     expect(text).toContain('Short by 54 credits.');
-    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+    expect(text).toMatch(/Credits reset Dec 1, 2026/u);
     expect(text).not.toContain('Try again after');
   });
 });

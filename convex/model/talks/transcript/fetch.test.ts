@@ -57,7 +57,10 @@ describe('fetchTranscript', () => {
   it('sends the job reference when resuming a job', async () => {
     const fetchMock = mockResponse(200, { text: 'Hello world' });
 
-    await fetchTranscript(MEDIA_URL, 'secret', { confirm: true, jobId: 'job-1' });
+    await fetchTranscript(MEDIA_URL, 'secret', {
+      confirm: true,
+      jobId: 'job-1',
+    });
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.any(String),
@@ -100,7 +103,9 @@ describe('fetchTranscript', () => {
   it('keeps an expired job reference as JOB_NOT_FOUND', async () => {
     mockResponse(404, { code: 'JOB_NOT_FOUND', message: 'x' });
 
-    await expect(fetchTranscript(MEDIA_URL, 'secret', { jobId: 'old' })).resolves.toEqual({
+    await expect(
+      fetchTranscript(MEDIA_URL, 'secret', { jobId: 'old' })
+    ).resolves.toEqual({
       errorCode: 'JOB_NOT_FOUND',
       message: expect.any(String),
       status: 'failed',
@@ -157,7 +162,9 @@ describe('fetchTranscript cost replies', () => {
       status: 'failed',
     });
     expect(result).not.toHaveProperty('retryAfter');
-    expect(result).not.toMatchObject({ message: expect.stringContaining('confirm') });
+    expect(result).not.toMatchObject({
+      message: expect.stringContaining('confirm'),
+    });
   });
 
   it('treats a needs-confirmation estimate over the credits left as over budget', async () => {

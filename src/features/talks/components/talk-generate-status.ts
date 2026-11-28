@@ -166,7 +166,8 @@ function getTranscriptStage({
   if (fetch && isTranscriptFetchAwaitingConfirmation(fetch)) {
     return {
       kind: 'waiting',
-      message: `Confirm the cost on the transcript row. ${formatTranscriptFetchFailure(fetch) ?? ''}`.trim(),
+      message:
+        `Confirm the cost on the transcript row. ${formatTranscriptFetchFailure(fetch) ?? ''}`.trim(),
     };
   }
 

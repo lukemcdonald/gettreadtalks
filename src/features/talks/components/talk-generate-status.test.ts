@@ -176,17 +176,19 @@ describe('getTalkGenerationStatus', () => {
   });
 
   it('waits on a cost confirmation instead of calling it failed', () => {
-    const transcript = status({
+    const { transcript } = status({
       fetch: {
         cost: { creditsLeft: 100, creditsResetAt: Date.UTC(2026, 11, 1, 12) },
         errorCode: 'NEEDS_CONFIRMATION',
         message: 'Needs confirmation.',
         status: 'failed',
       },
-    }).transcript;
+    });
 
     expect(transcript.kind).toBe('waiting');
-    expect(transcript.message).toMatch(/^Confirm the cost on the transcript row\./);
+    expect(transcript.message).toMatch(
+      /^Confirm the cost on the transcript row\./u
+    );
     expect(transcript.message).toContain('100 credits left.');
 
     expect(

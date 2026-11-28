@@ -219,16 +219,17 @@ describe('auto draft', () => {
 
   it('resumes a still-processing transcript with its job reference', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const fetchMock = vi.fn((_url: string, _token: string, options?: FetchOptions) =>
-        Promise.resolve(
-          options?.jobId
-            ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
-            : {
-                jobId: 'job-1',
-                retryAfter: Date.now() + 15_000,
-                status: 'processing' as const,
-              }
-        )
+      const fetchMock = vi.fn(
+        (_url: string, _token: string, options?: FetchOptions) =>
+          Promise.resolve(
+            options?.jobId
+              ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
+              : {
+                  jobId: 'job-1',
+                  retryAfter: Date.now() + 15_000,
+                  status: 'processing' as const,
+                }
+          )
       );
       talkTranscriptFetcher.fetch = fetchMock;
       const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
@@ -475,9 +476,9 @@ describe('confirmed transcript generation', () => {
       });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      expect((await loadDraft(t, talkId)).talk?.summary).toBe(
-        GENERATED_SUMMARY
-      );
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
     });
   });
 
@@ -556,9 +557,9 @@ describe('confirmed transcript generation', () => {
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
       expect(fetchMock.mock.calls[0]?.[2]).toEqual({ confirm: true });
-      expect((await loadDraft(t, talkId)).transcript?.text).toBe(
-        'Replacement transcript.'
-      );
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript?.text).toBe('Replacement transcript.');
     });
   });
 });
