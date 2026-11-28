@@ -124,8 +124,7 @@ export function TalkStudyContent({ body }: { body?: string | null }) {
               ? passageMarkdownComponents
               : studyMarkdownComponents
           }
-          // oxlint-disable-next-line react/no-array-index-key -- parts are derived from static markdown
-          key={index}
+          key={`${index}:${part}`}
           skipHtml
           unwrapDisallowed
         >
