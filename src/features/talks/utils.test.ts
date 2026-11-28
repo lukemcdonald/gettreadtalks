@@ -9,6 +9,7 @@ import {
   buildTalksPath,
   formatTalkFormat,
   formatTalkMetaDescription,
+  formatTranscriptFetchFailure,
   getEditTalkTab,
   getStudyJumpLinks,
   isTranscriptFetchCoolingDown,
@@ -167,6 +168,53 @@ describe('isTranscriptFetchCoolingDown', () => {
     expect(isTranscriptFetchCoolingDown(fetch, now)).toBe(true);
     expect(isTranscriptFetchCoolingDown(fetch, retryAfter)).toBe(false);
     expect(isTranscriptFetchCoolingDown({ status: 'failed' }, now)).toBe(false);
+  });
+});
+
+describe('formatTranscriptFetchFailure with a cost', () => {
+  const creditsResetAt = Date.UTC(2026, 11, 1, 12);
+
+  it('names the length, estimate, credits left and reset date', () => {
+    const text = formatTranscriptFetchFailure({
+      cost: {
+        creditsLeft: 100,
+        creditsResetAt,
+        durationSeconds: 2501,
+        estimatedCredits: 42,
+      },
+      errorCode: 'NEEDS_CONFIRMATION',
+      message: 'Needs confirmation.',
+    });
+
+    expect(text).toMatch(/^Needs confirmation\. /);
+    expect(text).toContain('About 42 minutes, about 42 credits.');
+    expect(text).toContain('100 credits left.');
+    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+  });
+
+  it('says the cost is unknown and still names credits left', () => {
+    const text = formatTranscriptFetchFailure({
+      cost: { creditsLeft: 100, creditsResetAt },
+      errorCode: 'NEEDS_CONFIRMATION',
+      message: 'Needs confirmation.',
+    });
+
+    expect(text).toContain('Cost unknown.');
+    expect(text).toContain('100 credits left.');
+    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+  });
+
+  it('names the shortfall when over budget, without a separate retry time', () => {
+    const text = formatTranscriptFetchFailure({
+      cost: { creditsLeft: 30, creditsResetAt, estimatedCredits: 84 },
+      errorCode: 'OVER_BUDGET',
+      message: 'Over budget.',
+      retryAfter: creditsResetAt,
+    });
+
+    expect(text).toContain('Short by 54 credits.');
+    expect(text).toMatch(/Credits reset Dec 1, 2026/);
+    expect(text).not.toContain('Try again after');
   });
 });
 

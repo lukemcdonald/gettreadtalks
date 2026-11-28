@@ -25,8 +25,10 @@ import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/promp
 import {
   clearCreatedTalkTranscriptFetch,
   formatTranscriptFetchFailure,
+  formatTranscriptGenerateLabel,
   hasCreatedTalkTranscriptFetch,
   hasTalkTranscriptSource,
+  isTranscriptFetchAwaitingConfirmation,
   isTranscriptFetchCoolingDown,
   isTranscriptSourceUnsupported,
   shouldAutoFetchTalkTranscript,
@@ -44,6 +46,11 @@ function getTranscriptFetchStatusText(
 
   if (fetch?.status === 'failed') {
     const detail = formatTranscriptFetchFailure(fetch);
+
+    if (isTranscriptFetchAwaitingConfirmation(fetch) && detail) {
+      return detail;
+    }
+
     return detail ? `Failed. ${detail}` : 'Failed';
   }
 
@@ -109,6 +116,7 @@ function TalkTranscriptFetchControls({
     coolingDown ||
     isTranscriptSourceUnsupported(fetch);
   const statusText = getTranscriptFetchStatusText(fetch, saved);
+  const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
   useEffect(() => {
     if (!fetch?.retryAfter || fetch.retryAfter <= Date.now()) {
@@ -152,6 +160,11 @@ function TalkTranscriptFetchControls({
     setConfirmOpen(true);
   }
 
+  // The button names the cost, so clicking it is the confirmation.
+  function handleGenerate() {
+    mutate({ confirmCost: true, confirmRefetch: saved, talkId });
+  }
+
   return (
     <Field>
       {showLabel ? <FieldLabel>Transcript</FieldLabel> : null}
@@ -163,7 +176,19 @@ function TalkTranscriptFetchControls({
         >
           {statusText}
         </p>
-        {saved ? null : (
+        {awaitingConfirmation ? (
+          <Button
+            data-testid="generate-transcript"
+            disabled={disabled}
+            onClick={handleGenerate}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            {formatTranscriptGenerateLabel(fetch?.cost)}
+          </Button>
+        ) : null}
+        {saved || awaitingConfirmation ? null : (
           <Button
             data-testid="get-transcript"
             disabled={disabled}
@@ -175,7 +200,7 @@ function TalkTranscriptFetchControls({
             Get
           </Button>
         )}
-        {saved ? (
+        {saved && !awaitingConfirmation ? (
           <Button
             disabled={disabled}
             onClick={handleRefetch}
@@ -187,6 +212,15 @@ function TalkTranscriptFetchControls({
           </Button>
         ) : null}
       </div>
+      {awaitingConfirmation ? (
+        <p
+          className="text-muted-foreground text-sm"
+          data-testid="transcript-local-hint"
+        >
+          Or transcribe it locally for free and paste the result into the
+          transcript editor.
+        </p>
+      ) : null}
       <RefetchTranscriptDialog
         onConfirm={() => {
           setConfirmOpen(false);

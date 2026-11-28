@@ -1,6 +1,7 @@
 import type { TalkFormat } from '@/convex/model/talks/validators';
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk, TalkId } from '@/features/talks/types';
+import type { TranscriptFetchCost } from '@/convex/model/talks/validators';
 
 import { site } from '@/configs/site';
 import { slugify } from '@/convex/lib/utils';
@@ -135,12 +136,75 @@ export function isTranscriptFetchCoolingDown(
   return fetch?.status === 'failed' && (fetch.retryAfter ?? 0) > now;
 }
 
+export function isTranscriptFetchAwaitingConfirmation(
+  fetch: { errorCode?: string; status?: string } | null
+) {
+  return fetch?.status === 'failed' && fetch.errorCode === 'NEEDS_CONFIRMATION';
+}
+
+function formatCredits(credits: number) {
+  return `${credits} ${credits === 1 ? 'credit' : 'credits'}`;
+}
+
+export function formatTranscriptGenerateLabel(cost?: TranscriptFetchCost) {
+  if (cost?.estimatedCredits === undefined) {
+    return 'Generate';
+  }
+
+  return `Generate (about ${formatCredits(cost.estimatedCredits)})`;
+}
+
+function formatTranscriptFetchEstimate({
+  durationSeconds,
+  estimatedCredits,
+}: TranscriptFetchCost) {
+  const estimate =
+    estimatedCredits === undefined
+      ? 'cost unknown'
+      : `about ${formatCredits(estimatedCredits)}`;
+
+  if (durationSeconds === undefined) {
+    return estimatedCredits === undefined
+      ? 'Cost unknown.'
+      : `About ${formatCredits(estimatedCredits)}.`;
+  }
+
+  // Rounded up, as generation is billed by the started minute.
+  return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
+}
+
+/** The cost as the transcripts service last reported it; over budget leads with the shortfall. */
+function formatTranscriptFetchCost(
+  cost: TranscriptFetchCost,
+  errorCode?: string
+) {
+  const { creditsLeft, estimatedCredits } = cost;
+  const shortfall =
+    errorCode === 'OVER_BUDGET' &&
+    creditsLeft !== undefined &&
+    estimatedCredits !== undefined
+      ? `Short by ${formatCredits(estimatedCredits - creditsLeft)}.`
+      : formatTranscriptFetchEstimate(cost);
+  const left =
+    creditsLeft === undefined
+      ? 'Credits left unknown.'
+      : `${formatCredits(creditsLeft)} left.`;
+
+  return `${shortfall} ${left} Credits reset ${formatTranscriptRetryAfter(cost.creditsResetAt)}.`;
+}
+
 export function formatTranscriptFetchFailure(fetch: {
+  cost?: TranscriptFetchCost;
+  errorCode?: string;
   message?: string;
   retryAfter?: number;
 }) {
   if (!fetch.message) {
     return null;
+  }
+
+  if (fetch.cost) {
+    return `${fetch.message} ${formatTranscriptFetchCost(fetch.cost, fetch.errorCode)}`;
   }
 
   if (!fetch.retryAfter) {
