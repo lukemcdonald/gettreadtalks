@@ -145,6 +145,18 @@ type TranscriptFetchStageInput = Parameters<
   typeof formatTranscriptFetchFailure
 >[0] & { status?: string };
 
+const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost on the transcript row.';
+
+function formatTranscriptConfirmMessage(
+  fetch: TranscriptFetchStageInput | null
+) {
+  const detail = formatTranscriptFetchFailure(fetch ?? {});
+
+  return detail
+    ? `${TRANSCRIPT_CONFIRM_HINT} ${detail}`
+    : TRANSCRIPT_CONFIRM_HINT;
+}
+
 function getTranscriptStage({
   fetch,
   hasSource,
@@ -163,12 +175,8 @@ function getTranscriptStage({
   }
 
   // Needs the admin, not a retry, so it is not a failure.
-  if (fetch && isTranscriptFetchAwaitingConfirmation(fetch)) {
-    return {
-      kind: 'waiting',
-      message:
-        `Confirm the cost on the transcript row. ${formatTranscriptFetchFailure(fetch) ?? ''}`.trim(),
-    };
+  if (isTranscriptFetchAwaitingConfirmation(fetch)) {
+    return { kind: 'waiting', message: formatTranscriptConfirmMessage(fetch) };
   }
 
   if (fetch?.status === 'failed' && isTranscriptSourceUnsupported(fetch)) {
