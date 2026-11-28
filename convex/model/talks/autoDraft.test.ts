@@ -559,6 +559,34 @@ describe('confirmed transcript generation', () => {
     });
   });
 
+  it('starts no second run while a confirmed run is waiting on the service', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+
+      const run = await t.mutation(
+        internal.talks.insertPendingTalkTranscriptFetch,
+        { talkId }
+      );
+
+      expect(run).toBeNull();
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        status: 'pending',
+      });
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, { talkId })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+    });
+  });
+
   it('replaces a saved transcript on a confirmed re-fetch', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
       const talkId = await createTalk(asAdmin, speakerId, 'Saved Talk');

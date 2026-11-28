@@ -30,9 +30,8 @@ import { clearTalkDraftStep } from './autoDraft';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
-  hasPendingTalkTranscriptFetch,
   loadLatestTalkTranscriptFetch,
-  loadProcessingTalkTranscriptFetch,
+  loadPendingTalkTranscriptFetch,
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
 import {
@@ -631,7 +630,7 @@ export const createTalkTranscriptFetch = mutation({
       );
     }
 
-    if (await loadProcessingTalkTranscriptFetch(ctx, talkId)) {
+    if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
       throwValidationError(TRANSCRIPT_PROCESSING_MESSAGE);
     }
 
@@ -640,8 +639,7 @@ export const createTalkTranscriptFetch = mutation({
 
       if (
         latest?.status !== 'failed' ||
-        latest.errorCode !== 'NEEDS_CONFIRMATION' ||
-        (await hasPendingTalkTranscriptFetch(ctx, { talkId }))
+        latest.errorCode !== 'NEEDS_CONFIRMATION'
       ) {
         throwValidationError(
           'This transcript is not waiting for cost confirmation.'

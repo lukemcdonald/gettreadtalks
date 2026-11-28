@@ -145,7 +145,7 @@ type TranscriptFetchStageInput = Parameters<
   typeof formatTranscriptFetchFailure
 >[0] & { status?: string };
 
-const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost on the transcript row.';
+const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost on the Transcript tab.';
 
 function formatTranscriptConfirmMessage(
   fetch: TranscriptFetchStageInput | null

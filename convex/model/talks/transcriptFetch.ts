@@ -13,19 +13,6 @@ import { internalAction, internalMutation } from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 
-/** A confirmed run has no job until the service answers, so any pending run may already be paying. */
-export async function hasPendingTalkTranscriptFetch(
-  ctx: MutationCtx,
-  { talkId }: { talkId: Id<'talks'> }
-) {
-  const runs = await ctx.db
-    .query('talkTranscriptFetches')
-    .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-    .collect();
-
-  return runs.some((run) => run.status === 'pending');
-}
-
 export async function loadLatestTalkTranscriptFetch(
   ctx: MutationCtx | QueryCtx,
   { talkId }: { talkId: Id<'talks'> }
@@ -97,10 +84,10 @@ const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
 };
 
 export const TRANSCRIPT_CONFIRM_COST_MESSAGE =
-  'This transcript must be generated from the audio, which costs credits. Confirm the cost on the transcript row first.';
+  'This transcript must be generated from the audio, which costs credits. Confirm the cost on the Transcript tab first.';
 
 export const TRANSCRIPT_OVER_BUDGET_MESSAGE =
-  'There are not enough transcript credits left this month. The transcript row shows when they reset.';
+  'There are not enough transcript credits left this month. The Transcript tab shows when they reset.';
 
 export const TRANSCRIPT_PROCESSING_MESSAGE =
   'The transcript is still being generated. Try again in a few minutes.';
@@ -108,17 +95,17 @@ export const TRANSCRIPT_PROCESSING_MESSAGE =
 /** The service's suggested wait when a still-processing answer names none. */
 const PROCESSING_RETRY_MS = 15_000;
 
-/** A pending run that is resuming a job, so a new fetch would pay for the same transcript twice. */
-export async function loadProcessingTalkTranscriptFetch(
+/** One run at a time: a pending run may already be paying, even before the service returns a job. */
+export async function loadPendingTalkTranscriptFetch(
   ctx: MutationCtx | QueryCtx,
-  talkId: Id<'talks'>
+  { talkId }: { talkId: Id<'talks'> }
 ) {
   const runs = await ctx.db
     .query('talkTranscriptFetches')
     .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
     .collect();
 
-  return runs.find((run) => run.status === 'pending' && run.jobId) ?? null;
+  return runs.find((run) => run.status === 'pending') ?? null;
 }
 
 interface TranscriptFetchProcessing {
@@ -376,26 +363,21 @@ export const saveTalkTranscriptFetchJob = internalMutation({
   returns: v.null(),
 });
 
-/** Starts a run, or returns the job a pending run is already resuming. */
+/** Starts a run, or returns null while another run is still pending. */
 export const insertPendingTalkTranscriptFetch = internalMutation({
   args: {
     talkId: v.id('talks'),
   },
   handler: async (ctx, { talkId }) => {
-    const processing = await loadProcessingTalkTranscriptFetch(ctx, talkId);
-
-    if (processing?.jobId) {
-      return { jobId: processing.jobId };
+    if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
+      return null;
     }
 
     const { runId } = await createPendingTalkTranscriptFetch(ctx, { talkId });
 
     return runId;
   },
-  returns: v.union(
-    v.id('talkTranscriptFetches'),
-    v.object({ jobId: v.string() })
-  ),
+  returns: v.union(v.id('talkTranscriptFetches'), v.null()),
 });
 
 export const fetchTalkTranscript = internalAction({
@@ -445,7 +427,7 @@ export const fetchTalkTranscript = internalAction({
 
 export type EnsureTalkTranscriptResult =
   | TranscriptFetchFailure
-  | TranscriptFetchProcessing
+  | { status: 'processing' }
   | {
       errorCode: 'NO_TRANSCRIPT_SOURCE';
       message: string;
@@ -545,8 +527,8 @@ export async function ensureTalkTranscriptText(
     { talkId: args.talkId }
   );
 
-  if (typeof run !== 'string') {
-    return { jobId: run.jobId, status: 'processing' };
+  if (!run) {
+    return { status: 'processing' };
   }
 
   return await fetchAndCompleteTalkTranscript(ctx, {

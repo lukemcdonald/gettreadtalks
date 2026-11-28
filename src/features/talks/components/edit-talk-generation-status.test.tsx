@@ -61,7 +61,7 @@ describe('TalkGenerationStatusList', () => {
           summary: { kind: 'missing' },
           transcript: {
             kind: 'waiting',
-            message: 'Confirm the cost on the transcript row.',
+            message: 'Confirm the cost on the Transcript tab.',
           },
         }}
       />
@@ -69,6 +69,6 @@ describe('TalkGenerationStatusList', () => {
 
     expect(
       screen.getByTestId('talk-generation-status-transcript')
-    ).toHaveTextContent('Confirm the cost on the transcript row.');
+    ).toHaveTextContent('Confirm the cost on the Transcript tab.');
   });
 });

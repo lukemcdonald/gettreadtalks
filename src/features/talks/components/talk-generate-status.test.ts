@@ -187,7 +187,7 @@ describe('getTalkGenerationStatus', () => {
 
     expect(transcript.kind).toBe('waiting');
     expect(transcript.message).toMatch(
-      /^Confirm the cost on the transcript row\./u
+      /^Confirm the cost on the Transcript tab\./u
     );
     expect(transcript.message).toContain('100 credits left.');
 

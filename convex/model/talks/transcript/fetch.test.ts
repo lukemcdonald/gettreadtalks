@@ -246,7 +246,7 @@ describe('toGenerateTranscriptEnsureFailure', () => {
     });
   });
 
-  it('points a talk waiting on the cost to the transcript row', () => {
+  it('points a talk waiting on the cost to the Transcript tab', () => {
     expect(
       toGenerateTranscriptEnsureFailure({
         errorCode: 'NEEDS_CONFIRMATION',
