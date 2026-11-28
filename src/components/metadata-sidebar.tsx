@@ -35,11 +35,7 @@ const ACTIONS_CLASS_NAME: Record<MetadataSidebarLayout, string> = {
   row: 'flex flex-wrap gap-2 *:contents',
 };
 
-/**
- * Children are rows of actions. Column gives each row the full width, split
- * equally between the buttons that render, and hides empty rows; row flows
- * every action inline.
- */
+/** Each child is a row of actions; a row with no rendered buttons collapses. */
 export function MetadataSidebarActions({
   children,
   layout,

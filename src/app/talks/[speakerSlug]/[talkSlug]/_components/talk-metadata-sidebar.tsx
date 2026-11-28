@@ -28,8 +28,7 @@ function TalkFormatGroup({ format }: { format: Talk['format'] }) {
 }
 
 interface TalkMetadataSidebarProps {
-  /** About already shows the format, so the sidebar skips it. */
-  hasAbout?: boolean;
+  hideFormat?: boolean;
   layout: MetadataSidebarLayout;
   speaker: Speaker | null;
   talk: Talk;
@@ -37,7 +36,7 @@ interface TalkMetadataSidebarProps {
 }
 
 export function TalkMetadataSidebar({
-  hasAbout,
+  hideFormat,
   layout,
   speaker,
   talk,
@@ -63,7 +62,7 @@ export function TalkMetadataSidebar({
         </MetadataGroup>
       )}
 
-      {!hasAbout && <TalkFormatGroup format={talk.format} />}
+      {!hideFormat && <TalkFormatGroup format={talk.format} />}
     </MetadataSidebar>
   );
 }

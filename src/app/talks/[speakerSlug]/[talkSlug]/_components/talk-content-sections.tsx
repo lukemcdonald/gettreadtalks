@@ -1,3 +1,4 @@
+import type { TalkFormat } from '@/convex/model/talks/validators';
 import type { Clip } from '@/features/clips/types';
 import type { Collection } from '@/features/collections/types';
 import type { Speaker } from '@/features/speakers/types';
@@ -8,6 +9,7 @@ import type { ReactNode } from 'react';
 import { TalkMetadataSidebar } from '@/app/talks/[speakerSlug]/[talkSlug]/_components/talk-metadata-sidebar';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { ProseParagraphs } from '@/components/prose-paragraphs';
+import { Separator } from '@/components/ui';
 import { ClipCard } from '@/features/clips/components/clip-card';
 import { CollectionMediaCard } from '@/features/collections/components/collection-media-card';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
@@ -24,7 +26,7 @@ interface TalkContentSectionsProps {
   topics: Topic[];
 }
 
-function TalkFormatMeta({ format }: { format: NonNullable<Talk['format']> }) {
+function TalkFormatMeta({ format }: { format: TalkFormat }) {
   return (
     <dl className="flex gap-1.5">
       <dt className="after:content-[':']">Format</dt>
@@ -55,7 +57,7 @@ function TalkReadingSections({
         </FeaturedGrid>
       )}
 
-      {about && study && <hr className="border-input" />}
+      {about && study && <Separator className="bg-input" />}
 
       {study && (
         <FeaturedGrid
@@ -135,7 +137,7 @@ export function TalkContentSections({
 
           <aside className="order-1 lg:sticky lg:top-20 lg:order-2 lg:h-fit">
             <TalkMetadataSidebar
-              hasAbout={!!about}
+              hideFormat={!!about}
               layout="column"
               speaker={speaker}
               talk={talk}
