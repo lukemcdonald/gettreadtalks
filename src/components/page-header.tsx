@@ -28,7 +28,6 @@ const descriptionVariants = cva('text-muted-foreground', {
 });
 
 interface PageHeaderProps {
-  actions?: ReactNode;
   className?: string;
   description?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
@@ -36,21 +35,17 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({
-  actions,
   className,
   description,
   size = 'md',
   title,
 }: PageHeaderProps) {
   return (
-    <header className={cn('flex items-start justify-between gap-4', className)}>
-      <div className="max-w-prose min-w-0 space-y-2">
-        <h1 className={titleVariants({ size })}>{title}</h1>
-        {!!description && (
-          <div className={descriptionVariants({ size })}>{description}</div>
-        )}
-      </div>
-      {!!actions && <div className="shrink-0">{actions}</div>}
+    <header className={cn('max-w-prose min-w-0 space-y-2', className)}>
+      <h1 className={titleVariants({ size })}>{title}</h1>
+      {!!description && (
+        <div className={descriptionVariants({ size })}>{description}</div>
+      )}
     </header>
   );
 }

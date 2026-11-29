@@ -22,4 +22,3 @@ export * from './search-input';
 export * from './section';
 export * from './select-filter';
 export * from './sort-select';
-export * from './toggle-icon-button';

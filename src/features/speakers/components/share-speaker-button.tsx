@@ -13,6 +13,7 @@ interface ShareSpeakerButtonProps {
 export function ShareSpeakerButton({ speaker }: ShareSpeakerButtonProps) {
   return (
     <ShareButton
+      appearance="label"
       onShare={(method) =>
         track('speaker_shared', {
           method,
