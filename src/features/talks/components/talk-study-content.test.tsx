@@ -29,6 +29,19 @@ describe('TalkStudyContent', () => {
     ).toHaveAttribute('href', 'https://www.esv.org/1+Corinthians+15:1-4/');
   });
 
+  it('recognizes an indented key passages heading', () => {
+    render(
+      <TalkStudyContent
+        body={'   ## Key passages ##\n\n### Romans 8:28\nWhy it matters.'}
+      />
+    );
+
+    expect(screen.getByRole('link', { name: /Romans 8:28/u })).toHaveAttribute(
+      'href',
+      'https://www.esv.org/Romans+8:28/'
+    );
+  });
+
   it('leaves headings outside key passages unlinked', () => {
     render(<TalkStudyContent body={STUDY} />);
 

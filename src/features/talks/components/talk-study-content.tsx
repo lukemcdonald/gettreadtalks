@@ -101,7 +101,9 @@ const passageMarkdownComponents: Components = {
   h3: PassageHeading,
 };
 
-const KEY_PASSAGES_HEADING = /^##\s+Key passages\s*$/imu;
+// Same `##` heading grammar as getStudyJumpLinks: up to 3 leading spaces, optional closing #s.
+const PART_HEADING_START = /^(?= {0,3}##[ \t])/mu;
+const KEY_PASSAGES_HEADING = /^ {0,3}##[ \t]+Key passages[ \t#]*$/imu;
 
 export function TalkStudyContent({ body }: { body?: string | null }) {
   const markdown = body?.trim();
@@ -116,7 +118,7 @@ export function TalkStudyContent({ body }: { body?: string | null }) {
       data-testid="talk-study-content"
     >
       {/* Split at part headings so only Key passages items become links. */}
-      {markdown.split(/^(?=##\s)/mu).map((part, index) => (
+      {markdown.split(PART_HEADING_START).map((part, index) => (
         <Markdown
           allowedElements={STUDY_MARKDOWN_ELEMENTS}
           components={
