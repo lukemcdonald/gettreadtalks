@@ -34,7 +34,7 @@ Use the Fallow skill for deeper audit and debug workflows.
 
 ## Naming
 
-Applies to `src/` and Convex internal helpers. Convex registered query/mutation names (`get`, `list`, `listAll`, `search`, and the mutation verbs below) stay as framework API names.
+Applies to `src/` and Convex internal helpers. Convex registered query/mutation names (`get`, `list`, `listAll`, `search`, and the mutation verbs in `convex/AGENTS.md`) stay as framework API names.
 
 - `get*`: cheap sync read or computed value; never async or side effects
 - `load*` / `fetch*`: async I/O reading content (`fetch*` for network)
@@ -136,45 +136,7 @@ Public reads live in `src/features/*/queries` with `'use cache'`, `cacheLife()`,
 
 ## Convex
 
-### File Structure
-
-- `convex/{domain}.ts` - Public API exports
-- `convex/model/{domain}/` - Use only the standard top-level files the domain needs (`schema`, `validators`, `types`, `queries`, `mutations`, `helpers`, `index`, `test.factory`, and matching tests).
-- Feature-specific code goes in a subfolder named for the feature, never for the action. Inside it, use a standard file name only when the file really is that kind of file; otherwise name the file for what it does. Never create a folder that holds a single standard-named file.
-- `convex/model/auth/` - Authentication helpers
-- `convex/lib/` - Shared utilities
-
-### File Naming
-
-Convex only allows alphanumeric characters, underscores, and periods in file/folder names. Kebab-case is not supported and will cause deployment errors.
-
-- Multi-word files/folders: **camelCase** (e.g., `affiliateLinks.ts`, `betterAuth/`, `rotateContent.ts`)
-- Single-word files: lowercase (e.g., `filters.ts`, `sort.ts`, `utils.ts`)
-
-### Naming Conventions
-
-Registered query/mutation names stay as framework API names (see Naming). Internal helpers follow Naming.
-
-_Queries:_
-
-- `get*` — Single document or null
-- `list*` — Filtered/public array with enrichment
-- `listAll*` — Unfiltered array for admin
-- `listAll*` is admin-only; registered queries are named for what they return
-- `search*` — Search results
-- Internal visibility helpers live in `convex/model/{entity}/helpers.ts` as `listPublished*` / `searchPublished*` and are not registered
-- `list*`/`get*`/`search*` return data; `*Query` is a file-private unexecuted query builder (e.g. `publishedTalksQuery`); `enrich*`/`filter*`/`normalize*` transform already-fetched data
-- Shared exported constants live in `constants.ts`; single-file values stay local
-
-_Mutations:_
-
-- `create*`, `update*`, `archive*` (soft delete), `destroy*` (hard delete)
-- `add*To*`, `remove*From*` — Associations
-- `favorite*`, `unfavorite*`, `finish*`, `unfinish*` — User actions
-
-### Helper arguments
-
-An internal helper that takes a Convex context and any other value takes that context and one args object, typed inline on the parameter and read from that object. Name the type only when it is exported or shared by more than one helper, and reuse an existing type instead of retyping its fields.
+File layout, file naming, query and mutation naming, and helper arguments for `convex/` live in `convex/AGENTS.md`, which loads when working under `convex/`.
 
 ### Query & Action Directives
 
