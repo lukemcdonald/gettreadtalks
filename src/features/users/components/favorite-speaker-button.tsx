@@ -5,7 +5,7 @@ import type { Speaker } from '@/features/speakers/types';
 import { Authenticated } from 'convex/react';
 import { HeartIcon } from 'lucide-react';
 
-import { ToggleIconButton } from '@/components/ui';
+import { ActionButton } from '@/components/ui';
 import { useToggleSpeakerFavorited } from '@/features/users/hooks/use-toggle-speaker-favorited';
 
 interface FavoriteSpeakerButtonProps {
@@ -18,13 +18,13 @@ function FavoriteButton({ speaker }: FavoriteSpeakerButtonProps) {
   });
 
   return (
-    <ToggleIconButton
-      activeLabel="Unfavorite"
+    <ActionButton
+      data-testid="favorite-speaker"
       icon={HeartIcon}
-      inactiveLabel="Favorite"
-      isActive={isFavorited}
+      label="Favorite"
       loading={isLoading}
-      onToggle={toggle}
+      onClick={toggle}
+      pressed={isFavorited}
     />
   );
 }

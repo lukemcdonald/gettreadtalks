@@ -9,7 +9,7 @@ import {
 import { TopicSidebar } from '@/app/topics/[topicSlug]/_components/topic-sidebar';
 import { TopicTalks } from '@/app/topics/[topicSlug]/_components/topic-talks';
 import { formatTopicPageDescription } from '@/app/topics/[topicSlug]/_components/topic-talks-description';
-import { AdminEditButton } from '@/components/admin-edit-button';
+import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { ArchiveBackLink } from '@/components/archive-back-link';
 import { JsonLd } from '@/components/json-ld';
 import { SidebarLayout } from '@/components/layouts';
@@ -55,14 +55,19 @@ async function TopicHeader({ topicSlug }: { topicSlug: string }) {
         })}
       />
       <ArchiveBackLink href={buildTopicsPath()} label="Topics" />
-      <PageHeader
-        actions={<AdminEditButton entity="topics" id={topic._id} />}
-        description={description}
-        size="lg"
-        title={topic.title}
-      />
+      <PageHeader description={description} size="lg" title={topic.title} />
     </>
   );
+}
+
+async function TopicActions({ topicSlug }: { topicSlug: string }) {
+  const topicResult = await loadTopicBySlug({ slug: topicSlug });
+
+  if (!topicResult) {
+    return null;
+  }
+
+  return <AdminActionsGroup entity="topics" id={topicResult.topic._id} />;
 }
 
 export async function TopicPageContent({
@@ -85,9 +90,14 @@ export async function TopicPageContent({
       }
       render={<article />}
       sidebar={
-        <Suspense fallback={<TopicSidebarSkeleton />}>
-          <TopicSidebar topicSlug={topicSlug} />
-        </Suspense>
+        <div className="flex flex-col gap-8">
+          <Suspense fallback={null}>
+            <TopicActions topicSlug={topicSlug} />
+          </Suspense>
+          <Suspense fallback={<TopicSidebarSkeleton />}>
+            <TopicSidebar topicSlug={topicSlug} />
+          </Suspense>
+        </div>
       }
       sidebarSticky
     />

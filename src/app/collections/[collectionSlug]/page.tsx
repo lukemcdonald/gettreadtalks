@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { buildCollectionJsonLd } from '@/app/collections/[collectionSlug]/_components/collection-json-ld';
 import { CollectionSidebar } from '@/app/collections/[collectionSlug]/_components/collection-sidebar';
 import { getUniqueSpeakersFromTalks } from '@/app/collections/[collectionSlug]/_components/unique-speakers';
-import { AdminEditButton } from '@/components/admin-edit-button';
+import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { ArchiveBackLink } from '@/components/archive-back-link';
 import { JsonLd } from '@/components/json-ld';
 import { SidebarLayout } from '@/components/layouts';
@@ -81,9 +81,6 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               label="Collections"
             />
             <PageHeader
-              actions={
-                <AdminEditButton entity="collections" id={collection._id} />
-              }
               description={collection.description}
               size="lg"
               title={collection.title}
@@ -91,7 +88,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           </>
         }
         render={<article />}
-        sidebar={<CollectionSidebar speakers={uniqueSpeakers} />}
+        sidebar={
+          <div className="flex flex-col gap-8">
+            <AdminActionsGroup entity="collections" id={collection._id} />
+            <CollectionSidebar speakers={uniqueSpeakers} />
+          </div>
+        }
       />
     </>
   );

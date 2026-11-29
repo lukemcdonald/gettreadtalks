@@ -1,7 +1,12 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { Topic } from '@/features/topics/types';
 
+import { AdminEditButton } from '@/components/admin-edit-button';
 import { MetadataGroup } from '@/components/metadata-group';
+import {
+  MetadataSidebar,
+  MetadataSidebarActions,
+} from '@/components/metadata-sidebar';
 import { ShareSpeakerButton } from '@/features/speakers/components/share-speaker-button';
 import { SpeakerMinistryLink } from '@/features/speakers/components/speaker-ministry-link';
 import { TopicLinks } from '@/features/topics/components/topic-links';
@@ -13,14 +18,10 @@ interface SpeakerMetadataSidebarProps {
   topics: Topic[];
 }
 
-export function SpeakerMetadataSidebar({
-  hideAbout,
-  speaker,
-  topics,
-}: SpeakerMetadataSidebarProps) {
+function SpeakerAboutGroups({ speaker }: { speaker: Speaker }) {
   return (
-    <div className="flex flex-col gap-8 sm:flex-row sm:flex-wrap sm:gap-12 lg:flex-col lg:gap-8">
-      {!hideAbout && speaker.description && (
+    <>
+      {speaker.description && (
         <MetadataGroup className="sm:basis-full lg:basis-auto" label="About">
           <p className="text-muted-foreground text-sm leading-relaxed">
             {speaker.description}
@@ -28,7 +29,7 @@ export function SpeakerMetadataSidebar({
         </MetadataGroup>
       )}
 
-      {!hideAbout && (speaker.ministry || speaker.websiteUrl) && (
+      {(speaker.ministry || speaker.websiteUrl) && (
         <MetadataGroup label="Ministry">
           <SpeakerMinistryLink
             className="text-foreground text-sm"
@@ -36,19 +37,38 @@ export function SpeakerMetadataSidebar({
           />
         </MetadataGroup>
       )}
+    </>
+  );
+}
+
+export function SpeakerMetadataSidebar({
+  hideAbout,
+  speaker,
+  topics,
+}: SpeakerMetadataSidebarProps) {
+  return (
+    <MetadataSidebar layout="column">
+      <MetadataGroup label="Actions">
+        <MetadataSidebarActions layout="column">
+          <div>
+            <ShareSpeakerButton speaker={speaker} />
+          </div>
+          <div>
+            <FavoriteSpeakerButton speaker={speaker} />
+          </div>
+          <div>
+            <AdminEditButton entity="speakers" id={speaker._id} />
+          </div>
+        </MetadataSidebarActions>
+      </MetadataGroup>
+
+      {!hideAbout && <SpeakerAboutGroups speaker={speaker} />}
 
       {topics.length > 0 && (
         <MetadataGroup label="Topics">
           <TopicLinks topics={topics} />
         </MetadataGroup>
       )}
-
-      <MetadataGroup label="Actions">
-        <div className="flex flex-wrap gap-2">
-          <ShareSpeakerButton speaker={speaker} />
-          <FavoriteSpeakerButton speaker={speaker} />
-        </div>
-      </MetadataGroup>
-    </div>
+    </MetadataSidebar>
   );
 }

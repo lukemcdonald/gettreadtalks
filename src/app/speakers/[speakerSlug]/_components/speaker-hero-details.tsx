@@ -1,6 +1,5 @@
 import type { Speaker } from '@/features/speakers/types';
 
-import { AdminEditButton } from '@/components/admin-edit-button';
 import { ArchiveBackLink } from '@/components/archive-back-link';
 import { HeroTitle } from '@/components/hero';
 import { SpeakerAvatar } from '@/features/speakers/components/speaker-avatar';
@@ -48,12 +47,9 @@ export function SpeakerHeroDetails({
         <div className="max-w-full space-y-2">
           <div>
             <ArchiveBackLink href={buildSpeakersPath()} label="Speakers" />
-            <div className="flex flex-wrap items-center gap-3">
-              <HeroTitle className="text-foreground min-w-0">
-                {speakerName}
-              </HeroTitle>
-              <AdminEditButton entity="speakers" id={speaker._id} />
-            </div>
+            <HeroTitle className="text-foreground min-w-0">
+              {speakerName}
+            </HeroTitle>
           </div>
           {speaker.role && (
             <p className="text-muted-foreground text-sm">{speaker.role}</p>
