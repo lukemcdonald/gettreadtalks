@@ -1,3 +1,4 @@
+import type { TalkFormat } from '@/convex/model/talks/validators';
 import type { Clip } from '@/features/clips/types';
 import type { Collection } from '@/features/collections/types';
 import type { Speaker } from '@/features/speakers/types';
@@ -8,10 +9,11 @@ import type { ReactNode } from 'react';
 import { TalkMetadataSidebar } from '@/app/talks/[speakerSlug]/[talkSlug]/_components/talk-metadata-sidebar';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { ProseParagraphs } from '@/components/prose-paragraphs';
+import { Separator } from '@/components/ui';
 import { ClipCard } from '@/features/clips/components/clip-card';
 import { CollectionMediaCard } from '@/features/collections/components/collection-media-card';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
-import { getStudyJumpLinks } from '@/features/talks/utils';
+import { formatTalkFormat, getStudyJumpLinks } from '@/features/talks/utils';
 
 interface TalkContentSectionsProps {
   clips: Clip[];
@@ -24,11 +26,22 @@ interface TalkContentSectionsProps {
   topics: Topic[];
 }
 
+function TalkFormatMeta({ format }: { format: TalkFormat }) {
+  return (
+    <dl className="flex gap-1.5">
+      <dt className="after:content-[':']">Format</dt>
+      <dd className="text-foreground">{formatTalkFormat(format)}</dd>
+    </dl>
+  );
+}
+
 function TalkReadingSections({
   about,
+  format,
   study,
 }: {
   about?: string;
+  format: Talk['format'];
   study?: string;
 }) {
   return (
@@ -36,7 +49,7 @@ function TalkReadingSections({
       {about && (
         <FeaturedGrid
           columns={{ default: 1 }}
-          description="What this talk covers."
+          description={format && <TalkFormatMeta format={format} />}
           sticky
           title="About"
         >
@@ -44,10 +57,11 @@ function TalkReadingSections({
         </FeaturedGrid>
       )}
 
+      {about && study && <Separator className="bg-input" />}
+
       {study && (
         <FeaturedGrid
           columns={{ default: 1 }}
-          description="Go deeper on your own or with a group."
           quickLinks={getStudyJumpLinks(study)}
           sticky
           title="Study"
@@ -115,10 +129,15 @@ export function TalkContentSections({
     <div className="space-y-12 lg:space-y-16">
       {about || study ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-[1fr_280px]">
-          <TalkReadingSections about={about} study={study} />
+          <TalkReadingSections
+            about={about}
+            format={talk.format}
+            study={study}
+          />
 
           <aside className="order-1 lg:sticky lg:top-20 lg:order-2 lg:h-fit">
             <TalkMetadataSidebar
+              hideFormat={!!about}
               layout="column"
               speaker={speaker}
               talk={talk}

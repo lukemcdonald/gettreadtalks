@@ -3,7 +3,6 @@ import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
 import type { Topic } from '@/features/topics/types';
 
-import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { AdminEditButton } from '@/components/admin-edit-button';
 import { MetadataGroup } from '@/components/metadata-group';
 import {
@@ -29,6 +28,7 @@ function TalkFormatGroup({ format }: { format: Talk['format'] }) {
 }
 
 interface TalkMetadataSidebarProps {
+  hideFormat?: boolean;
   layout: MetadataSidebarLayout;
   speaker: Speaker | null;
   talk: Talk;
@@ -36,6 +36,7 @@ interface TalkMetadataSidebarProps {
 }
 
 export function TalkMetadataSidebar({
+  hideFormat,
   layout,
   speaker,
   talk,
@@ -46,6 +47,10 @@ export function TalkMetadataSidebar({
       <MetadataGroup label="Actions">
         <MetadataSidebarActions layout={layout}>
           <TalkActions speaker={speaker} talk={talk} />
+          <div>
+            <AdminEditButton entity="talks" id={talk._id} />
+            <FeatureTalkButton speaker={speaker} talk={talk} />
+          </div>
         </MetadataSidebarActions>
       </MetadataGroup>
 
@@ -57,12 +62,7 @@ export function TalkMetadataSidebar({
         </MetadataGroup>
       )}
 
-      <TalkFormatGroup format={talk.format} />
-
-      <AdminActionsGroup layout={layout}>
-        <AdminEditButton entity="talks" id={talk._id} />
-        <FeatureTalkButton speaker={speaker} talk={talk} />
-      </AdminActionsGroup>
+      {!hideFormat && <TalkFormatGroup format={talk.format} />}
     </MetadataSidebar>
   );
 }

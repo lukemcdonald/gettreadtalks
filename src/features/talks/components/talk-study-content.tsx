@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 
+import { ExternalLinkIcon } from 'lucide-react';
 import { isValidElement } from 'react';
 import Markdown from 'react-markdown';
 
+import { Link } from '@/components/ui/link';
 import { slugify } from '@/convex/lib/utils';
+import { buildEsvPassageUrl } from '@/lib/scripture';
 import { cn } from '@/utils';
 
 const STUDY_MARKDOWN_ELEMENTS = [
@@ -55,6 +58,21 @@ function StudyItemHeading({ children }: { children?: ReactNode }) {
   return <h4 className="mt-5 font-semibold [h3+&]:mt-4">{children}</h4>;
 }
 
+function PassageHeading({ children }: { children?: ReactNode }) {
+  return (
+    <StudyItemHeading>
+      <Link
+        className="decoration-input hover:decoration-foreground inline-flex items-center gap-1.5 underline underline-offset-4 transition-colors"
+        href={buildEsvPassageUrl(getText(children))}
+        target="_blank"
+      >
+        {children}
+        <ExternalLinkIcon className="size-3.5" />
+      </Link>
+    </StudyItemHeading>
+  );
+}
+
 const STUDY_BLOCK_CLASS_NAME = 'mt-1 [h3+&]:mt-4';
 
 const studyMarkdownComponents: Components = {
@@ -78,6 +96,15 @@ const studyMarkdownComponents: Components = {
   ),
 };
 
+const passageMarkdownComponents: Components = {
+  ...studyMarkdownComponents,
+  h3: PassageHeading,
+};
+
+// Same `##` heading grammar as getStudyJumpLinks: up to 3 leading spaces, optional closing #s.
+const PART_HEADING_START = /^(?= {0,3}##[ \t])/mu;
+const KEY_PASSAGES_HEADING = /^ {0,3}##[ \t]+Key passages[ \t#]*$/imu;
+
 export function TalkStudyContent({ body }: { body?: string | null }) {
   const markdown = body?.trim();
 
@@ -90,14 +117,22 @@ export function TalkStudyContent({ body }: { body?: string | null }) {
       className="text-foreground max-w-prose text-base leading-7"
       data-testid="talk-study-content"
     >
-      <Markdown
-        allowedElements={STUDY_MARKDOWN_ELEMENTS}
-        components={studyMarkdownComponents}
-        skipHtml
-        unwrapDisallowed
-      >
-        {markdown}
-      </Markdown>
+      {/* Split at part headings so only Key passages items become links. */}
+      {markdown.split(PART_HEADING_START).map((part, index) => (
+        <Markdown
+          allowedElements={STUDY_MARKDOWN_ELEMENTS}
+          components={
+            KEY_PASSAGES_HEADING.test(part)
+              ? passageMarkdownComponents
+              : studyMarkdownComponents
+          }
+          key={`${index}:${part}`}
+          skipHtml
+          unwrapDisallowed
+        >
+          {part}
+        </Markdown>
+      ))}
     </div>
   );
 }

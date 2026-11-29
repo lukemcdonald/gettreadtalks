@@ -13,9 +13,13 @@ interface TalkActionsProps {
 export function TalkActions({ speaker, talk }: TalkActionsProps) {
   return (
     <>
-      <FavoriteTalkButton speaker={speaker} talk={talk} />
-      <FinishTalkButton speaker={speaker} talk={talk} />
-      <ShareTalkButton speaker={speaker} talk={talk} />
+      <div>
+        <ShareTalkButton speaker={speaker} talk={talk} />
+      </div>
+      <div>
+        <FavoriteTalkButton speaker={speaker} talk={talk} />
+        <FinishTalkButton speaker={speaker} talk={talk} />
+      </div>
     </>
   );
 }

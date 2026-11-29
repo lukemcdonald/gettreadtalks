@@ -30,11 +30,12 @@ export function MetadataSidebar({
 }
 
 const ACTIONS_CLASS_NAME: Record<MetadataSidebarLayout, string> = {
-  column: 'grid grid-cols-2 gap-2 *:w-full *:first:col-span-2',
-  row: 'flex flex-wrap gap-2',
+  column:
+    'flex flex-col gap-2 *:flex *:gap-2 *:empty:hidden *:*:min-w-0 *:*:flex-1',
+  row: 'flex flex-wrap gap-2 *:contents',
 };
 
-/** Column stacks the first action full width over a two-up grid; row keeps them inline. */
+/** Each child is a row of actions; a row with no rendered buttons collapses. */
 export function MetadataSidebarActions({
   children,
   layout,
