@@ -12,6 +12,10 @@ import { internal } from '../../_generated/api';
 import { internalAction, internalMutation } from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
+import {
+  fetchPageTranscript,
+  isMinistryPageUrl,
+} from './transcript/ministryPage';
 
 export async function loadLatestTalkTranscriptFetch(
   ctx: MutationCtx | QueryCtx,
@@ -108,8 +112,10 @@ export async function loadPendingTalkTranscriptFetch(
   return runs.find((run) => run.status === 'pending') ?? null;
 }
 
+/** `mediaUrl` is the URL the service got, which a resume must send again, so a ministry page is not read twice. */
 interface TranscriptFetchProcessing {
   jobId: string;
+  mediaUrl: string;
   retryAfter?: number;
   status: 'processing';
 }
@@ -205,7 +211,8 @@ function toCostFailure(
 /** Unknown failures, including INVALID_REQUEST, become PROVIDER_ERROR. */
 function toTranscriptFetchResult(
   response: Response,
-  body: unknown
+  body: unknown,
+  mediaUrl: string
 ): TranscriptFetchResult {
   const data = (body ?? {}) as Record<string, unknown>;
   const text = typeof data.text === 'string' ? data.text.trim() : '';
@@ -221,6 +228,7 @@ function toTranscriptFetchResult(
   if (data.code === 'PROCESSING' && typeof data.jobId === 'string') {
     return {
       jobId: data.jobId,
+      mediaUrl,
       retryAfter: parseRetryAfter(data.retryAfter),
       status: 'processing',
     };
@@ -236,7 +244,7 @@ function toTranscriptFetchResult(
   );
 }
 
-/** `confirm` approves the cost of generating; a resumed job never needs it again. */
+/** `confirm` approves the cost of generating; a resumed job never needs it again. A ministry page is read first, and only the media it links reaches the API. */
 export async function fetchTranscript(
   mediaUrl: string,
   token: string,
@@ -247,11 +255,27 @@ export async function fetchTranscript(
   }
 
   try {
+    let url = mediaUrl;
+
+    if (isMinistryPageUrl(mediaUrl)) {
+      const page = await fetchPageTranscript(mediaUrl);
+
+      if ('text' in page) {
+        return { status: 'success', text: page.text };
+      }
+
+      if ('errorCode' in page) {
+        return toFailedResult(page.errorCode);
+      }
+
+      url = page.mediaUrl;
+    }
+
     const response = await fetch(TRANSCRIPTS_API_URL, {
       body: JSON.stringify({
         ...(confirm && !jobId ? { confirm: true } : {}),
         ...(jobId ? { jobId } : {}),
-        url: mediaUrl,
+        url,
       }),
       headers: {
         Authorization: `Bearer ${token}`,
@@ -261,7 +285,7 @@ export async function fetchTranscript(
     });
     const body: unknown = await response.json().catch(() => null);
 
-    return toTranscriptFetchResult(response, body);
+    return toTranscriptFetchResult(response, body, url);
   } catch {
     return toFailedResult('PROVIDER_ERROR');
   }
@@ -333,7 +357,7 @@ export async function fetchAndCompleteTalkTranscript(
       {
         ...(args.continueDraft ? { continueDraft: true } : {}),
         jobId: result.jobId,
-        mediaUrl: args.mediaUrl,
+        mediaUrl: result.mediaUrl,
         runId: args.runId,
         talkId: args.talkId,
       }

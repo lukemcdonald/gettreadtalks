@@ -149,6 +149,7 @@ describe('generateTalkSummary', () => {
 
       return Promise.resolve({
         jobId: 'job-1',
+        mediaUrl: 'https://example.com/talk.mp3',
         retryAfter: Date.now() + 60 * 60_000,
         status: 'processing',
       });

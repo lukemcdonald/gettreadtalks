@@ -225,6 +225,7 @@ describe('auto draft', () => {
               ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
               : {
                   jobId: 'job-1',
+                  mediaUrl: AUDIO_URL,
                   retryAfter: Date.now() + 15_000,
                   status: 'processing' as const,
                 }
@@ -237,9 +238,11 @@ describe('auto draft', () => {
 
       const saved = await loadDraft(t, talkId);
 
-      expect(fetchMock.mock.calls.map((call) => call[2]?.jobId)).toEqual([
-        undefined,
-        'job-1',
+      expect(
+        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
+      ).toEqual([
+        [YOUTUBE_URL, undefined],
+        [AUDIO_URL, 'job-1'],
       ]);
       expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
@@ -373,6 +376,7 @@ describe('confirmed transcript generation', () => {
       const fetchMock = replyWith(
         {
           jobId: 'job-1',
+          mediaUrl: YOUTUBE_URL,
           retryAfter: Date.now() + 15_000,
           status: 'processing',
         },
