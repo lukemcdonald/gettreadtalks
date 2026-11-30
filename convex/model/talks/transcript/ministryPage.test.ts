@@ -34,6 +34,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -62,6 +63,13 @@ describe('fetchPageTranscript', () => {
     const words = buildWords(320);
     const transcript = `${words}\n\n*This transcript has been lightly edited for readability*.`;
     const html = `<script>window.__remixContext = {"title":"Foot Washing","sermonTranscript":${JSON.stringify(transcript)}};</script><a href="https://s3.amazonaws.com/ligonier-sermon-media/mp3/joh12m3i35.mp3">Download</a>`;
+
+    expect(await readPage(LIGONIER_URL, html)).toEqual({ text: words });
+  });
+
+  it('reads a transcript field with spaces around the colon', async () => {
+    const words = buildWords(320);
+    const html = `<script>window.__remixContext = {"sermonTranscript" : ${JSON.stringify(words)}};</script>`;
 
     expect(await readPage(LIGONIER_URL, html)).toEqual({ text: words });
   });
@@ -225,8 +233,13 @@ describe('fetchPageTranscript', () => {
   });
 
   it('returns TIMED_OUT when the page takes too long', async () => {
-    fetchMock.mockRejectedValueOnce(
-      new DOMException('The operation timed out.', 'TimeoutError')
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(
+      AbortSignal.abort(
+        new DOMException('The operation timed out.', 'TimeoutError')
+      )
+    );
+    fetchMock.mockImplementationOnce((_input, init) =>
+      Promise.reject(init?.signal?.reason)
     );
 
     expect(await fetchPageTranscript(GTY_URL)).toMatchObject({

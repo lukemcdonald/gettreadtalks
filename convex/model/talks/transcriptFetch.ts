@@ -250,10 +250,6 @@ export async function fetchTranscript(
   token: string,
   { confirm, jobId }: { confirm?: boolean; jobId?: string } = {}
 ): Promise<TranscriptFetchResult> {
-  if (!token) {
-    return toFailedResult('PROVIDER_AUTH_FAILED');
-  }
-
   try {
     let url = mediaUrl;
 
@@ -269,6 +265,10 @@ export async function fetchTranscript(
       }
 
       url = page.mediaUrl;
+    }
+
+    if (!token) {
+      return toFailedResult('PROVIDER_AUTH_FAILED');
     }
 
     const response = await fetch(TRANSCRIPTS_API_URL, {

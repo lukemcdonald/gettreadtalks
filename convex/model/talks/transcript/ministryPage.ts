@@ -82,7 +82,7 @@ function toPlainText(html: string) {
 
 function toJsonStringField(source: string, field: string) {
   const match = new RegExp(
-    `"${field}":(?<value>"(?:[^"\\\\]|\\\\.)*")`,
+    `"${field}"\\s*:\\s*(?<value>"(?:[^"\\\\]|\\\\.)*")`,
     'u'
   ).exec(source);
 

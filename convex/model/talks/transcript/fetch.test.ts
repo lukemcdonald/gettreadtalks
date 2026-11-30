@@ -171,6 +171,17 @@ describe('fetchTranscript for ministry pages', () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it('returns the page transcript even without an API token', async () => {
+    mockPageThenApi(
+      `<div class="expand--content hide"><p>${TRANSCRIPT}</p></div>`
+    );
+
+    await expect(fetchTranscript(GTY_URL, '')).resolves.toEqual({
+      status: 'success',
+      text: TRANSCRIPT,
+    });
+  });
+
   it('sends the API the YouTube video the page embeds', async () => {
     const fetchMock = mockPageThenApi(
       '<iframe src="https://www.youtube.com/embed/5TKDgXNPOrs"></iframe>'
