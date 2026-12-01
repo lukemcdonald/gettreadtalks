@@ -2,8 +2,8 @@ export type RotationPeriod = 'daily' | 'weekly' | 'hourly';
 
 interface RotateContentOptions {
   count?: number;
-  period?: RotationPeriod;
-  seed?: number;
+  /** Rotation bucket, usually `getTimeSeed(period)`. Callers pass it so queries never read the clock. */
+  seed: number;
 }
 
 const LCG_INCREMENT = 1_013_904_223;
@@ -55,14 +55,6 @@ function normalizeRotationSeed(seed: number) {
   return wrapped;
 }
 
-function getRotationSeed(period: RotationPeriod, seed: number | undefined) {
-  if (seed === undefined || !Number.isFinite(seed)) {
-    return getTimeSeed(period);
-  }
-
-  return seed;
-}
-
 function seededShuffle<T>(array: T[], seed: number): T[] {
   const shuffled = [...array];
   let currentSeed = normalizeRotationSeed(seed);
@@ -77,20 +69,20 @@ function seededShuffle<T>(array: T[], seed: number): T[] {
 }
 
 /**
- * Deterministically rotate content based on time period.
- * Same results for all users within the time period.
+ * Deterministically rotate content for a seed.
+ * Same results for all users within the same rotation bucket.
  */
 export function rotateContent<T>(
   items: T[],
-  options: RotateContentOptions = {}
+  options: RotateContentOptions
 ): T[] {
-  const { count = 1, period = 'daily', seed } = options;
+  const { count = 1, seed } = options;
 
   if (items.length === 0 || count >= items.length) {
     return items.slice(0, count);
   }
 
-  const shuffled = seededShuffle(items, getRotationSeed(period, seed));
+  const shuffled = seededShuffle(items, seed);
 
   return shuffled.slice(0, count);
 }

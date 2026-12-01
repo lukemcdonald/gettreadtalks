@@ -417,7 +417,7 @@ export const fetchTalkTranscript = internalAction({
     if (args.continueDraft) {
       const source: { transcript: string | null } = await ctx.runQuery(
         internal.talks.loadTalkDraftSource,
-        { talkId: args.talkId }
+        { asAdmin: false, talkId: args.talkId }
       );
 
       if (source.transcript?.trim()) {

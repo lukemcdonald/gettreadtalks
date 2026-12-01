@@ -22,6 +22,8 @@ export const talkFields = {
   draftSummary: v.optional(v.string()),
   featured: v.optional(v.boolean()),
   format: v.optional(talkFormat),
+  /** Set when a talkTranscripts row exists, so listings skip reading transcript text. */
+  hasTranscript: v.optional(v.boolean()),
   mediaUrl: v.string(),
   publishedAt: v.optional(v.number()),
   scripture: v.optional(v.string()),

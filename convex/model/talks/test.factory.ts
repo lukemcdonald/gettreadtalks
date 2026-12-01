@@ -3,6 +3,7 @@ import type { Infer } from 'convex/values';
 
 import { v } from 'convex/values';
 
+import { insertTalkTranscript as insertTalkTranscriptRow } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
@@ -49,5 +50,7 @@ export async function insertTalkTranscript(
   ctx: MutationCtx,
   { ...overrides }: TalkTranscriptOverrides
 ) {
-  return await ctx.db.insert('talkTranscripts', makeTalkTranscript(overrides));
+  return await insertTalkTranscriptRow(ctx, {
+    fields: makeTalkTranscript(overrides),
+  });
 }

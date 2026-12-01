@@ -6,11 +6,11 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 describe('rotateContent', () => {
   it('returns empty when there are no items', () => {
-    expect(rotateContent([], { count: 1, period: 'daily' })).toEqual([]);
+    expect(rotateContent([], { count: 1, seed: 1 })).toEqual([]);
   });
 
   it('returns a slice when count covers the list', () => {
-    expect(rotateContent(['a', 'b'], { count: 2, period: 'daily' })).toEqual([
+    expect(rotateContent(['a', 'b'], { count: 2, seed: 1 })).toEqual([
       'a',
       'b',
     ]);

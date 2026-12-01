@@ -143,6 +143,7 @@ export const draftTalkSummaryAndStudy = internalAction({
   },
   handler: async (ctx, { talkId }) => {
     const source = await ctx.runQuery(internal.talks.loadTalkDraftSource, {
+      asAdmin: false,
       talkId,
     });
 
@@ -163,6 +164,7 @@ export const draftTalkSummaryAndStudy = internalAction({
         }));
 
     const fresh = await ctx.runQuery(internal.talks.loadTalkDraftSource, {
+      asAdmin: false,
       talkId,
     });
 

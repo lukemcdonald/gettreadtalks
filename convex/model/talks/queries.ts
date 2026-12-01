@@ -265,9 +265,10 @@ export const getTalkFormatFilter = query({
 export const listFeaturedTalksWithSpeakers = query({
   args: {
     limit: v.optional(v.number()),
+    seed: v.number(),
   },
   handler: async (ctx, args) => {
-    const { limit = 5 } = args;
+    const { limit = 5, seed } = args;
 
     const talks = await ctx.db
       .query('talks')
@@ -276,7 +277,7 @@ export const listFeaturedTalksWithSpeakers = query({
       )
       .take(50);
 
-    const page = rotateContent(talks, { count: limit, period: 'daily' });
+    const page = rotateContent(talks, { count: limit, seed });
 
     return await enrichWithSpeaker(ctx, { items: page });
   },
@@ -290,10 +291,11 @@ export const listRandomTalksBySpeaker = query({
   args: {
     excludeTalkId: v.optional(v.string()),
     limit: v.optional(v.number()),
+    seed: v.number(),
     speakerId: v.id('speakers'),
   },
   handler: async (ctx, args) => {
-    const { excludeTalkId, limit = 5, speakerId } = args;
+    const { excludeTalkId, limit = 5, seed, speakerId } = args;
 
     const talks = await ctx.db
       .query('talks')
@@ -306,8 +308,8 @@ export const listRandomTalksBySpeaker = query({
       ? talks.filter((talk) => talk._id !== excludeTalkId)
       : talks;
 
-    return rotateContent(filteredTalks, { count: limit, period: 'daily' }).map(
-      (talk) => toPublicTalk(talk)
+    return rotateContent(filteredTalks, { count: limit, seed }).map((talk) =>
+      toPublicTalk(talk)
     );
   },
   returns: docs('talks'),
@@ -320,15 +322,16 @@ export const listTalksByTopics = query({
   args: {
     excludeTalkIds: v.optional(v.array(v.id('talks'))),
     limit: v.optional(v.number()),
+    seed: v.number(),
     topicIds: v.array(v.id('topics')),
   },
   handler: async (ctx, args) => {
-    const { excludeTalkIds = [], limit = 4, topicIds } = args;
+    const { excludeTalkIds = [], limit = 4, seed, topicIds } = args;
     const talks = await listPublishedTalksForTopics(ctx, {
       excludeTalkIds,
       topicIds,
     });
-    const page = rotateContent(talks, { count: limit, period: 'daily' });
+    const page = rotateContent(talks, { count: limit, seed });
 
     return await enrichWithSpeaker(ctx, { items: page });
   },
@@ -838,19 +841,17 @@ export const listAllTalks = query({
   returns: talkAdminPageValidator,
 });
 
+/** Most recent failed fetch that carries an error to show. */
 // fallow-ignore-next-line complexity
-function getLastErrorByTalk(fetches: Doc<'talkTranscriptFetches'>[]) {
-  const latest = new Map<Doc<'talks'>['_id'], Doc<'talkTranscriptFetches'>>();
+function getLastFailedFetch(fetches: Doc<'talkTranscriptFetches'>[]) {
+  let latest: Doc<'talkTranscriptFetches'> | undefined;
 
   for (const fetch of fetches) {
-    if (fetch.status !== 'failed' || !fetch.errorCode || !fetch.message) {
-      continue;
-    }
+    const hasError =
+      fetch.status === 'failed' && fetch.errorCode && fetch.message;
 
-    const current = latest.get(fetch.talkId);
-
-    if (!current || fetch.checkedAt > current.checkedAt) {
-      latest.set(fetch.talkId, fetch);
+    if (hasError && (!latest || fetch.checkedAt > latest.checkedAt)) {
+      latest = fetch;
     }
   }
 
@@ -869,33 +870,31 @@ export const listTalksWithoutTranscript = query({
 
     const status = args.status ?? 'published';
     const talks = await talksByStatusQuery(ctx, { status }).collect();
-    const [fetches, transcripts] = await Promise.all([
-      ctx.db.query('talkTranscriptFetches').collect(),
-      ctx.db.query('talkTranscripts').collect(),
-    ]);
-    const lastErrorByTalk = getLastErrorByTalk(fetches);
-    const talkIdsWithTranscript = new Set(
-      transcripts.map((transcript) => transcript.talkId)
+
+    return await Promise.all(
+      talks
+        .filter((talk) => !talk.hasTranscript)
+        .map(async (talk) => {
+          const fetches = await ctx.db
+            .query('talkTranscriptFetches')
+            .withIndex('by_talkId', (q) => q.eq('talkId', talk._id))
+            .collect();
+          const fetch = getLastFailedFetch(fetches);
+
+          return {
+            ...talk,
+            lastError:
+              fetch?.errorCode && fetch.message
+                ? {
+                    cost: fetch.cost,
+                    errorCode: fetch.errorCode,
+                    message: fetch.message,
+                    retryAfter: fetch.retryAfter,
+                  }
+                : null,
+          };
+        })
     );
-
-    return talks
-      .filter((talk) => !talkIdsWithTranscript.has(talk._id))
-      .map((talk) => {
-        const fetch = lastErrorByTalk.get(talk._id);
-
-        return {
-          ...talk,
-          lastError:
-            fetch?.errorCode && fetch.message
-              ? {
-                  cost: fetch.cost,
-                  errorCode: fetch.errorCode,
-                  message: fetch.message,
-                  retryAfter: fetch.retryAfter,
-                }
-              : null,
-        };
-      });
   },
   returns: v.array(
     v.object({

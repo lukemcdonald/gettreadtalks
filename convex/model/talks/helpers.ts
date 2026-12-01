@@ -1,9 +1,9 @@
 import type { Doc, Id } from '../../_generated/dataModel';
-import type { QueryCtx } from '../../_generated/server';
+import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { StatusFilterType } from '../../lib/types';
 import type { SearchArgs, StatusSearchArgs } from '../search/helpers';
 import type { TalkFormat } from './validators';
-import type { PaginationOptions } from 'convex/server';
+import type { PaginationOptions, WithoutSystemFields } from 'convex/server';
 
 import { asyncMap } from 'convex-helpers';
 import { getManyVia } from 'convex-helpers/server/relationships';
@@ -397,4 +397,16 @@ export async function hasMultiplePublishedTalkFormats(ctx: QueryCtx) {
   const publishedFormats = matches.filter((talk) => talk !== null);
 
   return publishedFormats.length >= MINIMUM_PUBLISHED_TALK_FORMATS;
+}
+
+/** Inserts a transcript row and flags the talk so listings never read transcript text. */
+export async function insertTalkTranscript(
+  ctx: MutationCtx,
+  args: { fields: WithoutSystemFields<Doc<'talkTranscripts'>> }
+) {
+  const transcriptId = await ctx.db.insert('talkTranscripts', args.fields);
+
+  await ctx.db.patch('talks', args.fields.talkId, { hasTranscript: true });
+
+  return transcriptId;
 }
