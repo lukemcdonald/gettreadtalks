@@ -4,7 +4,6 @@ export {
   draftTalkSummaryAndStudy,
   setTalkDraftStep,
 } from './model/talks/autoDraft';
-export { backfillTalkHasTranscript } from './model/talks/transcript/backfill';
 export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,

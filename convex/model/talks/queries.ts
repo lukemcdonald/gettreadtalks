@@ -268,7 +268,7 @@ export const getTalkFormatFilter = query({
 export const listFeaturedTalksWithSpeakers = query({
   args: {
     limit: v.optional(v.number()),
-    /** Optional until the frontend that passes it is live in production. */
+    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
     seed: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
@@ -298,7 +298,7 @@ export const listRandomTalksBySpeaker = query({
   args: {
     excludeTalkId: v.optional(v.string()),
     limit: v.optional(v.number()),
-    /** Optional until the frontend that passes it is live in production. */
+    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
     seed: v.optional(v.number()),
     speakerId: v.id('speakers'),
   },
@@ -331,7 +331,7 @@ export const listTalksByTopics = query({
   args: {
     excludeTalkIds: v.optional(v.array(v.id('talks'))),
     limit: v.optional(v.number()),
-    /** Optional until the frontend that passes it is live in production. */
+    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
     seed: v.optional(v.number()),
     topicIds: v.array(v.id('topics')),
   },
