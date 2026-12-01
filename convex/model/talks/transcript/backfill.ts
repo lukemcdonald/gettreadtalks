@@ -3,8 +3,9 @@ import { v } from 'convex/values';
 import { internal } from '../../../_generated/api';
 import { internalMutation } from '../../../_generated/server';
 
-/** Transcript rows carry full text, so keep pages small to stay under read limits. */
+/** Transcript rows carry full text, so cap each page by bytes as well as rows. */
 const TALK_TRANSCRIPT_BACKFILL_PAGE_SIZE = 25;
+const TALK_TRANSCRIPT_BACKFILL_MAX_BYTES = 8 * 1024 * 1024;
 
 /** Sets hasTranscript on talks that already have a transcript row. Safe to rerun. */
 export const backfillTalkHasTranscript = internalMutation({
@@ -14,6 +15,7 @@ export const backfillTalkHasTranscript = internalMutation({
   handler: async (ctx, args) => {
     const page = await ctx.db.query('talkTranscripts').paginate({
       cursor: args.cursor ?? null,
+      maximumBytesRead: TALK_TRANSCRIPT_BACKFILL_MAX_BYTES,
       numItems: TALK_TRANSCRIPT_BACKFILL_PAGE_SIZE,
     });
     const flagged = await Promise.all(
