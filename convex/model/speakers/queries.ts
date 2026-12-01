@@ -159,7 +159,7 @@ const FEATURED_SPEAKER_POOL = 50;
 export const listFeaturedSpeakers = query({
   args: {
     limit: v.optional(v.number()),
-    /** Optional until the frontend that passes it is live in production. */
+    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
     seed: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
