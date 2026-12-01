@@ -1,6 +1,30 @@
+import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
 import { deleteAll } from '../../lib/utils';
+
+function toSpeakerSummary(speaker: Doc<'speakers'>) {
+  return {
+    firstName: speaker.firstName,
+    lastName: speaker.lastName,
+    slug: speaker.slug,
+  };
+}
+
+async function loadTalkWithSpeakerSummary(
+  ctx: QueryCtx,
+  args: { talkId: Id<'talks'> }
+) {
+  const talk = await ctx.db.get(args.talkId);
+
+  if (!talk) {
+    return null;
+  }
+
+  const speaker = await ctx.db.get(talk.speakerId);
+
+  return { speaker: speaker ? toSpeakerSummary(speaker) : null, talk };
+}
 
 export async function listUserFavoriteClips(
   ctx: QueryCtx,
@@ -51,11 +75,9 @@ export async function listUserFavoriteSpeakers(
         return null;
       }
       return {
+        ...toSpeakerSummary(speaker),
         _id: speaker._id,
         favoriteId: row._id,
-        firstName: speaker.firstName,
-        lastName: speaker.lastName,
-        slug: speaker.slug,
       };
     })
   );
@@ -77,23 +99,19 @@ export async function listUserFavoriteTalks(
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
-      const talk = await ctx.db.get(row.talkId);
-      if (!talk) {
+      const loaded = await loadTalkWithSpeakerSummary(ctx, {
+        talkId: row.talkId,
+      });
+      if (!loaded) {
         return null;
       }
-      const speaker = await ctx.db.get(talk.speakerId);
+      const { speaker, talk } = loaded;
       return {
         _id: talk._id,
         favoriteId: row._id,
         scripture: talk.scripture,
         slug: talk.slug,
-        speaker: speaker
-          ? {
-              firstName: speaker.firstName,
-              lastName: speaker.lastName,
-              slug: speaker.slug,
-            }
-          : null,
+        speaker,
         title: talk.title,
       };
     })
@@ -117,22 +135,18 @@ export async function listUserFinishedTalks(
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
-      const talk = await ctx.db.get(row.talkId);
-      if (!talk) {
+      const loaded = await loadTalkWithSpeakerSummary(ctx, {
+        talkId: row.talkId,
+      });
+      if (!loaded) {
         return null;
       }
-      const speaker = await ctx.db.get(talk.speakerId);
+      const { speaker, talk } = loaded;
       return {
         _id: talk._id,
         finishedId: row._id,
         slug: talk.slug,
-        speaker: speaker
-          ? {
-              firstName: speaker.firstName,
-              lastName: speaker.lastName,
-              slug: speaker.slug,
-            }
-          : null,
+        speaker,
         title: talk.title,
       };
     })

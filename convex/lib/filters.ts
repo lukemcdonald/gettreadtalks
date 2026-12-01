@@ -142,6 +142,20 @@ export async function filterTopicsWithPublishedTalks(
   return results.filter((topic): topic is Doc<'topics'> => topic !== null);
 }
 
+/** Ids of the speakers matching the given slugs; unknown slugs are skipped. */
+export async function loadSpeakerIdsBySlugs(
+  ctx: QueryCtx,
+  args: { speakerSlugs: string[] }
+) {
+  const speakers = await Promise.all(
+    args.speakerSlugs.map((slug) =>
+      getOneFrom(ctx.db, 'speakers', 'by_slug', slug)
+    )
+  );
+
+  return new Set(speakers.flatMap((speaker) => (speaker ? [speaker._id] : [])));
+}
+
 /**
  * Get talk IDs that match any of the given topic slugs.
  * Returns null if no valid topics found (to signal "no results").
