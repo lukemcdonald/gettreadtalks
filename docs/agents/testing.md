@@ -2,7 +2,7 @@
 
 Add a test only if it would catch a real regression. A bug fix gets a test that fails without the fix.
 
-Use the lowest layer that proves it: pure logic, then `convex-test`, then component tests, then Playwright. E2E covers only sign-in, favorites, the admin transcript and summary flow, and search; never markup or page structure (heading order, JSON-LD shape).
+Use the lowest layer that proves it: pure logic, then `convex-test`, then component tests, then Playwright. Add new E2E specs only for critical flows (sign-in, favorites, the admin transcript and summary flow, search); never for markup or page structure (heading order, JSON-LD shape).
 
 ## Rules
 

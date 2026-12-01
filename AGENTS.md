@@ -39,9 +39,9 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 
 ## Next.js rendering and caching
 
-- Pages and layouts stay synchronous. Read `params`, `searchParams`, cookies, headers, and auth in small async children, each behind its own `<Suspense>`. No `loading.tsx` on listings. Auth via `AdminGate` / `UserGate`, never awaited in a layout.
+- New pages and layouts stay synchronous: read `params`, `searchParams`, cookies, headers, and auth in small async children, each behind its own `<Suspense>` (e.g. `src/app/speakers/[speakerSlug]/page.tsx`). Some older pages await directly; don't copy them. No per-route `loading.tsx` on listings. Auth via `AdminGate` / `UserGate`, never awaited in a layout.
 - Public reads: `'use cache'` + `cacheLife()` + `cacheTag()` in `src/features/*/queries`; auth-dependent reads use `'use cache: private'`. Public listing and detail pages export `ensureStatic = 'shell'`.
-- Writes call `updateTag()`; `revalidateTag()` only for background/webhook invalidation; `refresh()` only when `updateTag()` can't cover it.
+- Server actions that write call `updateTag()` (server-only; never from client `useMutation` hooks). `revalidateTag()` only for background/webhook invalidation; `refresh()` only when `updateTag()` can't cover it.
 - Use `Link` from `@/components/ui/link`, not `next/link`.
 
 Writing tests: read [docs/agents/testing.md](docs/agents/testing.md) first.
