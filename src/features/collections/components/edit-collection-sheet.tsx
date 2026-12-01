@@ -4,12 +4,11 @@ import type { CollectionFormData } from '../schemas/collection-form';
 import type { Collection, CollectionId } from '@/features/collections/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { FormSheet } from '@/components/ui';
 import { updateCollectionAction } from '@/features/collections/actions/update-collection';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 
 import { collectionFormSchema } from '../schemas/collection-form';
 import { CollectionFormFields } from './collection-form-fields';
@@ -23,44 +22,38 @@ interface EditCollectionSheetProps {
 
 export function EditCollectionSheet({
   collection,
+  ...delegated
+}: EditCollectionSheetProps) {
+  return collection ? (
+    <EditCollectionForm {...delegated} collection={collection} />
+  ) : null;
+}
+
+function EditCollectionForm({
+  collection,
   onCollectionUpdated,
   onOpenChange,
   open,
-}: EditCollectionSheetProps) {
-  const [isPending, startTransition] = useTransition();
-
+}: Omit<EditCollectionSheetProps, 'collection'> & {
+  collection: Collection;
+}) {
   const form = useForm<CollectionFormData>({
     mode: 'onBlur',
     resolver: zodResolver(collectionFormSchema),
     values: {
-      description: collection?.description ?? '',
-      slug: collection?.slug ?? '',
-      title: collection?.title ?? '',
-      url: collection?.url ?? '',
+      description: collection.description ?? '',
+      slug: collection.slug,
+      title: collection.title,
+      url: collection.url ?? '',
     },
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
-    if (!collection) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await updateCollectionAction(data, collection._id);
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
-      onCollectionUpdated(collection._id);
-      onOpenChange(false);
-    });
+  const { handleSubmit, isPending } = useFormSheetSubmit({
+    form,
+    onOpenChange,
+    onSuccess: () => onCollectionUpdated(collection._id),
+    submit: (data) => updateCollectionAction(data, collection._id),
   });
-
-  if (!collection) {
-    return null;
-  }
 
   return (
     <FormSheet

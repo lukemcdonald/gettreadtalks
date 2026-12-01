@@ -1,47 +1,31 @@
 'use client';
 
-import type { ActionResult } from '@/lib/forms/types';
-import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import type { UseFormSheetSubmitOptions } from '@/lib/forms/use-form-sheet-submit';
+import type { FieldValues } from 'react-hook-form';
 
-import { useEffect, useLayoutEffect, useTransition } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 
-interface UseCreateFormSheetOptions<TFieldValues extends FieldValues, TResult> {
-  closeOnSuccess?: boolean;
-  form: UseFormReturn<TFieldValues>;
-  onOpenChange: (open: boolean) => void;
-  onSuccess: (data: TResult, values: TFieldValues) => void | Promise<void>;
+interface UseCreateFormSheetOptions<
+  TFieldValues extends FieldValues,
+  TResult,
+  TValues extends FieldValues = TFieldValues,
+> extends UseFormSheetSubmitOptions<TFieldValues, TResult, TValues> {
   open: boolean;
-  submit: (values: TFieldValues) => Promise<ActionResult<TResult>>;
 }
 
-export function useCreateFormSheet<TFieldValues extends FieldValues, TResult>({
-  closeOnSuccess = true,
-  form,
-  onOpenChange,
-  onSuccess,
+/** Form sheet submit that also clears the form whenever the sheet closes or unmounts. */
+export function useCreateFormSheet<
+  TFieldValues extends FieldValues,
+  TResult,
+  TValues extends FieldValues = TFieldValues,
+>({
   open,
-  submit,
-}: UseCreateFormSheetOptions<TFieldValues, TResult>) {
-  const [isPending, startTransition] = useTransition();
-
-  const handleSubmit = form.handleSubmit((values) => {
-    startTransition(async () => {
-      const result = await submit(values);
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
-      await onSuccess(result.data, values);
-
-      if (closeOnSuccess) {
-        onOpenChange(false);
-      }
-    });
-  });
+  ...delegated
+}: UseCreateFormSheetOptions<TFieldValues, TResult, TValues>) {
+  const { form } = delegated;
+  const { handleSubmit, isPending } = useFormSheetSubmit(delegated);
 
   useEffect(() => {
     if (!open) {

@@ -8,14 +8,13 @@ import type { StatusPrefill } from '@/lib/entities/status-prefill';
 import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTransition } from 'react';
 
 import { FormSheet } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';
 import { updateClipAction } from '@/features/clips/actions/update-clip';
 import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
 
 import { clipFormSchema } from '../schemas/clip-form';
@@ -41,7 +40,11 @@ interface EditClipSheetProps {
   talks: TalkListItem[];
 }
 
-export function EditClipSheet({
+export function EditClipSheet({ clip, ...delegated }: EditClipSheetProps) {
+  return clip ? <EditClipForm {...delegated} clip={clip} /> : null;
+}
+
+function EditClipForm({
   clip,
   onClipUpdated,
   onOpenChange,
@@ -49,18 +52,16 @@ export function EditClipSheet({
   speakers,
   statusPrefill,
   talks,
-}: EditClipSheetProps) {
-  const [isPending, startTransition] = useTransition();
-
-  const savedStatus = clip?.status ?? 'backlog';
+}: Omit<EditClipSheetProps, 'clip'> & { clip: ClipData }) {
+  const savedStatus = clip.status ?? 'backlog';
   const unsavedStatus = getUnsavedStatusPrefill(savedStatus, statusPrefill);
   const savedValues: ClipFormData = {
-    description: clip?.description ?? '',
-    mediaUrl: clip?.mediaUrl ?? '',
-    speakerId: clip?.speakerId,
+    description: clip.description ?? '',
+    mediaUrl: clip.mediaUrl,
+    speakerId: clip.speakerId,
     status: savedStatus,
-    talkId: clip?.talkId,
-    title: clip?.title ?? '',
+    talkId: clip.talkId,
+    title: clip.title,
   };
   const displayedValues = unsavedStatus
     ? { ...savedValues, status: unsavedStatus }
@@ -76,28 +77,15 @@ export function EditClipSheet({
     }
   );
 
-  const handleSubmit = form.handleSubmit((data) => {
-    if (!clip) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await updateClipAction(data, clip._id);
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
+  const { handleSubmit, isPending } = useFormSheetSubmit({
+    form,
+    onOpenChange,
+    onSuccess: () => {
       toastManager.add({ title: 'Clip updated', type: 'success' });
       onClipUpdated(clip._id);
-      onOpenChange(false);
-    });
+    },
+    submit: (data) => updateClipAction(data, clip._id),
   });
-
-  if (!clip) {
-    return null;
-  }
 
   return (
     <FormSheet

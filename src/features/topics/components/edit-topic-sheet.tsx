@@ -4,7 +4,6 @@ import type { TopicFormData } from '@/features/topics/schemas/topic-form';
 import type { Topic, TopicId } from '@/features/topics/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { FormSheet } from '@/components/ui';
@@ -12,7 +11,7 @@ import { toastManager } from '@/components/ui/primitives/toast';
 import { updateTopicAction } from '@/features/topics/actions/update-topic';
 import { TopicFormFields } from '@/features/topics/components/topic-form-fields';
 import { topicFormSchema } from '@/features/topics/schemas/topic-form';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 
 interface EditTopicSheetProps {
   onOpenChange: (open: boolean) => void;
@@ -27,8 +26,6 @@ export function EditTopicSheet({
   open,
   topic,
 }: EditTopicSheetProps) {
-  const [isPending, startTransition] = useTransition();
-
   const form = useForm<TopicFormData>({
     mode: 'onBlur',
     resolver: zodResolver(topicFormSchema),
@@ -38,19 +35,14 @@ export function EditTopicSheet({
     },
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
-    startTransition(async () => {
-      const result = await updateTopicAction(data, topic._id);
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
+  const { handleSubmit, isPending } = useFormSheetSubmit({
+    form,
+    onOpenChange,
+    onSuccess: () => {
       toastManager.add({ title: 'Topic updated', type: 'success' });
       onTopicUpdated(topic._id);
-      onOpenChange(false);
-    });
+    },
+    submit: (data) => updateTopicAction(data, topic._id),
   });
 
   return (

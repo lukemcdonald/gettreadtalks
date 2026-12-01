@@ -2,49 +2,29 @@
 
 import 'server-only';
 import type { CollectionId } from '../types';
-import type { ActionResult } from '@/lib/forms/types';
-
-import { updateTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
+import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { stripEmptyStrings } from '@/lib/forms/schemas';
-import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
-import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
+import { fetchAuthMutation } from '@/services/auth/server';
 
 import { collectionFormSchema } from '../schemas/collection-form';
 
 export async function updateCollectionAction(
   data: unknown,
   collectionId: CollectionId
-): Promise<ActionResult<{ collectionId: CollectionId }>> {
-  await requireAdminUser();
+) {
+  return await runAdminFormAction({
+    data,
+    mutate: async (input) => {
+      await fetchAuthMutation(api.collections.updateCollection, {
+        ...stripEmptyStrings(input),
+        collectionId,
+      });
 
-  const parsed = collectionFormSchema.safeParse(data);
-
-  if (!parsed.success) {
-    return {
-      errors: toZodFormErrors(parsed.error),
-      success: false,
-    };
-  }
-
-  try {
-    await fetchAuthMutation(api.collections.updateCollection, {
-      ...stripEmptyStrings(parsed.data),
-      collectionId,
-    });
-
-    updateTag('collections');
-    updateTag('form-options');
-
-    return {
-      data: { collectionId },
-      success: true,
-    };
-  } catch (error) {
-    return {
-      errors: toConvexFormErrors(error),
-      success: false,
-    };
-  }
+      return { collectionId };
+    },
+    schema: collectionFormSchema,
+    tags: ['collections', 'form-options'],
+  });
 }

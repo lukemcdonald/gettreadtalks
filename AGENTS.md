@@ -184,7 +184,7 @@ Project uses Coss UI components built on Base UI. For visual language, tokens, a
 
 ### Forms
 
-Admin CRUD form actions return `ActionResult`: `requireAdminUser()`, Zod `safeParse` for submitted data, `fetchAuthMutation`, and `updateTag()` for affected caches. On failure, use `setServerErrors(form.setError, result.errors)`. `<FormError error={form.formState.errors.root} />` for form-level errors.
+Admin CRUD form actions return `ActionResult` through `runAdminFormAction` (`@/lib/forms/run-admin-form-action`): it requires an admin, parses with the Zod schema, runs the `fetchAuthMutation`, and calls `updateTag()` for each tag. Form sheets submit with `useFormSheetSubmit` (edit) or `useCreateFormSheet` (create, also resets on close), which map failures with `setServerErrors`. `<FormError error={form.formState.errors.root} />` for form-level errors.
 
 ### FieldError with React Hook Form
 

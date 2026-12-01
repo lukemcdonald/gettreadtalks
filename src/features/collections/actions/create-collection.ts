@@ -2,48 +2,24 @@
 
 import 'server-only';
 import type { CollectionId } from '../types';
-import type { ActionResult } from '@/lib/forms/types';
-
-import { updateTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
+import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { stripEmptyStrings } from '@/lib/forms/schemas';
-import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
-import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
+import { fetchAuthMutation } from '@/services/auth/server';
 
 import { collectionFormSchema } from '../schemas/collection-form';
 
-export async function createCollectionAction(
-  data: unknown
-): Promise<ActionResult<{ collectionId: CollectionId }>> {
-  await requireAdminUser();
-
-  const parsed = collectionFormSchema.safeParse(data);
-
-  if (!parsed.success) {
-    return {
-      errors: toZodFormErrors(parsed.error),
-      success: false,
-    };
-  }
-
-  try {
-    const collectionId = await fetchAuthMutation(
-      api.collections.createCollection,
-      stripEmptyStrings(parsed.data)
-    );
-
-    updateTag('collections');
-    updateTag('form-options');
-
-    return {
-      data: { collectionId },
-      success: true,
-    };
-  } catch (error) {
-    return {
-      errors: toConvexFormErrors(error),
-      success: false,
-    };
-  }
+export async function createCollectionAction(data: unknown) {
+  return await runAdminFormAction({
+    data,
+    mutate: async (input): Promise<{ collectionId: CollectionId }> => ({
+      collectionId: await fetchAuthMutation(
+        api.collections.createCollection,
+        stripEmptyStrings(input)
+      ),
+    }),
+    schema: collectionFormSchema,
+    tags: ['collections', 'form-options'],
+  });
 }
