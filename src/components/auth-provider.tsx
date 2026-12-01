@@ -5,12 +5,13 @@ import type { ReactNode } from 'react';
 
 import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react';
 import { ConvexReactClient } from 'convex/react';
-import invariant from 'tiny-invariant';
 
 import { authClient } from '@/services/auth/client';
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-invariant(convexUrl, 'NEXT_PUBLIC_CONVEX_URL is not set');
+if (!convexUrl) {
+  throw new Error('NEXT_PUBLIC_CONVEX_URL is not set');
+}
 
 const convex = new ConvexReactClient(convexUrl, {
   // Global provider wraps both public and authenticated routes - keep false to avoid

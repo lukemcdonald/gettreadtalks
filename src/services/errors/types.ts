@@ -44,20 +44,6 @@ export interface ErrorReportOptions {
   tags?: Record<string, string>;
 }
 
-/**
- * Mutation status enum, similar to React Query/TanStack Query pattern.
- */
-export type MutationStatus = 'idle' | 'loading' | 'success' | 'error';
-
-/**
- * Internal state for mutation hooks with error handling.
- */
-export interface MutationState<TData = unknown> {
-  data: TData | null;
-  error: Error | null;
-  status: MutationStatus;
-}
-
 export type { SeverityLevel } from '@sentry/nextjs';
 
 /**

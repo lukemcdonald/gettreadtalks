@@ -8,23 +8,13 @@
     "src/test/setup.ts",
   ],
   "ignoreDependencies": [
-    // Loaded by Next.js when reactCompiler is enabled, not imported from app code.
-    "babel-plugin-react-compiler",
     // Coss primitives import these; that tree is ignored below.
     "@daypicker/react",
     "input-otp",
     // Resend is consumed by the Convex Resend component, not direct app imports.
     "resend",
-    // Loaded by Vitest's edge-runtime environment, not imported from app code.
-    "@edge-runtime/vm",
-    // Loaded by Vitest's happy-dom environment, not imported from app code.
-    "happy-dom",
     // Imported from ignored convex-test files (`convex/test.setup.ts`).
     "convex-test",
-    // Types for import.meta.glob in convex-test setup; Vitest loads Vite.
-    "vite",
-    // Tailwind is imported from CSS and lives in devDependencies by convention.
-    "tailwindcss",
   ],
   "ignorePatterns": [
     // Tool configs are entrypoints for their own CLIs and are already covered by the toolchain.
@@ -45,7 +35,6 @@
     // Coss vendor primitives. Restored by `pnpm update:ui`.
     "src/components/ui/primitives/**",
     // Only imported from ignored Coss primitives.
-    "src/hooks/use-media-query.ts",
     "src/lib/segmented-control.ts",
   ],
   // Relax only the 60-line unit-size ceiling for test suites. Dead-code and

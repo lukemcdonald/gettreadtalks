@@ -4,14 +4,11 @@ import type { TalkId } from '@/features/talks/types';
 
 import { CircleCheckBigIcon } from 'lucide-react';
 
-import {
-  Button,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui';
+import { api } from '@/convex/_generated/api';
 import { revalidateUserLists } from '@/features/users/actions/revalidate-user-lists';
-import { useUnfinishTalk } from '@/features/users/hooks/use-unfinish-talk';
+import { useMutation } from '@/hooks';
+
+import { ListRemoveButton } from './list-remove-button';
 
 interface UnfinishTalkButtonProps {
   onError?: () => void;
@@ -24,7 +21,7 @@ export function UnfinishTalkButton({
   onMutate,
   talkId,
 }: UnfinishTalkButtonProps) {
-  const { isLoading, mutate } = useUnfinishTalk({
+  const { isLoading, mutate } = useMutation(api.users.unfinishTalk, {
     onError,
     onSuccess: () => {
       void revalidateUserLists({ refreshPage: true });
@@ -32,30 +29,16 @@ export function UnfinishTalkButton({
   });
 
   const handleRemove = () => {
-    if (onMutate) {
-      onMutate();
-    }
+    onMutate?.();
     mutate({ talkId });
   };
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={() => (
-          <Button
-            loading={isLoading}
-            onClick={handleRemove}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <CircleCheckBigIcon />
-          </Button>
-        )}
-      />
-      <TooltipContent>
-        <p>Mark as not finished</p>
-      </TooltipContent>
-    </Tooltip>
+    <ListRemoveButton
+      icon={<CircleCheckBigIcon />}
+      label="Mark as not finished"
+      loading={isLoading}
+      onRemove={handleRemove}
+    />
   );
 }

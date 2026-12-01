@@ -32,7 +32,7 @@ const mcpHandler = createTreadMcpHandler({
 
 async function consumeMcpRateLimit(request: Request) {
   const secret = process.env.BETTER_AUTH_SECRET;
-  const token = mcpLimiterToken(secret);
+  const token = await mcpLimiterToken(secret);
 
   if (!token) {
     return getMcpLimiterUnavailableResult();
