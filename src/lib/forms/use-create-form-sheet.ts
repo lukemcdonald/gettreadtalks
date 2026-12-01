@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/lib/forms/types';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
-import { useEffect, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useTransition } from 'react';
 
 import { setServerErrors } from '@/lib/forms/react-hook-form';
 
@@ -48,6 +48,9 @@ export function useCreateFormSheet<TFieldValues extends FieldValues, TResult>({
       form.reset();
     }
   }, [form, open]);
+
+  // Route sheets stay `open`; navigating away hides them with Activity instead of unmounting.
+  useLayoutEffect(() => () => form.reset(), [form]);
 
   return {
     handleSubmit,
