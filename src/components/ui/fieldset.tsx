@@ -1,16 +1,13 @@
 'use client';
 
-import type React from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 
 import { Fieldset as FieldsetPrimitiveRoot } from '@/components/ui/primitives/fieldset';
 import { cn } from '@/utils';
 
-type FieldsetProps = React.ComponentProps<typeof FieldsetPrimitiveRoot>;
+type FieldsetProps = ComponentProps<typeof FieldsetPrimitiveRoot>;
 
-export function Fieldset({
-  className,
-  ...props
-}: FieldsetProps): React.ReactElement {
+export function Fieldset({ className, ...props }: FieldsetProps): ReactElement {
   return (
     <FieldsetPrimitiveRoot
       className={cn('flex w-full flex-col gap-6', className)}

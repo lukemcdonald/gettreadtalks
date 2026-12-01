@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+// oxlint-disable-next-line no-restricted-imports -- the Link wrapper
 import NextLink from 'next/link';
 
 import { IntentPrefetchLink } from './intent-prefetch-link';

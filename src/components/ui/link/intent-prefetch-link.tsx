@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react';
 
+// oxlint-disable-next-line no-restricted-imports -- the Link wrapper
 import NextLink from 'next/link';
 import { useState } from 'react';
 
