@@ -7,7 +7,6 @@ import { fetchQuery } from 'convex/nextjs';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
-import { getTimeSeed } from '@/convex/lib/rotateContent';
 
 /**
  * Get published talks that share any of the given topics.
@@ -27,7 +26,6 @@ export async function loadTalksByTopics(
   return await fetchQuery(api.talks.listTalksByTopics, {
     excludeTalkIds,
     limit,
-    seed: getTimeSeed('daily'),
     topicIds,
   });
 }

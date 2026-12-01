@@ -13,7 +13,7 @@ import {
   filterClipsWithPublishedTalk,
   filterSpeakersWithPublicContent,
 } from '../../lib/filters';
-import { rotateContent } from '../../lib/rotateContent';
+import { getTimeSeed, rotateContent } from '../../lib/rotateContent';
 import { byPublishedAt, getSpeakerComparator } from '../../lib/sort';
 import { paginateArray, toPublicTalk } from '../../lib/utils';
 import { doc, docs } from '../../lib/validators/schema';
@@ -159,7 +159,8 @@ const FEATURED_SPEAKER_POOL = 50;
 export const listFeaturedSpeakers = query({
   args: {
     limit: v.optional(v.number()),
-    seed: v.number(),
+    /** Optional until the frontend that passes it is live in production. */
+    seed: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const { limit = 6, seed } = args;
@@ -183,7 +184,10 @@ export const listFeaturedSpeakers = query({
       }
     }
 
-    return rotateContent(pool, { count: limit, seed });
+    return rotateContent(pool, {
+      count: limit,
+      seed: seed ?? getTimeSeed('daily'),
+    });
   },
   returns: docs('speakers'),
 });
