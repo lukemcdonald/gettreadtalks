@@ -10,7 +10,7 @@ import type { StatusPrefill } from '@/lib/entities/status-prefill';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { useSheetRoute } from '@/app/@sheet/_hooks/use-sheet-route';
@@ -44,7 +44,7 @@ import {
 } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
 
 interface EditTalkSheetProps {
@@ -73,7 +73,6 @@ function useEditTalkSheet({
   getDirtySummary: () => string | undefined;
 }) {
   const { handleOpenChange, handleSuccess } = useSheetRoute(closeHref);
-  const [isPending, startTransition] = useTransition();
   const [pendingUpdate, setPendingUpdate] = useState<PendingTalkUpdate | null>(
     null
   );
@@ -96,19 +95,12 @@ function useEditTalkSheet({
     }
   );
 
-  function submitData(data: TalkFormData) {
-    startTransition(async () => {
-      const result = await updateTalkAction(data, talk._id, getDirtySummary());
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
-      handleSuccess();
-      handleOpenChange(false);
-    });
-  }
+  const { isPending, submitValues: submitData } = useFormSheetSubmit({
+    form,
+    onOpenChange: handleOpenChange,
+    onSuccess: handleSuccess,
+    submit: (data) => updateTalkAction(data, talk._id, getDirtySummary()),
+  });
 
   function confirmPendingUpdate() {
     if (!pendingUpdate) {

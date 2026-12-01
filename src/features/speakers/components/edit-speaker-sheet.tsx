@@ -4,7 +4,6 @@ import type { UpdateSpeakerFormData } from '@/features/speakers/schemas/speaker-
 import type { Speaker } from '@/features/speakers/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useSheetRoute } from '@/app/@sheet/_hooks/use-sheet-route';
@@ -12,7 +11,7 @@ import { FormSheet } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { updateSpeakerAction } from '@/features/speakers/actions/update-speaker';
 import { updateSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
 
 import { SpeakerFormFields } from './speaker-form-fields';
 
@@ -22,49 +21,41 @@ interface EditSpeakerSheetProps {
 }
 
 export function EditSpeakerSheet({
+  speaker,
+  ...delegated
+}: EditSpeakerSheetProps) {
+  return speaker ? <EditSpeakerForm {...delegated} speaker={speaker} /> : null;
+}
+
+function EditSpeakerForm({
   closeHref,
   speaker,
-}: EditSpeakerSheetProps) {
+}: Omit<EditSpeakerSheetProps, 'speaker'> & { speaker: Speaker }) {
   const { handleOpenChange, handleSuccess } = useSheetRoute(closeHref);
-  const [isPending, startTransition] = useTransition();
-
   const form = useForm<UpdateSpeakerFormData>({
     mode: 'onBlur',
     resolver: zodResolver(updateSpeakerSchema),
     values: {
-      description: speaker?.description ?? '',
-      featured: speaker?.featured ?? false,
-      firstName: speaker?.firstName ?? '',
-      lastName: speaker?.lastName ?? '',
-      ministry: speaker?.ministry ?? '',
-      role: speaker?.role ?? '',
-      slug: speaker?.slug ?? '',
-      websiteUrl: speaker?.websiteUrl ?? '',
+      description: speaker.description ?? '',
+      featured: speaker.featured ?? false,
+      firstName: speaker.firstName,
+      lastName: speaker.lastName,
+      ministry: speaker.ministry ?? '',
+      role: speaker.role ?? '',
+      slug: speaker.slug,
+      websiteUrl: speaker.websiteUrl ?? '',
     },
   });
 
-  const handleSubmit = form.handleSubmit((data) => {
-    if (!speaker) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await updateSpeakerAction(data, speaker._id);
-
-      if (!result.success) {
-        setServerErrors(form.setError, result.errors);
-        return;
-      }
-
+  const { handleSubmit, isPending } = useFormSheetSubmit({
+    form,
+    onOpenChange: handleOpenChange,
+    onSuccess: () => {
       toastManager.add({ title: 'Speaker updated', type: 'success' });
       handleSuccess();
-      handleOpenChange(false);
-    });
+    },
+    submit: (data) => updateSpeakerAction(data, speaker._id),
   });
-
-  if (!speaker) {
-    return null;
-  }
 
   return (
     <FormSheet

@@ -2,48 +2,26 @@
 
 import 'server-only';
 import type { ClipId } from '../types';
-import type { ActionResult } from '@/lib/forms/types';
-
-import { updateTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
+import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { stripEmptyStrings } from '@/lib/forms/schemas';
-import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
-import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
+import { fetchAuthMutation } from '@/services/auth/server';
 
 import { clipFormSchema } from '../schemas/clip-form';
 
-export async function updateClipAction(
-  data: unknown,
-  clipId: ClipId
-): Promise<ActionResult<{ clipId: ClipId }>> {
-  await requireAdminUser();
+export async function updateClipAction(data: unknown, clipId: ClipId) {
+  return await runAdminFormAction({
+    data,
+    mutate: async (input) => {
+      await fetchAuthMutation(api.clips.updateClip, {
+        ...stripEmptyStrings(input),
+        clipId,
+      });
 
-  const parsed = clipFormSchema.safeParse(data);
-
-  if (!parsed.success) {
-    return {
-      errors: toZodFormErrors(parsed.error),
-      success: false,
-    };
-  }
-
-  try {
-    await fetchAuthMutation(api.clips.updateClip, {
-      ...stripEmptyStrings(parsed.data),
-      clipId,
-    });
-
-    updateTag('clips');
-
-    return {
-      data: { clipId },
-      success: true,
-    };
-  } catch (error) {
-    return {
-      errors: toConvexFormErrors(error),
-      success: false,
-    };
-  }
+      return { clipId };
+    },
+    schema: clipFormSchema,
+    tags: ['clips'],
+  });
 }
