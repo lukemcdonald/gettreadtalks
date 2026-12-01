@@ -2,16 +2,7 @@
 
 Add a test only if it would catch a real regression. A bug fix gets a test that fails without the fix.
 
-## Pick the lowest layer that proves it
-
-| What                   | Tool                                                |
-| ---------------------- | --------------------------------------------------- |
-| Pure logic             | Vitest (`*.test.ts`)                                |
-| Convex functions       | `convex-test` (`convex/**/*.test.ts`, edge-runtime) |
-| Interactive components | Vitest + RTL (happy-dom)                            |
-| Critical journeys      | Playwright (`e2e/*.spec.ts`) on a seeded preview    |
-
-`pnpm test` runs Vitest. E2E covers only sign-in, favorites, the admin transcript and summary flow, and search; never markup or page structure (heading order, JSON-LD shape).
+Use the lowest layer that proves it: pure logic, then `convex-test`, then component tests, then Playwright. E2E covers only sign-in, favorites, the admin transcript and summary flow, and search; never markup or page structure (heading order, JSON-LD shape).
 
 ## Rules
 

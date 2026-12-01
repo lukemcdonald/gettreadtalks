@@ -1,6 +1,6 @@
 # Agent Instructions
 
-TREAD Talks: a faith-based talks platform (Next.js App Router + Convex) with public talks, clips, speakers, and topics, and an admin area for content, transcripts, and summaries. Greenfield project, no users, no back-compat concerns.
+TREAD Talks: a faith-based talks platform (Next.js App Router + Convex). Greenfield project, no users, no back-compat concerns.
 
 ## Commands
 
@@ -15,17 +15,34 @@ TREAD Talks: a faith-based talks platform (Next.js App Router + Convex) with pub
 - Run `pnpm dev`, `pnpm release`, or `convex deploy` unless instructed. Production Convex deploys from the Vercel production build
 - Use emojis anywhere (code, commits, descriptions, PR titles)
 
-Test local URLs over `https`. Commit messages and PR titles use Conventional Commits (the PR title is the squash-merge commit).
+Test local URLs over `https`. Commits and PR titles use Conventional Commits (the PR title is the squash-merge commit).
 
-## Read when relevant
+## Code
 
-- [Architecture](docs/agents/architecture.md): directories, feature layout, where components go, UI primitives, overlays
-- [Code style](docs/agents/code-style.md): naming verbs, ordering, comments, React rules
-- [Rendering, data, and caching](docs/agents/data-and-caching.md): Suspense, cache directives, invalidation, error display
-- [Forms](docs/agents/forms.md): server actions, React Hook Form, `FieldError`
-- [Testing](docs/agents/testing.md): which layer, what not to test, analytics tests
-- `convex/AGENTS.md`: Convex file layout and naming (loads under `convex/`)
-- `DESIGN.md`: visual language and UI component rules
+- React Compiler is on: no `memo`, `useMemo`, or `useCallback`. `ref` is a prop (no `forwardRef`). Import types from `react`, not `React.*`. Name spread leftover props `delegated`.
+- Alphabetize object keys, destructured props, and component prop lists unless grouping reads better (imports are sorted by `pnpm style`).
+- Function name verbs: `get*` sync and side-effect free; `load*`/`fetch*` async reads (`fetch*` = network); `resolve*` returns a location; `to*` reshapes one thing; `build*` assembles from parts; `format*` is for people to read; `create*` constructs objects/handlers; `normalize*`/`parse*` clean input. Framework and Convex registered names stay as is. No aliases for old names.
+- JSDoc only when it adds context beyond the name (1-2 lines).
+- Presentational components go in `src/features/{domain}/components` even with one caller; `src/app/{route}/_components` is for page composition and anything reading `params`/`searchParams`. Don't split a simple component into a folder.
+- Vendor clients live in `src/services/`, never `src/lib/`.
+
+## UI
+
+- Never edit `src/components/ui/primitives/` (COSS vendor files). Wrap them in `src/components/ui/` and import from `@/components/ui`.
+- Unused primitives are excluded with `@source not` in `src/assets/styles.css`. Delete a primitive's line when you start using it, or its styles silently won't generate.
+- Overlays: Dialog for blocking confirm/alert; Drawer for everything else (it stacks). Never import Sheet in feature or page code.
+- Pass `match` on every `FieldError` used with React Hook Form, or RHF messages never render. Outside a field, wrap `FieldError` in `<Field className="contents">`.
+- Never show env var names, stack traces, raw `error.message`, or config in UI. Report with `reportUnexpectedError` and show a plain message.
+- A PR that changes a UI pattern updates `DESIGN.md`.
+
+## Next.js rendering and caching
+
+- Pages and layouts stay synchronous. Read `params`, `searchParams`, cookies, headers, and auth in small async children, each behind its own `<Suspense>`. No `loading.tsx` on listings. Auth via `AdminGate` / `UserGate`, never awaited in a layout.
+- Public reads: `'use cache'` + `cacheLife()` + `cacheTag()` in `src/features/*/queries`; auth-dependent reads use `'use cache: private'`. Public listing and detail pages export `ensureStatic = 'shell'`.
+- Writes call `updateTag()`; `revalidateTag()` only for background/webhook invalidation; `refresh()` only when `updateTag()` can't cover it.
+- Use `Link` from `@/components/ui/link`, not `next/link`.
+
+Writing tests: read [docs/agents/testing.md](docs/agents/testing.md) first.
 
 <!-- convex-ai-start -->
 
