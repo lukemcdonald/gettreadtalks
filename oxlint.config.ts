@@ -21,6 +21,24 @@ export default defineConfig({
         'no-restricted-imports': [
           'error',
           {
+            paths: [
+              {
+                importNames: [
+                  'default',
+                  'forwardRef',
+                  'memo',
+                  'useCallback',
+                  'useMemo',
+                ],
+                message:
+                  'React Compiler is on: no memo/useMemo/useCallback, ref is a prop (no forwardRef), and import types by name instead of React.*.',
+                name: 'react',
+              },
+              {
+                message: 'Use Link from @/components/ui/link.',
+                name: 'next/link',
+              },
+            ],
             patterns: [
               {
                 group: ['../../**', '../../*'],
