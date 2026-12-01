@@ -14,7 +14,10 @@ import {
 import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
-import { getTalkIdsByTopicSlugs } from '../../lib/filters';
+import {
+  getTalkIdsByTopicSlugs,
+  loadSpeakerIdsBySlugs,
+} from '../../lib/filters';
 import { rotateContent } from '../../lib/rotateContent';
 import { byPublishedAt, getContentComparator } from '../../lib/sort';
 import {
@@ -363,19 +366,6 @@ function sortsByPublishedAt(sort: string): sort is 'oldest' | 'recent' {
   return sort === 'oldest' || sort === 'recent';
 }
 
-async function speakerIdsForSlugs(
-  ctx: QueryCtx,
-  args: { speakerSlugs: string[] }
-) {
-  const speakers = await Promise.all(
-    args.speakerSlugs.map((slug) =>
-      getOneFrom(ctx.db, 'speakers', 'by_slug', slug)
-    )
-  );
-
-  return new Set(speakers.flatMap((speaker) => (speaker ? [speaker._id] : [])));
-}
-
 async function listPublishedTalksForFormat(
   ctx: QueryCtx,
   args: {
@@ -410,7 +400,7 @@ async function listPublishedTalksForFormat(
   }
 
   const speakerIds = hasSpeakerFilter
-    ? await speakerIdsForSlugs(ctx, { speakerSlugs })
+    ? await loadSpeakerIdsBySlugs(ctx, { speakerSlugs })
     : undefined;
   const topicTalkIds = hasTopicFilter
     ? await getTalkIdsByTopicSlugs(ctx, { topicSlugs })
@@ -538,15 +528,7 @@ export const listTalks = query({
 
     // Apply speaker filter (multi-select)
     if (hasSpeakerFilter) {
-      const speakers = await Promise.all(
-        speakerSlugs.map((slug) =>
-          getOneFrom(ctx.db, 'speakers', 'by_slug', slug)
-        )
-      );
-      const validSpeakers = speakers.filter(
-        (s): s is NonNullable<typeof s> => s !== null
-      );
-      const speakerIds = new Set(validSpeakers.map((s) => s._id));
+      const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
       // No matching speakers found
       talks =

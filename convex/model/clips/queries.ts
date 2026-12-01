@@ -8,7 +8,10 @@ import {
 import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
-import { filterClipsWithPublishedTalk } from '../../lib/filters';
+import {
+  filterClipsWithPublishedTalk,
+  loadSpeakerIdsBySlugs,
+} from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
 import { paginateArray, toPublicTalk } from '../../lib/utils';
 import { doc } from '../../lib/validators/schema';
@@ -173,15 +176,7 @@ export const listClips = query({
 
     // Apply speaker filter (multi-select)
     if (hasSpeakerFilter) {
-      const speakers = await Promise.all(
-        speakerSlugs.map((slug) =>
-          getOneFrom(ctx.db, 'speakers', 'by_slug', slug)
-        )
-      );
-      const validSpeakers = speakers.filter(
-        (s): s is NonNullable<typeof s> => s !== null
-      );
-      const speakerIds = new Set(validSpeakers.map((s) => s._id));
+      const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
       // No matching speakers found
       clips =
