@@ -16,7 +16,7 @@ export const checkMcp = mutation({
     token: v.string(),
   },
   handler: async (ctx, { key, token }) => {
-    const unauthorized = authorizeMcpLimiter(
+    const unauthorized = await authorizeMcpLimiter(
       token,
       process.env.BETTER_AUTH_SECRET
     );

@@ -6,25 +6,15 @@ import type { TalkId } from '@/features/talks/types';
 
 import { HeartMinusIcon } from 'lucide-react';
 
-import {
-  Button,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui';
+import { api } from '@/convex/_generated/api';
 import { revalidateUserLists } from '@/features/users/actions/revalidate-user-lists';
-import { useUnfavoriteClip } from '@/features/users/hooks/use-unfavorite-clip';
-import { useUnfavoriteSpeaker } from '@/features/users/hooks/use-unfavorite-speaker';
-import { useUnfavoriteTalk } from '@/features/users/hooks/use-unfavorite-talk';
+import { useMutation } from '@/hooks';
+
+import { ListRemoveButton } from './list-remove-button';
 
 interface OptimisticCallbacks {
   onError?: () => void;
   onMutate?: () => void;
-}
-
-interface UnfavoriteButtonProps {
-  loading?: boolean;
-  onRemove: () => void;
 }
 
 interface UnfavoriteClipButtonProps extends OptimisticCallbacks {
@@ -39,26 +29,26 @@ interface UnfavoriteTalkButtonProps extends OptimisticCallbacks {
   talkId: TalkId;
 }
 
-function UnfavoriteButton({ loading, onRemove }: UnfavoriteButtonProps) {
+const revalidateOnSuccess = {
+  onSuccess: () => {
+    void revalidateUserLists({ refreshPage: true });
+  },
+};
+
+function UnfavoriteButton({
+  loading,
+  onRemove,
+}: {
+  loading: boolean;
+  onRemove: () => void;
+}) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={() => (
-          <Button
-            loading={loading}
-            onClick={onRemove}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <HeartMinusIcon />
-          </Button>
-        )}
-      />
-      <TooltipContent>
-        <p>Remove from favorites</p>
-      </TooltipContent>
-    </Tooltip>
+    <ListRemoveButton
+      icon={<HeartMinusIcon />}
+      label="Remove from favorites"
+      loading={loading}
+      onRemove={onRemove}
+    />
   );
 }
 
@@ -67,17 +57,13 @@ export function UnfavoriteClipButton({
   onError,
   onMutate,
 }: UnfavoriteClipButtonProps) {
-  const { isLoading, mutate } = useUnfavoriteClip({
+  const { isLoading, mutate } = useMutation(api.users.unfavoriteClip, {
+    ...revalidateOnSuccess,
     onError,
-    onSuccess: () => {
-      void revalidateUserLists({ refreshPage: true });
-    },
   });
 
   const handleRemove = () => {
-    if (onMutate) {
-      onMutate();
-    }
+    onMutate?.();
     mutate({ clipId });
   };
 
@@ -89,17 +75,13 @@ export function UnfavoriteSpeakerButton({
   onMutate,
   speakerId,
 }: UnfavoriteSpeakerButtonProps) {
-  const { isLoading, mutate } = useUnfavoriteSpeaker({
+  const { isLoading, mutate } = useMutation(api.users.unfavoriteSpeaker, {
+    ...revalidateOnSuccess,
     onError,
-    onSuccess: () => {
-      void revalidateUserLists({ refreshPage: true });
-    },
   });
 
   const handleRemove = () => {
-    if (onMutate) {
-      onMutate();
-    }
+    onMutate?.();
     mutate({ speakerId });
   };
 
@@ -111,17 +93,13 @@ export function UnfavoriteTalkButton({
   onMutate,
   talkId,
 }: UnfavoriteTalkButtonProps) {
-  const { isLoading, mutate } = useUnfavoriteTalk({
+  const { isLoading, mutate } = useMutation(api.users.unfavoriteTalk, {
+    ...revalidateOnSuccess,
     onError,
-    onSuccess: () => {
-      void revalidateUserLists({ refreshPage: true });
-    },
   });
 
   const handleRemove = () => {
-    if (onMutate) {
-      onMutate();
-    }
+    onMutate?.();
     mutate({ talkId });
   };
 
