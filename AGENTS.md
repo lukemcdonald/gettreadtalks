@@ -21,7 +21,9 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 
 - React Compiler is on: no `memo`, `useMemo`, or `useCallback`. `ref` is a prop (no `forwardRef`). Import types from `react`, not `React.*`. Name spread leftover props `delegated`.
 - Alphabetize object keys, destructured props, and component prop lists unless grouping reads better (imports are sorted by `pnpm style`).
-- Function name verbs: `get*` sync and side-effect free; `load*`/`fetch*` async reads (`fetch*` = network); `resolve*` returns a location; `to*` reshapes one thing; `build*` assembles from parts; `format*` is for people to read; `create*` constructs objects/handlers; `normalize*`/`parse*` clean input. Framework and Convex registered names stay as is. No aliases for old names.
+- Function name verbs: `get*` sync and side-effect free; `load*`/`fetch*` async reads (`fetch*` = network); `resolve*` returns a location; `to*` reshapes one thing; `build*` assembles from parts; `format*` is for people to read; `create*` constructs objects/handlers; `normalize*`/`parse*` clean input. Quick test: a person reads it = `format*`; assembled from parts = `build*`; one thing reshaped = `to*`. Framework and Convex registered names stay as is. No aliases for old names.
+- Spell out abbreviations except `id`/`url`.
+- Reuse or extend an existing function before adding a similar one. When two must coexist, name them by what they return plus a qualifier (`Published`, `ForAdmin`, `By<Key>`).
 - JSDoc only when it adds context beyond the name (1-2 lines).
 - Presentational components go in `src/features/{domain}/components` even with one caller; `src/app/{route}/_components` is for page composition and anything reading `params`/`searchParams`. Don't split a simple component into a folder.
 - Vendor clients live in `src/services/`, never `src/lib/`.
