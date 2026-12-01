@@ -199,7 +199,8 @@ export const loadTalkSummarySource = internalQuery({
 
 export const loadTalkDraftSource = internalQuery({
   args: {
-    asAdmin: v.optional(v.boolean()),
+    /** Required so each caller states whether it runs for an admin or as the system. */
+    asAdmin: v.boolean(),
     talkId: v.id('talks'),
   },
   handler: async (ctx, { asAdmin, talkId }) => {

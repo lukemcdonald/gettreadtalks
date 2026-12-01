@@ -197,6 +197,7 @@ describe('listFeaturedSpeakers', () => {
 
     const speakers = await t.query(api.speakers.listFeaturedSpeakers, {
       limit: 6,
+      seed: 1,
     });
     const slugs = speakers.map((speaker) => speaker.slug);
 

@@ -83,11 +83,14 @@ describe('getTalkBySlug', () => {
       });
     });
 
-    const featured = await t.query(api.talks.listFeaturedTalksWithSpeakers, {});
+    const featured = await t.query(api.talks.listFeaturedTalksWithSpeakers, {
+      seed: 1,
+    });
     const listed = await t.query(api.talks.listTalks, {
       paginationOpts: { cursor: null, numItems: 50 },
     });
     const related = await t.query(api.talks.listTalksByTopics, {
+      seed: 1,
       topicIds: published.topics.map((topic) => topic._id),
     });
     const search = await t.query(api.search.searchSite, { query: 'Grace' });
@@ -235,6 +238,7 @@ describe('listTalksByTopics', () => {
     const talks = await t.query(api.talks.listTalksByTopics, {
       excludeTalkIds: [currentTalkId, sameSpeakerTalkId],
       limit: 4,
+      seed: 1,
       topicIds: [topicId],
     });
     const slugs = talks.map((talk) => talk.slug);
@@ -302,6 +306,7 @@ describe('listTalksByTopics', () => {
     const talks = await t.query(api.talks.listTalksByTopics, {
       excludeTalkIds: [currentTalkId],
       limit: extraTalkCount,
+      seed: 1,
       topicIds: [topicId],
     });
     const slugs = talks.map((talk) => talk.slug);
@@ -618,6 +623,7 @@ describe('listFeaturedTalksWithSpeakers', () => {
 
     const talks = await t.query(api.talks.listFeaturedTalksWithSpeakers, {
       limit: 3,
+      seed: 1,
     });
 
     expect(talks).toHaveLength(3);

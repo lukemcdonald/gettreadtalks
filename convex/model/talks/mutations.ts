@@ -27,6 +27,7 @@ import {
   clearStaleMediaChecks,
 } from '../mediaHealth/check/clear';
 import { clearTalkDraftStep } from './autoDraft';
+import { insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
@@ -495,7 +496,7 @@ export const upsertTalkTranscript = internalMutation({
       return existing._id;
     }
 
-    return await ctx.db.insert('talkTranscripts', args);
+    return await insertTalkTranscript(ctx, { fields: args });
   },
   returns: v.id('talkTranscripts'),
 });
@@ -731,7 +732,7 @@ export const completeTalkTranscriptFetch = internalMutation({
         return null;
       }
 
-      await ctx.db.insert('talkTranscripts', fields);
+      await insertTalkTranscript(ctx, { fields });
     }
 
     return null;
