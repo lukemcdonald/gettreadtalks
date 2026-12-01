@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Vercel Git builds. Production runs `convex deploy --cmd 'pnpm build'` so
-# Convex ships with the frontend. Preview creates a per-branch Convex backend
-# so function changes are actually runnable. `pnpm release` is a manual fallback.
+# Vercel Git builds. Production deploys Convex functions, then builds the
+# frontend. Preview creates a per-branch Convex backend so function changes are
+# actually runnable. `pnpm release` is a manual fallback.
 #
-# `convex deploy --cmd` runs the frontend build *before* functions are pushed.
-# This app prerenders routes that call Convex, so a first preview would fail
-# with "Could not find public function". Push functions first, then build.
+# `convex deploy --cmd 'pnpm build'` would run the frontend build *before*
+# functions are pushed. This app prerenders routes that call Convex, so a build
+# that changes a function's args (or adds one) fails against the old functions.
+# Both environments push functions first, then build.
 #
 # One-time dashboard setup:
 # 1. Convex production deployment Settings: Generate Production Deploy Key
@@ -27,12 +28,35 @@
 
 set -euo pipefail
 
+# Push functions, then export the deployment URL `convex deploy` resolved so
+# Next.js prerenders against the same backend. Extra args go to `convex deploy`.
+deploy_convex() {
+  local url_file
+  url_file="$(mktemp)"
+
+  npx convex deploy \
+    --cmd "sh -c 'printf %s \"\$NEXT_PUBLIC_CONVEX_URL\" > \"${url_file}\"'" \
+    --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL \
+    "$@"
+
+  NEXT_PUBLIC_CONVEX_URL="$(cat "${url_file}")"
+  rm -f "${url_file}"
+
+  if [ -z "${NEXT_PUBLIC_CONVEX_URL}" ]; then
+    echo "convex deploy did not provide NEXT_PUBLIC_CONVEX_URL." >&2
+    exit 1
+  fi
+
+  export NEXT_PUBLIC_CONVEX_URL
+}
+
 if [ "${VERCEL_ENV:-}" = "production" ]; then
   if [ -z "${CONVEX_DEPLOY_KEY:-}" ]; then
     echo "Production builds need CONVEX_DEPLOY_KEY (Convex Production Deploy Key, Vercel Production env only)." >&2
     exit 1
   fi
-  exec npx convex deploy --cmd 'pnpm build'
+  deploy_convex
+  exec pnpm build
 fi
 
 if [ "${VERCEL_ENV:-}" != "preview" ]; then
@@ -63,23 +87,8 @@ if [ -n "${VERCEL_BRANCH_URL:-}" ]; then
 else
   preview_site_url="https://${VERCEL_URL}"
 fi
-url_file="$(mktemp)"
-
-npx convex deploy \
-  --cmd "sh -c 'printf %s \"\$NEXT_PUBLIC_CONVEX_URL\" > \"${url_file}\"'" \
-  --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL \
-  --preview-name "${preview_name}"
-
-NEXT_PUBLIC_CONVEX_URL="$(cat "${url_file}")"
-rm -f "${url_file}"
-
-if [ -z "${NEXT_PUBLIC_CONVEX_URL}" ]; then
-  echo "convex deploy did not provide NEXT_PUBLIC_CONVEX_URL." >&2
-  exit 1
-fi
-
+deploy_convex --preview-name "${preview_name}"
 export NEXT_PUBLIC_CONVEX_SITE_URL="${NEXT_PUBLIC_CONVEX_URL%.convex.cloud}.convex.site"
-export NEXT_PUBLIC_CONVEX_URL
 
 # Claimed preview name can differ from --preview-name (Convex may suffix it).
 # Env and seed must hit the same deployment Next.js will call.
