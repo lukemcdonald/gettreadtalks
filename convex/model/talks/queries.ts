@@ -37,7 +37,7 @@ import {
 import { loadTalkFeature } from '../talkFeatures/helpers';
 import {
   enrichTalksForAdmin,
-  enrichWithTopics,
+  enrichWithSpeakerAndTopics,
   hasMultiplePublishedTalkFormats,
   listPublishedTalks,
   listPublishedTalksForTopics,
@@ -398,14 +398,9 @@ async function listPublishedTalksForFormat(
 
   if (!(args.featured || hasSpeakerFilter || hasTopicFilter)) {
     const result = await source.paginate(args.paginationOpts);
-    const talksWithSpeakers = await enrichWithSpeaker(ctx, {
-      items: result.page,
-    });
-    const page = await enrichWithTopics(ctx, { talks: talksWithSpeakers });
-
     return {
       ...result,
-      page,
+      page: await enrichWithSpeakerAndTopics(ctx, { talks: result.page }),
     };
   }
 
@@ -434,14 +429,9 @@ async function listPublishedTalksForFormat(
     },
     args.paginationOpts
   );
-  const talksWithSpeakers = await enrichWithSpeaker(ctx, {
-    items: result.page,
-  });
-  const page = await enrichWithTopics(ctx, { talks: talksWithSpeakers });
-
   return {
     ...result,
-    page,
+    page: await enrichWithSpeakerAndTopics(ctx, { talks: result.page }),
   };
 }
 
@@ -472,7 +462,6 @@ async function listCandidateTalks(
 
 /**
  * List published talks with speaker data, optional filtering, and sorting.
- * Defaults to 50 items per page, sorted by most recent.
  */
 export const listTalks = query({
   args: {
@@ -507,19 +496,12 @@ export const listTalks = query({
       format !== undefined;
     const needsCustomSort = sort !== 'recent';
 
-    // When no filters and default sort, use native Convex pagination for efficiency
     if (!(hasFilters || needsCustomSort)) {
       const result = await listPublishedTalksPage(ctx, { paginationOpts });
-      const talksWithSpeakers = await enrichWithSpeaker(ctx, {
-        items: result.page,
-      });
-      const enrichedTalks = await enrichWithTopics(ctx, {
-        talks: talksWithSpeakers,
-      });
 
       return {
         ...result,
-        page: enrichedTalks,
+        page: await enrichWithSpeakerAndTopics(ctx, { talks: result.page }),
       };
     }
 
@@ -536,33 +518,27 @@ export const listTalks = query({
 
     let talks = await listCandidateTalks(ctx, { format, queryText });
 
-    // Apply speaker filter (multi-select)
     if (hasSpeakerFilter) {
       const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
-      // No matching speakers found
       talks =
         speakerIds.size > 0
           ? talks.filter((talk) => speakerIds.has(talk.speakerId))
           : [];
     }
 
-    // Apply topic filter (multi-select)
     if (hasTopicFilter) {
       const topicTalkIds = await getTalkIdsByTopicSlugs(ctx, { topicSlugs });
 
-      // No matching topics found
       talks = topicTalkIds
         ? talks.filter((talk) => topicTalkIds.has(talk._id))
         : [];
     }
 
-    // Apply featured filter
     if (featured) {
       talks = talks.filter((talk) => talk.featured);
     }
 
-    // Apply sorting
     talks.sort(getContentComparator(sort as ContentSortOption));
 
     const { continueCursor, isDone, page } = paginateArray(
@@ -571,15 +547,10 @@ export const listTalks = query({
       paginationOpts.numItems
     );
 
-    const talksWithSpeakers = await enrichWithSpeaker(ctx, { items: page });
-    const enrichedTalks = await enrichWithTopics(ctx, {
-      talks: talksWithSpeakers,
-    });
-
     return {
       continueCursor,
       isDone,
-      page: enrichedTalks,
+      page: await enrichWithSpeakerAndTopics(ctx, { talks: page }),
     };
   },
   returns: talkPageValidator,

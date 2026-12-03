@@ -307,6 +307,14 @@ export async function enrichWithTopics<T extends { _id: Id<'talks'> }>(
   });
 }
 
+export async function enrichWithSpeakerAndTopics<
+  T extends { _id: Id<'talks'>; speakerId: Id<'speakers'> },
+>(ctx: QueryCtx, args: { talks: T[] }) {
+  return await enrichWithTopics(ctx, {
+    talks: await enrichWithSpeaker(ctx, { items: args.talks }),
+  });
+}
+
 function collectionTitleForTalk(
   collectionId: Id<'collections'> | undefined,
   titlesByCollectionId: Map<Id<'collections'>, string>
@@ -356,8 +364,8 @@ export async function enrichTalksForAdmin(
   ctx: QueryCtx,
   args: { talks: Doc<'talks'>[] }
 ) {
-  const talksWithTopics = await enrichWithTopics(ctx, {
-    talks: await enrichWithSpeaker(ctx, { items: args.talks }),
+  const talksWithTopics = await enrichWithSpeakerAndTopics(ctx, {
+    talks: args.talks,
   });
   const titlesByCollectionId = await loadCollectionTitles(ctx, {
     talks: talksWithTopics,
