@@ -10,6 +10,15 @@ describe('authorizeMcpLimiter', () => {
     });
   });
 
+  it('rejects a token of the right length from another secret', async () => {
+    const token = await mcpLimiterToken('other-secret');
+
+    expect(await authorizeMcpLimiter(token ?? '', 'server-secret')).toEqual({
+      ok: false,
+      retryAfter: 60_000,
+    });
+  });
+
   it('rejects when the secret is missing', async () => {
     expect(await authorizeMcpLimiter('any-token')).toEqual({
       ok: false,
