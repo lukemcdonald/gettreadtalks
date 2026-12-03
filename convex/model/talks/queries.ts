@@ -18,7 +18,7 @@ import {
   getTalkIdsByTopicSlugs,
   loadSpeakerIdsBySlugs,
 } from '../../lib/filters';
-import { getTimeSeed, rotateContent } from '../../lib/rotateContent';
+import { rotateContent } from '../../lib/rotateContent';
 import { byPublishedAt, getContentComparator } from '../../lib/sort';
 import {
   enrichWithSpeaker,
@@ -268,8 +268,7 @@ export const getTalkFormatFilter = query({
 export const listFeaturedTalksWithSpeakers = query({
   args: {
     limit: v.optional(v.number()),
-    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
-    seed: v.optional(v.number()),
+    seed: v.number(),
   },
   handler: async (ctx, args) => {
     const { limit = 5, seed } = args;
@@ -283,7 +282,7 @@ export const listFeaturedTalksWithSpeakers = query({
 
     const page = rotateContent(talks, {
       count: limit,
-      seed: seed ?? getTimeSeed('daily'),
+      seed,
     });
 
     return await enrichWithSpeaker(ctx, { items: page });
@@ -298,8 +297,7 @@ export const listRandomTalksBySpeaker = query({
   args: {
     excludeTalkId: v.optional(v.string()),
     limit: v.optional(v.number()),
-    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
-    seed: v.optional(v.number()),
+    seed: v.number(),
     speakerId: v.id('speakers'),
   },
   handler: async (ctx, args) => {
@@ -318,7 +316,7 @@ export const listRandomTalksBySpeaker = query({
 
     return rotateContent(filteredTalks, {
       count: limit,
-      seed: seed ?? getTimeSeed('daily'),
+      seed,
     }).map((talk) => toPublicTalk(talk));
   },
   returns: docs('talks'),
@@ -331,8 +329,7 @@ export const listTalksByTopics = query({
   args: {
     excludeTalkIds: v.optional(v.array(v.id('talks'))),
     limit: v.optional(v.number()),
-    /** Callers pass `getTimeSeed('daily')`. Make required (and drop the fallback) once this frontend is live. */
-    seed: v.optional(v.number()),
+    seed: v.number(),
     topicIds: v.array(v.id('topics')),
   },
   handler: async (ctx, args) => {
@@ -343,7 +340,7 @@ export const listTalksByTopics = query({
     });
     const page = rotateContent(talks, {
       count: limit,
-      seed: seed ?? getTimeSeed('daily'),
+      seed,
     });
 
     return await enrichWithSpeaker(ctx, { items: page });
