@@ -38,8 +38,7 @@ const EMAIL_ADDRESS_PATTERN = /[\w.+-]+@[\w-]+\.[\w.-]+/gu;
 export const resend: Resend = new Resend(components.resend, {
   // Note: testMode true = simulate emails (nothing sent), false = actually send emails
   testMode: process.env.RESEND_TEST_MODE !== 'false',
-  // oxlint-disable-next-line typescript/no-explicit-any -- Convex 1.29 Resend component type mismatch
-  onEmailEvent: internal.emails.handleEmailEvent as any,
+  onEmailEvent: internal.emails.handleEmailEvent,
 });
 
 // ============================================
