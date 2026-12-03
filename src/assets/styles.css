@@ -14,6 +14,7 @@
 @source not '../components/ui/primitives/calendar.tsx';
 @source not '../components/ui/primitives/checkbox-group.tsx';
 @source not '../components/ui/primitives/collapsible.tsx';
+@source not '../components/ui/primitives/composer.tsx';
 @source not '../components/ui/primitives/context-menu.tsx';
 @source not '../components/ui/primitives/frame.tsx';
 @source not '../components/ui/primitives/input-group.tsx';

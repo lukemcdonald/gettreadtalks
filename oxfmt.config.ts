@@ -10,6 +10,9 @@ export default defineConfig({
     'convex/**/_generated/**',
     'convex/betterAuth/schema.ts',
     'src/components/ui/primitives/**',
+    // Coss composer support files. Restored by pnpm update:ui.
+    'src/hooks/use-composer-editor.ts',
+    'src/lib/composer-*.ts',
   ],
   singleQuote: true,
   sortImports: {
