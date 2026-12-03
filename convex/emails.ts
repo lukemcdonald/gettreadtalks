@@ -2,13 +2,13 @@ import type { ActionCtx, MutationCtx } from './_generated/server';
 import type { EmailId, SendEmailOptions } from '@convex-dev/resend';
 import type { ReactElement } from 'react';
 
-import { Resend, vEmailEvent, vEmailId } from '@convex-dev/resend';
+import { Resend, vEmailId } from '@convex-dev/resend';
 import { v } from 'convex/values';
 import { render } from 'react-email';
 
 import { site } from '../src/configs/site';
 import { components, internal } from './_generated/api';
-import { internalAction, internalMutation } from './_generated/server';
+import { internalAction } from './_generated/server';
 import { ResetPasswordTemplate } from './emails/resetPassword';
 import { WelcomeEmail } from './emails/welcome';
 import { throwConvexError } from './lib/errors';
@@ -36,7 +36,6 @@ const EMAIL_ADDRESS_PATTERN = /[\w.+-]+@[\w-]+\.[\w.-]+/gu;
 export const resend: Resend = new Resend(components.resend, {
   // Note: testMode true = simulate emails (nothing sent), false = actually send emails
   testMode: process.env.RESEND_TEST_MODE !== 'false',
-  onEmailEvent: internal.emails.handleEmailEvent,
 });
 
 // ============================================
@@ -45,7 +44,7 @@ export const resend: Resend = new Resend(components.resend, {
 
 /**
  * Catches sends the Resend component silently drops: `sendEmail()` only
- * enqueues, and a later permanent rejection never throws or fires `onEmailEvent`.
+ * enqueues, and a later permanent rejection never throws.
  */
 export const checkSendResult = internalAction({
   args: {
@@ -57,8 +56,8 @@ export const checkSendResult = internalAction({
   handler: async (ctx, args) => {
     const status = await resend.status(ctx, args.emailId);
 
-    // `status.failed` is set only by Resend's webhook; the batch-rejection
-    // and retry-exhausted paths this check targets only set `status.status`.
+    // Batch rejections and exhausted retries only set `status.status`, so
+    // check that rather than `status.failed`.
     if (status?.status === 'failed') {
       await reportEmailFailure({
         emailId: args.emailId,
@@ -99,44 +98,6 @@ export const checkSendResult = internalAction({
 
     return null;
   },
-});
-
-export const handleEmailEvent = internalMutation({
-  args: {
-    event: vEmailEvent,
-    id: vEmailId,
-  },
-  handler: async (ctx, args) => {
-    const { event, id } = args;
-
-    switch (event.type) {
-      case 'email.bounced': {
-        await suppressRecipients(ctx, {
-          bounceSubType: event.data.bounce.subType,
-          bounceType: event.data.bounce.type,
-          emails: normalizeRecipients(event.data.to),
-          reason: 'bounced',
-          resendEmailId: event.data.email_id,
-        });
-        break;
-      }
-      case 'email.complained': {
-        await suppressRecipients(ctx, {
-          emails: normalizeRecipients(event.data.to),
-          reason: 'complained',
-          resendEmailId: event.data.email_id,
-        });
-        break;
-      }
-      default: {
-        console.log('Email event:', event.type, id);
-        break;
-      }
-    }
-
-    return null;
-  },
-  returns: v.null(),
 });
 
 export const sendPasswordResetEmail = internalAction({
@@ -316,45 +277,4 @@ async function renderEmail(template: ReactElement) {
     render(template, { plainText: true }),
   ]);
   return { html, text };
-}
-
-function normalizeRecipients(to: string | string[]): string[] {
-  return Array.isArray(to) ? to : [to];
-}
-
-async function suppressRecipients(
-  ctx: MutationCtx,
-  args: {
-    bounceSubType?: string;
-    bounceType?: string;
-    emails: string[];
-    reason: 'bounced' | 'complained';
-    resendEmailId: string;
-  }
-) {
-  const uniqueEmails = [...new Set(args.emails)];
-
-  await Promise.all(
-    uniqueEmails.map(async (email) => {
-      const existing = await ctx.db
-        .query('emailSuppressions')
-        .withIndex('by_email', (q) => q.eq('email', email))
-        .first();
-
-      if (existing) {
-        return;
-      }
-
-      await ctx.db.insert('emailSuppressions', {
-        bounceSubType: args.bounceSubType,
-        bounceType: args.bounceType,
-        email,
-        reason: args.reason,
-        resendEmailId: args.resendEmailId,
-        suppressedAt: Date.now(),
-      });
-
-      console.log('Email suppressed:', email, 'reason:', args.reason);
-    })
-  );
 }
