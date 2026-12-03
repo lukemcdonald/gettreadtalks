@@ -35,7 +35,8 @@
     // Coss vendor primitives. Restored by `pnpm update:ui`.
     "src/components/ui/primitives/**",
     // Only imported from ignored Coss primitives.
-    "src/lib/segmented-control.ts",
+    "src/hooks/use-composer-editor.ts",
+    "src/lib/composer-*.ts",
   ],
   // Relax only the 60-line unit-size ceiling for test suites. Dead-code and
   // other health checks still analyze these files.
