@@ -22,10 +22,6 @@ import {
 } from '../../lib/utils';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
-import {
-  clearMediaChecksForEntity,
-  clearStaleMediaChecks,
-} from '../mediaHealth/check/clear';
 import { clearTalkDraftStep } from './autoDraft';
 import { insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
@@ -181,11 +177,6 @@ export const archiveTalk = mutation({
     await ctx.db.patch(talkId, {
       status: newStatus,
       updatedAt: Date.now(),
-    });
-
-    await clearMediaChecksForEntity(ctx, {
-      entityId: talkId,
-      entityTable: 'talks',
     });
 
     return null;
@@ -385,15 +376,6 @@ export const updateTalk = mutation({
       await clearFailedTranscriptFetches(ctx, { talkId });
     }
 
-    await clearStaleMediaChecks(ctx, {
-      entityId: talkId,
-      entityTable: 'talks',
-      nextMediaUrl: updates.mediaUrl,
-      nextStatus: updates.status,
-      previousMediaUrl: talk.mediaUrl,
-      previousStatus: talk.status,
-    });
-
     return talkId;
   },
   returns: v.id('talks'),
@@ -414,11 +396,6 @@ export const destroyTalk = mutation({
     await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
-    });
-
-    await clearMediaChecksForEntity(ctx, {
-      entityId: talkId,
-      entityTable: 'talks',
     });
 
     const [features, fetches, studies, talksOnTopics, transcripts] =

@@ -12,10 +12,6 @@ import {
   getPublishedAtForStatus,
 } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
-import {
-  clearMediaChecksForEntity,
-  clearStaleMediaChecks,
-} from '../mediaHealth/check/clear';
 import { statusType } from './validators';
 
 /**
@@ -39,11 +35,6 @@ export const archiveClip = mutation({
       updatedAt: Date.now(),
     });
 
-    await clearMediaChecksForEntity(ctx, {
-      entityId: args.clipId,
-      entityTable: 'clips',
-    });
-
     return null;
   },
   returns: v.null(),
@@ -64,11 +55,6 @@ export const destroyClip = mutation({
     await getOrThrow(ctx, {
       id: clipId,
       table: 'clips',
-    });
-
-    await clearMediaChecksForEntity(ctx, {
-      entityId: clipId,
-      entityTable: 'clips',
     });
 
     const favorites = await getManyFrom(
@@ -175,15 +161,6 @@ export const updateClip = mutation({
     updates.updatedAt = Date.now();
 
     await ctx.db.patch(clipId, updates);
-
-    await clearStaleMediaChecks(ctx, {
-      entityId: clipId,
-      entityTable: 'clips',
-      nextMediaUrl: updates.mediaUrl,
-      nextStatus: updates.status,
-      previousMediaUrl: clip.mediaUrl,
-      previousStatus: clip.status,
-    });
 
     return clipId;
   },

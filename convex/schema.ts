@@ -4,8 +4,6 @@ import { v } from 'convex/values';
 import { affiliateLinkTables } from './model/affiliateLinks/schema';
 import { clipTables } from './model/clips/schema';
 import { collectionTables } from './model/collections/schema';
-import { emailTables } from './model/emails/schema';
-import { mediaHealthTables } from './model/mediaHealth/schema';
 import { speakerTables } from './model/speakers/schema';
 import { talkFeatureTables } from './model/talkFeatures/schema';
 import { talkTables } from './model/talks/schema';
@@ -15,8 +13,6 @@ export default defineSchema({
   ...affiliateLinkTables,
   ...clipTables,
   ...collectionTables,
-  ...emailTables,
-  ...mediaHealthTables,
   ...speakerTables,
   ...talkFeatureTables,
   ...talkTables,
