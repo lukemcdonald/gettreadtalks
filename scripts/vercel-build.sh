@@ -7,6 +7,10 @@
 # This app prerenders routes that call Convex, so a first preview would fail
 # with "Could not find public function". Push functions first, then build.
 #
+# Production keeps the opposite order on purpose: Next.js builds against the
+# currently deployed functions, then the new ones ship. Don't reorder it. Make
+# Convex argument changes backward compatible instead (see convex/CLAUDE.md).
+#
 # One-time dashboard setup:
 # 1. Convex production deployment Settings: Generate Production Deploy Key
 #    (`deployment:deploy`). Vercel CONVEX_DEPLOY_KEY, Production only.
