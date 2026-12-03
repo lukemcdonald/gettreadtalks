@@ -41,3 +41,7 @@ _Mutations:_
 ## Helper arguments
 
 An internal helper that takes a Convex context and any other value takes that context and one args object, typed inline on the parameter and read from that object. Name the type only when it is exported or shared by more than one helper, and reuse an existing type instead of retyping its fields.
+
+## Changing function arguments
+
+Production builds the frontend against the previously deployed functions (see `scripts/vercel-build.sh`), so a new required argument or a renamed one breaks the production build. Add a new argument as optional first, send it from the frontend in a later deploy, then make it required. For a rename, add the new name as optional alongside the old one, switch the frontend in a later deploy, then remove the old name and make the new one required.
