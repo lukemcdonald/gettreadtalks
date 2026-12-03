@@ -44,4 +44,4 @@ An internal helper that takes a Convex context and any other value takes that co
 
 ## Changing function arguments
 
-Production builds the frontend against the previously deployed functions (see `scripts/vercel-build.sh`), so a new required argument or a renamed one breaks the production build. Add it as optional first, send it from the frontend in a later deploy, then make it required.
+Production builds the frontend against the previously deployed functions (see `scripts/vercel-build.sh`), so a new required argument or a renamed one breaks the production build. Add a new argument as optional first, send it from the frontend in a later deploy, then make it required. For a rename, add the new name as optional alongside the old one, switch the frontend in a later deploy, then remove the old name and make the new one required.
