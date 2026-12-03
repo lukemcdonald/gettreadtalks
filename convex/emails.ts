@@ -9,14 +9,12 @@ import { render } from 'react-email';
 import { site } from '../src/configs/site';
 import { components, internal } from './_generated/api';
 import { internalAction, internalMutation } from './_generated/server';
-import { MediaHealthEmail } from './emails/mediaHealth';
 import { ResetPasswordTemplate } from './emails/resetPassword';
 import { WelcomeEmail } from './emails/welcome';
 import { throwConvexError } from './lib/errors';
 import { reportSentryException } from './lib/sentry';
-import { getPublicSiteUrl, getSiteUrl } from './lib/siteUrl';
+import { getSiteUrl } from './lib/siteUrl';
 import { formatErrorMessage } from './lib/utils';
-import { mediaHealthDigestItemValidator } from './model/mediaHealth/validators';
 
 // Email constants - same across all environments
 const TEST_DOMAIN_EMAIL = 'delivered@resend.dev';
@@ -28,7 +26,7 @@ const CHECK_SEND_RESULT_DELAY_MS = 45_000;
 // Resend's own retry ladder can take up to ~15 minutes to exhaust.
 const CHECK_SEND_RESULT_MAX_BUDGET_MS = 20 * 60 * 1000;
 
-const EMAIL_KINDS = ['mediaHealth', 'passwordReset', 'welcome'] as const;
+const EMAIL_KINDS = ['passwordReset', 'welcome'] as const;
 type EmailKind = (typeof EMAIL_KINDS)[number];
 const vEmailKind = v.union(...EMAIL_KINDS.map((kind) => v.literal(kind)));
 
@@ -139,47 +137,6 @@ export const handleEmailEvent = internalMutation({
     return null;
   },
   returns: v.null(),
-});
-
-export const sendMediaHealthEmail = internalAction({
-  args: {
-    items: v.array(mediaHealthDigestItemValidator),
-  },
-  handler: async (ctx, args) => {
-    if (args.items.length === 0 || shouldSkipTestModeSend(site.email.contact)) {
-      return false;
-    }
-
-    try {
-      const template = MediaHealthEmail({
-        items: args.items,
-        siteUrl: getPublicSiteUrl(),
-      });
-      const { html, text } = await renderEmail(template);
-
-      await sendTrackedEmail(ctx, {
-        emailParams: {
-          from: getFromAddress(),
-          html,
-          replyTo: [getReplyToAddress()],
-          subject: `Dead media found (${args.items.length})`,
-          text,
-          to: site.email.contact,
-        },
-        kind: 'mediaHealth',
-      });
-    } catch (error) {
-      await reportEmailSendFailure('mediaHealth', error);
-      throwConvexError(500, 'Failed to send media health email', {
-        cause: formatErrorMessage(error),
-        resource: 'email',
-        resourceId: 'mediaHealth',
-      });
-    }
-
-    return true;
-  },
-  returns: v.boolean(),
 });
 
 export const sendPasswordResetEmail = internalAction({

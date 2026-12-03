@@ -2,21 +2,6 @@ export interface EmailTemplateProps {
   email: string;
 }
 
-export interface MediaHealthEmailItem {
-  adminPath: string;
-  entityTable: 'clips' | 'talks';
-  isNew: boolean;
-  mediaUrl: string;
-  newStatus: 'missing' | 'private';
-  publicPath: string | null;
-  title: string;
-}
-
-export interface MediaHealthEmailProps {
-  items: MediaHealthEmailItem[];
-  siteUrl: string;
-}
-
 export type PasswordResetEmailProps = EmailTemplateProps & {
   resetUrl: string;
   token: string;
