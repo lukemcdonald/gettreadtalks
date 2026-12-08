@@ -8,13 +8,17 @@ import { describe, expect, it, render, screen, waitFor, within } from '@/test';
 
 import { TalkEditor } from './talk-editor';
 
-const { queryResults, updateTalkAction, updateTalkFeatureAction } = vi.hoisted(
-  () => ({
-    queryResults: new Map<string, unknown>(),
-    updateTalkAction: vi.fn(),
-    updateTalkFeatureAction: vi.fn(),
-  })
-);
+const {
+  publishTalkAction,
+  queryResults,
+  updateTalkAction,
+  updateTalkFeatureAction,
+} = vi.hoisted(() => ({
+  publishTalkAction: vi.fn(),
+  queryResults: new Map<string, unknown>(),
+  updateTalkAction: vi.fn(),
+  updateTalkFeatureAction: vi.fn(),
+}));
 
 vi.mock('convex/react', () => ({
   useAction: () => vi.fn(),
@@ -31,6 +35,10 @@ vi.mock('next/navigation', () => ({
     replace: vi.fn(),
   }),
   useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+vi.mock('@/features/talks/actions/publish-talk', () => ({
+  publishTalkAction,
 }));
 
 vi.mock('@/features/talks/actions/update-talk', () => ({
@@ -114,6 +122,7 @@ describe('TalkEditor', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/manage/talks/talks:the-cross');
     queryResults.clear();
+    publishTalkAction.mockReset();
     updateTalkAction.mockReset();
     updateTalkFeatureAction.mockReset();
   });
@@ -281,5 +290,44 @@ describe('TalkEditor', () => {
     expect(
       screen.queryByRole('option', { name: 'Published' })
     ).not.toBeInTheDocument();
+  });
+
+  it('holds Publish and says why while the details are invalid', async () => {
+    const { clear, click } = renderEditor();
+
+    await clear(screen.getByRole('textbox', { name: /Title/u }));
+    await click(screen.getByRole('textbox', { name: /Scripture/u }));
+
+    expect(await screen.findByTestId('editor-publish-reason')).toBeVisible();
+    expect(screen.getByTestId('editor-publish')).toBeDisabled();
+  });
+
+  it('saves unsaved edits before publishing', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({ data: null, success: true });
+    const { click, type } = renderEditor();
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+    await click(screen.getByTestId('editor-publish'));
+
+    await waitFor(() => {
+      expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
+    });
+    expect(updateTalkAction.mock.invocationCallOrder[0]).toBeLessThan(
+      publishTalkAction.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it('offers Publish study only on a published talk with a study draft', () => {
+    queryResults.set('talkFeatures:getTalkFeature', {
+      body: '## Study',
+      kind: 'study',
+      status: 'draft',
+    });
+    renderEditor({ status: 'published' });
+
+    expect(screen.getByTestId('editor-publish')).toHaveTextContent(
+      'Publish study'
+    );
   });
 });

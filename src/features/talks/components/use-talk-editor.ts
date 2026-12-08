@@ -13,6 +13,7 @@ import { useState } from 'react';
 
 import { useUnsavedChangesGuard } from '@/components/editor-shell';
 import { api } from '@/convex/_generated/api';
+import { publishTalkAction } from '@/features/talks/actions/publish-talk';
 import { updateTalkAction } from '@/features/talks/actions/update-talk';
 import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
@@ -42,21 +43,11 @@ interface PendingUrlChange {
   resolve: (confirmed: boolean) => void;
 }
 
-/** Validates a form and resolves its parsed values, or `null` when invalid. */
-function getValidValues<TFieldValues extends FieldValues, TValues>(
-  // oxlint-disable-next-line typescript/no-explicit-any -- matches react-hook-form's own context default
-  form: UseFormReturn<TFieldValues, any, TValues>
+/** Validates a form and returns its values, or `null` when invalid. */
+async function getValidValues<TFieldValues extends FieldValues>(
+  form: UseFormReturn<TFieldValues>
 ) {
-  return new Promise<TValues | null>((resolve) => {
-    form.handleSubmit(
-      (values) => {
-        resolve(values);
-      },
-      () => {
-        resolve(null);
-      }
-    )();
-  });
+  return (await form.trigger()) ? form.getValues() : null;
 }
 
 function useTalkDetailsForm(
@@ -127,6 +118,7 @@ function useUrlChangeConfirm() {
 
   return {
     confirm: (change: TalkUrlChange) =>
+      // oxlint-disable-next-line promise/avoid-new -- resolves when the admin answers the dialog
       new Promise<boolean>((resolve) => {
         setPending({ change, resolve });
       }),
@@ -175,6 +167,8 @@ export function useTalkEditor({
   const transcriptMutation = useMutation(api.talks.updateTalkTranscript);
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({
     form: details.form,
     onSuccess: () => {
@@ -250,30 +244,52 @@ export function useTalkEditor({
     setFailedPart(null);
     setIsSaving(true);
 
-    try {
-      const steps = [
-        ['details', saveDetails],
-        ['study', saveStudy],
-        ['transcript', saveTranscript],
-      ] as const;
+    const saved = await saveParts();
 
-      for (const [part, saveStep] of steps) {
-        const saved = await saveStep();
+    setIsSaving(false);
+    return saved;
+  }
 
-        if (saved === null) {
-          return false;
-        }
+  /** Saves anything unsaved, then publishes the talk and its study draft. */
+  async function handlePublish() {
+    setPublishError(null);
+    setIsPublishing(true);
 
-        if (!saved) {
-          setFailedPart(part);
-          return false;
-        }
+    const result = (await save()) ? await publishTalkAction(talk._id) : null;
+
+    setIsPublishing(false);
+
+    if (result && !result.success) {
+      setPublishError(
+        result.errors._form ??
+          Object.values(result.errors)[0] ??
+          'The talk was not published. Try again.'
+      );
+    }
+  }
+
+  async function saveParts() {
+    const steps = [
+      ['details', saveDetails],
+      ['study', saveStudy],
+      ['transcript', saveTranscript],
+    ] as const;
+
+    for (const [part, saveStep] of steps) {
+      // oxlint-disable-next-line no-await-in-loop -- parts save in order and stop at the first failure
+      const saved = await saveStep();
+
+      if (saved === null) {
+        return false;
       }
 
-      return true;
-    } finally {
-      setIsSaving(false);
+      if (!saved) {
+        setFailedPart(part);
+        return false;
+      }
     }
+
+    return true;
   }
 
   return {
@@ -281,7 +297,10 @@ export function useTalkEditor({
     failedPart,
     guard,
     isDirty,
+    isPublishing,
     isSaving,
+    handlePublish,
+    publishError,
     save,
     study,
     summary,
@@ -289,7 +308,7 @@ export function useTalkEditor({
     transcript: {
       draft: transcriptDraft,
       error: transcriptMutation.error,
-      setDraft: setTranscriptDraft,
+      handleDraftChange: setTranscriptDraft,
     },
     urlChangeDialog: urlChange.dialogProps,
   };

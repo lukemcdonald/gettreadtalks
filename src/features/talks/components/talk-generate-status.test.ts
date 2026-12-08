@@ -6,6 +6,7 @@ import {
   TALK_CREATE_DRAFT_HINT,
   formatTalkCreateGenerationHint,
   getTalkGenerationStatus,
+  getTalkNextStep,
   getTalkSummaryEditorValue,
   shouldOpenTalkStudyPreview,
 } from './talk-generate-status';
@@ -187,7 +188,7 @@ describe('getTalkGenerationStatus', () => {
 
     expect(transcript.kind).toBe('waiting');
     expect(transcript.message).toMatch(
-      /^Confirm the cost on the Transcript tab\./u
+      /^Confirm the cost to generate a transcript\./u
     );
     expect(transcript.message).toContain('100 credits left.');
 
@@ -325,5 +326,144 @@ describe('getTalkGenerationStatus', () => {
         summary: '',
       }).summary
     ).toEqual({ kind: 'generating' });
+  });
+});
+
+describe('getTalkNextStep', () => {
+  const settled = {
+    study: { kind: 'missing' },
+    summary: { kind: 'saved' },
+    transcript: { kind: 'ready' },
+  } as const;
+
+  function nextStep(
+    overrides: Partial<Parameters<typeof getTalkNextStep>[0]> = {}
+  ) {
+    return getTalkNextStep({
+      canRetryTranscript: true,
+      hasValidationErrors: false,
+      isPublished: false,
+      isStudyReviewed: false,
+      stages: settled,
+      ...overrides,
+    });
+  }
+
+  it('asks to confirm the transcript cost before anything else', () => {
+    expect(
+      nextStep({
+        stages: {
+          ...settled,
+          study: { kind: 'draft' },
+          transcript: { kind: 'waiting' },
+        },
+      })
+    ).toEqual({ action: 'confirm-cost', step: 'transcript' });
+  });
+
+  it('offers a transcript retry only when retrying is allowed', () => {
+    const stages = { ...settled, transcript: { kind: 'failed' } } as const;
+
+    expect(nextStep({ stages })).toEqual({
+      action: 'retry-transcript',
+      step: 'transcript',
+    });
+    expect(nextStep({ canRetryTranscript: false, stages })).toEqual({
+      action: 'publish',
+      step: 'published',
+    });
+  });
+
+  it('offers to generate a failed summary or study again', () => {
+    expect(
+      nextStep({ stages: { ...settled, summary: { kind: 'failed' } } })
+    ).toEqual({ action: 'retry-generate', step: 'summary' });
+    expect(
+      nextStep({ stages: { ...settled, study: { kind: 'failed' } } })
+    ).toEqual({ action: 'retry-generate', step: 'study' });
+  });
+
+  it('points at a summary draft before a study draft', () => {
+    expect(
+      nextStep({
+        stages: {
+          ...settled,
+          study: { kind: 'draft' },
+          summary: { kind: 'draft' },
+        },
+      })
+    ).toEqual({ action: 'review', step: 'summary' });
+  });
+
+  it('points at an unreviewed study draft', () => {
+    expect(
+      nextStep({ stages: { ...settled, study: { kind: 'draft' } } })
+    ).toEqual({ action: 'review', step: 'study' });
+  });
+
+  it('offers Publish once the study has been reviewed', () => {
+    expect(
+      nextStep({
+        isStudyReviewed: true,
+        stages: { ...settled, study: { kind: 'draft' } },
+      })
+    ).toEqual({ action: 'publish', step: 'published' });
+  });
+
+  it('offers Publish when every stage is settled, including unavailable ones', () => {
+    expect(nextStep()).toEqual({ action: 'publish', step: 'published' });
+    expect(
+      nextStep({
+        stages: {
+          study: { kind: 'unavailable' },
+          summary: { kind: 'unavailable' },
+          transcript: { kind: 'unavailable' },
+        },
+      })
+    ).toEqual({ action: 'publish', step: 'published' });
+  });
+
+  it('offers nothing while a stage is still working', () => {
+    expect(
+      nextStep({
+        stages: {
+          study: { kind: 'missing' },
+          summary: { kind: 'missing' },
+          transcript: { kind: 'fetching' },
+        },
+      })
+    ).toBeNull();
+    expect(
+      nextStep({
+        stages: {
+          ...settled,
+          study: { kind: 'waiting' },
+          summary: { kind: 'generating' },
+        },
+      })
+    ).toBeNull();
+  });
+
+  it('holds Publish while the details have validation errors', () => {
+    expect(nextStep({ hasValidationErrors: true })).toBeNull();
+  });
+
+  it('offers Publish study on a published talk with a reviewed study draft', () => {
+    expect(
+      nextStep({
+        isPublished: true,
+        isStudyReviewed: true,
+        stages: { ...settled, study: { kind: 'draft' } },
+      })
+    ).toEqual({ action: 'publish-study', step: 'study' });
+  });
+
+  it('offers nothing on a published talk with nothing left to do', () => {
+    expect(
+      nextStep({
+        isPublished: true,
+        stages: { ...settled, study: { kind: 'published' } },
+      })
+    ).toBeNull();
   });
 });

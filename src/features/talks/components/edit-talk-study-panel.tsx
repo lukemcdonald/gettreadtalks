@@ -204,6 +204,7 @@ export function useTalkStudyPanelForm({
 
   return {
     body,
+    feature,
     form,
     isEditing,
     setIsEditing,

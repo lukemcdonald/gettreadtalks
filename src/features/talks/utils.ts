@@ -7,7 +7,6 @@ import type { Talk, TalkId } from '@/features/talks/types';
 
 import { site } from '@/configs/site';
 import { slugify } from '@/convex/lib/utils';
-import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 import {
   buildAbsoluteUrl,
   buildEntityEditPath,

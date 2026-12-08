@@ -5,21 +5,17 @@ import type {
   TalkTranscriptFetch as TranscriptFetch,
 } from '@/features/talks/types';
 
-import { useQuery } from 'convex/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
-import { api } from '@/convex/_generated/api';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
+import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import {
   formatTranscriptFetchFailure,
   formatTranscriptGenerateLabel,
   hasTalkTranscriptSource,
   isTranscriptFetchAwaitingConfirmation,
-  isTranscriptFetchCoolingDown,
-  isTranscriptSourceUnsupported,
 } from '@/features/talks/utils';
-import { useMutation } from '@/hooks';
 
 // fallow-ignore-next-line complexity
 function getTranscriptFetchStatusText(
@@ -74,39 +70,16 @@ function TalkTranscriptFetchControls({
   showLabel: boolean;
   talkId: TalkId;
 }) {
-  const liveFetch = useQuery(api.talks.getTalkTranscriptFetch, { talkId });
-  const { isLoading, mutate } = useMutation(
-    api.talks.createTalkTranscriptFetch
-  );
+  const { canFetch, confirmCost, fetch, get, refetch } =
+    useTalkTranscriptFetchActions(talkId);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const fetch = liveFetch ?? null;
   const saved = hasTranscript || fetch?.status === 'success';
-  const coolingDown = isTranscriptFetchCoolingDown(fetch, now);
-  const disabled =
-    isLoading ||
-    fetch?.status === 'pending' ||
-    coolingDown ||
-    isTranscriptSourceUnsupported(fetch);
+  const disabled = !canFetch;
   const statusText = getTranscriptFetchStatusText(fetch, saved);
   const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
-  useEffect(() => {
-    if (!fetch?.retryAfter || fetch.retryAfter <= Date.now()) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setNow(Date.now());
-    }, fetch.retryAfter - Date.now());
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [fetch?.retryAfter]);
-
   function handleGet() {
-    mutate({ confirmRefetch: false, talkId });
+    get();
   }
 
   function handleRefetch() {
@@ -114,7 +87,7 @@ function TalkTranscriptFetchControls({
   }
 
   function handleGenerate() {
-    mutate({ confirmCost: true, confirmRefetch: saved, talkId });
+    confirmCost(saved);
   }
 
   return (
@@ -176,7 +149,7 @@ function TalkTranscriptFetchControls({
       <RefetchTranscriptDialog
         onConfirm={() => {
           setConfirmOpen(false);
-          mutate({ confirmRefetch: true, talkId });
+          refetch();
         }}
         onOpenChange={setConfirmOpen}
         open={confirmOpen}

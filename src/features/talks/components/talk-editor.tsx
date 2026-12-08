@@ -20,10 +20,12 @@ import {
 import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import { Button, FormError, SelectField } from '@/components/ui';
 import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';
+import { isEligibleStudyDraft } from '@/convex/model/talkFeatures/helpers';
 import { EditTalkStudyPanel } from '@/features/talks/components/edit-talk-study-panel';
 import { EditTalkTabs } from '@/features/talks/components/edit-talk-tabs';
 import { EditTalkTranscriptPanel } from '@/features/talks/components/edit-talk-transcript-panel';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
+import { TalkPipelineChecklist } from '@/features/talks/components/talk-pipeline-checklist';
 import { TalkSummaryFields } from '@/features/talks/components/talk-summary-fields';
 import { UrlChangeDialog } from '@/features/talks/components/url-change-dialog';
 import {
@@ -101,6 +103,58 @@ function FailedPartNotice({
   );
 }
 
+/**
+ * Publish while the talk is unpublished; once published, Publish study only
+ * when a study draft is waiting. Unpublishing goes through Status and Save.
+ */
+function TalkPublishAction({
+  hasErrors,
+  isPublished,
+  isPublishing,
+  onPublish,
+  publishError,
+  study,
+}: {
+  hasErrors: boolean;
+  isPublished: boolean;
+  isPublishing: boolean;
+  onPublish: () => void;
+  publishError: string | null;
+  study: TalkFeature | null | undefined;
+}) {
+  if (isPublished && !(study && isEligibleStudyDraft(study))) {
+    return null;
+  }
+
+  return (
+    <>
+      <Button
+        data-testid="editor-publish"
+        disabled={hasErrors}
+        loading={isPublishing}
+        onClick={onPublish}
+        type="button"
+        variant="outline"
+      >
+        {isPublished ? 'Publish study' : 'Publish'}
+      </Button>
+      {hasErrors ? (
+        <p
+          className="text-muted-foreground text-sm"
+          data-testid="editor-publish-reason"
+        >
+          Fix the highlighted details to publish.
+        </p>
+      ) : null}
+      {publishError ? (
+        <p className="text-destructive text-sm" role="alert">
+          {publishError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 // fallow-ignore-next-line complexity
 export function TalkEditor({
   collections,
@@ -124,6 +178,8 @@ export function TalkEditor({
     name: 'mediaUrl',
   });
   const canGenerate = hasTalkTranscriptSource(mediaUrl);
+  const hasDetailsErrors =
+    Object.keys(details.form.formState.errors).length > 0;
 
   return (
     <>
@@ -152,6 +208,14 @@ export function TalkEditor({
             >
               Save
             </Button>
+            <TalkPublishAction
+              hasErrors={hasDetailsErrors}
+              isPublished={talk.status === 'published'}
+              isPublishing={editor.isPublishing}
+              onPublish={editor.handlePublish}
+              publishError={editor.publishError}
+              study={study.feature}
+            />
           </>
         }
         backHref={backHref}
@@ -160,6 +224,19 @@ export function TalkEditor({
           isDirty: editor.isDirty,
           isPending: isSaving,
         })}
+        sidebar={
+          <TalkPipelineChecklist
+            details={{ hasErrors: hasDetailsErrors, isDirty: editor.isDirty }}
+            isPublishing={editor.isPublishing}
+            isStudyReviewed={
+              tabs.hasOpenedStudy ||
+              study.feature?.manuallyEditedAt !== undefined
+            }
+            onPublish={editor.handlePublish}
+            onShowTab={tabs.handleTabChange}
+            talkId={talk._id}
+          />
+        }
         status={<ManageStatusBadge status={talk.status} />}
         testId="talk-editor"
         title={talk.title}
@@ -215,7 +292,7 @@ export function TalkEditor({
               error={editor.transcript.error}
               isSaving={isSaving}
               mediaUrl={mediaUrl}
-              onDraftChange={editor.transcript.setDraft}
+              onDraftChange={editor.transcript.handleDraftChange}
               savedMediaUrl={talk.mediaUrl}
               talkId={talk._id}
             />
