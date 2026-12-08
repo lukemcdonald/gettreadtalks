@@ -6,10 +6,8 @@ test('Visitor cannot open admin edit', async ({ talksPage }) => {
 
   await expect(talksPage.adminEdit).toHaveCount(0);
 
-  const publicPath = new URL(talksPage.page.url()).pathname;
+  await talksPage.gotoManageTalks();
 
-  await talksPage.gotoPublicEdit();
-
-  await expect(talksPage.page).toHaveURL(publicPath);
-  await expect(talksPage.editDrawer).toHaveCount(0);
+  await expect(talksPage.page).toHaveURL(/\/login\?redirect=/u);
+  await expect(talksPage.editor).toHaveCount(0);
 });

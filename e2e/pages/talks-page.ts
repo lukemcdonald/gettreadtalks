@@ -1,9 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 
+import { expect } from '@playwright/test';
+
 export class TalksPage {
   readonly adminEdit: Locator;
-  readonly createDrawer: Locator;
-  readonly editDrawer: Locator;
+  readonly createEditor: Locator;
+  readonly editor: Locator;
   readonly favorite: Locator;
   readonly firstTalk: Locator;
   readonly newTalk: Locator;
@@ -19,28 +21,18 @@ export class TalksPage {
   constructor(page: Page) {
     this.page = page;
     this.adminEdit = page.getByTestId('admin-edit');
-    this.createDrawer = page.getByTestId('create-talk-drawer').filter({
-      visible: true,
-    });
-    this.editDrawer = page.getByTestId('edit-talk-drawer').filter({
-      visible: true,
-    });
+    this.createEditor = page.getByTestId('create-talk-editor');
+    this.editor = page.getByTestId('talk-editor');
     this.favorite = page.getByTestId('favorite-talk');
     this.newTalk = page.getByTestId('new-talk');
-    this.publishDate = this.editDrawer.getByTestId('publish-date');
+    this.publishDate = this.editor.getByTestId('publish-date');
     this.search = page.getByRole('searchbox', { name: 'Search' });
-    this.studyPanel = this.editDrawer.getByTestId('edit-talk-study-panel');
-    this.studyTab = this.editDrawer.getByTestId('edit-talk-tab-study');
+    this.studyPanel = this.editor.getByTestId('edit-talk-study-panel');
+    this.studyTab = this.editor.getByTestId('edit-talk-tab-study');
     this.talkCards = page.getByRole('link').and(page.getByTestId('talk-card'));
     this.firstTalk = this.talkCards.first();
-    this.transcriptTab = this.editDrawer.getByTestId(
-      'edit-talk-tab-transcript'
-    );
+    this.transcriptTab = this.editor.getByTestId('edit-talk-tab-transcript');
     this.talkHeading = page.getByRole('heading', { level: 1 });
-  }
-
-  async closeEditDrawer() {
-    await this.editDrawer.getByRole('button', { name: 'Close' }).click();
   }
 
   async filterByFormat(label: string) {
@@ -57,12 +49,12 @@ export class TalksPage {
     speakerQuery: string;
     title: string;
   }) {
-    await this.createDrawer.getByLabel('Title').fill(title);
-    await this.createDrawer
+    await this.createEditor.getByLabel('Title').fill(title);
+    await this.createEditor
       .getByPlaceholder('Search speakers...')
       .fill(speakerQuery);
     await this.page.getByRole('option').first().click();
-    await this.createDrawer.getByLabel('Media URL').fill(mediaUrl);
+    await this.createEditor.getByLabel('Media URL').fill(mediaUrl);
   }
 
   async fillPublishDate(value: string) {
@@ -75,11 +67,11 @@ export class TalksPage {
 
   getEditTalkId() {
     const talkId = new URL(this.page.url()).pathname.match(
-      /\/talks\/edit\/(?<talkId>[^/]+)/u
+      /^\/manage\/talks\/(?<talkId>[^/]+)$/u
     )?.groups?.talkId;
 
     if (!talkId) {
-      throw new Error('Expected an edit talk url');
+      throw new Error('Expected a talk editor url');
     }
 
     return talkId;
@@ -97,14 +89,8 @@ export class TalksPage {
     await this.page.goto('/talks');
   }
 
-  async gotoPublicEdit() {
-    await this.page.waitForURL(/\/talks\/[^/]+\/[^/]+$/u);
-    const url = new URL(this.page.url());
-    await this.page.goto(`${url.pathname}/edit`);
-  }
-
-  async gotoStudy(talkId: string) {
-    await this.page.goto(`/talks/edit/${talkId}/study`);
+  async gotoEditor(talkId: string, tab?: 'study' | 'transcript') {
+    await this.page.goto(`/manage/talks/${talkId}${tab ? `?tab=${tab}` : ''}`);
   }
 
   async openAdminEdit() {
@@ -132,9 +118,12 @@ export class TalksPage {
     await this.page.waitForURL(/\/talks\/[^/]+\/[^/]+$/u);
   }
 
+  /** Saves every changed part from the editor sidebar and waits for Saved. */
   async saveChanges() {
-    await this.waitForServerAction(() =>
-      this.editDrawer.getByRole('button', { name: 'Save Changes' }).click()
+    await this.editor.getByTestId('editor-save').click();
+    await expect(this.editor.getByTestId('editor-save-state')).toHaveAttribute(
+      'data-state',
+      'saved'
     );
   }
 
@@ -144,7 +133,7 @@ export class TalksPage {
 
   async submitCreateTalk() {
     await this.waitForServerAction(() =>
-      this.createDrawer.getByTestId('form-sheet-submit').click()
+      this.createEditor.getByTestId('editor-save').click()
     );
   }
 

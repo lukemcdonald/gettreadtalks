@@ -19,12 +19,9 @@ test('Admin can save a talk transcript', async ({ talksPage }) => {
 
   await transcript.fill(savedText);
 
-  const save = talksPage.page.getByTestId('save-transcript');
-  await save.click();
-  await expect(save).not.toHaveAttribute('data-loading');
-
   const talkId = talksPage.getEditTalkId();
-  await talksPage.page.goto(`/talks/edit/${talkId}/transcript`);
+  await talksPage.saveChanges();
+  await talksPage.gotoEditor(talkId, 'transcript');
 
   await expect(transcript).toHaveValue(savedText);
 });
