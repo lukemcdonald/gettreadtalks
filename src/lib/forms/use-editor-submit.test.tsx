@@ -1,0 +1,76 @@
+import { useForm } from 'react-hook-form';
+
+import { act, describe, expect, it, renderHook, vi, waitFor } from '@/test';
+
+import { useEditorSubmit } from './use-editor-submit';
+
+interface Values {
+  title: string;
+}
+
+function setup(submit: (values: Values) => Promise<unknown>) {
+  return renderHook(() => {
+    const form = useForm<Values>({ defaultValues: { title: 'Old' } });
+    const editor = useEditorSubmit({
+      form,
+      submit: submit as never,
+    });
+    // Subscribe to the form state read by the assertions.
+    const { errors, isDirty } = form.formState;
+
+    return { editor, errors, form, isDirty };
+  });
+}
+
+describe('useEditorSubmit', () => {
+  it('maps a failed result onto the form and keeps it dirty', async () => {
+    const { result } = setup(async () => ({
+      errors: { _form: 'Could not save', title: 'Too short' },
+      success: false,
+    }));
+
+    act(() => {
+      result.current.form.setValue('title', 'N', { shouldDirty: true });
+    });
+
+    let saved: boolean | undefined;
+
+    await act(async () => {
+      saved = await result.current.editor.submitValues({ title: 'N' });
+    });
+
+    expect(saved).toBe(false);
+    expect(result.current.errors.title?.message).toBe('Too short');
+    expect(result.current.errors.root?.message).toBe('Could not save');
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('resets dirty state to the saved values on success', async () => {
+    const onSuccess = vi.fn();
+    const { result } = renderHook(() => {
+      const form = useForm<Values>({ defaultValues: { title: 'Old' } });
+      const editor = useEditorSubmit({
+        form,
+        onSuccess,
+        submit: async () => ({ data: { id: '1' }, success: true }),
+      });
+      const { isDirty } = form.formState;
+
+      return { editor, form, isDirty };
+    });
+
+    act(() => {
+      result.current.form.setValue('title', 'New', { shouldDirty: true });
+    });
+
+    await act(async () => {
+      await result.current.editor.submitValues({ title: 'New' });
+    });
+
+    await waitFor(() => {
+      expect(result.current.isDirty).toBe(false);
+    });
+    expect(result.current.form.getValues('title')).toBe('New');
+    expect(onSuccess).toHaveBeenCalledWith({ id: '1' }, { title: 'New' });
+  });
+});

@@ -8,18 +8,7 @@ import type {
 import { useQuery } from 'convex/react';
 import { useEffect, useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-  Button,
-  Field,
-  FieldLabel,
-} from '@/components/ui';
+import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
 import {
@@ -67,25 +56,14 @@ function RefetchTranscriptDialog({
   open: boolean;
 }) {
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogPopup>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Fetch this transcript again?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This replaces the saved transcript, including any edits. Published
-            or hand-edited studies are left as they are.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            Cancel
-          </AlertDialogClose>
-          <AlertDialogClose onClick={onConfirm} render={<Button />}>
-            Re-fetch
-          </AlertDialogClose>
-        </AlertDialogFooter>
-      </AlertDialogPopup>
-    </AlertDialog>
+    <ConfirmDialog
+      confirmLabel="Re-fetch"
+      description="This replaces the saved transcript, including any edits. Published or hand-edited studies are left as they are."
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+      open={open}
+      title="Fetch this transcript again?"
+    />
   );
 }
 

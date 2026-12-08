@@ -6,6 +6,7 @@ export * from './action-icon-button';
 export * from './bottom-drawer';
 export * from './code-block';
 export * from './combobox-multi-filter';
+export * from './confirm-dialog';
 export * from './container';
 export * from './fields';
 export * from './fieldset';
