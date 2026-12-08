@@ -1,7 +1,7 @@
 import { ManageTable } from '@/components/manage-table';
 import { TalksTableRow } from '@/features/talks/components/talks-table/talks-table-row';
 import { loadAllTalks } from '@/features/talks/queries/load-all-talks';
-import { buildTalkStudyPath } from '@/features/talks/utils';
+import { buildTalkEditPath } from '@/features/talks/utils';
 import { parseStudyStatus } from '@/lib/entities/manage-status';
 
 export interface ManageStudiesSearchParams {
@@ -40,7 +40,7 @@ export async function ManageStudiesContent({
       {result.talks.map((talk) => (
         <TalksTableRow
           actions={null}
-          editHref={buildTalkStudyPath(talk._id)}
+          editHref={buildTalkEditPath(talk._id, 'study')}
           key={talk._id}
           status={study}
           talk={talk}

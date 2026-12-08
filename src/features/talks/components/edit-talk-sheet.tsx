@@ -137,7 +137,7 @@ function useEditTalkSheet({
 function useEditTalkTab(talkId: TalkWithTopicIds['_id']) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState(() => getEditTalkTab(pathname));
+  const [tab, setTab] = useState(() => getEditTalkTab(searchParams.get('tab')));
 
   function handleTabChange(next: EditTalkTab) {
     if (next === tab) {

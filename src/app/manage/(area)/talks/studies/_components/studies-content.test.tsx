@@ -3,8 +3,8 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
-import { ManageStudiesContent } from '@/app/manage/talks/studies/_components/studies-content';
-import { buildTalkStudyPath } from '@/features/talks/utils';
+import { ManageStudiesContent } from '@/app/manage/(area)/talks/studies/_components/studies-content';
+import { buildTalkEditPath } from '@/features/talks/utils';
 import { describe, expect, it, render, screen } from '@/test';
 
 const { loadAllTalksMock } = vi.hoisted(() => ({
@@ -96,7 +96,7 @@ describe('ManageStudiesContent', () => {
     });
     expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
       'href',
-      buildTalkStudyPath(talk._id)
+      buildTalkEditPath(talk._id, 'study')
     );
     expect(
       screen.queryByRole('button', { name: 'More actions' })

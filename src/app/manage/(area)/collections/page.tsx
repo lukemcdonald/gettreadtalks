@@ -2,34 +2,34 @@ import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { Suspense } from 'react';
 
-import { ManageSpeakersContent } from '@/app/manage/speakers/_components/speakers-content';
+import { ManageCollectionsContent } from '@/app/manage/(area)/collections/_components/collections-content';
 import { ManageNewButton } from '@/components/manage-new-button';
 import { ManagePageHeader } from '@/components/manage-page-header';
 import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';
 import { Skeleton } from '@/components/ui';
 import { PRESENCE_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
-interface ManageSpeakersPageProps {
+interface ManageCollectionsPageProps {
   searchParams: Promise<ManageListSearchParams>;
 }
 
-export default function ManageSpeakersPage({
+export default function ManageCollectionsPage({
   searchParams,
-}: ManageSpeakersPageProps) {
+}: ManageCollectionsPageProps) {
   return (
     <>
       <ManagePageHeader
-        action={<ManageNewButton entity="speakers" />}
-        title="Speakers"
+        action={<ManageNewButton entity="collections" />}
+        title="Collections"
       />
       <Suspense fallback={<Skeleton className="h-16 w-full" />}>
         <ManageFilters
-          searchPlaceholder="Search speakers..."
+          searchPlaceholder="Search collections..."
           statusOptions={PRESENCE_STATUS_OPTIONS}
         />
       </Suspense>
-      <Suspense fallback={<ManageTableSkeleton resource="speakers" />}>
-        <ManageSpeakersContent searchParams={searchParams} />
+      <Suspense fallback={<ManageTableSkeleton resource="collections" />}>
+        <ManageCollectionsContent searchParams={searchParams} />
       </Suspense>
     </>
   );

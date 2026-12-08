@@ -1,8 +1,8 @@
-import type { ManageClipsSearchParams } from '@/app/manage/clips/_components/clips-content';
+import type { ManageClipsSearchParams } from '@/app/manage/(area)/clips/_components/clips-content';
 
 import { Suspense } from 'react';
 
-import { ManageClipsContent } from '@/app/manage/clips/_components/clips-content';
+import { ManageClipsContent } from '@/app/manage/(area)/clips/_components/clips-content';
 import { ManageNewButton } from '@/components/manage-new-button';
 import { ManagePageHeader } from '@/components/manage-page-header';
 import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';

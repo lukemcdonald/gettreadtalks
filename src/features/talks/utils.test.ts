@@ -34,16 +34,16 @@ describe('buildTalkPath', () => {
 describe('buildTalkEditPath', () => {
   const talkId = 'talks:the-cross' as TalkId;
 
-  it('builds the content, study, and transcript edit urls', () => {
-    expect(buildTalkEditPath(talkId)).toBe('/talks/edit/talks:the-cross');
+  it('builds the editor url with the tab in the query', () => {
+    expect(buildTalkEditPath(talkId)).toBe('/manage/talks/talks:the-cross');
     expect(buildTalkEditPath(talkId, 'content')).toBe(
-      '/talks/edit/talks:the-cross'
+      '/manage/talks/talks:the-cross'
     );
     expect(buildTalkEditPath(talkId, 'study')).toBe(
-      '/talks/edit/talks:the-cross/study'
+      '/manage/talks/talks:the-cross?tab=study'
     );
     expect(buildTalkEditPath(talkId, 'transcript')).toBe(
-      '/talks/edit/talks:the-cross/transcript'
+      '/manage/talks/talks:the-cross?tab=transcript'
     );
   });
 });
@@ -110,12 +110,11 @@ describe('shouldAutoFetchTalkTranscript', () => {
 });
 
 describe('getEditTalkTab', () => {
-  it('reads the edit tab from the edit url', () => {
-    expect(getEditTalkTab('/talks/edit/talks:the-cross')).toBe('content');
-    expect(getEditTalkTab('/talks/edit/talks:the-cross/study')).toBe('study');
-    expect(getEditTalkTab('/talks/edit/talks:the-cross/transcript')).toBe(
-      'transcript'
-    );
+  it('reads the editor tab from the tab query value', () => {
+    expect(getEditTalkTab('study')).toBe('study');
+    expect(getEditTalkTab('transcript')).toBe('transcript');
+    expect(getEditTalkTab(null)).toBe('content');
+    expect(getEditTalkTab('unknown')).toBe('content');
   });
 });
 

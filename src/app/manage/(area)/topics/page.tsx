@@ -2,7 +2,7 @@ import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { Suspense } from 'react';
 
-import { ManageTopicsContent } from '@/app/manage/topics/_components/topics-content';
+import { ManageTopicsContent } from '@/app/manage/(area)/topics/_components/topics-content';
 import { ManageNewButton } from '@/components/manage-new-button';
 import { ManagePageHeader } from '@/components/manage-page-header';
 import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';

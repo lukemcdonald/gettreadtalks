@@ -1,8 +1,8 @@
-import type { ManageTalksSearchParams } from '@/app/manage/talks/_components/talks-content';
+import type { ManageTalksSearchParams } from '@/app/manage/(area)/talks/_components/talks-content';
 
 import { Suspense } from 'react';
 
-import { ManageTalksContent } from '@/app/manage/talks/_components/talks-content';
+import { ManageTalksContent } from '@/app/manage/(area)/talks/_components/talks-content';
 import { ManageNewButton } from '@/components/manage-new-button';
 import { ManagePageHeader } from '@/components/manage-page-header';
 import {
