@@ -3,7 +3,7 @@ import type { Route } from 'next';
 
 import { redirect } from 'next/navigation';
 
-import { loadFormOptions } from '@/app/@sheet/_queries/load-form-options';
+import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
 import { EditTalkSheet } from '@/features/talks/components/edit-talk-sheet';
 import {
   loadTalk,

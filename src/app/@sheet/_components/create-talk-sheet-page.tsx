@@ -1,5 +1,5 @@
 import { CreateTalkSheetRoute } from '@/app/@sheet/_components/create-talk-sheet-route';
-import { loadFormOptions } from '@/app/@sheet/_queries/load-form-options';
+import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
 
 interface CreateTalkSheetPageProps {
   closeHref?: string;

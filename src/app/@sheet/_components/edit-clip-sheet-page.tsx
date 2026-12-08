@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 
 import { EditClipSheetRoute } from '@/app/@sheet/_components/edit-clip-sheet-route';
-import { loadFormOptions } from '@/app/@sheet/_queries/load-form-options';
+import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
 import { loadClip } from '@/features/clips/queries/load-clip';
 import {
   ADMIN_LIST_PATHS,

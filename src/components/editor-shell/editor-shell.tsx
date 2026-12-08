@@ -13,6 +13,20 @@ const SAVE_STATE_LABEL = {
   saving: 'Saving...',
 } as const satisfies Record<EditorSaveState, string>;
 
+export function getEditorSaveState({
+  isDirty,
+  isPending,
+}: {
+  isDirty: boolean;
+  isPending: boolean;
+}): EditorSaveState {
+  if (isPending) {
+    return 'saving';
+  }
+
+  return isDirty ? 'dirty' : 'saved';
+}
+
 interface EditorShellProps {
   /** Status, Save and Publish; a compact bar under the header below `lg`, the top of the sticky sidebar at `lg`. */
   actions: ReactNode;
