@@ -288,6 +288,11 @@ const gatedFunctions: {
   },
   {
     call: (client, seed) =>
+      client.mutation(api.talks.publishTalk, { talkId: seed.talkId }),
+    name: 'talks.publishTalk',
+  },
+  {
+    call: (client, seed) =>
       client.mutation(api.talks.updateTalk, {
         talkId: seed.talkId,
         title: 'Updated talk',

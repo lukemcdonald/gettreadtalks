@@ -145,7 +145,7 @@ type TranscriptFetchStageInput = Parameters<
   typeof formatTranscriptFetchFailure
 >[0] & { status?: string };
 
-const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost on the Transcript tab.';
+const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost to generate a transcript.';
 
 function formatTranscriptConfirmMessage(
   fetch: TranscriptFetchStageInput | null
@@ -313,4 +313,74 @@ export function getTalkGenerationStatus({
     }),
     transcript,
   };
+}
+
+export type TalkNextStep =
+  | { action: 'confirm-cost' | 'retry-transcript'; step: 'transcript' }
+  | { action: 'publish'; step: 'published' }
+  | { action: 'publish-study'; step: 'study' }
+  | { action: 'retry-generate' | 'review'; step: 'study' | 'summary' };
+
+const WORKING_STAGE_KINDS = new Set<TalkGenerationStageKind>([
+  'fetching',
+  'generating',
+]);
+
+/**
+ * The one pipeline step that needs the admin next, or `null` while stages
+ * are still working or nothing is left to do. First match wins.
+ */
+// fallow-ignore-next-line complexity
+export function getTalkNextStep({
+  canRetryTranscript,
+  hasValidationErrors,
+  isPublished,
+  isStudyReviewed,
+  stages,
+}: {
+  canRetryTranscript: boolean;
+  hasValidationErrors: boolean;
+  isPublished: boolean;
+  isStudyReviewed: boolean;
+  stages: TalkGenerationStatus;
+}): TalkNextStep | null {
+  const { study, summary, transcript } = stages;
+
+  if (transcript.kind === 'waiting') {
+    return { action: 'confirm-cost', step: 'transcript' };
+  }
+
+  if (transcript.kind === 'failed' && canRetryTranscript) {
+    return { action: 'retry-transcript', step: 'transcript' };
+  }
+
+  const isWorking = [study, summary, transcript].some((stage) =>
+    WORKING_STAGE_KINDS.has(stage.kind)
+  );
+
+  // A retry while another stage works is rejected as already processing.
+  if (!isWorking && (summary.kind === 'failed' || study.kind === 'failed')) {
+    return {
+      action: 'retry-generate',
+      step: summary.kind === 'failed' ? 'summary' : 'study',
+    };
+  }
+
+  if (summary.kind === 'draft') {
+    return { action: 'review', step: 'summary' };
+  }
+
+  if (study.kind === 'draft' && !isStudyReviewed) {
+    return { action: 'review', step: 'study' };
+  }
+
+  if (!(isPublished || hasValidationErrors || isWorking)) {
+    return { action: 'publish', step: 'published' };
+  }
+
+  if (isPublished && study.kind === 'draft' && !hasValidationErrors) {
+    return { action: 'publish-study', step: 'study' };
+  }
+
+  return null;
 }

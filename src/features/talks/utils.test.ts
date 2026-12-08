@@ -13,7 +13,6 @@ import {
   getEditTalkTab,
   getStudyJumpLinks,
   isTranscriptFetchCoolingDown,
-  shouldAutoFetchTalkTranscript,
 } from './utils';
 
 describe('buildTalkPath', () => {
@@ -34,88 +33,26 @@ describe('buildTalkPath', () => {
 describe('buildTalkEditPath', () => {
   const talkId = 'talks:the-cross' as TalkId;
 
-  it('builds the content, study, and transcript edit urls', () => {
-    expect(buildTalkEditPath(talkId)).toBe('/talks/edit/talks:the-cross');
+  it('builds the editor url with the tab in the query', () => {
+    expect(buildTalkEditPath(talkId)).toBe('/manage/talks/talks:the-cross');
     expect(buildTalkEditPath(talkId, 'content')).toBe(
-      '/talks/edit/talks:the-cross'
+      '/manage/talks/talks:the-cross'
     );
     expect(buildTalkEditPath(talkId, 'study')).toBe(
-      '/talks/edit/talks:the-cross/study'
+      '/manage/talks/talks:the-cross?tab=study'
     );
     expect(buildTalkEditPath(talkId, 'transcript')).toBe(
-      '/talks/edit/talks:the-cross/transcript'
+      '/manage/talks/talks:the-cross?tab=transcript'
     );
-  });
-});
-
-describe('shouldAutoFetchTalkTranscript', () => {
-  const youtube = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
-
-  it('fetches after create when media has a source and no fetch exists', () => {
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: true,
-        fetch: null,
-        hasTranscript: false,
-        mediaUrl: youtube,
-      })
-    ).toBe(true);
-  });
-
-  it('does not fetch on a normal edit open or while loading', () => {
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: false,
-        fetch: null,
-        hasTranscript: false,
-        mediaUrl: youtube,
-      })
-    ).toBe(false);
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: true,
-        fetch: undefined,
-        hasTranscript: false,
-        mediaUrl: youtube,
-      })
-    ).toBe(false);
-  });
-
-  it('does not fetch twice or without a transcript source', () => {
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: true,
-        fetch: { status: 'pending' },
-        hasTranscript: false,
-        mediaUrl: youtube,
-      })
-    ).toBe(false);
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: true,
-        fetch: null,
-        hasTranscript: true,
-        mediaUrl: youtube,
-      })
-    ).toBe(false);
-    expect(
-      shouldAutoFetchTalkTranscript({
-        autoFetch: true,
-        fetch: null,
-        hasTranscript: false,
-        mediaUrl: 'not a url',
-      })
-    ).toBe(false);
   });
 });
 
 describe('getEditTalkTab', () => {
-  it('reads the edit tab from the edit url', () => {
-    expect(getEditTalkTab('/talks/edit/talks:the-cross')).toBe('content');
-    expect(getEditTalkTab('/talks/edit/talks:the-cross/study')).toBe('study');
-    expect(getEditTalkTab('/talks/edit/talks:the-cross/transcript')).toBe(
-      'transcript'
-    );
+  it('reads the editor tab from the tab query value', () => {
+    expect(getEditTalkTab('study')).toBe('study');
+    expect(getEditTalkTab('transcript')).toBe('transcript');
+    expect(getEditTalkTab(null)).toBe('content');
+    expect(getEditTalkTab('unknown')).toBe('content');
   });
 });
 

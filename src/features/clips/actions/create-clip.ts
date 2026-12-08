@@ -20,6 +20,6 @@ export async function createClipAction(data: unknown) {
       ),
     }),
     schema: clipFormSchema,
-    tags: ['clips'],
+    tags: ['clips', 'speakers'],
   });
 }

@@ -7,8 +7,11 @@ import type { Talk, TalkId } from '@/features/talks/types';
 
 import { site } from '@/configs/site';
 import { slugify } from '@/convex/lib/utils';
-import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
-import { buildAbsoluteUrl, buildPathQuery } from '@/lib/entities/paths';
+import {
+  buildAbsoluteUrl,
+  buildEntityEditPath,
+  buildPathQuery,
+} from '@/lib/entities/paths';
 import {
   META_DESCRIPTION_MAX_LENGTH,
   formatMetaDescription,
@@ -26,92 +29,23 @@ export function buildTalkPath(
   return `/talks/${talk.speaker.slug}/${talk.slug}`;
 }
 
-export function buildTalkStudyPath(talkId: TalkId) {
-  return `/talks/edit/${talkId}/study`;
-}
-
-export function buildTalkTranscriptPath(talkId: TalkId) {
-  return `/talks/edit/${talkId}/transcript`;
-}
-
 export type EditTalkTab = 'content' | 'study' | 'transcript';
-
-const createdTalkTranscriptFetchIds = new Set<string>();
 
 export function buildTalkEditPath(
   talkId: TalkId,
   tab: EditTalkTab = 'content'
 ) {
-  if (tab === 'study') {
-    return buildTalkStudyPath(talkId);
-  }
-
-  if (tab === 'transcript') {
-    return buildTalkTranscriptPath(talkId);
-  }
-
-  return `/talks/edit/${talkId}`;
+  return (
+    buildEntityEditPath('talks', talkId) +
+    (tab === 'content' ? '' : buildPathQuery({ tab }))
+  );
 }
 
-export function getEditTalkTab(pathname: string): EditTalkTab {
-  if (pathname.endsWith('/study')) {
-    return 'study';
-  }
-
-  if (pathname.endsWith('/transcript')) {
-    return 'transcript';
-  }
-
-  return 'content';
-}
-
-export function markCreatedTalkTranscriptFetch(talkId: TalkId) {
-  createdTalkTranscriptFetchIds.add(talkId);
-}
-
-export function hasCreatedTalkTranscriptFetch(talkId: TalkId) {
-  return createdTalkTranscriptFetchIds.has(talkId);
-}
-
-export function clearCreatedTalkTranscriptFetch(talkId: TalkId) {
-  createdTalkTranscriptFetchIds.delete(talkId);
+export function getEditTalkTab(tab: string | null): EditTalkTab {
+  return tab === 'study' || tab === 'transcript' ? tab : 'content';
 }
 
 export { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
-
-export function shouldAutoFetchTalkTranscript({
-  autoFetch,
-  fetch,
-  hasTranscript,
-  mediaUrl,
-}: {
-  autoFetch: boolean;
-  fetch: { status?: string } | null | undefined;
-  hasTranscript: boolean;
-  mediaUrl: string;
-}) {
-  if (!autoFetch) {
-    return false;
-  }
-
-  if (!hasTalkTranscriptSource(mediaUrl)) {
-    return false;
-  }
-
-  if (hasTranscript) {
-    return false;
-  }
-
-  if (fetch === undefined) {
-    return false;
-  }
-
-  if (fetch) {
-    return false;
-  }
-
-  return true;
-}
 
 function formatTranscriptRetryAfter(retryAfter: number) {
   return new Intl.DateTimeFormat(undefined, {

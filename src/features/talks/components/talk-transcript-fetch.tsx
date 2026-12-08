@@ -5,35 +5,18 @@ import type {
   TalkTranscriptFetch as TranscriptFetch,
 } from '@/features/talks/types';
 
-import { useQuery } from 'convex/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-  Button,
-  Field,
-  FieldLabel,
-} from '@/components/ui';
-import { api } from '@/convex/_generated/api';
+import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
+import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import {
-  clearCreatedTalkTranscriptFetch,
   formatTranscriptFetchFailure,
   formatTranscriptGenerateLabel,
-  hasCreatedTalkTranscriptFetch,
   hasTalkTranscriptSource,
   isTranscriptFetchAwaitingConfirmation,
-  isTranscriptFetchCoolingDown,
-  isTranscriptSourceUnsupported,
-  shouldAutoFetchTalkTranscript,
 } from '@/features/talks/utils';
-import { useMutation } from '@/hooks';
+import { formatErrorMessage } from '@/services/errors';
 
 // fallow-ignore-next-line complexity
 function getTranscriptFetchStatusText(
@@ -67,93 +50,37 @@ function RefetchTranscriptDialog({
   open: boolean;
 }) {
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogPopup>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Fetch this transcript again?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This replaces the saved transcript, including any edits. Published
-            or hand-edited studies are left as they are.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            Cancel
-          </AlertDialogClose>
-          <AlertDialogClose onClick={onConfirm} render={<Button />}>
-            Re-fetch
-          </AlertDialogClose>
-        </AlertDialogFooter>
-      </AlertDialogPopup>
-    </AlertDialog>
+    <ConfirmDialog
+      confirmLabel="Re-fetch"
+      description="This replaces the saved transcript, including any edits. Published or hand-edited studies are left as they are."
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+      open={open}
+      title="Fetch this transcript again?"
+    />
   );
 }
 
 // fallow-ignore-next-line complexity
 function TalkTranscriptFetchControls({
   hasTranscript,
-  mediaUrl,
   showLabel,
   talkId,
 }: {
   hasTranscript: boolean;
-  mediaUrl: string;
   showLabel: boolean;
   talkId: TalkId;
 }) {
-  const liveFetch = useQuery(api.talks.getTalkTranscriptFetch, { talkId });
-  const { isLoading, mutate } = useMutation(
-    api.talks.createTalkTranscriptFetch
-  );
+  const { canFetch, confirmCost, error, fetch, startFetch, startRefetch } =
+    useTalkTranscriptFetchActions(talkId);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const fetch = liveFetch ?? null;
   const saved = hasTranscript || fetch?.status === 'success';
-  const coolingDown = isTranscriptFetchCoolingDown(fetch, now);
-  const disabled =
-    isLoading ||
-    fetch?.status === 'pending' ||
-    coolingDown ||
-    isTranscriptSourceUnsupported(fetch);
+  const disabled = !canFetch;
   const statusText = getTranscriptFetchStatusText(fetch, saved);
   const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
-  useEffect(() => {
-    if (!fetch?.retryAfter || fetch.retryAfter <= Date.now()) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      setNow(Date.now());
-    }, fetch.retryAfter - Date.now());
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [fetch?.retryAfter]);
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    if (
-      !shouldAutoFetchTalkTranscript({
-        autoFetch: hasCreatedTalkTranscriptFetch(talkId),
-        fetch: liveFetch,
-        hasTranscript: saved,
-        mediaUrl,
-      })
-    ) {
-      return;
-    }
-
-    clearCreatedTalkTranscriptFetch(talkId);
-    mutate({ confirmRefetch: false, talkId });
-  }, [isLoading, liveFetch, mediaUrl, mutate, saved, talkId]);
-
   function handleGet() {
-    mutate({ confirmRefetch: false, talkId });
+    startFetch();
   }
 
   function handleRefetch() {
@@ -161,7 +88,7 @@ function TalkTranscriptFetchControls({
   }
 
   function handleGenerate() {
-    mutate({ confirmCost: true, confirmRefetch: saved, talkId });
+    confirmCost(saved);
   }
 
   return (
@@ -211,6 +138,11 @@ function TalkTranscriptFetchControls({
           </Button>
         ) : null}
       </div>
+      {error ? (
+        <p className="text-destructive text-sm" role="alert">
+          {formatErrorMessage(error)}
+        </p>
+      ) : null}
       {awaitingConfirmation ? (
         <p
           className="text-muted-foreground text-sm"
@@ -223,7 +155,7 @@ function TalkTranscriptFetchControls({
       <RefetchTranscriptDialog
         onConfirm={() => {
           setConfirmOpen(false);
-          mutate({ confirmRefetch: true, talkId });
+          startRefetch();
         }}
         onOpenChange={setConfirmOpen}
         open={confirmOpen}
@@ -260,7 +192,6 @@ export function TalkTranscriptFetch({
   return (
     <TalkTranscriptFetchControls
       hasTranscript={hasTranscript}
-      mediaUrl={mediaUrl}
       showLabel={showLabel}
       talkId={talkId}
     />

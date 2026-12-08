@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@/test';
 
-import { buildEntityEditPath, buildPathQuery, getLoginRedirect } from './paths';
+import {
+  buildEntityEditPath,
+  buildEntityNewPath,
+  buildPathQuery,
+  getLoginRedirect,
+} from './paths';
 
 describe('buildPathQuery', () => {
   it('returns an empty string when there is nothing to serialize', () => {
@@ -18,10 +23,22 @@ describe('buildPathQuery', () => {
 });
 
 describe('buildEntityEditPath', () => {
+  it('builds the editor url under manage', () => {
+    expect(buildEntityEditPath('talks', 'talk123')).toBe(
+      '/manage/talks/talk123'
+    );
+  });
+
   it('prefills archived status', () => {
     expect(
       buildEntityEditPath('talks', 'talk123', { status: 'archived' })
-    ).toBe('/talks/edit/talk123?status=archived');
+    ).toBe('/manage/talks/talk123?status=archived');
+  });
+});
+
+describe('buildEntityNewPath', () => {
+  it('builds the create url under manage', () => {
+    expect(buildEntityNewPath('clips')).toBe('/manage/clips/new');
   });
 });
 

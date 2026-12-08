@@ -60,10 +60,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({
   children,
-  sheet,
 }: Readonly<{
   children: ReactNode;
-  sheet: ReactNode;
 }>) {
   return (
     <html
@@ -83,7 +81,6 @@ export default function RootLayout({
                     {children}
                   </Main>
                   <SiteFooter />
-                  {sheet}
                 </ToastProvider>
               </AnalyticsProvider>
               <WebMcpTools />
