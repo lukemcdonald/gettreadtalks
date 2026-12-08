@@ -12,15 +12,12 @@ import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
 import {
-  clearCreatedTalkTranscriptFetch,
   formatTranscriptFetchFailure,
   formatTranscriptGenerateLabel,
-  hasCreatedTalkTranscriptFetch,
   hasTalkTranscriptSource,
   isTranscriptFetchAwaitingConfirmation,
   isTranscriptFetchCoolingDown,
   isTranscriptSourceUnsupported,
-  shouldAutoFetchTalkTranscript,
 } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
@@ -70,12 +67,10 @@ function RefetchTranscriptDialog({
 // fallow-ignore-next-line complexity
 function TalkTranscriptFetchControls({
   hasTranscript,
-  mediaUrl,
   showLabel,
   talkId,
 }: {
   hasTranscript: boolean;
-  mediaUrl: string;
   showLabel: boolean;
   talkId: TalkId;
 }) {
@@ -109,26 +104,6 @@ function TalkTranscriptFetchControls({
       window.clearTimeout(timeoutId);
     };
   }, [fetch?.retryAfter]);
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    if (
-      !shouldAutoFetchTalkTranscript({
-        autoFetch: hasCreatedTalkTranscriptFetch(talkId),
-        fetch: liveFetch,
-        hasTranscript: saved,
-        mediaUrl,
-      })
-    ) {
-      return;
-    }
-
-    clearCreatedTalkTranscriptFetch(talkId);
-    mutate({ confirmRefetch: false, talkId });
-  }, [isLoading, liveFetch, mediaUrl, mutate, saved, talkId]);
 
   function handleGet() {
     mutate({ confirmRefetch: false, talkId });
@@ -238,7 +213,6 @@ export function TalkTranscriptFetch({
   return (
     <TalkTranscriptFetchControls
       hasTranscript={hasTranscript}
-      mediaUrl={mediaUrl}
       showLabel={showLabel}
       talkId={talkId}
     />
