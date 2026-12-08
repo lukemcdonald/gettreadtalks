@@ -19,6 +19,11 @@ import {
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
+import {
+  formatErrorMessage,
+  reportUnexpectedError,
+  toUserErrorMessage,
+} from '@/services/errors';
 import { cn } from '@/utils';
 
 type ChecklistStep =
@@ -55,6 +60,7 @@ interface TalkPipelineChecklistProps {
   isPublishing: boolean;
   isStudyReviewed: boolean;
   onPublish: () => void;
+  onSave: () => Promise<boolean>;
   onShowTab: (tab: EditTalkTab) => void;
   talkId: TalkId;
 }
@@ -63,6 +69,10 @@ function formatStageText(stage: TalkGenerationStage) {
   const label = TALK_GENERATION_STAGE_LABEL[stage.kind];
 
   return stage.message ? `${label}. ${stage.message}` : label;
+}
+
+function formatActionError(error: Error | null, isShown: boolean) {
+  return error && isShown ? formatErrorMessage(error) : null;
 }
 
 function formatDetailsText({
@@ -116,6 +126,7 @@ export function TalkPipelineChecklist({
   isPublishing,
   isStudyReviewed,
   onPublish,
+  onSave,
   onShowTab,
   talkId,
 }: TalkPipelineChecklistProps) {
@@ -129,6 +140,7 @@ export function TalkPipelineChecklist({
   const generateSummary = useAction(api.talks.generateTalkSummary);
   const generateStudy = useAction(api.talkFeatures.generateStudy);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
 
   if (
     !(transcriptFetch.isLoaded && talk) ||
@@ -157,14 +169,25 @@ export function TalkPipelineChecklist({
     stages,
   });
 
+  /** Saves first so generation reads the editor's latest details. */
   async function handleGenerate(step: 'study' | 'summary') {
+    setGenerateError(null);
     setIsGenerating(true);
 
     try {
-      await (step === 'summary' ? generateSummary : generateStudy)({ talkId });
-      await updateTalksCacheAction();
-    } catch {
-      // A failed run shows on the step itself through the live draft status.
+      if (await onSave()) {
+        const result = await (
+          step === 'summary' ? generateSummary : generateStudy
+        )({ talkId });
+
+        if (result.status === 'failed') {
+          setGenerateError(toUserErrorMessage(result.message));
+        } else {
+          await updateTalksCacheAction();
+        }
+      }
+    } catch (error) {
+      setGenerateError(reportUnexpectedError(error));
     }
 
     setIsGenerating(false);
@@ -209,22 +232,34 @@ export function TalkPipelineChecklist({
       isGenerating ||
       (nextStep.action.startsWith('publish') ? isPublishing : false);
 
+    const error =
+      nextStep.action === 'retry-generate'
+        ? generateError
+        : formatActionError(transcriptFetch.error, step === 'transcript');
+
     return (
-      <Button
-        className="self-start"
-        data-testid="talk-pipeline-action"
-        disabled={
-          nextStep.action === 'confirm-cost' && !transcriptFetch.canFetch
-        }
-        loading={isPending}
-        onClick={() => {
-          handleNextStep(nextStep);
-        }}
-        size="sm"
-        type="button"
-      >
-        {NEXT_STEP_ACTION_LABEL[nextStep.action]}
-      </Button>
+      <>
+        <Button
+          className="self-start"
+          data-testid="talk-pipeline-action"
+          disabled={
+            nextStep.action === 'confirm-cost' && !transcriptFetch.canFetch
+          }
+          loading={isPending}
+          onClick={() => {
+            handleNextStep(nextStep);
+          }}
+          size="sm"
+          type="button"
+        >
+          {NEXT_STEP_ACTION_LABEL[nextStep.action]}
+        </Button>
+        {error ? (
+          <p className="text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </>
     );
   }
 

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
+import { StudyStatusSelect } from '@/features/talks/components/study-status-select';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
 import { TalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
@@ -216,7 +217,7 @@ export type TalkStudyPanelState = ReturnType<typeof useTalkStudyPanelForm>;
 export function EditTalkStudyPanel({
   canGenerate,
   hasTranscript,
-  study: { body, form, isEditing, setIsEditing },
+  study: { body, feature, form, isEditing, setIsEditing },
   talkId,
 }: {
   canGenerate: boolean;
@@ -227,6 +228,12 @@ export function EditTalkStudyPanel({
   return (
     <div className="flex flex-col gap-4" data-testid="edit-talk-study-panel">
       <FormError error={form.formState.errors.root} />
+      {/* Publish publishes the study; this select is how it returns to Draft. */}
+      {feature?.status === 'published' ? (
+        <div className="self-start">
+          <StudyStatusSelect control={form.control} name="status" />
+        </div>
+      ) : null}
       <TalkStudyToolbar
         canGenerate={canGenerate}
         hasTranscript={hasTranscript}

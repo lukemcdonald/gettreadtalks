@@ -77,7 +77,7 @@ export function EditClipForm({
   });
 
   const handlePublish = form.handleSubmit(async (values) => {
-    form.setValue('status', 'published');
+    form.setValue('status', 'published', { shouldDirty: true });
     await submitValues({ ...values, status: 'published' });
   });
 

@@ -170,7 +170,8 @@ export function TalkEditor({
     control: details.form.control,
     name: 'mediaUrl',
   });
-  const canGenerate = hasTalkTranscriptSource(mediaUrl);
+  // Generation reads the saved talk, so an unsaved URL does not count.
+  const canGenerate = hasTalkTranscriptSource(talk.mediaUrl);
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
 
@@ -230,6 +231,7 @@ export function TalkEditor({
               study.feature?.manuallyEditedAt !== undefined
             }
             onPublish={editor.handlePublish}
+            onSave={save}
             onShowTab={tabs.handleTabChange}
             talkId={talk._id}
           />

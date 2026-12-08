@@ -12,9 +12,11 @@ import {
 } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 export function useTalkTranscriptFetchActions(talkId: TalkId) {
   const liveFetch = useQuery(api.talks.getTalkTranscriptFetch, { talkId });
-  const { isLoading, mutate } = useMutation(
+  const { error, isLoading, mutate } = useMutation(
     api.talks.createTalkTranscriptFetch
   );
   const [now, setNow] = useState(() => Date.now());
@@ -26,13 +28,29 @@ export function useTalkTranscriptFetchActions(talkId: TalkId) {
     !isTranscriptSourceUnsupported(fetch);
 
   useEffect(() => {
-    if (!fetch?.retryAfter || fetch.retryAfter <= Date.now()) {
+    const retryAfter = fetch?.retryAfter;
+
+    if (!retryAfter || retryAfter <= Date.now()) {
       return;
     }
 
-    const timeoutId = window.setTimeout(() => {
-      setNow(Date.now());
-    }, fetch.retryAfter - Date.now());
+    let timeoutId = 0;
+
+    // Timers cap at 2^31 - 1 ms (about 24.8 days), so a longer wait re-arms.
+    function wait(until: number) {
+      timeoutId = window.setTimeout(
+        () => {
+          if (until > Date.now()) {
+            wait(until);
+          } else {
+            setNow(Date.now());
+          }
+        },
+        Math.min(until - Date.now(), MAX_TIMEOUT_MS)
+      );
+    }
+
+    wait(retryAfter);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -44,6 +62,7 @@ export function useTalkTranscriptFetchActions(talkId: TalkId) {
     confirmCost: (hasTranscript: boolean) => {
       mutate({ confirmCost: true, confirmRefetch: hasTranscript, talkId });
     },
+    error,
     fetch,
     isLoaded: liveFetch !== undefined,
     startFetch: () => {

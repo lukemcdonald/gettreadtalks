@@ -75,4 +75,36 @@ describe('useEditorSubmit', () => {
     expect(result.current.form.getValues('title')).toBe('New');
     expect(onSuccess).toHaveBeenCalledWith({ id: '1' }, { title: 'New' });
   });
+
+  it('keeps an edit made while the save was pending as unsaved', async () => {
+    let finishSave: (value: unknown) => void = () => {};
+    const { result } = setup(
+      () =>
+        // oxlint-disable-next-line promise/avoid-new -- resolved by the test after an in-flight edit
+        new Promise((resolve) => {
+          finishSave = resolve;
+        })
+    );
+
+    act(() => {
+      result.current.form.setValue('title', 'New', { shouldDirty: true });
+    });
+
+    let saving: Promise<boolean> | undefined;
+
+    act(() => {
+      saving = result.current.editor.submitValues({ title: 'New' });
+    });
+    act(() => {
+      result.current.form.setValue('title', 'Newer', { shouldDirty: true });
+    });
+    await act(async () => {
+      finishSave({ data: { id: '1' }, success: true });
+      await saving;
+    });
+
+    expect(result.current.form.getValues('title')).toBe('Newer');
+    expect(result.current.form.formState.defaultValues?.title).toBe('New');
+    expect(result.current.isDirty).toBe(true);
+  });
 });

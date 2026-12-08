@@ -16,6 +16,7 @@ import {
   hasTalkTranscriptSource,
   isTranscriptFetchAwaitingConfirmation,
 } from '@/features/talks/utils';
+import { formatErrorMessage } from '@/services/errors';
 
 // fallow-ignore-next-line complexity
 function getTranscriptFetchStatusText(
@@ -70,7 +71,7 @@ function TalkTranscriptFetchControls({
   showLabel: boolean;
   talkId: TalkId;
 }) {
-  const { canFetch, confirmCost, fetch, startFetch, startRefetch } =
+  const { canFetch, confirmCost, error, fetch, startFetch, startRefetch } =
     useTalkTranscriptFetchActions(talkId);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const saved = hasTranscript || fetch?.status === 'success';
@@ -137,6 +138,11 @@ function TalkTranscriptFetchControls({
           </Button>
         ) : null}
       </div>
+      {error ? (
+        <p className="text-destructive text-sm" role="alert">
+          {formatErrorMessage(error)}
+        </p>
+      ) : null}
       {awaitingConfirmation ? (
         <p
           className="text-muted-foreground text-sm"

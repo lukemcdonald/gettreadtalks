@@ -123,7 +123,9 @@ export class TalksPage {
     await this.editor.getByTestId('editor-save').click();
     await expect(this.editor.getByTestId('editor-save-state')).toHaveAttribute(
       'data-state',
-      'saved'
+      'saved',
+      // Save runs details, study and transcript in sequence.
+      { timeout: 30_000 }
     );
   }
 

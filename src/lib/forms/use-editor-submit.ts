@@ -1,9 +1,9 @@
 'use client';
 
 import type { ActionResult } from '@/lib/forms/types';
-import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 
 import { setServerErrors } from '@/lib/forms/react-hook-form';
 
@@ -14,14 +14,36 @@ interface UseEditorSubmitOptions<
 > {
   // oxlint-disable-next-line typescript/no-explicit-any -- matches react-hook-form's own context default
   form: UseFormReturn<TFieldValues, any, TValues>;
-  onSuccess?: (data: TResult, values: TValues) => void | Promise<void>;
+  onSuccess?: (data: TResult, values: TValues) => void;
   submit: (values: TValues) => Promise<ActionResult<TResult>>;
 }
 
 /**
- * Runs a page editor's form action, maps server errors onto
- * the form, and resets it to the saved values on success. Resolves `true`
- * when the save succeeded.
+ * Makes `submitted` the form's saved values while keeping any edits made
+ * since then as unsaved changes.
+ */
+export function resetToSubmittedValues<TFieldValues extends FieldValues>(
+  // oxlint-disable-next-line typescript/no-explicit-any -- matches react-hook-form's own context default
+  form: UseFormReturn<TFieldValues, any, any>,
+  submitted: TFieldValues
+) {
+  const current = form.getValues();
+
+  form.reset(submitted);
+
+  for (const name of Object.keys(current) as Path<TFieldValues>[]) {
+    const value = current[name];
+
+    if (JSON.stringify(value) !== JSON.stringify(submitted[name])) {
+      form.setValue(name, value, { shouldDirty: true });
+    }
+  }
+}
+
+/**
+ * Runs a page editor's form action, maps server errors onto the form, and
+ * on success makes the submitted values the saved baseline. Stays pending
+ * through any navigation `onSuccess` starts. Resolves `true` on success.
  */
 export function useEditorSubmit<
   TFieldValues extends FieldValues,
@@ -32,13 +54,16 @@ export function useEditorSubmit<
   onSuccess,
   submit,
 }: UseEditorSubmitOptions<TFieldValues, TResult, TValues>) {
-  const [isPending, setIsPending] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTransitioning, startTransition] = useTransition();
 
   async function submitValues(values: TValues) {
-    setIsPending(true);
+    const submitted = structuredClone(form.getValues());
+
+    setIsSubmitting(true);
 
     const result = await submit(values).finally(() => {
-      setIsPending(false);
+      setIsSubmitting(false);
     });
 
     if (!result.success) {
@@ -46,8 +71,10 @@ export function useEditorSubmit<
       return false;
     }
 
-    form.reset(form.getValues());
-    await onSuccess?.(result.data, values);
+    resetToSubmittedValues(form, submitted);
+    startTransition(() => {
+      onSuccess?.(result.data, values);
+    });
     return true;
   }
 
@@ -55,7 +82,7 @@ export function useEditorSubmit<
     handleSubmit: form.handleSubmit(async (values) => {
       await submitValues(values);
     }),
-    isPending,
+    isPending: isSubmitting || isTransitioning,
     submitValues,
   };
 }

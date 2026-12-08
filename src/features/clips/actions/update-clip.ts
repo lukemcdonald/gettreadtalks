@@ -22,6 +22,6 @@ export async function updateClipAction(data: unknown, clipId: ClipId) {
       return { clipId };
     },
     schema: clipFormSchema,
-    tags: ['clips'],
+    tags: ['clips', 'speakers'],
   });
 }

@@ -383,6 +383,18 @@ describe('getTalkNextStep', () => {
     ).toEqual({ action: 'retry-generate', step: 'study' });
   });
 
+  it('holds Generate again while another stage is working', () => {
+    expect(
+      nextStep({
+        stages: {
+          study: { kind: 'missing' },
+          summary: { kind: 'failed' },
+          transcript: { kind: 'fetching' },
+        },
+      })
+    ).toBeNull();
+  });
+
   it('points at a summary draft before a study draft', () => {
     expect(
       nextStep({
@@ -456,6 +468,14 @@ describe('getTalkNextStep', () => {
         stages: { ...settled, study: { kind: 'draft' } },
       })
     ).toEqual({ action: 'publish-study', step: 'study' });
+    expect(
+      nextStep({
+        hasValidationErrors: true,
+        isPublished: true,
+        isStudyReviewed: true,
+        stages: { ...settled, study: { kind: 'draft' } },
+      })
+    ).toBeNull();
   });
 
   it('offers nothing on a published talk with nothing left to do', () => {

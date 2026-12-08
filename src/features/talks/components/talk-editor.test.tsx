@@ -13,16 +13,21 @@ const {
   queryResults,
   updateTalkAction,
   updateTalkFeatureAction,
+  updateTalkTranscript,
 } = vi.hoisted(() => ({
   publishTalkAction: vi.fn(),
   queryResults: new Map<string, unknown>(),
   updateTalkAction: vi.fn(),
   updateTalkFeatureAction: vi.fn(),
+  updateTalkTranscript: vi.fn(),
 }));
 
 vi.mock('convex/react', () => ({
   useAction: () => vi.fn(),
-  useMutation: () => vi.fn(),
+  useMutation: (mutation: Parameters<typeof getFunctionName>[0]) =>
+    getFunctionName(mutation) === 'talks:updateTalkTranscript'
+      ? updateTalkTranscript
+      : vi.fn(),
   useQuery: (query: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === 'skip' ? undefined : queryResults.get(getFunctionName(query)),
 }));
@@ -125,6 +130,7 @@ describe('TalkEditor', () => {
     publishTalkAction.mockReset();
     updateTalkAction.mockReset();
     updateTalkFeatureAction.mockReset();
+    updateTalkTranscript.mockReset();
   });
 
   it('stays on the Content tab and shows Saved after saving', async () => {
@@ -214,6 +220,73 @@ describe('TalkEditor', () => {
 
     expect(screen.getByTestId('edit-talk-study-panel')).toBeInTheDocument();
     expect(screen.getByText('Could not save the study')).toBeInTheDocument();
+  });
+
+  it('saves the transcript after the details and study', async () => {
+    saveSucceeds();
+    updateTalkTranscript.mockResolvedValue(null);
+    queryResults.set('talks:getTalkTranscript', { _id: 'transcript' });
+    queryResults.set('talks:getTalkTranscriptText', { text: 'Old' });
+    const { click, type } = renderEditor();
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+    await click(screen.getByTestId('edit-talk-tab-study'));
+    await type(screen.getByTestId('talk-study-field'), 'My study');
+    await click(screen.getByTestId('edit-talk-tab-transcript'));
+    await type(screen.getByTestId('talk-transcript'), ' text ');
+    await click(screen.getByTestId('editor-save'));
+
+    await waitFor(() => {
+      expect(updateTalkTranscript).toHaveBeenCalledWith({
+        talkId: talk._id,
+        text: 'Old text',
+      });
+    });
+    expect(updateTalkAction.mock.invocationCallOrder[0]).toBeLessThan(
+      updateTalkFeatureAction.mock.invocationCallOrder[0] ?? 0
+    );
+    expect(updateTalkFeatureAction.mock.invocationCallOrder[0]).toBeLessThan(
+      updateTalkTranscript.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it('does not save the transcript after a failed study save', async () => {
+    updateTalkFeatureAction.mockResolvedValue({
+      errors: { _form: 'Could not save the study' },
+      success: false,
+    });
+    queryResults.set('talks:getTalkTranscript', { _id: 'transcript' });
+    queryResults.set('talks:getTalkTranscriptText', { text: 'Old' });
+    const { click, type } = renderEditor();
+
+    await click(screen.getByTestId('edit-talk-tab-study'));
+    await type(screen.getByTestId('talk-study-field'), 'My study');
+    await click(screen.getByTestId('edit-talk-tab-transcript'));
+    await type(screen.getByTestId('talk-transcript'), ' text');
+    await click(screen.getByTestId('editor-save'));
+
+    expect(await screen.findByTestId('editor-save-failed')).toHaveTextContent(
+      'Study not saved'
+    );
+    expect(updateTalkTranscript).not.toHaveBeenCalled();
+  });
+
+  it('names a failed transcript save', async () => {
+    updateTalkTranscript.mockRejectedValue(new Error('Could not save'));
+    queryResults.set('talks:getTalkTranscript', { _id: 'transcript' });
+    queryResults.set('talks:getTalkTranscriptText', { text: 'Old' });
+    const { click, type } = renderEditor();
+
+    await click(screen.getByTestId('edit-talk-tab-transcript'));
+    await type(screen.getByTestId('talk-transcript'), ' text');
+    await click(screen.getByTestId('editor-save'));
+
+    expect(await screen.findByTestId('editor-save-failed')).toHaveTextContent(
+      'Transcript not saved'
+    );
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent(
+      'Unsaved changes'
+    );
   });
 
   it('confirms a talk URL change before saving', async () => {
@@ -324,8 +397,8 @@ describe('TalkEditor', () => {
 
     await click(screen.getByTestId('editor-publish'));
 
-    expect(await screen.findByRole('alert')).not.toHaveTextContent(
-      'Network down'
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.'
     );
     expect(screen.getByTestId('editor-publish')).not.toHaveAttribute(
       'data-loading'

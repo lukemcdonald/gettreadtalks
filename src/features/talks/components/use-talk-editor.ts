@@ -9,7 +9,7 @@ import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useUnsavedChangesGuard } from '@/components/editor-shell';
 import { api } from '@/convex/_generated/api';
@@ -26,7 +26,10 @@ import { talkFormSchema } from '@/features/talks/schemas/talk-form';
 import { getEditTalkTab } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
-import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
+import {
+  resetToSubmittedValues,
+  useEditorSubmit,
+} from '@/lib/forms/use-editor-submit';
 import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
 import { reportUnexpectedError } from '@/services/errors';
 
@@ -172,9 +175,6 @@ export function useTalkEditor({
   const [actionError, setActionError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({
     form: details.form,
-    onSuccess: () => {
-      summary.form.reset(summary.form.getValues());
-    },
     submit: (data: TalkFormData) =>
       updateTalkAction(data, talk._id, summary.getDirtySummary()),
   });
@@ -182,15 +182,24 @@ export function useTalkEditor({
     form: study.form,
     submit: (data) => updateTalkFeatureAction(data, talk._id),
   });
-  const isDetailsDirty =
-    details.form.formState.isDirty || summary.form.formState.isDirty;
-  const isStudyDirty = study.form.formState.isDirty;
-  const isTranscriptDirty = transcriptDraft !== undefined;
-  const isDirty = isDetailsDirty || isStudyDirty || isTranscriptDirty;
+  // The draft as last typed, for a Save chain started on an earlier render.
+  const latestTranscriptDraft = useRef<string>(undefined);
+  const isDirty =
+    details.form.formState.isDirty ||
+    summary.form.formState.isDirty ||
+    study.form.formState.isDirty ||
+    transcriptDraft !== undefined;
   const guard = useUnsavedChangesGuard(isDirty);
 
+  function handleTranscriptDraftChange(draft: string | undefined) {
+    latestTranscriptDraft.current = draft;
+    setTranscriptDraft(draft);
+  }
+
+  // Each save step reads `form.formState` at call time, not a render-time
+  // copy, so edits made while an earlier step was saving are not skipped.
   async function saveDetails() {
-    if (!isDetailsDirty) {
+    if (!(details.form.formState.isDirty || summary.form.formState.isDirty)) {
       return true;
     }
 
@@ -209,11 +218,17 @@ export function useTalkEditor({
       return null;
     }
 
-    return await detailsSubmit.submitValues(values);
+    const saved = await detailsSubmit.submitValues(values);
+
+    if (saved) {
+      resetToSubmittedValues(summary.form, summaryValues);
+    }
+
+    return saved;
   }
 
   async function saveStudy() {
-    if (!isStudyDirty) {
+    if (!study.form.formState.isDirty) {
       return true;
     }
 
@@ -223,16 +238,22 @@ export function useTalkEditor({
   }
 
   async function saveTranscript() {
-    if (!isTranscriptDirty) {
+    const draft = latestTranscriptDraft.current;
+
+    if (draft === undefined) {
       return true;
     }
 
     try {
       await transcriptMutation.mutateAsync({
         talkId: talk._id,
-        text: transcriptDraft.trim(),
+        text: draft.trim(),
       });
-      setTranscriptDraft(undefined);
+
+      if (latestTranscriptDraft.current === draft) {
+        handleTranscriptDraftChange(undefined);
+      }
+
       return true;
     } catch {
       // The error is shown on the Transcript tab.
@@ -329,7 +350,7 @@ export function useTalkEditor({
     transcript: {
       draft: transcriptDraft,
       error: transcriptMutation.error,
-      handleDraftChange: setTranscriptDraft,
+      handleDraftChange: handleTranscriptDraftChange,
     },
     urlChangeDialog: urlChange.dialogProps,
   };

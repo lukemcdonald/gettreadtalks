@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
-import { TextField, UrlField } from '@/components/ui';
+import { TextField, toastManager, UrlField } from '@/components/ui';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
 import { createTalkAction } from '@/features/talks/actions/create-talk';
 import { formatTalkCreateGenerationHint } from '@/features/talks/components/talk-generate-status';
@@ -31,6 +31,7 @@ export function CreateTalkForm({ speakers }: { speakers: SpeakerListItem[] }) {
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
     onSuccess: (data) => {
+      toastManager.add({ title: 'Talk created', type: 'success' });
       router.replace(buildEntityEditPath('talks', data.talkId as TalkId));
     },
     submit: createTalkAction,

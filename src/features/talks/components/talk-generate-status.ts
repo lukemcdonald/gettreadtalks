@@ -354,7 +354,12 @@ export function getTalkNextStep({
     return { action: 'retry-transcript', step: 'transcript' };
   }
 
-  if (summary.kind === 'failed' || study.kind === 'failed') {
+  const isWorking = [study, summary, transcript].some((stage) =>
+    WORKING_STAGE_KINDS.has(stage.kind)
+  );
+
+  // A retry while another stage works is rejected as already processing.
+  if (!isWorking && (summary.kind === 'failed' || study.kind === 'failed')) {
     return {
       action: 'retry-generate',
       step: summary.kind === 'failed' ? 'summary' : 'study',
@@ -369,15 +374,11 @@ export function getTalkNextStep({
     return { action: 'review', step: 'study' };
   }
 
-  const isWorking = [study, summary, transcript].some((stage) =>
-    WORKING_STAGE_KINDS.has(stage.kind)
-  );
-
   if (!(isPublished || hasValidationErrors || isWorking)) {
     return { action: 'publish', step: 'published' };
   }
 
-  if (isPublished && study.kind === 'draft') {
+  if (isPublished && study.kind === 'draft' && !hasValidationErrors) {
     return { action: 'publish-study', step: 'study' };
   }
 
