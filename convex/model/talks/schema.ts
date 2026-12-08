@@ -4,8 +4,6 @@ import { v } from 'convex/values';
 import { statusType, timestampFields } from '../../lib/validators';
 import {
   talkFormat,
-  talkStudyContentFields,
-  talkStudyStatus,
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
   talkTranscriptFetchStatus,
@@ -37,20 +35,6 @@ export const talkFields = {
   title: v.string(),
 };
 
-/** Legacy table. Pending removal after the talk summary migration runs on prod. */
-export const talkStudyFields = {
-  generatedAt: v.optional(v.number()),
-  generator: v.optional(v.string()),
-  manuallyEditedAt: v.optional(v.number()),
-  outline: v.optional(talkStudyContentFields.outline),
-  scriptureRefs: v.optional(talkStudyContentFields.scriptureRefs),
-  studyGuide: v.optional(talkStudyContentFields.studyGuide),
-  studyStatus: v.optional(talkStudyStatus),
-  suggestedTopics: v.optional(talkStudyContentFields.suggestedTopics),
-  summary: v.optional(v.string()),
-  talkId: v.id('talks'),
-};
-
 export const talkTranscriptFields = {
   failureReason: v.optional(v.string()),
   fetchedAt: v.optional(v.number()),
@@ -79,7 +63,6 @@ export const talkTranscriptFetchFields = {
 };
 
 export const talkTables = {
-  talkStudies: defineTable(talkStudyFields).index('by_talkId', ['talkId']),
   talkTranscriptFetches: defineTable(talkTranscriptFetchFields).index(
     'by_talkId',
     ['talkId']

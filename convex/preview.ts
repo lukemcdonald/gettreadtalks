@@ -12,7 +12,6 @@ import {
   PREVIEW_CLIPS,
   PREVIEW_COLLECTIONS,
   PREVIEW_SPEAKERS,
-  PREVIEW_STUDIES,
   PREVIEW_TALK_FEATURES,
   PREVIEW_TALKS,
   PREVIEW_TOPICS,
@@ -401,27 +400,6 @@ export const seedContent = internalMutation({
     );
 
     await Promise.all([
-      ...Object.values(PREVIEW_STUDIES).map(
-        async ({ talkSlug, ...content }) => {
-          const talkId = requireSeedId(talkIdsBySlug, 'talk', talkSlug);
-          const existing = await ctx.db
-            .query('talkStudies')
-            .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-            .unique();
-          const fields = {
-            ...content,
-            generatedAt: existing?.generatedAt ?? Date.now(),
-            talkId,
-          };
-
-          if (existing) {
-            await ctx.db.replace(existing._id, fields);
-            return;
-          }
-
-          await ctx.db.insert('talkStudies', fields);
-        }
-      ),
       ...Object.values(PREVIEW_TALK_FEATURES).map(
         async ({ talkSlug, ...content }) => {
           const talkId = requireSeedId(talkIdsBySlug, 'talk', talkSlug);
