@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 
 import { saveListQuery } from './list-return-path';
 
-/** Records the current Manage list URL so editors can link back to it. */
 export function ListReturnPathRecorder() {
   const pathname = usePathname();
   const query = useSearchParams().toString();

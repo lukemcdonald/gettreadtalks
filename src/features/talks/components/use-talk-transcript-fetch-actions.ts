@@ -12,7 +12,6 @@ import {
 } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
-/** Live transcript fetch state plus the actions that start a fetch; shared by the checklist and the Transcript tab. */
 export function useTalkTranscriptFetchActions(talkId: TalkId) {
   const liveFetch = useQuery(api.talks.getTalkTranscriptFetch, { talkId });
   const { isLoading, mutate } = useMutation(
@@ -46,11 +45,11 @@ export function useTalkTranscriptFetchActions(talkId: TalkId) {
       mutate({ confirmCost: true, confirmRefetch: hasTranscript, talkId });
     },
     fetch,
-    get: () => {
+    isLoaded: liveFetch !== undefined,
+    startFetch: () => {
       mutate({ confirmRefetch: false, talkId });
     },
-    isLoaded: liveFetch !== undefined,
-    refetch: () => {
+    startRefetch: () => {
       mutate({ confirmRefetch: true, talkId });
     },
   };

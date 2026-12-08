@@ -24,7 +24,6 @@ interface ConfirmDialogProps {
   title: string;
 }
 
-/** Blocking confirm with Cancel and one confirm action. */
 export function ConfirmDialog({
   cancelLabel = 'Cancel',
   confirmLabel,

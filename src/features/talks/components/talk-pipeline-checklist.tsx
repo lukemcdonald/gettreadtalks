@@ -187,7 +187,7 @@ export function TalkPipelineChecklist({
         break;
       }
       case 'retry-transcript': {
-        transcriptFetch.get();
+        transcriptFetch.startFetch();
         break;
       }
       case 'review': {

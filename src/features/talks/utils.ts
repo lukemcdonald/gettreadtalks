@@ -41,7 +41,6 @@ export function buildTalkEditPath(
   );
 }
 
-/** Reads the editor tab from the `tab` search param. */
 export function getEditTalkTab(tab: string | null): EditTalkTab {
   return tab === 'study' || tab === 'transcript' ? tab : 'content';
 }

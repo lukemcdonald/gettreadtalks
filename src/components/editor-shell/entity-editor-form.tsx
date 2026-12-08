@@ -33,7 +33,6 @@ interface EntityEditorFormProps {
   title: string;
 }
 
-/** Editor page for a single-form item: fields in the main column, status and Save in the sidebar. */
 export function EntityEditorForm({
   backLabel,
   children,

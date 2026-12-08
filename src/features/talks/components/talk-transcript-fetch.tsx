@@ -70,7 +70,7 @@ function TalkTranscriptFetchControls({
   showLabel: boolean;
   talkId: TalkId;
 }) {
-  const { canFetch, confirmCost, fetch, get, refetch } =
+  const { canFetch, confirmCost, fetch, startFetch, startRefetch } =
     useTalkTranscriptFetchActions(talkId);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const saved = hasTranscript || fetch?.status === 'success';
@@ -79,7 +79,7 @@ function TalkTranscriptFetchControls({
   const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
   function handleGet() {
-    get();
+    startFetch();
   }
 
   function handleRefetch() {
@@ -149,7 +149,7 @@ function TalkTranscriptFetchControls({
       <RefetchTranscriptDialog
         onConfirm={() => {
           setConfirmOpen(false);
-          refetch();
+          startRefetch();
         }}
         onOpenChange={setConfirmOpen}
         open={confirmOpen}

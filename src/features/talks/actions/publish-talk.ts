@@ -10,7 +10,6 @@ import { api } from '@/convex/_generated/api';
 import { toConvexFormErrors } from '@/lib/forms/validation';
 import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
 
-/** Publishes the talk and its study draft together. */
 export async function publishTalkAction(
   talkId: TalkId
 ): Promise<ActionResult<null>> {
