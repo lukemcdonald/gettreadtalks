@@ -1,7 +1,6 @@
 import type { Doc, Id } from '@/convex/_generated/dataModel';
 import type { Speaker } from '@/features/speakers/types';
 import type { TopicId } from '@/features/topics/types';
-import type { StatusType } from '@/lib/entities/types';
 
 export type Talk = Doc<'talks'>;
 export type TalkFeature = Doc<'talkFeatures'>;
@@ -19,7 +18,6 @@ export type TalkWithoutTranscript = Talk & {
 /** Talk fields used in selection/dropdown UIs */
 export type TalkListItem = Pick<Talk, '_id' | 'title'>;
 
-export type TalkStatus = StatusType;
 export type TalkWithSpeaker = Talk & {
   speaker: Speaker | null;
 };
