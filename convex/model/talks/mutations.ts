@@ -398,33 +398,27 @@ export const destroyTalk = mutation({
       table: 'talks',
     });
 
-    const [features, fetches, studies, talksOnTopics, transcripts] =
-      await Promise.all([
-        ctx.db
-          .query('talkFeatures')
-          .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkTranscriptFetches')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkStudies')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talksOnTopics')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkTranscripts')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-      ]);
+    const [features, fetches, talksOnTopics, transcripts] = await Promise.all([
+      ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscriptFetches')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talksOnTopics')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscripts')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+    ]);
 
     await deleteAll(ctx, { items: features });
     await deleteAll(ctx, { items: fetches });
-    await deleteAll(ctx, { items: studies });
     await deleteAll(ctx, { items: talksOnTopics });
     await deleteAll(ctx, { items: transcripts });
 

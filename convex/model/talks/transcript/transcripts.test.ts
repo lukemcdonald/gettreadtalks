@@ -114,12 +114,6 @@ describe('talk transcript and study draft storage', () => {
         talkId: talk._id,
         updatedAt: Date.now(),
       });
-      await ctx.db.insert('talkStudies', {
-        generatedAt: Date.now(),
-        generator: 'test',
-        summary: 'Legacy summary',
-        talkId: talk._id,
-      });
     });
 
     await asAdmin.mutation(api.talks.destroyTalk, { talkId: talk._id });
@@ -127,15 +121,11 @@ describe('talk transcript and study draft storage', () => {
     const features = await t.run(
       async (ctx) => await ctx.db.query('talkFeatures').collect()
     );
-    const studies = await t.run(
-      async (ctx) => await ctx.db.query('talkStudies').collect()
-    );
     const transcripts = await t.run(
       async (ctx) => await ctx.db.query('talkTranscripts').collect()
     );
 
     expect(features).toEqual([]);
-    expect(studies).toEqual([]);
     expect(transcripts).toEqual([]);
   });
 

@@ -37,39 +37,6 @@ export const talkStudyStatus = v.union(
   v.literal('published')
 );
 
-const scriptureRef = v.object({
-  book: v.string(),
-  chapter: v.number(),
-  verseStart: v.optional(v.number()),
-  verseEnd: v.optional(v.number()),
-});
-
-const talkStudyGuideKind = v.union(
-  v.literal('application'),
-  v.literal('discussion_question'),
-  v.literal('key_idea'),
-  v.literal('prayer')
-);
-
-const talkStudyGuideSection = v.object({
-  kind: talkStudyGuideKind,
-  scriptureRefs: v.optional(v.array(scriptureRef)),
-  text: v.string(),
-});
-
-const talkStudyOutlineItemValidator = v.object({
-  heading: v.string(),
-  text: v.string(),
-});
-
-export const talkStudyContentFields = {
-  outline: v.array(talkStudyOutlineItemValidator),
-  scriptureRefs: v.array(scriptureRef),
-  studyGuide: v.array(talkStudyGuideSection),
-  suggestedTopics: v.array(v.string()),
-  summary: v.string(),
-};
-
 export const talkTranscriptQuality = v.union(
   v.literal('fair'),
   v.literal('good'),
