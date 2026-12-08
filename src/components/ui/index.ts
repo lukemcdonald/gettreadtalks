@@ -15,7 +15,6 @@ export * from './form';
 export * from './form-sheet';
 export * from './form-sheet-body';
 export * from './form-sheet-shell';
-export * from './form-sheet-skeleton';
 export * from './link';
 export * from './mobile-filter-drawer';
 export * from './primitives';
