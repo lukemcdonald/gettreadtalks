@@ -1,4 +1,5 @@
 /// <reference types="vitest/globals" />
+// oxlint-disable next/no-html-link-for-pages -- plain anchors stand in for any link the guard must catch
 
 import { afterEach, describe, expect, it, render, screen } from '@/test';
 
@@ -39,7 +40,7 @@ function recordNavigation(event: MouseEvent) {
 function setup(isDirty: boolean) {
   document.addEventListener('click', recordNavigation);
 
-  return { ...render(<Editor isDirty={isDirty} />), navigated };
+  return render(<Editor isDirty={isDirty} />);
 }
 
 describe('useUnsavedChangesGuard', () => {
@@ -50,13 +51,13 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('asks before leaving with unsaved changes', async () => {
-    const { click, navigated } = setup(true);
+    const { click } = setup(true);
 
     await click(screen.getByRole('link', { name: 'Back' }));
 
     expect(navigated).not.toHaveBeenCalled();
     expect(
-      await screen.findByRole('alertdialog', { name: /unsaved changes/i })
+      await screen.findByRole('alertdialog', { name: /unsaved changes/iu })
     ).toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('lets links through when nothing is unsaved', async () => {
-    const { click, navigated } = setup(false);
+    const { click } = setup(false);
 
     await click(screen.getByRole('link', { name: 'Back' }));
 
@@ -88,7 +89,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('lets modifier clicks and new-tab links through', async () => {
-    const { click, keyboard, navigated } = setup(true);
+    const { click, keyboard } = setup(true);
 
     await click(screen.getByRole('link', { name: 'New tab' }));
     await keyboard('{Meta>}');

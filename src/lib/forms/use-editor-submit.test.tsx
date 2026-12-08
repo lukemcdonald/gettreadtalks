@@ -24,10 +24,12 @@ function setup(submit: (values: Values) => Promise<unknown>) {
 
 describe('useEditorSubmit', () => {
   it('maps a failed result onto the form and keeps it dirty', async () => {
-    const { result } = setup(async () => ({
-      errors: { _form: 'Could not save', title: 'Too short' },
-      success: false,
-    }));
+    const { result } = setup(() =>
+      Promise.resolve({
+        errors: { _form: 'Could not save', title: 'Too short' },
+        success: false,
+      })
+    );
 
     act(() => {
       result.current.form.setValue('title', 'N', { shouldDirty: true });
@@ -52,7 +54,7 @@ describe('useEditorSubmit', () => {
       const editor = useEditorSubmit({
         form,
         onSuccess,
-        submit: async () => ({ data: { id: '1' }, success: true }),
+        submit: () => Promise.resolve({ data: { id: '1' }, success: true }),
       });
       const { isDirty } = form.formState;
 
