@@ -4,7 +4,7 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 
 import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
-import { EditTalkSheet } from '@/features/talks/components/edit-talk-sheet';
+import { TalkEditor } from '@/features/talks/components/talk-editor';
 import {
   loadTalk,
   loadTalkFeature,
@@ -19,21 +19,16 @@ import {
 import { parseStatusPrefill } from '@/lib/entities/status-prefill';
 import { requireAdminUser } from '@/services/auth/server';
 
-interface EditTalkSheetPageProps {
-  closeHref?: string;
+interface TalkEditorLoaderProps {
   params: Promise<{ talkId: TalkId }>;
-  searchParams?: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{ status?: string | string[] }>;
 }
 
-// fallow-ignore-next-line complexity
-export async function EditTalkSheetPage({
-  closeHref,
+export async function TalkEditorLoader({
   params,
   searchParams,
-}: EditTalkSheetPageProps) {
-  const { talkId } = await params;
-  const resolvedSearchParams = searchParams ? await searchParams : undefined;
-  const status = resolvedSearchParams?.status;
+}: TalkEditorLoaderProps) {
+  const [{ talkId }, { status }] = await Promise.all([params, searchParams]);
   const statusPrefill = parseStatusPrefill(status);
 
   await requireAdminUser(
@@ -61,15 +56,13 @@ export async function EditTalkSheetPage({
   }
 
   return (
-    <EditTalkSheet
-      closeHref={closeHref}
+    <TalkEditor
       collections={collections}
       hasTranscript={Boolean(transcript)}
       key={talk._id}
       speakers={speakers}
       statusPrefill={statusPrefill}
       studyFeature={feature}
-      studyStatus={feature?.status}
       talk={{
         ...talk,
         topicIds: talkTopics.map((topic) => topic._id),

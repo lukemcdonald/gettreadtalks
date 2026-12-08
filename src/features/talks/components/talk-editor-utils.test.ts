@@ -3,10 +3,7 @@ import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
 import { describe, expect, it } from '@/test';
 
-import {
-  getTalkFormValues,
-  getUrlChangeForTalk,
-} from './edit-talk-sheet-utils';
+import { getTalkFormValues, getUrlChangeForTalk } from './talk-editor-utils';
 
 const speakerId = 'speakers:jones' as Talk['speakerId'];
 const otherSpeakerId = 'speakers:piper' as Talk['speakerId'];

@@ -2,7 +2,7 @@
 
 import type { TalkFeatureFormData } from '@/features/talks/schemas/talk-study-form';
 import type { TalkFeature, TalkId } from '@/features/talks/types';
-import type { Control, Resolver, UseFormSetError } from 'react-hook-form';
+import type { Control, Resolver } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from 'convex/react';
@@ -14,18 +14,14 @@ import {
   Field,
   FieldError,
   FormError,
-  FormSheetBody,
   Textarea,
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
-import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
-import { StudyStatusSelect } from '@/features/talks/components/study-status-select';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
 import { TalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
 import { talkFeatureFormSchema } from '@/features/talks/schemas/talk-study-form';
-import { setServerErrors } from '@/lib/forms/react-hook-form';
 
 const EMPTY_STUDY_FEATURE: TalkFeatureFormData = {
   body: '',
@@ -45,22 +41,6 @@ function getTalkFeatureFormValues(feature: {
   };
 }
 
-async function saveTalkFeature(
-  data: TalkFeatureFormData,
-  onSuccess: () => void,
-  setError: UseFormSetError<TalkFeatureFormData>,
-  talkId: TalkId
-) {
-  const result = await updateTalkFeatureAction(data, talkId);
-
-  if (!result.success) {
-    setServerErrors(setError, result.errors);
-    return;
-  }
-
-  onSuccess();
-}
-
 function getStudyTemplateWarning(body: string) {
   const missingHeadings = getMissingStudyTemplateHeadings(body);
 
@@ -73,7 +53,6 @@ function getStudyTemplateWarning(body: string) {
 
 function TalkStudyToolbar({
   canGenerate,
-  control,
   hasTranscript,
   isEditing,
   onGenerated,
@@ -81,7 +60,6 @@ function TalkStudyToolbar({
   talkId,
 }: {
   canGenerate: boolean;
-  control: Control<TalkFeatureFormData>;
   hasTranscript: boolean;
   isEditing: boolean;
   onGenerated: () => void;
@@ -105,9 +83,6 @@ function TalkStudyToolbar({
       >
         {isEditing ? 'Done' : 'Edit'}
       </Button>
-      <div className="ml-auto">
-        <StudyStatusSelect control={control} name="status" />
-      </div>
     </div>
   );
 }
@@ -192,7 +167,7 @@ export function useTalkStudyEditorForm(
   });
 }
 
-function useTalkStudyPanelForm({
+export function useTalkStudyPanelForm({
   initialFeature,
   talkId,
 }: {
@@ -235,71 +210,39 @@ function useTalkStudyPanelForm({
   };
 }
 
+export type TalkStudyPanelState = ReturnType<typeof useTalkStudyPanelForm>;
+
 export function EditTalkStudyPanel({
   canGenerate,
-  feature: initialFeature,
   hasTranscript,
-  onClose,
-  onSuccess,
+  study: { body, form, isEditing, setIsEditing },
   talkId,
 }: {
   canGenerate: boolean;
-  feature?: TalkFeature | null;
   hasTranscript: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
+  study: TalkStudyPanelState;
   talkId: TalkId;
 }) {
-  const { body, form, isEditing, setIsEditing } = useTalkStudyPanelForm({
-    initialFeature,
-    talkId,
-  });
-
   return (
-    <form
-      className="contents"
-      onSubmit={form.handleSubmit((data) =>
-        saveTalkFeature(data, onSuccess, form.setError, talkId)
-      )}
-    >
-      <FormSheetBody
-        footer={
-          <>
-            <Button onClick={onClose} type="button" variant="outline">
-              Cancel
-            </Button>
-            <Button loading={form.formState.isSubmitting} type="submit">
-              Save Changes
-            </Button>
-          </>
-        }
-        scrollable={!isEditing}
-      >
-        <div
-          className="flex min-h-0 flex-1 flex-col gap-4"
-          data-testid="edit-talk-study-panel"
-        >
-          <FormError error={form.formState.errors.root} />
-          <TalkStudyToolbar
-            canGenerate={canGenerate}
-            control={form.control}
-            hasTranscript={hasTranscript}
-            isEditing={isEditing}
-            onGenerated={() => {
-              setIsEditing(false);
-            }}
-            onToggleEditing={() => {
-              setIsEditing((current) => !current);
-            }}
-            talkId={talkId}
-          />
-          <TalkStudyPanelBody
-            body={body ?? ''}
-            control={form.control}
-            isEditing={isEditing}
-          />
-        </div>
-      </FormSheetBody>
-    </form>
+    <div className="flex flex-col gap-4" data-testid="edit-talk-study-panel">
+      <FormError error={form.formState.errors.root} />
+      <TalkStudyToolbar
+        canGenerate={canGenerate}
+        hasTranscript={hasTranscript}
+        isEditing={isEditing}
+        onGenerated={() => {
+          setIsEditing(false);
+        }}
+        onToggleEditing={() => {
+          setIsEditing((current) => !current);
+        }}
+        talkId={talkId}
+      />
+      <TalkStudyPanelBody
+        body={body ?? ''}
+        control={form.control}
+        isEditing={isEditing}
+      />
+    </div>
   );
 }

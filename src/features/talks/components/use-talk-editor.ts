@@ -1,0 +1,296 @@
+'use client';
+
+import type { TalkUrlChange } from '@/features/talks/components/talk-editor-utils';
+import type { TalkFormData } from '@/features/talks/schemas/talk-form';
+import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
+import type { EditTalkTab } from '@/features/talks/utils';
+import type { StatusPrefill } from '@/lib/entities/status-prefill';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+
+import { useUnsavedChangesGuard } from '@/components/editor-shell';
+import { api } from '@/convex/_generated/api';
+import { updateTalkAction } from '@/features/talks/actions/update-talk';
+import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
+import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
+import {
+  getTalkFormValues,
+  getUrlChangeForTalk,
+} from '@/features/talks/components/talk-editor-utils';
+import { useTalkSummaryForm } from '@/features/talks/components/talk-summary-fields';
+import { talkFormSchema } from '@/features/talks/schemas/talk-form';
+import { getEditTalkTab } from '@/features/talks/utils';
+import { useMutation } from '@/hooks';
+import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
+import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
+import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
+
+/** The part of the talk a failed Save belongs to, and the tab that shows it. */
+export const TALK_EDITOR_PART_TAB = {
+  details: 'content',
+  study: 'study',
+  transcript: 'transcript',
+} as const satisfies Record<string, EditTalkTab>;
+
+export type TalkEditorPart = keyof typeof TALK_EDITOR_PART_TAB;
+
+interface PendingUrlChange {
+  change: TalkUrlChange;
+  resolve: (confirmed: boolean) => void;
+}
+
+/** Validates a form and resolves its parsed values, or `null` when invalid. */
+function getValidValues<TFieldValues extends FieldValues, TValues>(
+  // oxlint-disable-next-line typescript/no-explicit-any -- matches react-hook-form's own context default
+  form: UseFormReturn<TFieldValues, any, TValues>
+) {
+  return new Promise<TValues | null>((resolve) => {
+    form.handleSubmit(
+      (values) => {
+        resolve(values);
+      },
+      () => {
+        resolve(null);
+      }
+    )();
+  });
+}
+
+function useTalkDetailsForm(
+  talk: TalkWithTopicIds,
+  statusPrefill?: StatusPrefill
+) {
+  const savedValues = getTalkFormValues(talk);
+  const unsavedStatus = getUnsavedStatusPrefill(
+    savedValues.status,
+    statusPrefill
+  );
+  const displayedValues = unsavedStatus
+    ? { ...savedValues, status: unsavedStatus }
+    : savedValues;
+  const form = useStatusPrefillForm(
+    savedValues,
+    displayedValues,
+    unsavedStatus,
+    {
+      mode: 'onBlur',
+      // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
+      resolver: zodResolver(talkFormSchema as any),
+    }
+  );
+
+  return { form, unsavedStatus };
+}
+
+function useEditTalkTab() {
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(() => getEditTalkTab(searchParams.get('tab')));
+  const [hasOpenedStudy, setHasOpenedStudy] = useState(tab === 'study');
+
+  function handleTabChange(next: EditTalkTab) {
+    if (next === tab) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+
+    if (next === 'content') {
+      params.delete('tab');
+    } else {
+      params.set('tab', next);
+    }
+
+    const query = params.toString();
+
+    setTab(next);
+    setHasOpenedStudy((opened) => opened || next === 'study');
+    window.history.replaceState(
+      window.history.state,
+      '',
+      query ? `?${query}` : window.location.pathname
+    );
+  }
+
+  return { handleTabChange, hasOpenedStudy, tab };
+}
+
+function useUrlChangeConfirm() {
+  const [pending, setPending] = useState<PendingUrlChange | null>(null);
+
+  function close(confirmed: boolean) {
+    pending?.resolve(confirmed);
+    setPending(null);
+  }
+
+  return {
+    confirm: (change: TalkUrlChange) =>
+      new Promise<boolean>((resolve) => {
+        setPending({ change, resolve });
+      }),
+    dialogProps: {
+      newUrl: pending?.change.newUrl ?? '',
+      oldUrl: pending?.change.oldUrl ?? '',
+      onConfirm: () => {
+        close(true);
+      },
+      onOpenChange: (open: boolean) => {
+        if (!open) {
+          close(false);
+        }
+      },
+      open: pending !== null,
+    },
+  };
+}
+
+/**
+ * Owns the talk editor's unsaved state (details, summary, study and
+ * transcript) and one Save that writes every changed part in order,
+ * stopping at the first failure.
+ */
+// fallow-ignore-next-line complexity
+export function useTalkEditor({
+  hasTranscript,
+  statusPrefill,
+  studyFeature,
+  talk,
+}: {
+  hasTranscript: boolean;
+  statusPrefill?: StatusPrefill;
+  studyFeature?: TalkFeature | null;
+  talk: TalkWithTopicIds;
+}) {
+  const details = useTalkDetailsForm(talk, statusPrefill);
+  const summary = useTalkSummaryForm(talk._id, hasTranscript);
+  const study = useTalkStudyPanelForm({
+    initialFeature: studyFeature,
+    talkId: talk._id,
+  });
+  const tabs = useEditTalkTab();
+  const urlChange = useUrlChangeConfirm();
+  const [transcriptDraft, setTranscriptDraft] = useState<string>();
+  const transcriptMutation = useMutation(api.talks.updateTalkTranscript);
+  const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const detailsSubmit = useEditorSubmit({
+    form: details.form,
+    onSuccess: () => {
+      summary.form.reset(summary.form.getValues());
+    },
+    submit: (data: TalkFormData) =>
+      updateTalkAction(data, talk._id, summary.getDirtySummary()),
+  });
+  const studySubmit = useEditorSubmit({
+    form: study.form,
+    submit: (data) => updateTalkFeatureAction(data, talk._id),
+  });
+  const isDetailsDirty =
+    details.form.formState.isDirty || summary.form.formState.isDirty;
+  const isStudyDirty = study.form.formState.isDirty;
+  const isTranscriptDirty = transcriptDraft !== undefined;
+  const isDirty = isDetailsDirty || isStudyDirty || isTranscriptDirty;
+  const guard = useUnsavedChangesGuard(isDirty);
+
+  async function saveDetails() {
+    if (!isDetailsDirty) {
+      return true;
+    }
+
+    const [values, summaryValues] = await Promise.all([
+      getValidValues(details.form),
+      getValidValues(summary.form),
+    ]);
+
+    if (!(values && summaryValues)) {
+      return false;
+    }
+
+    const change = getUrlChangeForTalk(talk, values);
+
+    if (change && !(await urlChange.confirm(change))) {
+      return null;
+    }
+
+    return await detailsSubmit.submitValues(values);
+  }
+
+  async function saveStudy() {
+    if (!isStudyDirty) {
+      return true;
+    }
+
+    const values = await getValidValues(study.form);
+
+    return values ? await studySubmit.submitValues(values) : false;
+  }
+
+  async function saveTranscript() {
+    if (!isTranscriptDirty) {
+      return true;
+    }
+
+    try {
+      await transcriptMutation.mutateAsync({
+        talkId: talk._id,
+        text: transcriptDraft.trim(),
+      });
+      setTranscriptDraft(undefined);
+      return true;
+    } catch {
+      // The error is shown on the Transcript tab.
+      return false;
+    }
+  }
+
+  /** Saves every dirty part; resolves `true` when nothing is left unsaved. */
+  async function save() {
+    setFailedPart(null);
+    setIsSaving(true);
+
+    try {
+      const steps = [
+        ['details', saveDetails],
+        ['study', saveStudy],
+        ['transcript', saveTranscript],
+      ] as const;
+
+      for (const [part, saveStep] of steps) {
+        const saved = await saveStep();
+
+        if (saved === null) {
+          return false;
+        }
+
+        if (!saved) {
+          setFailedPart(part);
+          return false;
+        }
+      }
+
+      return true;
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return {
+    details,
+    failedPart,
+    guard,
+    isDirty,
+    isSaving,
+    save,
+    study,
+    summary,
+    tabs,
+    transcript: {
+      draft: transcriptDraft,
+      error: transcriptMutation.error,
+      setDraft: setTranscriptDraft,
+    },
+    urlChangeDialog: urlChange.dialogProps,
+  };
+}

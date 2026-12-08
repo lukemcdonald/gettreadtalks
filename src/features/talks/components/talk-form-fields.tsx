@@ -3,7 +3,6 @@
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
-import type { TalkStatus } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
 import type { Control, UseFormSetValue } from 'react-hook-form';
 
@@ -15,7 +14,6 @@ import {
   FeaturedField,
   NumberField,
   SelectField,
-  StatusField,
   TextField,
   UrlField,
 } from '@/components/ui';
@@ -42,9 +40,7 @@ interface TalkCollectionFieldsProps {
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
   control: Control<TalkFormData>;
-  mode?: 'create' | 'edit';
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
-  onStatusChange?: (status: TalkStatus) => void;
   setValue: UseFormSetValue<TalkFormData>;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];
@@ -100,9 +96,7 @@ function TalkCollectionFields({
 export function TalkFormFields({
   collections,
   control,
-  mode = 'create',
   onSpeakerCreated,
-  onStatusChange,
   setValue,
   speakers,
   topics,
@@ -122,14 +116,12 @@ export function TalkFormFields({
         required
       />
 
-      {mode === 'edit' && (
-        <TextField
-          control={control}
-          description="Changing this will change the talk URL"
-          label="Slug"
-          name="slug"
-        />
-      )}
+      <TextField
+        control={control}
+        description="Changing this will change the talk URL"
+        label="Slug"
+        name="slug"
+      />
 
       <SpeakerField
         control={control}
@@ -170,9 +162,7 @@ export function TalkFormFields({
         setValue={setValue}
       />
 
-      <StatusField control={control} name="status" onChange={onStatusChange} />
-
-      {mode === 'edit' && status === 'published' ? (
+      {status === 'published' ? (
         <DateField
           control={control}
           data-testid="publish-date"
