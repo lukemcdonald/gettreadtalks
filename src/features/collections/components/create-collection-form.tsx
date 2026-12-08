@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import { EntityEditorForm } from '@/components/editor-shell';
 import { createCollectionAction } from '@/features/collections/actions/create-collection';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';

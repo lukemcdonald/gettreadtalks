@@ -7,8 +7,10 @@ import type { Collection } from '@/features/collections/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { getEditorSaveState } from '@/components/editor-shell';
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import {
+  EntityEditorForm,
+  getEditorSaveState,
+} from '@/components/editor-shell';
 import { updateCollectionAction } from '@/features/collections/actions/update-collection';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 

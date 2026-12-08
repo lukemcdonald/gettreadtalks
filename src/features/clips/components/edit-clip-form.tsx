@@ -9,8 +9,10 @@ import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { getEditorSaveState } from '@/components/editor-shell';
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import {
+  EntityEditorForm,
+  getEditorSaveState,
+} from '@/components/editor-shell';
 import { Button } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';

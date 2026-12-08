@@ -7,20 +7,13 @@ import type { StatusType } from '@/lib/entities/types';
 import type { FormEventHandler, ReactNode } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 
-import { useSyncExternalStore } from 'react';
-
 import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import { Button, FormError } from '@/components/ui';
-import { buildAdminListPath } from '@/lib/entities/paths';
 
 import { EditorShell } from './editor-shell';
-import { resolveListReturnPath } from './list-return-path';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog';
+import { useListReturnPath } from './use-list-return-path';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
-
-function subscribeToNothing() {
-  return () => {};
-}
 
 interface EntityEditorFormProps {
   backLabel: string;
@@ -57,11 +50,7 @@ export function EntityEditorForm({
   title,
 }: EntityEditorFormProps) {
   const formId = `${testId}-form`;
-  const backHref = useSyncExternalStore(
-    subscribeToNothing,
-    () => resolveListReturnPath(entity),
-    () => buildAdminListPath(entity)
-  );
+  const backHref = useListReturnPath(entity);
   const guard = useUnsavedChangesGuard(isDirty);
 
   return (

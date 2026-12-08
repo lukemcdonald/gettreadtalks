@@ -6,8 +6,10 @@ import type { Topic } from '@/features/topics/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { getEditorSaveState } from '@/components/editor-shell';
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import {
+  EntityEditorForm,
+  getEditorSaveState,
+} from '@/components/editor-shell';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { updateTopicAction } from '@/features/topics/actions/update-topic';
 import { TopicFormFields } from '@/features/topics/components/topic-form-fields';

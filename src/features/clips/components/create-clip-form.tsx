@@ -9,7 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { createClipAction } from '@/features/clips/actions/create-clip';
 import { buildEntityEditPath } from '@/lib/entities/paths';

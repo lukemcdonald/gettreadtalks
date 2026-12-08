@@ -7,8 +7,10 @@ import type { Speaker } from '@/features/speakers/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { getEditorSaveState } from '@/components/editor-shell';
-import { EntityEditorForm } from '@/components/editor-shell/entity-editor-form';
+import {
+  EntityEditorForm,
+  getEditorSaveState,
+} from '@/components/editor-shell';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { updateSpeakerAction } from '@/features/speakers/actions/update-speaker';
 import { updateSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
