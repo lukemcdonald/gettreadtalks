@@ -318,6 +318,20 @@ describe('TalkEditor', () => {
     );
   });
 
+  it('recovers Publish and shows a plain error when publishing throws', async () => {
+    publishTalkAction.mockRejectedValue(new Error('Network down'));
+    const { click } = renderEditor();
+
+    await click(screen.getByTestId('editor-publish'));
+
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(
+      'Network down'
+    );
+    expect(screen.getByTestId('editor-publish')).not.toHaveAttribute(
+      'data-loading'
+    );
+  });
+
   it('offers Publish study only on a published talk with a study draft', () => {
     queryResults.set('talkFeatures:getTalkFeature', {
       body: '## Study',

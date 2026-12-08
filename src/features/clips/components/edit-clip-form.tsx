@@ -13,8 +13,7 @@ import {
   EntityEditorForm,
   getEditorSaveState,
 } from '@/components/editor-shell';
-import { Button } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { Button, toastManager } from '@/components/ui';
 import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';
 import { updateClipAction } from '@/features/clips/actions/update-clip';
 import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';

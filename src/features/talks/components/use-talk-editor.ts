@@ -28,6 +28,7 @@ import { useMutation } from '@/hooks';
 import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
+import { reportUnexpectedError } from '@/services/errors';
 
 /** The part of the talk a failed Save belongs to, and the tab that shows it. */
 export const TALK_EDITOR_PART_TAB = {
@@ -168,7 +169,7 @@ export function useTalkEditor({
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [publishError, setPublishError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({
     form: details.form,
     onSuccess: () => {
@@ -241,26 +242,46 @@ export function useTalkEditor({
 
   /** Saves every dirty part; resolves `true` when nothing is left unsaved. */
   async function save() {
+    if (isSaving) {
+      return false;
+    }
+
+    setActionError(null);
     setFailedPart(null);
     setIsSaving(true);
 
-    const saved = await saveParts();
+    const saved = await saveParts()
+      .catch((error: unknown) => {
+        setActionError(reportUnexpectedError(error));
+        return false;
+      })
+      .finally(() => {
+        setIsSaving(false);
+      });
 
-    setIsSaving(false);
     return saved;
   }
 
   /** Saves anything unsaved, then publishes the talk and its study draft. */
   async function handlePublish() {
-    setPublishError(null);
+    if (isPublishing) {
+      return;
+    }
+
     setIsPublishing(true);
 
-    const result = (await save()) ? await publishTalkAction(talk._id) : null;
-
-    setIsPublishing(false);
+    const result = await save()
+      .then((saved) => (saved ? publishTalkAction(talk._id) : null))
+      .catch((error: unknown) => {
+        setActionError(reportUnexpectedError(error));
+        return null;
+      })
+      .finally(() => {
+        setIsPublishing(false);
+      });
 
     if (result && !result.success) {
-      setPublishError(
+      setActionError(
         result.errors._form ??
           Object.values(result.errors)[0] ??
           'The talk was not published. Try again.'
@@ -300,7 +321,7 @@ export function useTalkEditor({
     isPublishing,
     isSaving,
     handlePublish,
-    publishError,
+    actionError,
     save,
     study,
     summary,

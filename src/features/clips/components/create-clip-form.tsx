@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { createClipAction } from '@/features/clips/actions/create-clip';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';

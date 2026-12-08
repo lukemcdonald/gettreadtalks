@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { createSpeakerAction } from '@/features/speakers/actions/create-speaker';
 import { createSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
 import { buildEntityEditPath } from '@/lib/entities/paths';

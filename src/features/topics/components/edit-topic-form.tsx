@@ -10,7 +10,7 @@ import {
   EntityEditorForm,
   getEditorSaveState,
 } from '@/components/editor-shell';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { updateTopicAction } from '@/features/topics/actions/update-topic';
 import { TopicFormFields } from '@/features/topics/components/topic-form-fields';
 import { topicFormSchema } from '@/features/topics/schemas/topic-form';

@@ -112,14 +112,12 @@ function TalkPublishAction({
   isPublished,
   isPublishing,
   onPublish,
-  publishError,
   study,
 }: {
   hasErrors: boolean;
   isPublished: boolean;
   isPublishing: boolean;
   onPublish: () => void;
-  publishError: string | null;
   study: TalkFeature | null | undefined;
 }) {
   if (isPublished && !(study && isEligibleStudyDraft(study))) {
@@ -144,11 +142,6 @@ function TalkPublishAction({
           data-testid="editor-publish-reason"
         >
           Fix the highlighted details to publish.
-        </p>
-      ) : null}
-      {publishError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {publishError}
         </p>
       ) : null}
     </>
@@ -213,9 +206,13 @@ export function TalkEditor({
               isPublished={talk.status === 'published'}
               isPublishing={editor.isPublishing}
               onPublish={editor.handlePublish}
-              publishError={editor.publishError}
               study={study.feature}
             />
+            {editor.actionError ? (
+              <p className="text-destructive text-sm" role="alert">
+                {editor.actionError}
+              </p>
+            ) : null}
           </>
         }
         backHref={backHref}

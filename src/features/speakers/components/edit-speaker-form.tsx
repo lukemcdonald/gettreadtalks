@@ -11,7 +11,7 @@ import {
   EntityEditorForm,
   getEditorSaveState,
 } from '@/components/editor-shell';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { updateSpeakerAction } from '@/features/speakers/actions/update-speaker';
 import { updateSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
 import { getSpeakerName } from '@/features/speakers/utils';
