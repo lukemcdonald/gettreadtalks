@@ -142,6 +142,28 @@ describe('suggestTalkDetails', () => {
     expect((await loadSuggestions())?.title).toBe('Something Else');
   });
 
+  it('sends the video description to the generator', async () => {
+    const { asAdmin, talkId } = await seed({
+      transcript: { sourceDescription: 'Text: Romans 8:28' },
+    });
+    let input: Parameters<typeof talkDetailsGenerator.generate>[0] | undefined;
+
+    talkDetailsGenerator.generate = (received) => {
+      input = received;
+
+      return Promise.resolve({
+        format: '',
+        scripture: '',
+        title: '',
+        topics: [],
+      });
+    };
+
+    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+
+    expect(input?.sourceDescription).toBe('Text: Romans 8:28');
+  });
+
   it('keeps at most three topics', async () => {
     const { asAdmin, grace, loadSuggestions, prayer, t, talkId } = await seed();
     const [hope, faith] = await t.run(async (ctx) => [
