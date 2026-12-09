@@ -28,6 +28,7 @@ export const talkDetailsOutputSchema = z.object({
 
 export interface TalkDetailsPromptInput {
   scripture: string;
+  sourceDescription: string;
   speaker: string;
   title: string;
   topics: { slug: string; title: string }[];
@@ -36,6 +37,7 @@ export interface TalkDetailsPromptInput {
 
 export function buildTalkDetailsPrompt({
   scripture,
+  sourceDescription,
   speaker,
   title,
   topics,
@@ -47,12 +49,18 @@ export function buildTalkDetailsPrompt({
     `current scripture: ${scripture.trim() || '(empty)'}`,
     'topics (slug: title):',
     ...topics.map((topic) => `${topic.slug}: ${topic.title}`),
+    ...(sourceDescription.trim()
+      ? [
+          'video description (may be inaccurate; scripture hint only):',
+          sourceDescription.trim(),
+        ]
+      : []),
     'transcript:',
     transcript,
   ].join('\n');
 }
 
-export const TALK_DETAILS_SYSTEM_PROMPT = `You suggest catalog details for a Christian sermon or talk on the TREAD Talks website. An admin reviews every suggestion before it is saved. Work from the transcript only.
+export const TALK_DETAILS_SYSTEM_PROMPT = `You suggest catalog details for a Christian sermon or talk on the TREAD Talks website. An admin reviews every suggestion before it is saved. Work from the transcript; a video description, when given, is only a hint for scripture.
 
 Return a JSON object with:
 - title: the talk's title. Use a title the speaker or host announces when there is one; otherwise name the talk by its main subject or text in a few words. No speaker name, quotes, or series numbering.
@@ -62,4 +70,5 @@ Return a JSON object with:
 
 Scripture style
 - Cite references in the form the site uses: "Philippians 4:4–7", "1 Corinthians 15", "Romans 3:25", with an en dash for ranges.
-- Check every reference against the transcript. Captions often mangle numbers ("Psalm 41" for Psalm 4:1, "Revelation 59" for Revelation 5:9). Use the reference the quoted words actually come from, and leave out any you can't confirm.`;
+- Check every reference against the transcript. Captions often mangle numbers ("Psalm 41" for Psalm 4:1, "Revelation 59" for Revelation 5:9). Use the reference the quoted words actually come from, and leave out any you can't confirm.
+- A video description may name the passage. Use it only to help identify scripture, and follow the transcript when they disagree. Ignore the description for title, format, and topics.`;

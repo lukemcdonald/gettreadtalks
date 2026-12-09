@@ -42,6 +42,38 @@ describe('fetchTranscript', () => {
     );
   });
 
+  it('returns the video title and description, trimmed', async () => {
+    mockResponse(200, {
+      description: ' Romans 8:28 ',
+      text: 'Hello world',
+      title: ' The Joy of the Lord ',
+    });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
+      description: 'Romans 8:28',
+      status: 'success',
+      text: 'Hello world',
+      title: 'The Joy of the Lord',
+    });
+  });
+
+  it('drops a blank or non-string title and description', async () => {
+    mockResponse(200, { description: 42, text: 'Hello world', title: '   ' });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
+      status: 'success',
+      text: 'Hello world',
+    });
+  });
+
+  it('cuts a long description to 2,000 characters', async () => {
+    mockResponse(200, { description: 'a'.repeat(2500), text: 'Hello world' });
+
+    const result = await fetchTranscript(MEDIA_URL, 'secret');
+
+    expect(result).toMatchObject({ description: 'a'.repeat(2000) });
+  });
+
   it('keeps the service error code and parses retryAfter', async () => {
     const retryAfter = '2026-12-01T00:00:00.000Z';
 

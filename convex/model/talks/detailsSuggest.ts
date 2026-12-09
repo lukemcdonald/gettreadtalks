@@ -30,6 +30,8 @@ const GENERATE_TIMEOUT_MS = 120_000;
 
 interface TalkDetailsSource {
   scripture: string;
+  sourceDescription: string;
+  sourceTitle: string;
   speaker: string;
   title: string;
   transcript: string;
@@ -108,7 +110,7 @@ export async function saveSuggestedTalkDetails(
         generatedAt,
         scripture: generated.scripture.trim() || undefined,
         status: 'ready',
-        title: generated.title.trim() || undefined,
+        title: source.sourceTitle.trim() || generated.title.trim() || undefined,
         topicIds,
       },
     });

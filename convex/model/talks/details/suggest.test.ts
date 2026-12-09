@@ -19,7 +19,13 @@ function generateReturns(result: Generated) {
   talkDetailsGenerator.generate = () => Promise.resolve(result);
 }
 
-async function seed({ withTranscript = true } = {}) {
+async function seed({
+  transcript = {},
+  withTranscript = true,
+}: {
+  transcript?: { sourceDescription?: string; sourceTitle?: string };
+  withTranscript?: boolean;
+} = {}) {
   const t = createConvexTest();
   const { grace, prayer, talkId } = await t.run(async (ctx) => {
     const speakerId = await insertSpeaker(ctx, {
@@ -35,6 +41,7 @@ async function seed({ withTranscript = true } = {}) {
         status: 'done',
         talkId: id,
         text: 'A sermon on grace and prayer from Romans 8.',
+        ...transcript,
       });
     }
 
@@ -96,6 +103,68 @@ describe('suggestTalkDetails', () => {
       title: 'No Condemnation',
       topicIds: [grace, prayer],
     });
+  });
+
+  it('suggests the video title over the generated title', async () => {
+    const { asAdmin, loadSuggestions, t, talkId } = await seed({
+      transcript: { sourceTitle: '  The Joy of the Lord  ' },
+    });
+
+    generateReturns({
+      format: 'sermon',
+      scripture: '',
+      title: 'Something Else',
+      topics: [],
+    });
+
+    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+
+    const saved = await loadSuggestions();
+    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
+
+    expect(saved?.title).toBe('The Joy of the Lord');
+    expect(talk?.title).toBe('Grace Abounding');
+  });
+
+  it('falls back to the generated title when the video title is blank', async () => {
+    const { asAdmin, loadSuggestions, talkId } = await seed({
+      transcript: { sourceTitle: '   ' },
+    });
+
+    generateReturns({
+      format: 'sermon',
+      scripture: '',
+      title: 'Something Else',
+      topics: [],
+    });
+
+    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+
+    const saved = await loadSuggestions();
+
+    expect(saved?.title).toBe('Something Else');
+  });
+
+  it('sends the video description to the generator', async () => {
+    const { asAdmin, talkId } = await seed({
+      transcript: { sourceDescription: 'Text: Romans 8:28' },
+    });
+    let input: Parameters<typeof talkDetailsGenerator.generate>[0] | undefined;
+
+    talkDetailsGenerator.generate = (received) => {
+      input = received;
+
+      return Promise.resolve({
+        format: '',
+        scripture: '',
+        title: '',
+        topics: [],
+      });
+    };
+
+    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+
+    expect(input?.sourceDescription).toBe('Text: Romans 8:28');
   });
 
   it('keeps at most three topics', async () => {

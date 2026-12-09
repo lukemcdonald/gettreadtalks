@@ -759,6 +759,8 @@ export const completeTalkTranscriptFetch = internalMutation({
     message: v.optional(v.string()),
     retryAfter: v.optional(v.number()),
     runId: v.id('talkTranscriptFetches'),
+    sourceDescription: v.optional(v.string()),
+    sourceTitle: v.optional(v.string()),
     status: v.union(v.literal('failed'), v.literal('success')),
     talkId: v.id('talks'),
     text: v.optional(v.string()),
@@ -808,6 +810,8 @@ export const completeTalkTranscriptFetch = internalMutation({
       const fields = {
         fetchedAt: Date.now(),
         source: 'youtube_captions' as const,
+        sourceDescription: args.sourceDescription,
+        sourceTitle: args.sourceTitle,
         status: 'done' as const,
         talkId: args.talkId,
         text: args.text,

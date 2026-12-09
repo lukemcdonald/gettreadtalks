@@ -44,6 +44,8 @@ export const talkTranscriptFields = {
   model: v.optional(v.string()),
   quality: v.optional(talkTranscriptQuality),
   source: talkTranscriptSource,
+  sourceDescription: v.optional(v.string()),
+  sourceTitle: v.optional(v.string()),
   sourceUrl: v.optional(v.string()),
   status: talkTranscriptStatus,
   talkId: v.id('talks'),

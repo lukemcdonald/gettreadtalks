@@ -657,8 +657,38 @@ describe('confirmed transcript generation', () => {
     });
   });
 
+  it('stores the video title and description from a fetch', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith({
+        description: 'Romans 8:28',
+        status: 'success',
+        text: FETCHED_TRANSCRIPT,
+        title: 'The Joy of the Lord',
+      });
+
+      const talkId = await createTalk(asAdmin, speakerId, 'Video Talk');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const { transcript } = await loadDraft(t, talkId);
+
+      expect(transcript).toMatchObject({
+        sourceDescription: 'Romans 8:28',
+        sourceTitle: 'The Joy of the Lord',
+        text: FETCHED_TRANSCRIPT,
+      });
+    });
+  });
+
   it('replaces a saved transcript on a confirmed re-fetch', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      replyWith({
+        description: 'Old description',
+        status: 'success',
+        text: FETCHED_TRANSCRIPT,
+        title: 'Old Title',
+      });
+
       const talkId = await createTalk(asAdmin, speakerId, 'Saved Talk');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -689,6 +719,8 @@ describe('confirmed transcript generation', () => {
       const saved = await loadDraft(t, talkId);
 
       expect(saved.transcript?.text).toBe('Replacement transcript.');
+      expect(saved.transcript?.sourceDescription).toBeUndefined();
+      expect(saved.transcript?.sourceTitle).toBeUndefined();
     });
   });
 });

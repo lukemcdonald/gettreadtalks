@@ -65,6 +65,8 @@ function isConflictError(error: unknown) {
 export interface TalkSummarySource {
   mediaUrl: string;
   scripture: string;
+  sourceDescription: string;
+  sourceTitle: string;
   speaker: string;
   summary: string;
   summaryManuallyEdited: boolean;
@@ -145,6 +147,8 @@ function toTalkSummarySource(
   return {
     mediaUrl: talk.mediaUrl,
     scripture: talk.scripture ?? '',
+    sourceDescription: transcript?.sourceDescription ?? '',
+    sourceTitle: transcript?.sourceTitle ?? '',
     speaker: `${speaker.firstName} ${speaker.lastName}`.trim(),
     summary: talk.summary?.trim() ? talk.summary : toDraftSummary(talk),
     summaryManuallyEdited: talk.summaryManuallyEditedAt !== undefined,
@@ -178,6 +182,8 @@ async function readTalkSummarySource(
 const talkSummarySourceValidator = v.object({
   mediaUrl: v.string(),
   scripture: v.string(),
+  sourceDescription: v.string(),
+  sourceTitle: v.string(),
   speaker: v.string(),
   summary: v.string(),
   summaryManuallyEdited: v.boolean(),

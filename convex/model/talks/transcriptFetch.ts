@@ -120,10 +120,42 @@ interface TranscriptFetchProcessing {
   status: 'processing';
 }
 
+interface TranscriptFetchSuccess {
+  description?: string;
+  status: 'success';
+  text: string;
+  title?: string;
+}
+
 type TranscriptFetchResult =
   | TranscriptFetchFailure
   | TranscriptFetchProcessing
-  | { status: 'success'; text: string };
+  | TranscriptFetchSuccess;
+
+/** Scripture usually sits near the top; the cap bounds storage and the prompt. */
+const MAX_DESCRIPTION_LENGTH = 2000;
+
+function parseOptionalText(value: unknown) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function toSuccessResult(
+  text: string,
+  data: Record<string, unknown>
+): TranscriptFetchSuccess {
+  const description = parseOptionalText(data.description).slice(
+    0,
+    MAX_DESCRIPTION_LENGTH
+  );
+  const title = parseOptionalText(data.title);
+
+  return {
+    ...(description ? { description } : {}),
+    status: 'success',
+    text,
+    ...(title ? { title } : {}),
+  };
+}
 
 function toFailedResult(
   errorCode: TranscriptFetchErrorCode,
@@ -215,10 +247,10 @@ function toTranscriptFetchResult(
   mediaUrl: string
 ): TranscriptFetchResult {
   const data = (body ?? {}) as Record<string, unknown>;
-  const text = typeof data.text === 'string' ? data.text.trim() : '';
+  const text = parseOptionalText(data.text);
 
   if (response.ok && text) {
-    return { status: 'success', text };
+    return toSuccessResult(text, data);
   }
 
   if (response.status === 401) {
@@ -320,6 +352,8 @@ function toCompleteTalkTranscriptFetchArgs(
           status: 'failed' as const,
         }
       : {
+          sourceDescription: result.description,
+          sourceTitle: result.title,
           status: 'success' as const,
           text: result.text,
         }),
