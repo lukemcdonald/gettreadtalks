@@ -7,6 +7,7 @@ import { ErrorCodes } from '../../lib/errors';
 import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { talkStudyGenerator } from '../talkFeatures/study/generate';
+import { talkDetailsGenerator } from './detailsSuggest';
 import { talkSummaryGenerator } from './summaryGenerate';
 import { insertTalk } from './test.factory';
 import { talkTranscriptFetcher } from './transcriptFetch';
@@ -115,11 +116,19 @@ async function withDraftMocks(
   vi.useFakeTimers();
   const previousFetch = talkTranscriptFetcher.fetch;
   const previousKey = process.env.AI_GATEWAY_API_KEY;
+  const previousDetails = talkDetailsGenerator.generate;
   const previousStudy = talkStudyGenerator.generate;
   const previousSummary = talkSummaryGenerator.generate;
 
   talkTranscriptFetcher.fetch = () =>
     Promise.resolve({ status: 'success', text: FETCHED_TRANSCRIPT });
+  talkDetailsGenerator.generate = () =>
+    Promise.resolve({
+      format: 'sermon',
+      scripture: 'Romans 8',
+      title: 'Suggested Title',
+      topics: [],
+    });
   talkStudyGenerator.generate = () => Promise.resolve(GENERATED_STUDY);
   talkSummaryGenerator.generate = () =>
     Promise.resolve({ flags: [], summary: GENERATED_SUMMARY });
@@ -129,6 +138,7 @@ async function withDraftMocks(
     await run(await seedAdmin());
   } finally {
     talkTranscriptFetcher.fetch = previousFetch;
+    talkDetailsGenerator.generate = previousDetails;
     talkStudyGenerator.generate = previousStudy;
     talkSummaryGenerator.generate = previousSummary;
     vi.useRealTimers();
@@ -176,6 +186,62 @@ describe('auto draft', () => {
         body: GENERATED_STUDY,
         status: 'draft',
       });
+    });
+  });
+
+  it('suggests details after the summary and study', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const calls: string[] = [];
+
+      talkSummaryGenerator.generate = () => {
+        calls.push('summary');
+
+        return Promise.resolve({ flags: [], summary: GENERATED_SUMMARY });
+      };
+      talkStudyGenerator.generate = () => {
+        calls.push('study');
+
+        return Promise.resolve(GENERATED_STUDY);
+      };
+      talkDetailsGenerator.generate = () => {
+        calls.push('details');
+
+        return Promise.resolve({
+          format: 'sermon',
+          scripture: 'Romans 8',
+          title: 'Suggested Title',
+          topics: [],
+        });
+      };
+      const talkId = await createTalk(asAdmin, speakerId, 'Suggested Talk');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(calls).toEqual(['summary', 'study', 'details']);
+      expect(saved.talk?.detailSuggestions).toMatchObject({
+        format: 'sermon',
+        scripture: 'Romans 8',
+        status: 'ready',
+      });
+      expect(saved.talk?.format).toBeUndefined();
+      expect(saved.talk?.scripture).toBeUndefined();
+    });
+  });
+
+  it('keeps the summary and study when suggesting details fails', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      talkDetailsGenerator.generate = () => Promise.reject(new Error('boom'));
+      const talkId = await createTalk(asAdmin, speakerId, 'Failed Details');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study?.body).toBe(GENERATED_STUDY);
+      expect(saved.talk?.detailSuggestions?.status).toBe('failed');
     });
   });
 
@@ -334,7 +400,7 @@ describe('auto draft', () => {
         draftSummary: 'Summary failed.',
       });
     });
-    await t.action(internal.talks.draftTalkSummaryAndStudy, { talkId });
+    await t.action(internal.talks.draftTalkFromTranscript, { talkId });
 
     const skipped = await t.run(
       async (ctx) => await ctx.db.get('talks', talkId)

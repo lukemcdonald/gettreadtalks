@@ -428,7 +428,7 @@ export const fetchTalkTranscript = internalAction({
         });
         await ctx.scheduler.runAfter(
           0,
-          internal.talks.draftTalkSummaryAndStudy,
+          internal.talks.draftTalkFromTranscript,
           { talkId: args.talkId }
         );
 
@@ -439,7 +439,7 @@ export const fetchTalkTranscript = internalAction({
     const result = await fetchAndCompleteTalkTranscript(ctx, args);
 
     if (args.continueDraft && result.status === 'success') {
-      await ctx.scheduler.runAfter(0, internal.talks.draftTalkSummaryAndStudy, {
+      await ctx.scheduler.runAfter(0, internal.talks.draftTalkFromTranscript, {
         talkId: args.talkId,
       });
     }

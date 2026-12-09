@@ -3,8 +3,9 @@
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
+import type { TalkId } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
-import type { Control, UseFormSetValue } from 'react-hook-form';
+import type { Control, UseFormReturn, UseFormSetValue } from 'react-hook-form';
 
 import { useEffect } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
@@ -20,6 +21,11 @@ import {
 import { talkFormats } from '@/convex/model/talks/validators';
 import { CollectionSelectField } from '@/features/collections/components/collection-select-field';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
+import { FieldSuggestion } from '@/features/talks/components/field-suggestion';
+import {
+  SuggestTalkDetailsButton,
+  useTalkDetailSuggestions,
+} from '@/features/talks/components/suggest-talk-details-button';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicField } from '@/features/topics/components/topic-field';
 
@@ -39,10 +45,11 @@ interface TalkCollectionFieldsProps {
 
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
-  control: Control<TalkFormData>;
+  form: UseFormReturn<TalkFormData>;
+  hasTranscript: boolean;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
-  setValue: UseFormSetValue<TalkFormData>;
   speakers: SpeakerListItem[];
+  talkId: TalkId;
   topics: TopicListItem[];
 }
 
@@ -95,12 +102,16 @@ function TalkCollectionFields({
 
 export function TalkFormFields({
   collections,
-  control,
+  form,
+  hasTranscript,
   onSpeakerCreated,
-  setValue,
   speakers,
+  talkId,
   topics,
 }: TalkFormFieldsProps) {
+  const { control, setValue } = form;
+  const details = useTalkDetailSuggestions(form, talkId);
+  const { visible } = details;
   const status = useWatch({
     control,
     name: 'status',
@@ -108,13 +119,35 @@ export function TalkFormFields({
 
   return (
     <div className="space-y-4">
-      <TextField
-        control={control}
-        label="Title"
-        name="title"
-        placeholder="The Gospel of Grace"
-        required
+      <SuggestTalkDetailsButton
+        hasNewSuggestions={Boolean(
+          visible.format ||
+          visible.scripture ||
+          visible.title ||
+          visible.topicIds.length > 0
+        )}
+        hasTranscript={hasTranscript}
+        suggestions={details.suggestions}
+        talkId={talkId}
       />
+
+      <div className="space-y-2">
+        <TextField
+          control={control}
+          label="Title"
+          name="title"
+          placeholder="The Gospel of Grace"
+          required
+        />
+        <FieldSuggestion
+          label="title"
+          onDismiss={() => {
+            details.handleDismiss('title');
+          }}
+          onUse={details.handleUseTitle}
+          value={visible.title}
+        />
+      </div>
 
       <TextField
         control={control}
@@ -140,21 +173,60 @@ export function TalkFormFields({
         required
       />
 
-      <TextField
-        control={control}
-        label="Scripture"
-        name="scripture"
-        placeholder="Romans 8:28"
-      />
+      <div className="space-y-2">
+        <TextField
+          control={control}
+          label="Scripture"
+          name="scripture"
+          placeholder="Romans 8:28"
+        />
+        <FieldSuggestion
+          label="scripture"
+          onDismiss={() => {
+            details.handleDismiss('scripture');
+          }}
+          onUse={details.handleUseScripture}
+          value={visible.scripture}
+        />
+      </div>
 
-      <SelectField
-        control={control}
-        label="Format"
-        name="format"
-        options={formatOptions}
-      />
+      <div className="space-y-2">
+        <SelectField
+          control={control}
+          label="Format"
+          name="format"
+          options={formatOptions}
+        />
+        <FieldSuggestion
+          label="format"
+          onDismiss={() => {
+            details.handleDismiss('format');
+          }}
+          onUse={details.handleUseFormat}
+          value={visible.format ? formatTalkFormat(visible.format) : null}
+        />
+      </div>
 
-      <TopicField control={control} name="topicIds" topics={topics} />
+      <div className="space-y-2">
+        <TopicField control={control} name="topicIds" topics={topics} />
+        {visible.topicIds.map((topicId) => {
+          const topic = topics.find((item) => item._id === topicId);
+
+          return topic ? (
+            <FieldSuggestion
+              key={topicId}
+              label={`topic ${topic.title}`}
+              onDismiss={() => {
+                details.handleDismiss(topicId);
+              }}
+              onUse={() => {
+                details.handleUseTopic(topicId);
+              }}
+              value={topic.title}
+            />
+          ) : null;
+        })}
+      </div>
 
       <TalkCollectionFields
         collections={collections}

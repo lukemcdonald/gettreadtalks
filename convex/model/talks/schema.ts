@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 
 import { statusType, timestampFields } from '../../lib/validators';
 import {
+  talkDetailSuggestions,
   talkFormat,
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
@@ -16,6 +17,7 @@ export const talkFields = {
   ...timestampFields,
   collectionId: v.optional(v.id('collections')),
   collectionOrder: v.optional(v.number()),
+  detailSuggestions: v.optional(talkDetailSuggestions),
   draftStudy: v.optional(v.string()),
   draftSummary: v.optional(v.string()),
   featured: v.optional(v.boolean()),

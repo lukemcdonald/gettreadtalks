@@ -7,7 +7,21 @@ import {
   paginateArray,
   paginateSearchOrList,
   slugify,
+  toPublicTalk,
 } from './utils';
+
+describe('toPublicTalk', () => {
+  it('drops drafts and detail suggestions', () => {
+    expect(
+      toPublicTalk({
+        detailSuggestions: { status: 'ready' },
+        draftStudy: 'Study draft.',
+        draftSummary: 'Summary draft.',
+        title: 'Grace Abounding',
+      })
+    ).toEqual({ title: 'Grace Abounding' });
+  });
+});
 
 describe('slugify', () => {
   it('returns empty for missing text', () => {

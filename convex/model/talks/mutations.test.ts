@@ -4,6 +4,8 @@ import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
 import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
+import { insertTopic } from '../topics/test.factory';
+import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
@@ -362,5 +364,108 @@ describe('publishTalk', () => {
         errorCode: ErrorCodes.VALIDATION_FAILED,
       }),
     });
+  });
+});
+
+describe('dismissTalkDetailSuggestion', () => {
+  async function seedSuggestions() {
+    const { asAdmin, speakerId, t } = await seedAdminTalk();
+    const { talkId, topicIds } = await t.run(async (ctx) => {
+      const grace = await insertTopic(ctx, { slug: 'grace', title: 'Grace' });
+      const prayer = await insertTopic(ctx, {
+        slug: 'prayer',
+        title: 'Prayer',
+      });
+      const id = await insertTalk(ctx, {
+        detailSuggestions: {
+          format: 'sermon',
+          scripture: 'Romans 8',
+          status: 'ready',
+          topicIds: [grace, prayer],
+        },
+        speakerId,
+      });
+
+      return { talkId: id, topicIds: [grace, prayer] };
+    });
+
+    async function loadSuggestions() {
+      const talk = await t.run(
+        async (ctx) => await ctx.db.get('talks', talkId)
+      );
+
+      return talk?.detailSuggestions;
+    }
+
+    return { asAdmin, loadSuggestions, speakerId, t, talkId, topicIds };
+  }
+
+  it('removes scripture and keeps format and topics', async () => {
+    const { asAdmin, loadSuggestions, talkId, topicIds } =
+      await seedSuggestions();
+
+    await asAdmin.mutation(api.talks.dismissTalkDetailSuggestion, {
+      part: 'scripture',
+      talkId,
+    });
+
+    expect(await loadSuggestions()).toEqual({
+      format: 'sermon',
+      status: 'ready',
+      topicIds,
+    });
+  });
+
+  it('removes one topic and keeps the others', async () => {
+    const { asAdmin, loadSuggestions, talkId, topicIds } =
+      await seedSuggestions();
+
+    await asAdmin.mutation(api.talks.dismissTalkDetailSuggestion, {
+      part: topicIds[0],
+      talkId,
+    });
+
+    const saved = await loadSuggestions();
+
+    expect(saved?.topicIds).toEqual([topicIds[1]]);
+  });
+
+  it('rejects a non-admin', async () => {
+    const { loadSuggestions, t, talkId } = await seedSuggestions();
+    const { asUser: asMember } = await signInAs(t, {
+      email: 'member@example.test',
+      name: 'Member',
+      role: 'user',
+    });
+
+    await expect(
+      asMember.mutation(api.talks.dismissTalkDetailSuggestion, {
+        part: 'format',
+        talkId,
+      })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.FORBIDDEN },
+    });
+
+    const saved = await loadSuggestions();
+
+    expect(saved?.format).toBe('sermon');
+  });
+
+  it('does nothing on a talk with no suggestions', async () => {
+    const { asAdmin, speakerId, t } = await seedSuggestions();
+    const talkId = await t.run(
+      async (ctx) => await insertTalk(ctx, { slug: 'bare', speakerId })
+    );
+
+    await asAdmin.mutation(api.talks.dismissTalkDetailSuggestion, {
+      part: 'format',
+      talkId,
+    });
+
+    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
+
+    expect(talk).toMatchObject({ _id: talkId });
+    expect(talk?.detailSuggestions).toBeUndefined();
   });
 });
