@@ -120,10 +120,24 @@ interface TranscriptFetchProcessing {
   status: 'processing';
 }
 
+interface TranscriptFetchSuccess {
+  description?: string;
+  status: 'success';
+  text: string;
+  title?: string;
+}
+
 type TranscriptFetchResult =
   | TranscriptFetchFailure
   | TranscriptFetchProcessing
-  | { status: 'success'; text: string };
+  | TranscriptFetchSuccess;
+
+/** Scripture usually sits near the top; the cap bounds storage and the prompt. */
+const MAX_DESCRIPTION_LENGTH = 2000;
+
+function parseOptionalText(value: unknown) {
+  return typeof value === 'string' ? value.trim() : '';
+}
 
 function toFailedResult(
   errorCode: TranscriptFetchErrorCode,
@@ -218,7 +232,18 @@ function toTranscriptFetchResult(
   const text = typeof data.text === 'string' ? data.text.trim() : '';
 
   if (response.ok && text) {
-    return { status: 'success', text };
+    const description = parseOptionalText(data.description).slice(
+      0,
+      MAX_DESCRIPTION_LENGTH
+    );
+    const title = parseOptionalText(data.title);
+
+    return {
+      ...(description ? { description } : {}),
+      status: 'success',
+      text,
+      ...(title ? { title } : {}),
+    };
   }
 
   if (response.status === 401) {
@@ -320,6 +345,10 @@ function toCompleteTalkTranscriptFetchArgs(
           status: 'failed' as const,
         }
       : {
+          ...(result.description
+            ? { sourceDescription: result.description }
+            : {}),
+          ...(result.title ? { sourceTitle: result.title } : {}),
           status: 'success' as const,
           text: result.text,
         }),
