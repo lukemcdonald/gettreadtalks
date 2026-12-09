@@ -262,9 +262,10 @@ export function TalkEditor({
               <FormError error={summary.form.formState.errors.root} />
               <TalkFormFields
                 collections={collections}
-                control={details.form.control}
-                setValue={details.form.setValue}
+                form={details.form}
+                hasTranscript={summary.hasTranscript}
                 speakers={speakers}
+                talkId={talk._id}
                 topics={topics}
               />
               <TalkSummaryFields

@@ -1,0 +1,160 @@
+'use client';
+
+import type { Id } from '@/convex/_generated/dataModel';
+import type { TalkDetailSuggestions } from '@/convex/model/talks/validators';
+import type { TalkFormData } from '@/features/talks/schemas/talk-form';
+import type { TalkId } from '@/features/talks/types';
+import type { UseFormReturn } from 'react-hook-form';
+
+import { useAction, useQuery } from 'convex/react';
+import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
+
+import { Button } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
+import { getVisibleTalkSuggestions } from '@/features/talks/components/talk-detail-suggestions';
+import { useMutation } from '@/hooks';
+import { reportUnexpectedError } from '@/services/errors';
+
+const NO_TRANSCRIPT_TEXT = 'Suggest details needs a transcript.';
+const PENDING_TEXT = 'Suggesting details from the transcript...';
+const EMPTY_TEXT = 'No new suggestions.';
+
+type SuggestionPart = 'format' | 'scripture' | 'title' | Id<'topics'>;
+
+/** Reads suggestions from the live talk; Use only changes the form, so Save still writes them. */
+export function useTalkDetailSuggestions(
+  form: UseFormReturn<TalkFormData>,
+  talkId: TalkId
+) {
+  const talk = useQuery(api.talks.getTalk, { id: talkId });
+  const dismiss = useMutation(api.talks.dismissTalkDetailSuggestion);
+  const [format, scripture, title, topicIds] = useWatch({
+    control: form.control,
+    name: ['format', 'scripture', 'title', 'topicIds'],
+  });
+  const suggestions = talk?.detailSuggestions;
+  const visible = getVisibleTalkSuggestions(suggestions, {
+    format,
+    scripture,
+    title,
+    topicIds,
+  });
+  const options = { shouldDirty: true, shouldValidate: true };
+
+  return {
+    handleDismiss: (part: SuggestionPart) => {
+      dismiss.mutate({ part, talkId });
+    },
+    handleUseFormat: () => {
+      if (visible.format) {
+        form.setValue('format', visible.format, options);
+      }
+    },
+    handleUseScripture: () => {
+      if (visible.scripture) {
+        form.setValue('scripture', visible.scripture, options);
+      }
+    },
+    handleUseTitle: () => {
+      if (visible.title) {
+        form.setValue('title', visible.title, options);
+      }
+    },
+    handleUseTopic: (topicId: Id<'topics'>) => {
+      form.setValue('topicIds', [...topicIds, topicId], options);
+    },
+    suggestions,
+    visible,
+  };
+}
+
+function getStatusText(args: {
+  error: string | null;
+  hasNewSuggestions: boolean;
+  hasRun: boolean;
+  hasTranscript: boolean;
+  isPending: boolean;
+  suggestions: TalkDetailSuggestions | undefined;
+}) {
+  if (!args.hasTranscript) {
+    return NO_TRANSCRIPT_TEXT;
+  }
+  if (args.isPending) {
+    return PENDING_TEXT;
+  }
+  if (args.error) {
+    return args.error;
+  }
+  if (args.suggestions?.status === 'failed') {
+    return args.suggestions.message ?? null;
+  }
+
+  return args.hasRun && !args.hasNewSuggestions ? EMPTY_TEXT : null;
+}
+
+export function SuggestTalkDetailsButton({
+  hasNewSuggestions,
+  hasTranscript,
+  suggestions,
+  talkId,
+}: {
+  hasNewSuggestions: boolean;
+  hasTranscript: boolean;
+  suggestions: TalkDetailSuggestions | undefined;
+  talkId: TalkId;
+}) {
+  const suggest = useAction(api.talks.suggestTalkDetails);
+  const [error, setError] = useState<string | null>(null);
+  const [hasRun, setHasRun] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
+  const isPending = isRunning || suggestions?.status === 'pending';
+  const statusText = getStatusText({
+    error,
+    hasNewSuggestions,
+    hasRun,
+    hasTranscript,
+    isPending,
+    suggestions,
+  });
+
+  async function handleClick() {
+    setError(null);
+    setIsRunning(true);
+
+    try {
+      const result = await suggest({ talkId });
+
+      if (result.status === 'failed') {
+        setError(result.message);
+      }
+    } catch (error_) {
+      setError(reportUnexpectedError(error_));
+    }
+
+    setHasRun(true);
+    setIsRunning(false);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        disabled={!hasTranscript || isPending}
+        loading={isRunning}
+        onClick={handleClick}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        Suggest details
+      </Button>
+      <output
+        aria-live="polite"
+        className="text-muted-foreground text-sm"
+        data-testid="suggest-details-status"
+      >
+        {statusText}
+      </output>
+    </div>
+  );
+}

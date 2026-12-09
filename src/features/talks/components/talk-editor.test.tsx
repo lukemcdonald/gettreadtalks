@@ -76,15 +76,17 @@ const talk = {
 } as TalkWithTopicIds;
 
 function renderEditor({
+  detailSuggestions,
   status = 'backlog',
   statusPrefill,
 }: {
+  detailSuggestions?: Talk['detailSuggestions'];
   status?: Talk['status'];
   statusPrefill?: 'archived';
 } = {}) {
   const editorTalk = { ...talk, status };
 
-  queryResults.set('talks:getTalk', editorTalk);
+  queryResults.set('talks:getTalk', { ...editorTalk, detailSuggestions });
 
   const view = render(
     <TalkEditor
@@ -131,6 +133,40 @@ describe('TalkEditor', () => {
     updateTalkAction.mockReset();
     updateTalkFeatureAction.mockReset();
     updateTalkTranscript.mockReset();
+  });
+
+  it('fills suggested details as unsaved edits and explains a disabled Suggest details', async () => {
+    const { click } = renderEditor({
+      detailSuggestions: {
+        scripture: 'Romans 8',
+        status: 'ready',
+        title: 'No Condemnation',
+      },
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Suggest details' })
+    ).toBeDisabled();
+    expect(screen.getByTestId('suggest-details-status')).toHaveTextContent(
+      'Suggest details needs a transcript.'
+    );
+
+    await click(screen.getByRole('button', { name: 'Use suggested title' }));
+    await click(
+      screen.getByRole('button', { name: 'Use suggested scripture' })
+    );
+
+    expect(screen.getByLabelText(/^Title/u)).toHaveValue('No Condemnation');
+    expect(screen.getByRole('textbox', { name: /Scripture/u })).toHaveValue(
+      'Romans 8'
+    );
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent(
+      'Unsaved changes'
+    );
+    expect(updateTalkAction).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'Use suggested title' })
+    ).toBeNull();
   });
 
   it('stays on the Content tab and shows Saved after saving', async () => {
