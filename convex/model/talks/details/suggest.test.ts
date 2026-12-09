@@ -119,9 +119,10 @@ describe('suggestTalkDetails', () => {
 
     await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
 
+    const saved = await loadSuggestions();
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
 
-    expect((await loadSuggestions())?.title).toBe('The Joy of the Lord');
+    expect(saved?.title).toBe('The Joy of the Lord');
     expect(talk?.title).not.toBe('The Joy of the Lord');
   });
 
@@ -139,7 +140,9 @@ describe('suggestTalkDetails', () => {
 
     await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
 
-    expect((await loadSuggestions())?.title).toBe('Something Else');
+    const saved = await loadSuggestions();
+
+    expect(saved?.title).toBe('Something Else');
   });
 
   it('sends the video description to the generator', async () => {
