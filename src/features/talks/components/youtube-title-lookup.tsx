@@ -50,8 +50,10 @@ export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
 
   function applyFoundTitle(title: string, url: string) {
     const typedTitle = form.getValues('title').trim();
+    // isDirty resets when typed text is cleared, so isTouched also counts.
+    const { isDirty, isTouched } = form.getFieldState('title');
 
-    if (!(typedTitle || form.getFieldState('title').isDirty)) {
+    if (!(typedTitle || isDirty || isTouched)) {
       setTitle(title);
       setLookup(null);
     } else if (typedTitle === title) {
@@ -61,10 +63,21 @@ export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
     }
   }
 
+  function shouldSkipLookUp(url: string, force: boolean) {
+    if (!isYouTubeUrl(url)) {
+      return true;
+    }
+    if (lookup?.kind === 'loading' && lookup.url === url) {
+      return true;
+    }
+
+    return !force && url === lookedUpUrl.current;
+  }
+
   async function lookUp({ force = false } = {}) {
     const url = form.getValues('mediaUrl').trim();
 
-    if (!isYouTubeUrl(url) || (!force && url === lookedUpUrl.current)) {
+    if (shouldSkipLookUp(url, force)) {
       return;
     }
 

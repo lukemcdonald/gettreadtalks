@@ -112,6 +112,37 @@ describe('CreateTalkForm title lookup', () => {
     expect(view.title()).toHaveValue('');
   });
 
+  it('suggests rather than fills a title that was typed and cleared', async () => {
+    fetchYouTubeDetailsAction.mockReturnValue(found('Grace Alone'));
+    const view = renderForm();
+
+    await view.type(view.title(), 'x');
+    await view.clear(view.title());
+    await enterUrl(view, YOUTUBE_URL);
+
+    expect(
+      await screen.findByRole('button', { name: 'Use suggested title' })
+    ).toBeInTheDocument();
+    expect(view.title()).toHaveValue('');
+  });
+
+  it('does not start a second lookup while one is running', async () => {
+    const pending = Promise.withResolvers<YouTubeDetailsResult>();
+
+    fetchYouTubeDetailsAction.mockReturnValueOnce(pending.promise);
+    const view = renderForm();
+
+    await view.type(view.mediaUrl(), YOUTUBE_URL);
+    await view.click(screen.getByRole('button', { name: 'Refresh details' }));
+    await act(async () => {
+      pending.resolve({ status: 'found', title: 'Grace Alone' });
+      await pending.promise;
+    });
+
+    expect(fetchYouTubeDetailsAction).toHaveBeenCalledTimes(1);
+    expect(view.title()).toHaveValue('Grace Alone');
+  });
+
   it('never looks up a non-YouTube URL', async () => {
     const view = renderForm();
 
@@ -131,7 +162,7 @@ describe('CreateTalkForm title lookup', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('youtube-lookup-status')).toHaveTextContent(
-        'This video is private or unavailable.'
+        'This video is private or unavailable. Enter the title by hand.'
       );
     });
 

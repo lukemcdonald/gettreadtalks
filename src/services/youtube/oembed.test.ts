@@ -35,7 +35,7 @@ describe('fetchYouTubeTitle', () => {
     );
   });
 
-  it.each([401, 404])(
+  it.each([400, 401, 403, 404])(
     'returns unavailable for a %i private or removed video',
     async (status) => {
       stubFetch(new Response('Unauthorized', { status }));
