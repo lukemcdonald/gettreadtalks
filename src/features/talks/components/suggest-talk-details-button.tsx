@@ -71,9 +71,8 @@ export function useTalkDetailSuggestions(
 
 function formatSuggestStatus(args: {
   error: string | null;
-  hasNewSuggestions: boolean;
-  hasRun: boolean;
   hasTranscript: boolean;
+  isEmptyRun: boolean;
   isPending: boolean;
   suggestions: TalkDetailSuggestions | undefined;
 }) {
@@ -90,7 +89,7 @@ function formatSuggestStatus(args: {
     return args.suggestions.message ?? null;
   }
 
-  return args.hasRun && !args.hasNewSuggestions ? EMPTY_TEXT : null;
+  return args.isEmptyRun ? EMPTY_TEXT : null;
 }
 
 export function SuggestTalkDetailsButton({
@@ -106,20 +105,24 @@ export function SuggestTalkDetailsButton({
 }) {
   const suggest = useAction(api.talks.suggestTalkDetails);
   const [error, setError] = useState<string | null>(null);
-  const [hasRun, setHasRun] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  // The last manual run, judged once its result reaches the live query.
+  const [run, setRun] = useState<{
+    generatedAt: number;
+    isEmpty?: boolean;
+  } | null>(null);
   const isPending = isRunning || suggestions?.status === 'pending';
+  const isRunResultShown = suggestions?.generatedAt === run?.generatedAt;
 
-  // "No new suggestions." describes only a run that produced nothing visible.
-  if (hasRun && hasNewSuggestions) {
-    setHasRun(false);
+  if (run && run.isEmpty === undefined && isRunResultShown) {
+    setRun({ ...run, isEmpty: !hasNewSuggestions });
   }
 
   const statusText = formatSuggestStatus({
     error,
-    hasNewSuggestions,
-    hasRun,
     hasTranscript,
+    // "No new suggestions." describes only a run that produced nothing visible.
+    isEmptyRun: isRunResultShown && run?.isEmpty === true,
     isPending,
     suggestions,
   });
@@ -133,12 +136,13 @@ export function SuggestTalkDetailsButton({
 
       if (result.status === 'failed') {
         setError(result.message);
+      } else {
+        setRun({ generatedAt: result.generatedAt });
       }
     } catch (error_) {
       setError(reportUnexpectedError(error_));
     }
 
-    setHasRun(true);
     setIsRunning(false);
   }
 

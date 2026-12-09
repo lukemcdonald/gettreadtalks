@@ -443,7 +443,9 @@ describe('dismissTalkDetailSuggestion', () => {
         part: 'format',
         talkId,
       })
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.FORBIDDEN },
+    });
 
     const saved = await loadSuggestions();
 
@@ -463,6 +465,7 @@ describe('dismissTalkDetailSuggestion', () => {
 
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
 
+    expect(talk).toMatchObject({ _id: talkId });
     expect(talk?.detailSuggestions).toBeUndefined();
   });
 });

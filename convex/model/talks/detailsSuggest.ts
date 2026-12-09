@@ -20,6 +20,9 @@ export const DETAILS_SUGGEST_MESSAGES = {
   UPSTREAM_ERROR: 'Could not suggest details. Try again.',
 } as const;
 
+/** The prompt asks for up to three; the model can return more. */
+const MAX_SUGGESTED_TOPICS = 3;
+
 /** Upper bound on topics sent to the model; the catalog is far smaller. */
 const MAX_TOPICS = 500;
 /** Ends the model call well inside the Convex action limit so the run can still store failed. */
@@ -95,13 +98,14 @@ export async function saveSuggestedTalkDetails(
           (slug) => topicIdsBySlug.get(slug.trim()) ?? []
         )
       ),
-    ];
+    ].slice(0, MAX_SUGGESTED_TOPICS);
+    const generatedAt = Date.now();
 
     await setSuggestions(ctx, {
       talkId,
       value: {
         format: parseTalkFormat(generated.format.trim()),
-        generatedAt: Date.now(),
+        generatedAt,
         scripture: generated.scripture.trim() || undefined,
         status: 'ready',
         title: generated.title.trim() || undefined,
@@ -109,7 +113,7 @@ export async function saveSuggestedTalkDetails(
       },
     });
 
-    return { status: 'success' as const };
+    return { generatedAt, status: 'success' as const };
   } catch {
     const message = DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR;
 
@@ -126,7 +130,10 @@ export const suggestTalkDetails = action({
   handler: async (
     ctx,
     { talkId }
-  ): Promise<{ message: string; status: 'failed' } | { status: 'success' }> => {
+  ): Promise<
+    | { message: string; status: 'failed' }
+    | { generatedAt: number; status: 'success' }
+  > => {
     const source = await ctx.runQuery(internal.talks.loadTalkSummarySource, {
       talkId,
     });
@@ -152,6 +159,6 @@ export const suggestTalkDetails = action({
   },
   returns: v.union(
     v.object({ message: v.string(), status: v.literal('failed') }),
-    v.object({ status: v.literal('success') })
+    v.object({ generatedAt: v.number(), status: v.literal('success') })
   ),
 });

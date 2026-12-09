@@ -86,7 +86,7 @@ describe('suggestTalkDetails', () => {
 
     await expect(
       asAdmin.action(api.talks.suggestTalkDetails, { talkId })
-    ).resolves.toEqual({ status: 'success' });
+    ).resolves.toMatchObject({ status: 'success' });
     const saved = await loadSuggestions();
 
     expect(saved?.format).toBeUndefined();
@@ -96,6 +96,28 @@ describe('suggestTalkDetails', () => {
       title: 'No Condemnation',
       topicIds: [grace, prayer],
     });
+  });
+
+  it('keeps at most three topics', async () => {
+    const { asAdmin, grace, loadSuggestions, prayer, t, talkId } = await seed();
+    const [hope, faith] = await t.run(async (ctx) => [
+      await insertTopic(ctx, { slug: 'hope', title: 'Hope' }),
+      await insertTopic(ctx, { slug: 'faith', title: 'Faith' }),
+    ]);
+
+    generateReturns({
+      format: 'sermon',
+      scripture: '',
+      title: '',
+      topics: ['grace', 'prayer', 'hope', 'faith'],
+    });
+
+    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+
+    const saved = await loadSuggestions();
+
+    expect(saved?.topicIds).toEqual([grace, prayer, hope]);
+    expect(saved?.topicIds).not.toContain(faith);
   });
 
   it('stores a plain failure when the generator errors', async () => {
