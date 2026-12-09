@@ -123,7 +123,7 @@ describe('suggestTalkDetails', () => {
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
 
     expect(saved?.title).toBe('The Joy of the Lord');
-    expect(talk?.title).not.toBe('The Joy of the Lord');
+    expect(talk?.title).toBe('Grace Abounding');
   });
 
   it('falls back to the generated title when the video title is blank', async () => {
