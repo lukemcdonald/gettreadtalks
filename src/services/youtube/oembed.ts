@@ -5,7 +5,6 @@ export type YouTubeTitleResult =
   | { status: 'failed' | 'unavailable' }
   | { status: 'found'; title: string };
 
-/** Looks up a video's title through oEmbed, which needs no API key. */
 export async function fetchYouTubeTitle(
   videoId: string
 ): Promise<YouTubeTitleResult> {

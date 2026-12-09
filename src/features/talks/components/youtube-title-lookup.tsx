@@ -37,11 +37,6 @@ function isYouTubeUrl(url: string) {
   return getVideoId(url)?.service === 'youtube';
 }
 
-/**
- * Looks up the YouTube title for the Media URL. An empty, untouched Title is
- * filled; otherwise the title is offered as a suggestion. Each result belongs
- * to the URL it was made for and is dropped once the field holds another URL.
- */
 export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
   const lookedUpUrl = useRef<string | null>(null);
   const [lookup, setLookup] = useState<Lookup | null>(null);
@@ -49,14 +44,15 @@ export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
   const currentUrl = mediaUrl.trim();
   const current = lookup?.url === currentUrl ? lookup : null;
 
+  function setTitle(title: string) {
+    form.setValue('title', title, { shouldDirty: true, shouldValidate: true });
+  }
+
   function applyFoundTitle(title: string, url: string) {
     const typedTitle = form.getValues('title').trim();
 
     if (!(typedTitle || form.getFieldState('title').isDirty)) {
-      form.setValue('title', title, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
+      setTitle(title);
       setLookup(null);
     } else if (typedTitle === title) {
       setLookup({ kind: 'matches', url });
@@ -107,26 +103,22 @@ export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
     handleDismissSuggestion: () => {
       setLookup(null);
     },
-    isLoading: current?.kind === 'loading',
-    lookUp,
-    statusText: getLookupStatusText(current),
-    suggestedTitle: current?.kind === 'suggested' ? current.title : null,
     handleUseSuggestion: () => {
       if (current?.kind === 'suggested') {
-        form.setValue('title', current.title, {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
+        setTitle(current.title);
       }
 
       setLookup(null);
     },
+    isLoading: current?.kind === 'loading',
+    lookUp,
+    statusText: getLookupStatusText(current),
+    suggestedTitle: current?.kind === 'suggested' ? current.title : null,
   };
 }
 
 export type YouTubeTitleLookup = ReturnType<typeof useYouTubeTitleLookup>;
 
-/** Refresh details and the lookup status, shown under Media URL. */
 export function YouTubeTitleLookupStatus({
   lookup,
 }: {

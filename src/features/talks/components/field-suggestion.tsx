@@ -2,10 +2,7 @@
 
 import { Button } from '@/components/ui';
 
-/**
- * A suggested value under a field. The live region stays mounted while
- * `value` is null so a suggestion that arrives later is announced.
- */
+/** The live region stays mounted while `value` is null so a later suggestion is announced. */
 export function FieldSuggestion({
   label,
   onDismiss,
