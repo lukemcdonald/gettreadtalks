@@ -62,7 +62,9 @@ function seededShuffle<T>(array: T[], seed: number): T[] {
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     currentSeed = (LCG_MULTIPLIER * currentSeed + LCG_INCREMENT) % LCG_MODULUS;
     const j = Math.floor((currentSeed / LCG_MODULUS) * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    const swap = shuffled[i];
+    shuffled[i] = shuffled[j];
+    shuffled[j] = swap;
   }
 
   return shuffled;
