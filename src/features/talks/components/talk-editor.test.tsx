@@ -42,6 +42,10 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+vi.mock('@/features/talks/actions/fetch-youtube-details', () => ({
+  fetchYouTubeDetailsAction: vi.fn(),
+}));
+
 vi.mock('@/features/talks/actions/publish-talk', () => ({
   publishTalkAction,
 }));

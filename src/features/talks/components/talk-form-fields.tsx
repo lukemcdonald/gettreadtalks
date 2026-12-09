@@ -4,7 +4,7 @@ import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TopicListItem } from '@/features/topics/types';
-import type { Control, UseFormSetValue } from 'react-hook-form';
+import type { Control, UseFormReturn, UseFormSetValue } from 'react-hook-form';
 
 import { useEffect } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
@@ -20,6 +20,11 @@ import {
 import { talkFormats } from '@/convex/model/talks/validators';
 import { CollectionSelectField } from '@/features/collections/components/collection-select-field';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
+import { FieldSuggestion } from '@/features/talks/components/field-suggestion';
+import {
+  YouTubeTitleLookupStatus,
+  useYouTubeTitleLookup,
+} from '@/features/talks/components/youtube-title-lookup';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicField } from '@/features/topics/components/topic-field';
 
@@ -39,9 +44,8 @@ interface TalkCollectionFieldsProps {
 
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
-  control: Control<TalkFormData>;
+  form: UseFormReturn<TalkFormData>;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
-  setValue: UseFormSetValue<TalkFormData>;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];
 }
@@ -95,12 +99,13 @@ function TalkCollectionFields({
 
 export function TalkFormFields({
   collections,
-  control,
+  form,
   onSpeakerCreated,
-  setValue,
   speakers,
   topics,
 }: TalkFormFieldsProps) {
+  const { control, setValue } = form;
+  const titleLookup = useYouTubeTitleLookup(form);
   const status = useWatch({
     control,
     name: 'status',
@@ -108,13 +113,21 @@ export function TalkFormFields({
 
   return (
     <div className="space-y-4">
-      <TextField
-        control={control}
-        label="Title"
-        name="title"
-        placeholder="The Gospel of Grace"
-        required
-      />
+      <div className="space-y-2">
+        <TextField
+          control={control}
+          label="Title"
+          name="title"
+          placeholder="The Gospel of Grace"
+          required
+        />
+        <FieldSuggestion
+          label="title"
+          onDismiss={titleLookup.handleDismissSuggestion}
+          onUse={titleLookup.handleUseSuggestion}
+          value={titleLookup.suggestedTitle}
+        />
+      </div>
 
       <TextField
         control={control}
@@ -132,13 +145,16 @@ export function TalkFormFields({
         speakers={speakers}
       />
 
-      <UrlField
-        control={control}
-        label="Media URL"
-        name="mediaUrl"
-        placeholder="https://example.com/audio.mp3"
-        required
-      />
+      <div className="space-y-2">
+        <UrlField
+          control={control}
+          label="Media URL"
+          name="mediaUrl"
+          placeholder="https://example.com/audio.mp3"
+          required
+        />
+        <YouTubeTitleLookupStatus lookup={titleLookup} />
+      </div>
 
       <TextField
         control={control}

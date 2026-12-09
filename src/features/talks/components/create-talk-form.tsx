@@ -12,7 +12,12 @@ import { EntityEditorForm } from '@/components/editor-shell';
 import { TextField, toastManager, UrlField } from '@/components/ui';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
 import { createTalkAction } from '@/features/talks/actions/create-talk';
+import { FieldSuggestion } from '@/features/talks/components/field-suggestion';
 import { formatTalkCreateGenerationHint } from '@/features/talks/components/talk-generate-status';
+import {
+  YouTubeTitleLookupStatus,
+  useYouTubeTitleLookup,
+} from '@/features/talks/components/youtube-title-lookup';
 import {
   getTalkCreateFormValues,
   talkFormSchema,
@@ -38,6 +43,7 @@ export function CreateTalkForm({ speakers }: { speakers: SpeakerListItem[] }) {
   });
   const mediaUrl = useWatch({ control: form.control, name: 'mediaUrl' });
   const generationHint = formatTalkCreateGenerationHint(mediaUrl);
+  const titleLookup = useYouTubeTitleLookup(form);
 
   return (
     <EntityEditorForm
@@ -51,21 +57,39 @@ export function CreateTalkForm({ speakers }: { speakers: SpeakerListItem[] }) {
       testId="create-talk-editor"
       title="New Talk"
     >
-      <UrlField
-        control={form.control}
-        description={generationHint ?? undefined}
-        label="Media URL"
-        name="mediaUrl"
-        placeholder="https://www.youtube.com/watch?v=..."
-        required
-      />
-      <TextField
-        control={form.control}
-        label="Title"
-        name="title"
-        placeholder="The Gospel of Grace"
-        required
-      />
+      <div
+        className="space-y-2"
+        onBlur={() => {
+          titleLookup.lookUp();
+        }}
+      >
+        <UrlField
+          control={form.control}
+          description={
+            titleLookup.statusText ? undefined : (generationHint ?? undefined)
+          }
+          label="Media URL"
+          name="mediaUrl"
+          placeholder="https://www.youtube.com/watch?v=..."
+          required
+        />
+        <YouTubeTitleLookupStatus lookup={titleLookup} />
+      </div>
+      <div className="space-y-2">
+        <TextField
+          control={form.control}
+          label="Title"
+          name="title"
+          placeholder="The Gospel of Grace"
+          required
+        />
+        <FieldSuggestion
+          label="title"
+          onDismiss={titleLookup.handleDismissSuggestion}
+          onUse={titleLookup.handleUseSuggestion}
+          value={titleLookup.suggestedTitle}
+        />
+      </div>
       <SpeakerField
         control={form.control}
         label="Speaker"
