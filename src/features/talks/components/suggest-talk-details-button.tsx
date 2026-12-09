@@ -69,7 +69,7 @@ export function useTalkDetailSuggestions(
   };
 }
 
-function getStatusText(args: {
+function formatSuggestStatus(args: {
   error: string | null;
   hasNewSuggestions: boolean;
   hasRun: boolean;
@@ -109,7 +109,13 @@ export function SuggestTalkDetailsButton({
   const [hasRun, setHasRun] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const isPending = isRunning || suggestions?.status === 'pending';
-  const statusText = getStatusText({
+
+  // "No new suggestions." describes only a run that produced nothing visible.
+  if (hasRun && hasNewSuggestions) {
+    setHasRun(false);
+  }
+
+  const statusText = formatSuggestStatus({
     error,
     hasNewSuggestions,
     hasRun,
@@ -139,7 +145,8 @@ export function SuggestTalkDetailsButton({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        disabled={!hasTranscript || isPending}
+        // A stored pending left by a crashed run must not block a retry.
+        disabled={!hasTranscript || isRunning}
         loading={isRunning}
         onClick={handleClick}
         size="sm"

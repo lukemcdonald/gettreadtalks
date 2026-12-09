@@ -22,6 +22,8 @@ export const DETAILS_SUGGEST_MESSAGES = {
 
 /** Upper bound on topics sent to the model; the catalog is far smaller. */
 const MAX_TOPICS = 500;
+/** Ends the model call well inside the Convex action limit so the run can still store failed. */
+const GENERATE_TIMEOUT_MS = 120_000;
 
 interface TalkDetailsSource {
   scripture: string;
@@ -47,6 +49,7 @@ async function generateTalkDetailsObject(
 ) {
   const { generateObject } = await import('ai');
   const { object } = await generateObject({
+    abortSignal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
     model: TALK_SUMMARY_MODEL,
     prompt: buildTalkDetailsPrompt(input),
     schema: talkDetailsOutputSchema,
@@ -76,11 +79,37 @@ export async function saveSuggestedTalkDetails(
 
   await setSuggestions(ctx, { talkId, value: { status: 'pending' } });
 
-  const topics = await ctx.runQuery(internal.talks.loadTopicsForSuggestions);
-  let generated: Awaited<ReturnType<typeof talkDetailsGenerator.generate>>;
-
+  // Any throw after the pending write must end in failed, or Suggest details shows pending forever.
   try {
-    generated = await talkDetailsGenerator.generate({ ...source, topics });
+    const topics = await ctx.runQuery(internal.talks.loadTopicsForSuggestions);
+    const generated = await talkDetailsGenerator.generate({
+      ...source,
+      topics,
+    });
+    const topicIdsBySlug = new Map(
+      topics.map((topic) => [topic.slug, topic._id])
+    );
+    const topicIds = [
+      ...new Set(
+        generated.topics.flatMap(
+          (slug) => topicIdsBySlug.get(slug.trim()) ?? []
+        )
+      ),
+    ];
+
+    await setSuggestions(ctx, {
+      talkId,
+      value: {
+        format: parseTalkFormat(generated.format.trim()),
+        generatedAt: Date.now(),
+        scripture: generated.scripture.trim() || undefined,
+        status: 'ready',
+        title: generated.title.trim() || undefined,
+        topicIds,
+      },
+    });
+
+    return { status: 'success' as const };
   } catch {
     const message = DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR;
 
@@ -88,29 +117,6 @@ export async function saveSuggestedTalkDetails(
 
     return { message, status: 'failed' as const };
   }
-
-  const topicIdsBySlug = new Map(
-    topics.map((topic) => [topic.slug, topic._id])
-  );
-  const topicIds = [
-    ...new Set(
-      generated.topics.flatMap((slug) => topicIdsBySlug.get(slug.trim()) ?? [])
-    ),
-  ];
-
-  await setSuggestions(ctx, {
-    talkId,
-    value: {
-      format: parseTalkFormat(generated.format.trim()),
-      generatedAt: Date.now(),
-      scripture: generated.scripture.trim() || undefined,
-      status: 'ready',
-      title: generated.title.trim() || undefined,
-      topicIds,
-    },
-  });
-
-  return { status: 'success' as const };
 }
 
 export const suggestTalkDetails = action({

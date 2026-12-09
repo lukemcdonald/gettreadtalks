@@ -153,6 +153,20 @@ describe('suggestTalkDetails', () => {
     expect(await loadSuggestions()).toBeUndefined();
   });
 
+  it('fails without the gateway key and stores nothing', async () => {
+    const { asAdmin, loadSuggestions, talkId } = await seed();
+
+    delete process.env.AI_GATEWAY_API_KEY;
+
+    await expect(
+      asAdmin.action(api.talks.suggestTalkDetails, { talkId })
+    ).resolves.toEqual({
+      message: DETAILS_SUGGEST_MESSAGES.TOKEN_MISSING,
+      status: 'failed',
+    });
+    expect(await loadSuggestions()).toBeUndefined();
+  });
+
   it('rejects a non-admin', async () => {
     const { loadSuggestions, t, talkId } = await seed();
     const { asUser: asMember } = await signInAs(t, {
