@@ -810,10 +810,8 @@ export const completeTalkTranscriptFetch = internalMutation({
       const fields = {
         fetchedAt: Date.now(),
         source: 'youtube_captions' as const,
-        ...(args.sourceDescription
-          ? { sourceDescription: args.sourceDescription }
-          : {}),
-        ...(args.sourceTitle ? { sourceTitle: args.sourceTitle } : {}),
+        sourceDescription: args.sourceDescription,
+        sourceTitle: args.sourceTitle,
         status: 'done' as const,
         talkId: args.talkId,
         text: args.text,

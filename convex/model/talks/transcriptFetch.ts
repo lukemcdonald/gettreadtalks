@@ -139,6 +139,24 @@ function parseOptionalText(value: unknown) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function toSuccessResult(
+  text: string,
+  data: Record<string, unknown>
+): TranscriptFetchSuccess {
+  const description = parseOptionalText(data.description).slice(
+    0,
+    MAX_DESCRIPTION_LENGTH
+  );
+  const title = parseOptionalText(data.title);
+
+  return {
+    ...(description ? { description } : {}),
+    status: 'success',
+    text,
+    ...(title ? { title } : {}),
+  };
+}
+
 function toFailedResult(
   errorCode: TranscriptFetchErrorCode,
   { cost, retryAfter }: { cost?: TranscriptFetchCost; retryAfter?: number } = {}
@@ -232,18 +250,7 @@ function toTranscriptFetchResult(
   const text = typeof data.text === 'string' ? data.text.trim() : '';
 
   if (response.ok && text) {
-    const description = parseOptionalText(data.description).slice(
-      0,
-      MAX_DESCRIPTION_LENGTH
-    );
-    const title = parseOptionalText(data.title);
-
-    return {
-      ...(description ? { description } : {}),
-      status: 'success',
-      text,
-      ...(title ? { title } : {}),
-    };
+    return toSuccessResult(text, data);
   }
 
   if (response.status === 401) {
