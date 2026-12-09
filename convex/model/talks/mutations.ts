@@ -1,6 +1,7 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
+import type { TalkDetailSuggestions } from './validators';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -34,6 +35,7 @@ import {
 } from './transcriptFetch';
 import {
   statusType,
+  talkDetailSuggestions,
   talkFormat,
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
@@ -566,6 +568,70 @@ export const updateGeneratedTalkSummary = internalMutation({
     return args.talkId;
   },
   returns: v.id('talks'),
+});
+
+function withoutSuggestionPart(
+  suggestions: TalkDetailSuggestions,
+  part: 'format' | 'scripture' | 'title' | Id<'topics'>
+): TalkDetailSuggestions {
+  if (part === 'format' || part === 'scripture' || part === 'title') {
+    return { ...suggestions, [part]: undefined };
+  }
+
+  return {
+    ...suggestions,
+    topicIds: suggestions.topicIds?.filter((id) => id !== part),
+  };
+}
+
+/** Remove one suggestion part; the rest stay for the editor. */
+export const dismissTalkDetailSuggestion = mutation({
+  args: {
+    part: v.union(
+      v.literal('format'),
+      v.literal('scripture'),
+      v.literal('title'),
+      v.id('topics')
+    ),
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { part, talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, {
+      id: talkId,
+      table: 'talks',
+    });
+    const suggestions = talk.detailSuggestions;
+
+    if (!suggestions) {
+      return null;
+    }
+
+    await ctx.db.patch(talkId, {
+      detailSuggestions: withoutSuggestionPart(suggestions, part),
+    });
+
+    return null;
+  },
+  returns: v.null(),
+});
+
+export const updateTalkDetailSuggestions = internalMutation({
+  args: {
+    talkId: v.id('talks'),
+    value: talkDetailSuggestions,
+  },
+  handler: async (ctx, { talkId, value }) => {
+    await getOrThrow(ctx, {
+      id: talkId,
+      table: 'talks',
+    });
+    await ctx.db.patch(talkId, { detailSuggestions: value });
+
+    return null;
+  },
+  returns: v.null(),
 });
 
 export const updateTalkSummary = mutation({

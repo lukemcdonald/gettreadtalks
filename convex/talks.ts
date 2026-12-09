@@ -1,9 +1,13 @@
 import { mutations, queries } from './model/talks';
 
 export {
-  draftTalkSummaryAndStudy,
+  draftTalkFromTranscript,
   setTalkDraftStep,
 } from './model/talks/autoDraft';
+export {
+  loadTopicsForSuggestions,
+  suggestTalkDetails,
+} from './model/talks/detailsSuggest';
 export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,
@@ -40,9 +44,11 @@ export const {
   createTalk,
   createTalkTranscriptFetch,
   destroyTalk,
+  dismissTalkDetailSuggestion,
   publishTalk,
   updateGeneratedTalkSummary,
   updateTalk,
+  updateTalkDetailSuggestions,
   updateTalkSummary,
   updateTalkTranscript,
   upsertTalkTranscript,

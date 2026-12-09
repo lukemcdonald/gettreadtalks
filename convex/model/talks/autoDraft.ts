@@ -10,6 +10,7 @@ import {
   saveGeneratedTalkStudy,
   STUDY_GENERATE_MESSAGES,
 } from '../talkFeatures/study/generate';
+import { saveSuggestedTalkDetails } from './detailsSuggest';
 import {
   saveGeneratedTalkSummary,
   SUMMARY_GENERATE_MESSAGES,
@@ -137,7 +138,7 @@ async function draftStep(
   }
 }
 
-export const draftTalkSummaryAndStudy = internalAction({
+export const draftTalkFromTranscript = internalAction({
   args: {
     talkId: v.id('talks'),
   },
@@ -183,6 +184,16 @@ export const draftTalkSummaryAndStudy = internalAction({
           step: 'study',
           talkId,
         }));
+
+    const transcript = fresh.transcript?.trim();
+
+    // Details only ever store suggestions, so a failure here leaves the summary and study alone.
+    if (transcript && process.env.AI_GATEWAY_API_KEY) {
+      await saveSuggestedTalkDetails(ctx, {
+        source: { ...fresh, transcript },
+        talkId,
+      });
+    }
 
     return null;
   },

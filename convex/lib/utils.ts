@@ -332,14 +332,19 @@ export async function deleteAll<T extends { _id: Id<TableNames> }>(
 }
 
 /**
- * Drop admin-only draft text before a talk leaves a public query.
+ * Drop admin-only drafts and suggestions before a talk leaves a public query.
  */
 export function toPublicTalk<T extends object>(talk: T): T {
-  if (!('draftStudy' in talk) && !('draftSummary' in talk)) {
+  if (
+    !('detailSuggestions' in talk) &&
+    !('draftStudy' in talk) &&
+    !('draftSummary' in talk)
+  ) {
     return talk;
   }
 
   const publicTalk = { ...talk };
+  delete (publicTalk as { detailSuggestions?: unknown }).detailSuggestions;
   delete (publicTalk as { draftStudy?: string }).draftStudy;
   delete (publicTalk as { draftSummary?: string }).draftSummary;
 

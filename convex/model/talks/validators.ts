@@ -25,6 +25,25 @@ export function parseTalkFormat(value?: string | null) {
   return talkFormats.find((format) => format === value);
 }
 
+export const talkDetailSuggestionsStatus = v.union(
+  v.literal('failed'),
+  v.literal('pending'),
+  v.literal('ready')
+);
+
+export const talkDetailSuggestions = v.object({
+  format: v.optional(talkFormat),
+  generatedAt: v.optional(v.number()),
+  /** Plain failure text shown to the admin. */
+  message: v.optional(v.string()),
+  scripture: v.optional(v.string()),
+  status: talkDetailSuggestionsStatus,
+  title: v.optional(v.string()),
+  topicIds: v.optional(v.array(v.id('topics'))),
+});
+
+export type TalkDetailSuggestions = Infer<typeof talkDetailSuggestions>;
+
 export const statusType = v.union(
   v.literal('approved'),
   v.literal('archived'),
