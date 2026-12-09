@@ -9,12 +9,14 @@ import { describe, expect, it, render, screen, waitFor, within } from '@/test';
 import { TalkEditor } from './talk-editor';
 
 const {
+  fetchYouTubeDetailsAction,
   publishTalkAction,
   queryResults,
   updateTalkAction,
   updateTalkFeatureAction,
   updateTalkTranscript,
 } = vi.hoisted(() => ({
+  fetchYouTubeDetailsAction: vi.fn(),
   publishTalkAction: vi.fn(),
   queryResults: new Map<string, unknown>(),
   updateTalkAction: vi.fn(),
@@ -43,7 +45,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/features/talks/actions/fetch-youtube-details', () => ({
-  fetchYouTubeDetailsAction: vi.fn(),
+  fetchYouTubeDetailsAction,
 }));
 
 vi.mock('@/features/talks/actions/publish-talk', () => ({
@@ -80,13 +82,15 @@ const talk = {
 } as TalkWithTopicIds;
 
 function renderEditor({
+  mediaUrl = talk.mediaUrl,
   status = 'backlog',
   statusPrefill,
 }: {
+  mediaUrl?: string;
   status?: Talk['status'];
   statusPrefill?: 'archived';
 } = {}) {
-  const editorTalk = { ...talk, status };
+  const editorTalk = { ...talk, mediaUrl, status };
 
   queryResults.set('talks:getTalk', editorTalk);
 
@@ -131,10 +135,34 @@ describe('TalkEditor', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/manage/talks/talks:the-cross');
     queryResults.clear();
+    fetchYouTubeDetailsAction.mockReset();
     publishTalkAction.mockReset();
     updateTalkAction.mockReset();
     updateTalkFeatureAction.mockReset();
     updateTalkTranscript.mockReset();
+  });
+
+  it('looks up the YouTube title only on Refresh details', async () => {
+    fetchYouTubeDetailsAction.mockResolvedValue({
+      status: 'found',
+      title: 'The Cross of Christ',
+    });
+    const { click, tab } = renderEditor({
+      mediaUrl: 'https://www.youtube.com/watch?v=abc123DEF45',
+    });
+
+    await click(screen.getByLabelText(/Media URL/u));
+    await tab();
+
+    expect(fetchYouTubeDetailsAction).not.toHaveBeenCalled();
+
+    await click(screen.getByRole('button', { name: 'Refresh details' }));
+    await click(
+      await screen.findByRole('button', { name: 'Use suggested title' })
+    );
+
+    expect(fetchYouTubeDetailsAction).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText(/^Title/u)).toHaveValue('The Cross of Christ');
   });
 
   it('stays on the Content tab and shows Saved after saving', async () => {

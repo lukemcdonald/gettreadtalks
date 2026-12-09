@@ -1,5 +1,6 @@
 const OEMBED_ENDPOINT = 'https://www.youtube.com/oembed';
 const TIMEOUT_MS = 5000;
+const UNAVAILABLE_STATUSES = new Set([400, 401, 403, 404]);
 
 export type YouTubeTitleResult =
   | { status: 'failed' | 'unavailable' }
@@ -18,8 +19,8 @@ export async function fetchYouTubeTitle(
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
 
-    // oEmbed answers 401 for private videos and 404 for removed ones.
-    if (response.status >= 400 && response.status < 500) {
+    // oEmbed answers 401 for private videos and 404 for removed or bad ids.
+    if (UNAVAILABLE_STATUSES.has(response.status)) {
       return { status: 'unavailable' };
     }
 

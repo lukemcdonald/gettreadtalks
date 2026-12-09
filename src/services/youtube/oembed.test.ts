@@ -46,6 +46,14 @@ describe('fetchYouTubeTitle', () => {
     }
   );
 
+  it('returns failed when YouTube rate limits the request', async () => {
+    stubFetch(new Response('Too Many Requests', { status: 429 }));
+
+    await expect(fetchYouTubeTitle('abc123DEF45')).resolves.toEqual({
+      status: 'failed',
+    });
+  });
+
   it('returns failed on a network error or timeout', async () => {
     stubFetch(new DOMException('The operation timed out.', 'TimeoutError'));
 
