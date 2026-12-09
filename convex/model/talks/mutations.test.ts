@@ -247,3 +247,120 @@ describe('talk format', () => {
     expect(cleared?.format).toBeUndefined();
   });
 });
+
+describe('publishTalk', () => {
+  async function seedBacklogTalk(study?: {
+    body: string;
+    status: 'draft' | 'published';
+  }) {
+    const seed = await seedAdminTalk();
+    const talkId = await seed.t.run(async (ctx) => {
+      const id = await ctx.db.insert('talks', {
+        mediaUrl: 'https://example.com/talk.mp3',
+        slug: 'publish-me',
+        speakerId: seed.speakerId,
+        status: 'backlog',
+        title: 'Publish Me',
+      });
+
+      if (study) {
+        await ctx.db.insert('talkFeatures', {
+          ...study,
+          generatedAt: Date.now(),
+          kind: 'study',
+          talkId: id,
+          updatedAt: Date.now(),
+        });
+      }
+
+      return id;
+    });
+
+    async function load() {
+      return await seed.t.run(async (ctx) => ({
+        study: await ctx.db
+          .query('talkFeatures')
+          .withIndex('by_talkId_and_kind', (q) =>
+            q.eq('talkId', talkId).eq('kind', 'study')
+          )
+          .unique(),
+        talk: await ctx.db.get('talks', talkId),
+      }));
+    }
+
+    return { ...seed, load, talkId };
+  }
+
+  it('publishes the talk and its study draft together', async () => {
+    const { asAdmin, load, talkId } = await seedBacklogTalk({
+      body: '## Study',
+      status: 'draft',
+    });
+    const before = Date.now();
+
+    await asAdmin.mutation(api.talks.publishTalk, { talkId });
+    const { study, talk } = await load();
+
+    expect(talk?.status).toBe('published');
+    expect(talk?.publishedAt).toBeGreaterThanOrEqual(before);
+    expect(study?.status).toBe('published');
+  });
+
+  it('publishes a talk with no study and creates none', async () => {
+    const { asAdmin, load, talkId } = await seedBacklogTalk();
+
+    await asAdmin.mutation(api.talks.publishTalk, { talkId });
+    const { study, talk } = await load();
+
+    expect(talk?.status).toBe('published');
+    expect(study).toBeNull();
+  });
+
+  it('leaves an empty study draft unpublished', async () => {
+    const { asAdmin, load, talkId } = await seedBacklogTalk({
+      body: '  ',
+      status: 'draft',
+    });
+
+    await asAdmin.mutation(api.talks.publishTalk, { talkId });
+    const { study, talk } = await load();
+
+    expect(talk?.status).toBe('published');
+    expect(study?.status).toBe('draft');
+  });
+
+  it('keeps an existing publish date and publishes a later study draft', async () => {
+    const { asAdmin, load, t, talkId } = await seedBacklogTalk({
+      body: '## Study',
+      status: 'draft',
+    });
+
+    await t.run(async (ctx) => {
+      await ctx.db.patch(talkId, {
+        publishedAt: PAST_PUBLISHED_AT,
+        status: 'published',
+      });
+    });
+    await asAdmin.mutation(api.talks.publishTalk, { talkId });
+    const { study, talk } = await load();
+
+    expect(talk?.publishedAt).toBe(PAST_PUBLISHED_AT);
+    expect(study?.status).toBe('published');
+  });
+
+  it('rejects a talk missing its required details', async () => {
+    const { asAdmin, t, talkId } = await seedBacklogTalk();
+
+    await t.run(async (ctx) => {
+      await ctx.db.patch(talkId, { title: ' ' });
+    });
+
+    await expect(
+      asAdmin.mutation(api.talks.publishTalk, { talkId })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({
+        errorCode: ErrorCodes.VALIDATION_FAILED,
+      }),
+    });
+  });
+});

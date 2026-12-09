@@ -11,7 +11,6 @@ import {
   getVisibleSections,
   isManagePath,
 } from '@/components/area-nav';
-import { PageContainer } from '@/components/page-container';
 import { Link, Section, Tabs, TabsList, TabsTab } from '@/components/ui';
 import { useIsAdmin } from '@/features/users/hooks/use-is-admin';
 
@@ -24,7 +23,7 @@ export function AreaLayout({ children }: { children: ReactNode }) {
 
   return (
     <Section spacing="lg">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="container flex flex-col gap-6">
         <Tabs
           className="gap-0"
           onValueChange={(href) => {
@@ -52,8 +51,8 @@ export function AreaLayout({ children }: { children: ReactNode }) {
             </TabsList>
           </div>
         </Tabs>
-        <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-          <aside className="hidden w-52 shrink-0 lg:sticky lg:top-20 lg:block lg:h-fit">
+        <div className="flex flex-col gap-6 xl:flex-row xl:gap-8">
+          <aside className="hidden w-52 shrink-0 xl:sticky xl:top-20 xl:block xl:h-fit">
             <AreaNav
               items={section.items}
               label={section.label}
@@ -61,16 +60,14 @@ export function AreaLayout({ children }: { children: ReactNode }) {
             />
           </aside>
           <div className="min-w-0 flex-1">
-            <div className="mb-6 lg:hidden">
+            <div className="mb-6 xl:hidden">
               <AreaNav
                 items={section.items}
                 label={section.label}
                 variant="tabs"
               />
             </div>
-            <PageContainer>
-              <div className="space-y-6">{children}</div>
-            </PageContainer>
+            <div className="space-y-6">{children}</div>
           </div>
         </div>
       </div>

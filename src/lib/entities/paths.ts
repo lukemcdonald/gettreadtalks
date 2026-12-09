@@ -60,9 +60,9 @@ export function buildEntityEditPath(
   id: string,
   query?: { status?: 'archived' }
 ) {
-  return `/${entity}/edit/${id}${buildPathQuery(query)}`;
+  return `${MANAGE_PATH}/${entity}/${id}${buildPathQuery(query)}`;
 }
 
 export function buildEntityNewPath(entity: AdminEntity) {
-  return `/${entity}/new`;
+  return `${MANAGE_PATH}/${entity}/new`;
 }

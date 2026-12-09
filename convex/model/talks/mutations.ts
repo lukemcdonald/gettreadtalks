@@ -22,6 +22,7 @@ import {
 } from '../../lib/utils';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
+import { isEligibleStudyDraft, loadTalkFeature } from '../talkFeatures/helpers';
 import { clearTalkDraftStep } from './autoDraft';
 import { insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
@@ -286,6 +287,54 @@ async function clearFailedTranscriptFetches(
 }
 
 /**
+ * Publish a talk and its study draft in one transaction. A missing or empty
+ * study does not block publishing.
+ */
+export const publishTalk = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+
+    if (!talk.title.trim()) {
+      throwValidationError('Title is required to publish', 'title');
+    }
+
+    if (!talk.mediaUrl.trim()) {
+      throwValidationError('Media URL is required to publish', 'mediaUrl');
+    }
+
+    const now = Date.now();
+
+    await ctx.db.patch(talkId, {
+      publishedAt: publishedAtForTalk({
+        currentPublishedAt: talk.publishedAt,
+        status: 'published',
+        wasPublished: talk.status === 'published',
+      }),
+      status: 'published',
+      updatedAt: now,
+    });
+
+    const study = await loadTalkFeature(ctx, { kind: 'study', talkId });
+
+    if (study && isEligibleStudyDraft(study)) {
+      await ctx.db.patch(study._id, {
+        manuallyEditedAt: now,
+        status: 'published',
+        updatedAt: now,
+      });
+    }
+
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
  * Update an existing talk.
  */
 export const updateTalk = mutation({
@@ -398,33 +447,27 @@ export const destroyTalk = mutation({
       table: 'talks',
     });
 
-    const [features, fetches, studies, talksOnTopics, transcripts] =
-      await Promise.all([
-        ctx.db
-          .query('talkFeatures')
-          .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkTranscriptFetches')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkStudies')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talksOnTopics')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-        ctx.db
-          .query('talkTranscripts')
-          .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-          .collect(),
-      ]);
+    const [features, fetches, talksOnTopics, transcripts] = await Promise.all([
+      ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscriptFetches')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talksOnTopics')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscripts')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+    ]);
 
     await deleteAll(ctx, { items: features });
     await deleteAll(ctx, { items: fetches });
-    await deleteAll(ctx, { items: studies });
     await deleteAll(ctx, { items: talksOnTopics });
     await deleteAll(ctx, { items: transcripts });
 

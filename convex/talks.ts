@@ -40,6 +40,7 @@ export const {
   createTalk,
   createTalkTranscriptFetch,
   destroyTalk,
+  publishTalk,
   updateGeneratedTalkSummary,
   updateTalk,
   updateTalkSummary,

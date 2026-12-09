@@ -20,7 +20,8 @@ test('Admin can create a talk and open the transcript tab', async ({
   });
   await talksPage.submitCreateTalk();
 
-  await expect(talksPage.page).toHaveURL(/\/talks\/edit\/[^/?]+/u);
+  await expect(talksPage.page).toHaveURL(/\/manage\/talks\/[^/?]+$/u);
+  await expect(talksPage.editor).toBeVisible();
   await talksPage.openTranscriptTab();
   await expect(talksPage.page.getByTestId('talk-transcript')).toBeVisible();
 });
@@ -32,8 +33,11 @@ test('Signed-in admin can open edit from a talk page', async ({
   await talksPage.openFirst();
   await talksPage.openAdminEdit();
 
-  await expect(talksPage.page).toHaveURL(/\/talks\/edit\//u);
-  await expect(talksPage.editDrawer).toBeVisible();
+  await expect(talksPage.page).toHaveURL(/\/manage\/talks\/[^/?]+$/u);
+  await expect(talksPage.editor).toBeVisible();
+
+  await talksPage.page.reload();
+  await expect(talksPage.editor).toBeVisible();
 });
 
 test('Admin study tab deep link opens the study panel', async ({
@@ -44,11 +48,13 @@ test('Admin study tab deep link opens the study panel', async ({
   await talksPage.openAdminEdit();
   await talksPage.openStudyTab();
 
-  await expect(talksPage.page).toHaveURL(/\/talks\/edit\/[^/]+\/study$/u);
+  await expect(talksPage.page).toHaveURL(
+    /\/manage\/talks\/[^/?]+\?tab=study$/u
+  );
 
   const talkId = talksPage.getEditTalkId();
-  await talksPage.closeEditDrawer();
-  await talksPage.gotoStudy(talkId);
+  await talksPage.gotoManageTalks();
+  await talksPage.gotoEditor(talkId, 'study');
 
   await expect(talksPage.studyPanel).toBeVisible();
 });

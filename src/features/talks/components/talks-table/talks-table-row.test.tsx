@@ -4,7 +4,7 @@ import type { Speaker } from '@/features/speakers/types';
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
 import { Table, TableBody } from '@/components/ui';
-import { buildTalkStudyPath } from '@/features/talks/utils';
+import { buildTalkEditPath } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { describe, expect, it, render, screen } from '@/test';
 
@@ -104,7 +104,7 @@ describe('TalksTableRow', () => {
         <TableBody>
           <TalksTableRow
             actions={null}
-            editHref={buildTalkStudyPath(talk._id)}
+            editHref={buildTalkEditPath(talk._id, 'study')}
             status="draft"
             talk={talk}
           />
@@ -114,7 +114,7 @@ describe('TalksTableRow', () => {
 
     expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
       'href',
-      buildTalkStudyPath(talk._id)
+      buildTalkEditPath(talk._id, 'study')
     );
     expect(screen.queryByTestId('talk-actions-menu')).not.toBeInTheDocument();
   });

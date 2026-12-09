@@ -2,7 +2,8 @@
 
 import type { TalkFeatureFormData } from '@/features/talks/schemas/talk-study-form';
 
-import { StudyStatusSelect } from '@/features/talks/components/study-status-select';
+import { useWatch } from 'react-hook-form';
+
 import { describe, expect, it, render, screen } from '@/test';
 
 import {
@@ -23,11 +24,12 @@ function StudyEditor({
   } | null;
 }) {
   const form = useTalkStudyEditorForm(feature);
+  const status = useWatch({ control: form.control, name: 'status' });
 
   return (
     <>
       <TalkStudyBodyField control={form.control} warningText={null} />
-      <StudyStatusSelect control={form.control} name="status" />
+      <output data-testid="talk-study-status">{status}</output>
     </>
   );
 }
@@ -50,8 +52,7 @@ describe('talk study editor', () => {
     expect(screen.getByTestId('talk-study-field')).toHaveValue(
       'My unsaved study'
     );
-    expect(screen.getByTestId('talk-study-status')).toHaveAttribute(
-      'data-status',
+    expect(screen.getByTestId('talk-study-status')).toHaveTextContent(
       'published'
     );
   });

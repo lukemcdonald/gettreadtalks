@@ -88,7 +88,7 @@ const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
 };
 
 export const TRANSCRIPT_CONFIRM_COST_MESSAGE =
-  'This transcript must be generated from the audio, which costs credits. Confirm the cost on the Transcript tab first.';
+  'This transcript must be generated from the audio, which costs credits.';
 
 export const TRANSCRIPT_OVER_BUDGET_MESSAGE =
   'There are not enough transcript credits left this month. The Transcript tab shows when they reset.';
