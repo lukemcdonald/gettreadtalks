@@ -117,7 +117,7 @@ export function useYouTubeTitleLookup(form: UseFormReturn<TalkFormData>) {
   };
 }
 
-export type YouTubeTitleLookup = ReturnType<typeof useYouTubeTitleLookup>;
+type YouTubeTitleLookup = ReturnType<typeof useYouTubeTitleLookup>;
 
 export function YouTubeTitleLookupStatus({
   lookup,

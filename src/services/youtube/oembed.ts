@@ -2,7 +2,7 @@ const OEMBED_ENDPOINT = 'https://www.youtube.com/oembed';
 const TIMEOUT_MS = 5000;
 const UNAVAILABLE_STATUSES = new Set([400, 401, 403, 404]);
 
-export type YouTubeTitleResult =
+type YouTubeTitleResult =
   | { status: 'failed' | 'unavailable' }
   | { status: 'found'; title: string };
 
