@@ -110,7 +110,6 @@ export async function saveSuggestedTalkDetails(
         generatedAt,
         scripture: generated.scripture.trim() || undefined,
         status: 'ready',
-        // The video's own title beats the model's guess; the model's covers TikTok and pasted transcripts.
         title: source.sourceTitle.trim() || generated.title.trim() || undefined,
         topicIds,
       },

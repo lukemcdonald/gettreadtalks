@@ -247,7 +247,7 @@ function toTranscriptFetchResult(
   mediaUrl: string
 ): TranscriptFetchResult {
   const data = (body ?? {}) as Record<string, unknown>;
-  const text = typeof data.text === 'string' ? data.text.trim() : '';
+  const text = parseOptionalText(data.text);
 
   if (response.ok && text) {
     return toSuccessResult(text, data);
@@ -352,10 +352,8 @@ function toCompleteTalkTranscriptFetchArgs(
           status: 'failed' as const,
         }
       : {
-          ...(result.description
-            ? { sourceDescription: result.description }
-            : {}),
-          ...(result.title ? { sourceTitle: result.title } : {}),
+          sourceDescription: result.description,
+          sourceTitle: result.title,
           status: 'success' as const,
           text: result.text,
         }),
