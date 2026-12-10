@@ -20,8 +20,8 @@ function FillRow({
   current,
   disabled,
   label,
-  onCheckedChange,
   offered,
+  onCheckedChange,
   testId,
 }: {
   checked: boolean;

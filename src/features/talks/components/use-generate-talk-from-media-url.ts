@@ -48,9 +48,16 @@ export function useGenerateTalkFromMediaUrl(mediaUrl: string) {
   const [costPrompt, setCostPrompt] = useState<CostPrompt | null>(null);
   const [isFillOpen, setIsFillOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ message: string; url: string } | null>(
+    null
+  );
   const url = mediaUrl.trim();
   const result = held?.mediaUrl === url ? held : null;
+  const message = status?.url === url ? status.message : null;
+
+  function setMessage(next: string | null) {
+    setStatus(next ? { message: next, url } : null);
+  }
   const isProcessing = result?.status === 'processing';
 
   function show(next: GeneratedTalkResult) {

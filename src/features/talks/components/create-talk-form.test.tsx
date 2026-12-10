@@ -243,4 +243,21 @@ describe('CreateTalkForm Generate', () => {
     expect(screen.queryByText(/Raw upstream failure/u)).toBeNull();
     expect(screen.getByLabelText(/Title/u)).toBeEnabled();
   });
+
+  it('clears a failure message when the media URL changes', async () => {
+    generate.mockResolvedValue({
+      message: 'The video was not found.',
+      status: 'failed',
+    });
+    const { click, generateButton, setMediaUrl } = renderForm();
+
+    await setMediaUrl(URL_A);
+    await click(generateButton);
+    expect(
+      await screen.findByText('The video was not found.')
+    ).toBeInTheDocument();
+
+    await setMediaUrl(URL_B);
+    expect(screen.queryByText('The video was not found.')).toBeNull();
+  });
 });
