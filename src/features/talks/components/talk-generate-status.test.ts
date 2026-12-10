@@ -276,6 +276,36 @@ describe('getTalkGenerationStatus', () => {
     });
   });
 
+  it('reads a missing summary or study service as Off, not failed', () => {
+    expect(
+      status({
+        draftStudy: 'Study service is not configured.',
+        draftSummary: 'Summary service is not configured.',
+        fetch: { status: 'success' },
+        hasTranscript: true,
+      })
+    ).toEqual({
+      study: { kind: 'off', message: 'Study service is not configured.' },
+      summary: { kind: 'off', message: 'Summary service is not configured.' },
+      transcript: { kind: 'ready' },
+    });
+  });
+
+  it('keeps saved content over an Off service', () => {
+    expect(
+      status({
+        draftStudy: 'Study service is not configured.',
+        draftSummary: 'Summary service is not configured.',
+        hasTranscript: true,
+        study: { hasBody: true, status: 'published' },
+        summary: 'Saved summary.',
+      })
+    ).toMatchObject({
+      study: { kind: 'published' },
+      summary: { kind: 'saved' },
+    });
+  });
+
   it('keeps saved and published content when a later attempt failed', () => {
     expect(
       status({
@@ -368,31 +398,37 @@ describe('getTalkNextStep', () => {
       action: 'retry-transcript',
       step: 'transcript',
     });
-    expect(nextStep({ canRetryTranscript: false, stages })).toEqual({
-      action: 'publish',
-      step: 'published',
-    });
+    expect(nextStep({ canRetryTranscript: false, stages })).toBeNull();
   });
 
-  it('offers to generate a failed summary or study again', () => {
+  it('leaves a failed summary or study to its reason, with no retry step', () => {
     expect(
       nextStep({ stages: { ...settled, summary: { kind: 'failed' } } })
-    ).toEqual({ action: 'retry-generate', step: 'summary' });
+    ).toBeNull();
     expect(
       nextStep({ stages: { ...settled, study: { kind: 'failed' } } })
-    ).toEqual({ action: 'retry-generate', step: 'study' });
+    ).toBeNull();
   });
 
-  it('holds Generate again while another stage is working', () => {
+  it('never makes an Off service a step, and still points past it', () => {
     expect(
       nextStep({
         stages: {
-          study: { kind: 'missing' },
-          summary: { kind: 'failed' },
-          transcript: { kind: 'fetching' },
+          ...settled,
+          study: { kind: 'off' },
+          summary: { kind: 'off' },
         },
       })
     ).toBeNull();
+    expect(
+      nextStep({
+        stages: {
+          ...settled,
+          study: { kind: 'draft' },
+          summary: { kind: 'off' },
+        },
+      })
+    ).toEqual({ action: 'review', step: 'study' });
   });
 
   it('points at a summary draft before a study draft', () => {
@@ -413,17 +449,14 @@ describe('getTalkNextStep', () => {
     ).toEqual({ action: 'review', step: 'study' });
   });
 
-  it('offers Publish once the study has been reviewed', () => {
+  it('offers nothing on an unpublished talk once every stage is settled', () => {
+    expect(nextStep()).toBeNull();
     expect(
       nextStep({
         isStudyReviewed: true,
         stages: { ...settled, study: { kind: 'draft' } },
       })
-    ).toEqual({ action: 'publish', step: 'published' });
-  });
-
-  it('offers Publish when every stage is settled, including unavailable ones', () => {
-    expect(nextStep()).toEqual({ action: 'publish', step: 'published' });
+    ).toBeNull();
     expect(
       nextStep({
         stages: {
@@ -432,32 +465,7 @@ describe('getTalkNextStep', () => {
           transcript: { kind: 'unavailable' },
         },
       })
-    ).toEqual({ action: 'publish', step: 'published' });
-  });
-
-  it('offers nothing while a stage is still working', () => {
-    expect(
-      nextStep({
-        stages: {
-          study: { kind: 'missing' },
-          summary: { kind: 'missing' },
-          transcript: { kind: 'fetching' },
-        },
-      })
     ).toBeNull();
-    expect(
-      nextStep({
-        stages: {
-          ...settled,
-          study: { kind: 'waiting' },
-          summary: { kind: 'generating' },
-        },
-      })
-    ).toBeNull();
-  });
-
-  it('holds Publish while the details have validation errors', () => {
-    expect(nextStep({ hasValidationErrors: true })).toBeNull();
   });
 
   it('offers Publish study on a published talk with a reviewed study draft', () => {

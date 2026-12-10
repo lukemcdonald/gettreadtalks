@@ -10,6 +10,27 @@ export interface TalkUrlChange {
   oldUrl: string;
 }
 
+export type TalkMainAction = 'publish' | 'save' | 'unpublish';
+
+/** The sidebar main button's mode: the selected status against the saved one. */
+export function getTalkMainAction(
+  savedStatus: TalkFormData['status'],
+  selectedStatus: TalkFormData['status']
+): TalkMainAction {
+  const isPublished = savedStatus === 'published';
+  const willPublish = selectedStatus === 'published';
+
+  if (willPublish && !isPublished) {
+    return 'publish';
+  }
+
+  if (isPublished && !willPublish) {
+    return 'unpublish';
+  }
+
+  return 'save';
+}
+
 export function getTalkFormValues(talk: TalkWithTopicIds): TalkFormData {
   return {
     collectionId: talk.collectionId,

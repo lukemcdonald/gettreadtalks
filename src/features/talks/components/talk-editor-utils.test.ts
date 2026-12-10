@@ -3,7 +3,11 @@ import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
 import { describe, expect, it } from '@/test';
 
-import { getTalkFormValues, getUrlChangeForTalk } from './talk-editor-utils';
+import {
+  getTalkFormValues,
+  getTalkMainAction,
+  getUrlChangeForTalk,
+} from './talk-editor-utils';
 
 const speakerId = 'speakers:jones' as Talk['speakerId'];
 const otherSpeakerId = 'speakers:piper' as Talk['speakerId'];
@@ -155,5 +159,16 @@ describe('getUrlChangeForTalk', () => {
       newUrl: '/talks/<new-speaker>/no-condemnation',
       oldUrl: '/talks/<speaker>/the-cross',
     });
+  });
+});
+
+describe('getTalkMainAction', () => {
+  it('names Publish and Unpublish only for those transitions', () => {
+    expect(getTalkMainAction('backlog', 'published')).toBe('publish');
+    expect(getTalkMainAction('published', 'backlog')).toBe('unpublish');
+    expect(getTalkMainAction('published', 'archived')).toBe('unpublish');
+    expect(getTalkMainAction('published', 'published')).toBe('save');
+    expect(getTalkMainAction('backlog', 'archived')).toBe('save');
+    expect(getTalkMainAction('approved', 'approved')).toBe('save');
   });
 });

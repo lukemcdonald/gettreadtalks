@@ -9,12 +9,14 @@ import { describe, expect, it, render, screen, waitFor, within } from '@/test';
 import { TalkEditor } from './talk-editor';
 
 const {
+  createTalkTranscriptFetch,
   publishTalkAction,
   queryResults,
   updateTalkAction,
   updateTalkFeatureAction,
   updateTalkTranscript,
 } = vi.hoisted(() => ({
+  createTalkTranscriptFetch: vi.fn(),
   publishTalkAction: vi.fn(),
   queryResults: new Map<string, unknown>(),
   updateTalkAction: vi.fn(),
@@ -24,10 +26,17 @@ const {
 
 vi.mock('convex/react', () => ({
   useAction: () => vi.fn(),
-  useMutation: (mutation: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(mutation) === 'talks:updateTalkTranscript'
+  useMutation: (mutation: Parameters<typeof getFunctionName>[0]) => {
+    const name = getFunctionName(mutation);
+
+    if (name === 'talks:createTalkTranscriptFetch') {
+      return createTalkTranscriptFetch;
+    }
+
+    return name === 'talks:updateTalkTranscript'
       ? updateTalkTranscript
-      : vi.fn(),
+      : vi.fn();
+  },
   useQuery: (query: Parameters<typeof getFunctionName>[0], args: unknown) =>
     args === 'skip' ? undefined : queryResults.get(getFunctionName(query)),
 }));
@@ -75,18 +84,43 @@ const talk = {
   topicIds: [],
 } as TalkWithTopicIds;
 
+/** Loads the progress queries so the sidebar shows progress rows and next steps. */
+function loadPipeline({
+  fetch = { status: 'success' },
+  study = null,
+}: {
+  fetch?: Record<string, unknown> | null;
+  study?: { hasBody: boolean; status: 'draft' | 'published' } | null;
+} = {}) {
+  queryResults.set(
+    'talks:getTalkTranscript',
+    fetch?.status === 'success' ? { text: 'Words' } : null
+  );
+  queryResults.set('talks:getTalkTranscriptFetch', fetch);
+  queryResults.set('talkFeatures:getTalkFeatureProgress', study);
+}
+
 function renderEditor({
   detailSuggestions,
+  draftStudy,
+  draftSummary,
   status = 'backlog',
   statusPrefill,
 }: {
   detailSuggestions?: Talk['detailSuggestions'];
+  draftStudy?: string;
+  draftSummary?: string;
   status?: Talk['status'];
   statusPrefill?: 'archived';
 } = {}) {
   const editorTalk = { ...talk, status };
 
-  queryResults.set('talks:getTalk', { ...editorTalk, detailSuggestions });
+  queryResults.set('talks:getTalk', {
+    ...editorTalk,
+    detailSuggestions,
+    draftStudy,
+    draftSummary,
+  });
 
   const view = render(
     <TalkEditor
@@ -100,18 +134,26 @@ function renderEditor({
 
   return {
     ...view,
-    rerenderEditor: () => {
+    rerenderEditor: (next: Partial<TalkWithTopicIds> = {}) => {
       view.rerender(
         <TalkEditor
           collections={[]}
           speakers={[]}
           statusPrefill={statusPrefill}
-          talk={editorTalk}
+          talk={{ ...editorTalk, ...next }}
           topics={[]}
         />
       );
     },
   };
+}
+
+async function selectStatus(
+  click: (element: Element) => Promise<void>,
+  name: string
+) {
+  await click(screen.getByRole('combobox', { name: 'Status' }));
+  await click(await screen.findByRole('option', { name }));
 }
 
 function saveSucceeds() {
@@ -129,6 +171,8 @@ describe('TalkEditor', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/manage/talks/talks:the-cross');
     queryResults.clear();
+    createTalkTranscriptFetch.mockReset();
+    createTalkTranscriptFetch.mockResolvedValue(null);
     publishTalkAction.mockReset();
     updateTalkAction.mockReset();
     updateTalkFeatureAction.mockReset();
@@ -388,69 +432,338 @@ describe('TalkEditor', () => {
     });
   });
 
-  it('lists Published as a status only while the talk is published', async () => {
+  it('lists every status, Published included, on an unpublished talk', async () => {
     const { click } = renderEditor();
 
     await click(screen.getByRole('combobox', { name: 'Status' }));
 
+    await screen.findByRole('option', { name: 'Published' });
+
     expect(
-      await screen.findByRole('option', { name: 'Archived' })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('option', { name: 'Published' })
-    ).not.toBeInTheDocument();
+      screen.getAllByRole('option').map((option) => option.textContent)
+    ).toEqual(['Backlog', 'Approved', 'Published', 'Archived']);
   });
 
-  it('holds Publish and says why while the details are invalid', async () => {
-    const { clear, click } = renderEditor();
+  it('shows the save state in the sidebar and no status badge in the header', async () => {
+    const { type } = renderEditor();
+    const header = screen.getByRole('banner');
 
-    await clear(screen.getByRole('textbox', { name: /Title/u }));
-    await click(screen.getByRole('textbox', { name: /Scripture/u }));
-
-    expect(await screen.findByTestId('editor-publish-reason')).toBeVisible();
-    expect(screen.getByTestId('editor-publish')).toBeDisabled();
-  });
-
-  it('saves unsaved edits before publishing', async () => {
-    saveSucceeds();
-    publishTalkAction.mockResolvedValue({ data: null, success: true });
-    const { click, type } = renderEditor();
+    expect(within(header).queryByText('Draft')).toBeNull();
+    expect(within(header).queryByTestId('editor-save-state')).toBeNull();
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent('Saved');
 
     await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
-    await click(screen.getByTestId('editor-publish'));
+
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent(
+      'Unsaved changes'
+    );
+  });
+
+  it('publishes under the saved status, then reads Save once published', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({ data: null, success: true });
+    const { click, rerenderEditor, type } = renderEditor();
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+    await selectStatus(click, 'Published');
+
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Publish');
+
+    await click(screen.getByTestId('editor-save'));
 
     await waitFor(() => {
       expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
     });
+    expect(updateTalkAction).toHaveBeenCalledWith(
+      expect.objectContaining({ scripture: 'John 3', status: 'backlog' }),
+      talk._id,
+      undefined
+    );
     expect(updateTalkAction.mock.invocationCallOrder[0]).toBeLessThan(
       publishTalkAction.mock.invocationCallOrder[0] ?? 0
     );
+
+    // The server refresh after publishing brings the published talk back.
+    rerenderEditor({ scripture: 'John 3', status: 'published' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('editor-save')).toHaveTextContent('Save');
+    });
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent(
+      'Published'
+    );
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent('Saved');
   });
 
-  it('recovers Publish and shows a plain error when publishing throws', async () => {
+  it('publishes a talk with no stored status without saving it as Published', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({
+      data: { talkId: talk._id },
+      success: true,
+    });
+    // A legacy talk saved before status existed.
+    const { click } = renderEditor({ status: null as never });
+
+    await selectStatus(click, 'Published');
+    await click(screen.getByTestId('editor-save'));
+
+    await waitFor(() => {
+      expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
+    });
+    expect(updateTalkAction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'backlog' }),
+      talk._id,
+      undefined
+    );
+  });
+
+  it('keeps the chosen status unsaved when publishing fails', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({
+      errors: { _form: 'Add a speaker before publishing.' },
+      success: false,
+    });
+    const { click } = renderEditor();
+
+    await selectStatus(click, 'Published');
+    await click(screen.getByTestId('editor-save'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Add a speaker before publishing.'
+    );
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent(
+      'Unsaved changes'
+    );
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Publish');
+  });
+
+  it('holds Publish and says why under the button while the details are invalid', async () => {
+    const { clear, click } = renderEditor();
+
+    await clear(screen.getByRole('textbox', { name: /Title/u }));
+    await click(screen.getByRole('textbox', { name: /Scripture/u }));
+    await selectStatus(click, 'Published');
+
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Publish');
+    expect(screen.getByTestId('editor-save')).toBeDisabled();
+    expect(screen.getByTestId('editor-publish-reason')).toHaveTextContent(
+      'Fix the highlighted details to publish.'
+    );
+  });
+
+  it('unpublishes with the chosen status and no confirm', async () => {
+    saveSucceeds();
+    const { click } = renderEditor({ status: 'published' });
+
+    await selectStatus(click, 'Backlog');
+
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Unpublish');
+
+    await click(screen.getByTestId('editor-save'));
+
+    await waitFor(() => {
+      expect(updateTalkAction).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'backlog' }),
+        talk._id,
+        undefined
+      );
+    });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(publishTalkAction).not.toHaveBeenCalled();
+  });
+
+  it('still confirms a URL change when unpublishing', async () => {
+    saveSucceeds();
+    const { click, type } = renderEditor({ status: 'published' });
+
+    const slug = screen.getByRole('textbox', { name: /Slug/u });
+
+    await click(slug);
+    await type(slug, '-again');
+    await selectStatus(click, 'Backlog');
+    await click(screen.getByTestId('editor-save'));
+
+    expect(
+      await screen.findByRole('alertdialog', {
+        name: 'This will change the talk URL',
+      })
+    ).toBeInTheDocument();
+    expect(updateTalkAction).not.toHaveBeenCalled();
+  });
+
+  it('reads Save for an edit to a published talk', async () => {
+    const { type } = renderEditor({ status: 'published' });
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Save');
+  });
+
+  it('recovers Publish and shows a plain error under the button when publishing throws', async () => {
     publishTalkAction.mockRejectedValue(new Error('Network down'));
     const { click } = renderEditor();
 
-    await click(screen.getByTestId('editor-publish'));
+    await selectStatus(click, 'Published');
+    await click(screen.getByTestId('editor-save'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Something went wrong. Please try again.'
     );
-    expect(screen.getByTestId('editor-publish')).not.toHaveAttribute(
+    expect(screen.getByTestId('editor-save')).not.toHaveAttribute(
       'data-loading'
     );
   });
 
-  it('offers Publish study only on a published talk with a study draft', () => {
+  it('offers Publish study under Save on a published talk with a reviewed study draft', async () => {
+    publishTalkAction.mockResolvedValue({ data: null, success: true });
     queryResults.set('talkFeatures:getTalkFeature', {
       body: '## Study',
       kind: 'study',
+      manuallyEditedAt: 1,
       status: 'draft',
     });
-    renderEditor({ status: 'published' });
+    loadPipeline({ study: { hasBody: true, status: 'draft' } });
+    const { click } = renderEditor({ status: 'published' });
 
-    expect(screen.getByTestId('editor-publish')).toHaveTextContent(
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Save');
+
+    await click(screen.getByTestId('talk-pipeline-action'));
+
+    expect(screen.getByTestId('talk-pipeline-action')).toHaveTextContent(
       'Publish study'
     );
+    await waitFor(() => {
+      expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
+    });
+  });
+
+  it('reads Off for a missing summary service and keeps Generate to retry', () => {
+    loadPipeline();
+    renderEditor({ draftSummary: 'Summary service is not configured.' });
+
+    expect(screen.getByTestId('talk-pipeline-summary')).toHaveTextContent(
+      'SummaryOff'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Why is Summary off?' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByTestId('talk-pipeline-action')).toBeNull();
+    expect(screen.getByTestId('generate-summary')).toBeEnabled();
+  });
+
+  it('retries a failed transcript fetch from the next step', async () => {
+    loadPipeline({
+      fetch: {
+        errorCode: 'UPSTREAM_ERROR',
+        message: 'Transcript service returned an error.',
+        status: 'failed',
+      },
+    });
+    const { click } = renderEditor();
+    const retry = screen.getByTestId('talk-pipeline-action');
+
+    expect(retry).toHaveTextContent('Retry');
+
+    await click(retry);
+
+    expect(createTalkTranscriptFetch).toHaveBeenCalledWith({
+      confirmRefetch: false,
+      talkId: talk._id,
+    });
+  });
+
+  it('shows a failed study reason under the main button', () => {
+    loadPipeline();
+    renderEditor({ draftStudy: 'Study service returned an error.' });
+
+    expect(screen.getByTestId('talk-pipeline-study')).toHaveTextContent(
+      'StudyFailed'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Study service returned an error.'
+    );
+    expect(screen.queryByTestId('talk-pipeline-action')).toBeNull();
+  });
+
+  it('flags the mobile bar and opens Confirm cost in its drawer', async () => {
+    loadPipeline({
+      fetch: {
+        errorCode: 'NEEDS_CONFIRMATION',
+        message: 'No captions.',
+        status: 'failed',
+      },
+    });
+    const { click } = renderEditor();
+    const trigger = screen.getByTestId('editor-bar-trigger');
+
+    expect(trigger).toHaveAccessibleName(
+      'Show status and progress. Needs attention'
+    );
+
+    await click(trigger);
+
+    const drawer = await screen.findByRole('dialog');
+    const confirm = within(drawer).getByTestId('talk-pipeline-action');
+
+    expect(document.querySelectorAll('#status')).toHaveLength(1);
+
+    expect(confirm).toHaveTextContent('Confirm cost');
+
+    await click(confirm);
+
+    expect(createTalkTranscriptFetch).toHaveBeenCalledWith({
+      confirmCost: true,
+      confirmRefetch: false,
+      talkId: talk._id,
+    });
+  });
+
+  it('shows no attention on the mobile bar when nothing waits', () => {
+    loadPipeline();
+    renderEditor();
+
+    expect(screen.getByTestId('editor-bar-trigger')).toHaveAccessibleName(
+      'Show status and progress'
+    );
+    expect(screen.queryByTestId('editor-bar-attention')).toBeNull();
+  });
+
+  it('publishes from the mobile bar without opening the drawer', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({ data: null, success: true });
+    const { click } = renderEditor();
+
+    await selectStatus(click, 'Published');
+
+    expect(screen.getByTestId('editor-bar-action')).toHaveTextContent(
+      'Publish'
+    );
+
+    await click(screen.getByTestId('editor-bar-action'));
+
+    await waitFor(() => {
+      expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes the drawer when Review switches tabs', async () => {
+    loadPipeline({ study: { hasBody: true, status: 'draft' } });
+    const { click } = renderEditor();
+
+    await click(screen.getByTestId('editor-bar-trigger'));
+
+    const drawer = await screen.findByRole('dialog');
+
+    await click(within(drawer).getByTestId('talk-pipeline-action'));
+
+    expect(screen.getByTestId('edit-talk-tab-study')).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

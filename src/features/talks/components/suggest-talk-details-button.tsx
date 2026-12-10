@@ -92,17 +92,20 @@ function formatSuggestStatus(args: {
   return args.isEmptyRun ? EMPTY_TEXT : null;
 }
 
-export function SuggestTalkDetailsButton({
-  hasNewSuggestions,
+export type SuggestTalkDetails = ReturnType<typeof useSuggestTalkDetails>;
+
+/** Lives in the editor, not the button, so a run's state survives the drawer closing. */
+export function useSuggestTalkDetails({
+  form,
   hasTranscript,
-  suggestions,
   talkId,
 }: {
-  hasNewSuggestions: boolean;
+  form: UseFormReturn<TalkFormData>;
   hasTranscript: boolean;
-  suggestions: TalkDetailSuggestions | undefined;
   talkId: TalkId;
 }) {
+  const talk = useQuery(api.talks.getTalk, { id: talkId });
+  const suggestions = talk?.detailSuggestions;
   const suggest = useAction(api.talks.suggestTalkDetails);
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -114,20 +117,28 @@ export function SuggestTalkDetailsButton({
   const isPending = isRunning || suggestions?.status === 'pending';
   const isRunResultShown = suggestions?.generatedAt === run?.generatedAt;
 
+  // Read once when the result arrives, so the editor need not watch every field.
   if (run && run.isEmpty === undefined && isRunResultShown) {
-    setRun({ ...run, isEmpty: !hasNewSuggestions });
+    const { format, scripture, title, topicIds } = form.getValues();
+    const visible = getVisibleTalkSuggestions(suggestions, {
+      format,
+      scripture,
+      title,
+      topicIds,
+    });
+
+    setRun({
+      ...run,
+      isEmpty: !(
+        visible.format ||
+        visible.scripture ||
+        visible.title ||
+        visible.topicIds.length > 0
+      ),
+    });
   }
 
-  const statusText = formatSuggestStatus({
-    error,
-    hasTranscript,
-    // "No new suggestions." describes only a run that produced nothing visible.
-    isEmptyRun: isRunResultShown && run?.isEmpty === true,
-    isPending,
-    suggestions,
-  });
-
-  async function handleClick() {
+  async function handleSuggest() {
     setError(null);
     setIsRunning(true);
 
@@ -146,13 +157,33 @@ export function SuggestTalkDetailsButton({
     setIsRunning(false);
   }
 
+  return {
+    handleSuggest,
+    // A stored pending left by a crashed run must not block a retry.
+    isDisabled: !hasTranscript || isRunning,
+    isRunning,
+    statusText: formatSuggestStatus({
+      error,
+      hasTranscript,
+      // "No new suggestions." describes only a run that produced nothing visible.
+      isEmptyRun: isRunResultShown && run?.isEmpty === true,
+      isPending,
+      suggestions,
+    }),
+  };
+}
+
+export function SuggestTalkDetailsButton({
+  suggest,
+}: {
+  suggest: SuggestTalkDetails;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        // A stored pending left by a crashed run must not block a retry.
-        disabled={!hasTranscript || isRunning}
-        loading={isRunning}
-        onClick={handleClick}
+        disabled={suggest.isDisabled}
+        loading={suggest.isRunning}
+        onClick={suggest.handleSuggest}
         size="sm"
         type="button"
         variant="outline"
@@ -164,7 +195,7 @@ export function SuggestTalkDetailsButton({
         className="text-muted-foreground text-sm"
         data-testid="suggest-details-status"
       >
-        {statusText}
+        {suggest.statusText}
       </output>
     </div>
   );
