@@ -142,7 +142,8 @@ export function TalkEditor({
   return (
     <>
       <EditorShell
-        actions={sidebar}
+        // One copy at a time, so the drawer's fields never share ids with the aside.
+        actions={isDrawerOpen ? null : sidebar}
         backHref={backHref}
         backLabel="Talks"
         mobileBar={

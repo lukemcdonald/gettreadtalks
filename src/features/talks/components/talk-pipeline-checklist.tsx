@@ -163,28 +163,21 @@ export function useTalkPipeline({
 
   return {
     alerts,
+    handleNextStep,
     isNextStepDisabled:
       nextStep?.action === 'confirm-cost' && !transcriptFetch.canFetch,
     nextStep,
-    handleNextStep,
     stages,
   };
 }
 
-function TalkStageDot({
-  className,
-  stage,
-}: {
-  className?: string;
-  stage: TalkGenerationStage;
-}) {
+function TalkStageDot({ stage }: { stage: TalkGenerationStage }) {
   return (
     <span
       aria-hidden
       className={cn(
         'size-2 shrink-0 rounded-full',
-        STAGE_DOT_CLASS[stage.kind],
-        className
+        STAGE_DOT_CLASS[stage.kind]
       )}
     />
   );

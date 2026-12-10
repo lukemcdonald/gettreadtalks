@@ -54,6 +54,19 @@ async function getValidValues<TFieldValues extends FieldValues>(
   return (await form.trigger()) ? form.getValues() : null;
 }
 
+/** Makes `written` the saved status, so a different selected status stays an unsaved edit. */
+function keepSelectedStatusUnsaved(
+  form: UseFormReturn<TalkFormData>,
+  written: TalkFormData['status']
+) {
+  const selected = form.getValues('status');
+
+  if (selected !== written) {
+    form.resetField('status', { defaultValue: written });
+    form.setValue('status', selected, { shouldDirty: true });
+  }
+}
+
 function useTalkDetailsForm(
   talk: TalkWithTopicIds,
   statusPrefill?: StatusPrefill
@@ -219,12 +232,12 @@ export function useTalkEditor({
       return null;
     }
 
-    const saved = await detailsSubmit.submitValues(
-      status ? { ...values, status } : values
-    );
+    const sent = { ...values, status: status ?? values.status };
+    const saved = await detailsSubmit.submitValues(sent);
 
     if (saved) {
       resetToSubmittedValues(summary.form, summaryValues);
+      keepSelectedStatusUnsaved(details.form, sent.status);
     }
 
     return saved;

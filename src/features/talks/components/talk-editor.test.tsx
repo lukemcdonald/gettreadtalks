@@ -495,6 +495,26 @@ describe('TalkEditor', () => {
     expect(screen.getByTestId('editor-save-state')).toHaveTextContent('Saved');
   });
 
+  it('keeps the chosen status unsaved when publishing fails', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({
+      errors: { _form: 'Add a speaker before publishing.' },
+      success: false,
+    });
+    const { click } = renderEditor();
+
+    await selectStatus(click, 'Published');
+    await click(screen.getByTestId('editor-save'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Add a speaker before publishing.'
+    );
+    expect(screen.getByTestId('editor-save-state')).toHaveTextContent(
+      'Unsaved changes'
+    );
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Publish');
+  });
+
   it('holds Publish and says why under the button while the details are invalid', async () => {
     const { clear, click } = renderEditor();
 
@@ -642,6 +662,8 @@ describe('TalkEditor', () => {
 
     const drawer = await screen.findByRole('dialog');
     const confirm = within(drawer).getByTestId('talk-pipeline-action');
+
+    expect(document.querySelectorAll('#status')).toHaveLength(1);
 
     expect(confirm).toHaveTextContent('Confirm cost');
 
