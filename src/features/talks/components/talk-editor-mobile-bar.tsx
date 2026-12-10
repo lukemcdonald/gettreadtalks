@@ -18,7 +18,6 @@ import { TALK_MAIN_ACTION_LABEL } from '@/features/talks/components/talk-editor-
 import { TalkPipelineDots } from '@/features/talks/components/talk-pipeline-checklist';
 
 interface TalkEditorMobileBarProps {
-  /** The full sidebar box, shown in the drawer. */
   children: ReactNode;
   isMainActionDisabled: boolean;
   isMainActionPending: boolean;

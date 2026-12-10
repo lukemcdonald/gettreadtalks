@@ -43,12 +43,6 @@ export function useTalkDetailSuggestions(
   const options = { shouldDirty: true, shouldValidate: true };
 
   return {
-    hasNewSuggestions: Boolean(
-      visible.format ||
-      visible.scripture ||
-      visible.title ||
-      visible.topicIds.length > 0
-    ),
     handleDismiss: (part: SuggestionPart) => {
       dismiss.mutate({ part, talkId });
     },
@@ -100,18 +94,18 @@ function formatSuggestStatus(args: {
 
 export type SuggestTalkDetails = ReturnType<typeof useSuggestTalkDetails>;
 
-/** Runs Suggest details and words its status; the editor calls it once so the state outlives the drawer. */
+/** Lives in the editor, not the button, so a run's state survives the drawer closing. */
 export function useSuggestTalkDetails({
-  hasNewSuggestions,
+  form,
   hasTranscript,
-  suggestions,
   talkId,
 }: {
-  hasNewSuggestions: boolean;
+  form: UseFormReturn<TalkFormData>;
   hasTranscript: boolean;
-  suggestions: TalkDetailSuggestions | undefined;
   talkId: TalkId;
 }) {
+  const talk = useQuery(api.talks.getTalk, { id: talkId });
+  const suggestions = talk?.detailSuggestions;
   const suggest = useAction(api.talks.suggestTalkDetails);
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
@@ -123,8 +117,25 @@ export function useSuggestTalkDetails({
   const isPending = isRunning || suggestions?.status === 'pending';
   const isRunResultShown = suggestions?.generatedAt === run?.generatedAt;
 
+  // Read once when the result arrives, so the editor need not watch every field.
   if (run && run.isEmpty === undefined && isRunResultShown) {
-    setRun({ ...run, isEmpty: !hasNewSuggestions });
+    const { format, scripture, title, topicIds } = form.getValues();
+    const visible = getVisibleTalkSuggestions(suggestions, {
+      format,
+      scripture,
+      title,
+      topicIds,
+    });
+
+    setRun({
+      ...run,
+      isEmpty: !(
+        visible.format ||
+        visible.scripture ||
+        visible.title ||
+        visible.topicIds.length > 0
+      ),
+    });
   }
 
   async function handleSuggest() {

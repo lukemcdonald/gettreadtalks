@@ -58,7 +58,6 @@ export function isTalkDraftStatus(value: string | null | undefined) {
   );
 }
 
-/** True when a generation run recorded that its AI service is not configured. */
 export function isTalkServiceOff(draft: string | null | undefined) {
   return (
     draft !== undefined && draft !== null && TALK_SERVICE_OFF_TEXT.has(draft)

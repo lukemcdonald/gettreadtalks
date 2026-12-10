@@ -102,7 +102,6 @@ export function TalkSummaryFields({
             {fieldState.error ? (
               <FieldError match>{fieldState.error.message}</FieldError>
             ) : null}
-            {/* Regenerating a filled summary means clearing it first. */}
             {field.value?.trim() ? null : (
               <TalkSummaryGenerate
                 canGenerate={canGenerate}

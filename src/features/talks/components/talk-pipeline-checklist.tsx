@@ -255,7 +255,6 @@ function PipelineRow({
   );
 }
 
-/** Transcript, summary and study as one compact row each. */
 export function TalkPipelineChecklist({
   stages,
 }: {

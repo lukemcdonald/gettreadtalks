@@ -21,10 +21,7 @@ import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';
 import { EditTalkStudyPanel } from '@/features/talks/components/edit-talk-study-panel';
 import { EditTalkTabs } from '@/features/talks/components/edit-talk-tabs';
 import { EditTalkTranscriptPanel } from '@/features/talks/components/edit-talk-transcript-panel';
-import {
-  useSuggestTalkDetails,
-  useTalkDetailSuggestions,
-} from '@/features/talks/components/suggest-talk-details-button';
+import { useSuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import { TalkEditorMobileBar } from '@/features/talks/components/talk-editor-mobile-bar';
 import {
   TalkEditorSidebar,
@@ -90,7 +87,6 @@ export function TalkEditor({
     isPending: isSaving,
   });
 
-  /** Tab switches from the drawer close it so the tab is visible. */
   function showTab(tab: EditTalkTab) {
     setIsDrawerOpen(false);
     tabs.handleTabChange(tab);
@@ -104,11 +100,9 @@ export function TalkEditor({
     onShowTab: showTab,
     talkId: talk._id,
   });
-  const suggestions = useTalkDetailSuggestions(details.form, talk._id);
   const suggest = useSuggestTalkDetails({
-    hasNewSuggestions: suggestions.hasNewSuggestions,
+    form: details.form,
     hasTranscript: summary.hasTranscript,
-    suggestions: suggestions.suggestions,
     talkId: talk._id,
   });
 
