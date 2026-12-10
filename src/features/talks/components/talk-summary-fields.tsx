@@ -102,12 +102,14 @@ export function TalkSummaryFields({
             {fieldState.error ? (
               <FieldError match>{fieldState.error.message}</FieldError>
             ) : null}
-            <TalkSummaryGenerate
-              canGenerate={canGenerate}
-              hasTranscript={hasTranscript}
-              onFlagsChange={onFlagsChange}
-              talkId={talkId}
-            />
+            {field.value?.trim() ? null : (
+              <TalkSummaryGenerate
+                canGenerate={canGenerate}
+                hasTranscript={hasTranscript}
+                onFlagsChange={onFlagsChange}
+                talkId={talkId}
+              />
+            )}
             {summaryFlags.length > 0 ? (
               <p
                 className="text-muted-foreground text-sm"

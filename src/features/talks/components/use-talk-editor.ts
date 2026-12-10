@@ -54,6 +54,20 @@ async function getValidValues<TFieldValues extends FieldValues>(
   return (await form.trigger()) ? form.getValues() : null;
 }
 
+/** Makes `written` the saved status, so a different selected status stays an unsaved edit. */
+function keepSelectedStatusUnsaved(
+  form: UseFormReturn<TalkFormData>,
+  written: TalkFormData['status']
+) {
+  const selected = form.getValues('status');
+
+  form.resetField('status', { defaultValue: written });
+
+  if (selected !== written) {
+    form.setValue('status', selected, { shouldDirty: true });
+  }
+}
+
 function useTalkDetailsForm(
   talk: TalkWithTopicIds,
   statusPrefill?: StatusPrefill
@@ -198,7 +212,8 @@ export function useTalkEditor({
 
   // Each save step reads `form.formState` at call time, not a render-time
   // copy, so edits made while an earlier step was saving are not skipped.
-  async function saveDetails() {
+  /** `status` overrides the selected one, so Publish never writes Published itself. */
+  async function saveDetails(status?: TalkFormData['status']) {
     if (!(details.form.formState.isDirty || summary.form.formState.isDirty)) {
       return true;
     }
@@ -218,10 +233,12 @@ export function useTalkEditor({
       return null;
     }
 
-    const saved = await detailsSubmit.submitValues(values);
+    const sent = { ...values, status: status ?? values.status };
+    const saved = await detailsSubmit.submitValues(sent);
 
     if (saved) {
       resetToSubmittedValues(summary.form, summaryValues);
+      keepSelectedStatusUnsaved(details.form, sent.status);
     }
 
     return saved;
@@ -262,7 +279,7 @@ export function useTalkEditor({
   }
 
   /** Saves every dirty part; resolves `true` when nothing is left unsaved. */
-  async function save() {
+  async function save(detailsStatus?: TalkFormData['status']) {
     if (isSaving) {
       return false;
     }
@@ -271,7 +288,7 @@ export function useTalkEditor({
     setFailedPart(null);
     setIsSaving(true);
 
-    const saved = await saveParts()
+    const saved = await saveParts(detailsStatus)
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
         return false;
@@ -283,7 +300,10 @@ export function useTalkEditor({
     return saved;
   }
 
-  /** Saves anything unsaved, then publishes the talk and its study draft. */
+  /**
+   * Saves anything unsaved under the saved status, then publishes the talk
+   * and its study draft, so a failed publish never leaves the talk live.
+   */
   async function handlePublish() {
     if (isPublishing) {
       return;
@@ -291,7 +311,7 @@ export function useTalkEditor({
 
     setIsPublishing(true);
 
-    const result = await save()
+    const result = await save(talk.status ?? 'backlog')
       .then((saved) => (saved ? publishTalkAction(talk._id) : null))
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
@@ -310,9 +330,9 @@ export function useTalkEditor({
     }
   }
 
-  async function saveParts() {
+  async function saveParts(detailsStatus?: TalkFormData['status']) {
     const steps = [
-      ['details', saveDetails],
+      ['details', () => saveDetails(detailsStatus)],
       ['study', saveStudy],
       ['transcript', saveTranscript],
     ] as const;

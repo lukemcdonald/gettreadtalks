@@ -1,175 +1,88 @@
-/// <reference types="vitest/globals" />
-
-import type { TalkId } from '@/features/talks/types';
-
-import { getFunctionName } from 'convex/server';
-
 import { describe, expect, it, render, screen, within } from '@/test';
 
+import { getTalkGenerationStatus } from './talk-generate-status';
 import { TalkPipelineChecklist } from './talk-pipeline-checklist';
 
-const { createFetch, generateSummary, queryResults } = vi.hoisted(() => ({
-  createFetch: vi.fn(),
-  generateSummary: vi.fn(),
-  queryResults: new Map<string, unknown>(),
-}));
-
-vi.mock('convex/react', () => ({
-  useAction: (action: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(action) === 'talks:generateTalkSummary'
-      ? generateSummary
-      : vi.fn(),
-  useMutation: (mutation: Parameters<typeof getFunctionName>[0]) =>
-    getFunctionName(mutation) === 'talks:createTalkTranscriptFetch'
-      ? createFetch
-      : vi.fn(),
-  useQuery: (query: Parameters<typeof getFunctionName>[0]) =>
-    queryResults.get(getFunctionName(query)),
-}));
-
-vi.mock('@/features/talks/actions/update-talks-cache', () => ({
-  updateTalksCacheAction: vi.fn(),
-}));
-
-const talkId = 'talks:the-cross' as TalkId;
-
-function renderChecklist({
-  draftSummary,
-  fetch = null,
-  mediaUrl = 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-  onSave = vi.fn().mockResolvedValue(true),
-}: {
-  draftSummary?: string;
-  fetch?: Record<string, unknown> | null;
-  mediaUrl?: string;
-  onSave?: () => Promise<boolean>;
-}) {
-  queryResults.set('talks:getTalk', {
-    _id: talkId,
-    draftSummary,
-    mediaUrl,
-    status: 'backlog',
-    title: 'The Cross',
+function renderChecklist(
+  overrides: Partial<Parameters<typeof getTalkGenerationStatus>[0]> = {}
+) {
+  const stages = getTalkGenerationStatus({
+    fetch: { status: 'success' },
+    hasTranscript: true,
+    mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+    study: null,
+    ...overrides,
   });
-  queryResults.set('talks:getTalkTranscript', null);
-  queryResults.set('talks:getTalkTranscriptFetch', fetch);
-  queryResults.set('talkFeatures:getTalkFeatureProgress', null);
 
-  return render(
-    <TalkPipelineChecklist
-      details={{ hasErrors: false, isDirty: false }}
-      isPublishing={false}
-      isStudyReviewed={false}
-      onPublish={vi.fn()}
-      onSave={onSave}
-      onShowTab={vi.fn()}
-      talkId={talkId}
-    />
-  );
+  return render(<TalkPipelineChecklist stages={stages} />);
 }
 
 describe('TalkPipelineChecklist', () => {
-  beforeEach(() => {
-    createFetch.mockReset();
-    createFetch.mockResolvedValue(null);
-    generateSummary.mockReset();
-  });
+  it('shows one row each for transcript, summary and study', () => {
+    renderChecklist();
 
-  it('puts the cost confirm beside the transcript and runs it', async () => {
-    const { click } = renderChecklist({
-      fetch: {
-        errorCode: 'NEEDS_CONFIRMATION',
-        message: 'No captions.',
-        status: 'failed',
-      },
-    });
-    const transcript = screen.getByTestId('talk-pipeline-transcript');
-
-    expect(transcript).toHaveAttribute('data-state', 'waiting');
-
-    await click(
-      within(transcript).getByRole('button', { name: 'Confirm cost' })
+    expect(
+      within(screen.getByTestId('talk-pipeline-checklist')).getAllByRole(
+        'listitem'
+      )
+    ).toHaveLength(3);
+    expect(screen.getByTestId('talk-pipeline-transcript')).toHaveTextContent(
+      'TranscriptReady'
     );
-
-    expect(createFetch).toHaveBeenCalledWith({
-      confirmCost: true,
-      confirmRefetch: false,
-      talkId,
-    });
+    expect(screen.queryByTestId('talk-pipeline-details')).toBeNull();
+    expect(screen.queryByTestId('talk-pipeline-published')).toBeNull();
   });
 
-  it('offers a retry beside a failed transcript fetch', async () => {
-    const { click } = renderChecklist({
-      fetch: { message: 'Service error.', status: 'failed' },
-    });
-    const transcript = screen.getByTestId('talk-pipeline-transcript');
-
-    await click(within(transcript).getByRole('button', { name: 'Retry' }));
-
-    expect(createFetch).toHaveBeenCalledWith({
-      confirmRefetch: false,
-      talkId,
-    });
-  });
-
-  it('saves before Generate again and shows why a run failed', async () => {
-    const onSave = vi.fn().mockResolvedValue(true);
-    generateSummary.mockResolvedValue({
-      message: 'The transcript is too short.',
-      status: 'failed',
-    });
-    const { click } = renderChecklist({
-      draftSummary: 'Summary service returned an error.',
-      onSave,
-    });
+  it('reads Failed with no button and no reason in the row', () => {
+    renderChecklist({ draftSummary: 'Summary service returned an error.' });
     const summary = screen.getByTestId('talk-pipeline-summary');
 
-    await click(
-      within(summary).getByRole('button', { name: 'Generate again' })
-    );
-
-    expect(onSave).toHaveBeenCalledTimes(1);
-    expect(generateSummary).toHaveBeenCalledWith({ talkId });
-    expect(await within(summary).findByRole('alert')).toHaveTextContent(
-      'The transcript is too short.'
-    );
+    expect(summary).toHaveTextContent('SummaryFailed');
+    expect(summary).not.toHaveTextContent('Summary service returned an error.');
+    expect(within(summary).queryByRole('button')).toBeNull();
   });
 
-  it('does not generate when saving first fails', async () => {
+  it('reads Off for a missing service and shows why only on request', async () => {
     const { click } = renderChecklist({
-      draftSummary: 'Summary service returned an error.',
-      onSave: vi.fn().mockResolvedValue(false),
+      draftSummary: 'Summary service is not configured.',
+    });
+    const summary = screen.getByTestId('talk-pipeline-summary');
+    const toggle = within(summary).getByRole('button', {
+      name: 'Why is Summary off?',
     });
 
-    await click(screen.getByRole('button', { name: 'Generate again' }));
+    expect(summary).toHaveAttribute('data-state', 'off');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(summary).not.toHaveTextContent('Summary service is not configured.');
 
-    expect(generateSummary).not.toHaveBeenCalled();
+    await click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(summary).toHaveTextContent('Summary service is not configured.');
+
+    await click(toggle);
+
+    expect(summary).not.toHaveTextContent('Summary service is not configured.');
   });
 
-  it('reads unavailable for non-YouTube media and points at Publish', () => {
-    renderChecklist({
+  it('keeps an unsupported media reason behind the transcript row', async () => {
+    const { click } = renderChecklist({
       fetch: {
         errorCode: 'UNSUPPORTED_URL',
         message: 'This media URL is not supported.',
         status: 'failed',
       },
+      hasTranscript: false,
       mediaUrl: 'https://example.com/talk.mp3',
     });
+    const transcript = screen.getByTestId('talk-pipeline-transcript');
 
-    for (const step of ['transcript', 'summary', 'study']) {
-      expect(screen.getByTestId(`talk-pipeline-${step}`)).toHaveAttribute(
-        'data-state',
-        'unavailable'
-      );
-    }
-    expect(screen.getByTestId('talk-pipeline-transcript')).toHaveTextContent(
-      'This media URL is not supported.'
+    await click(
+      within(transcript).getByRole('button', {
+        name: 'Why is Transcript unavailable?',
+      })
     );
-    expect(
-      within(screen.getByTestId('talk-pipeline-published')).getByRole(
-        'button',
-        { name: 'Publish' }
-      )
-    ).toBeInTheDocument();
+
+    expect(transcript).toHaveTextContent('This media URL is not supported.');
   });
 });
