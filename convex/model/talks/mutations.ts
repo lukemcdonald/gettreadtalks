@@ -2,6 +2,7 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
 import type { TalkDetailSuggestions } from './validators';
+import type { Infer } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -187,6 +188,68 @@ export const archiveTalk = mutation({
   returns: v.null(),
 });
 
+const prefetchedTalkTranscript = v.object({
+  jobId: v.optional(v.string()),
+  mediaUrl: v.string(),
+  serviceUrl: v.optional(v.string()),
+  sourceDescription: v.optional(v.string()),
+  sourceTitle: v.optional(v.string()),
+  text: v.optional(v.string()),
+});
+
+/** A transcript fetched for this URL before create is saved, and a still-processing job is resumed, so neither is paid for twice. */
+async function startTalkAutoDraft(
+  ctx: MutationCtx,
+  args: {
+    mediaUrl: string;
+    prefetchedTranscript?: Infer<typeof prefetchedTalkTranscript>;
+    talkId: Id<'talks'>;
+  }
+) {
+  const { mediaUrl, talkId } = args;
+  const prefetched =
+    args.prefetchedTranscript?.mediaUrl.trim() === mediaUrl.trim()
+      ? args.prefetchedTranscript
+      : undefined;
+  const text = prefetched?.text?.trim();
+
+  // The scheduled fetch skips the service when a transcript is already saved.
+  if (text) {
+    await insertTalkTranscript(ctx, {
+      fields: {
+        fetchedAt: Date.now(),
+        source: 'youtube_captions',
+        sourceDescription: prefetched?.sourceDescription,
+        sourceTitle: prefetched?.sourceTitle,
+        status: 'done',
+        talkId,
+        text,
+      },
+    });
+  }
+
+  const job =
+    !text && prefetched?.jobId && prefetched.serviceUrl
+      ? { jobId: prefetched.jobId, mediaUrl: prefetched.serviceUrl }
+      : undefined;
+  const { runId } = await createPendingTalkTranscriptFetch(ctx, {
+    continueDraft: true,
+    talkId,
+  });
+
+  if (job) {
+    await ctx.db.patch(runId, { jobId: job.jobId });
+  }
+
+  await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
+    continueDraft: true,
+    mediaUrl,
+    runId,
+    talkId,
+    ...job,
+  });
+}
+
 /**
  * Create a new talk.
  */
@@ -206,16 +269,7 @@ export const createTalk = mutation({
         'title'
       ).fields,
     /** A transcript, or a still-processing job, fetched for `mediaUrl` before the talk existed. */
-    prefetchedTranscript: v.optional(
-      v.object({
-        jobId: v.optional(v.string()),
-        mediaUrl: v.string(),
-        serviceUrl: v.optional(v.string()),
-        sourceDescription: v.optional(v.string()),
-        sourceTitle: v.optional(v.string()),
-        text: v.optional(v.string()),
-      })
-    ),
+    prefetchedTranscript: v.optional(prefetchedTalkTranscript),
     status: v.optional(statusType),
     topicIds: v.optional(v.array(v.id('topics'))),
   },
@@ -269,46 +323,10 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      const prefetched =
-        prefetchedTranscript?.mediaUrl.trim() === talkArgs.mediaUrl.trim()
-          ? prefetchedTranscript
-          : undefined;
-      const text = prefetched?.text?.trim();
-
-      // The scheduled fetch skips the service when a transcript is already saved.
-      if (text) {
-        await insertTalkTranscript(ctx, {
-          fields: {
-            fetchedAt: Date.now(),
-            source: 'youtube_captions',
-            sourceDescription: prefetched?.sourceDescription,
-            sourceTitle: prefetched?.sourceTitle,
-            status: 'done',
-            talkId,
-            text,
-          },
-        });
-      }
-
-      const job =
-        !text && prefetched?.jobId && prefetched.serviceUrl
-          ? { jobId: prefetched.jobId, mediaUrl: prefetched.serviceUrl }
-          : undefined;
-      const { runId } = await createPendingTalkTranscriptFetch(ctx, {
-        continueDraft: true,
-        talkId,
-      });
-
-      if (job) {
-        await ctx.db.patch(runId, { jobId: job.jobId });
-      }
-
-      await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
-        continueDraft: true,
+      await startTalkAutoDraft(ctx, {
         mediaUrl: talkArgs.mediaUrl,
-        runId,
+        prefetchedTranscript,
         talkId,
-        ...job,
       });
     }
 

@@ -74,7 +74,7 @@ export const createTalkFormSchema = talkFormSchema.extend({
     .optional(),
 });
 
-export type CreateTalkFormData = z.infer<typeof createTalkFormSchema>;
+type CreateTalkFormData = z.infer<typeof createTalkFormSchema>;
 
 export function toCreateTalkInput(data: CreateTalkFormData) {
   const { format, publishedAt, ...talk } = data;
