@@ -60,7 +60,23 @@ export function getTalkCreateFormValues() {
   };
 }
 
-export function toCreateTalkInput(data: TalkFormData) {
+/** Create also carries a transcript, or a still-processing job, fetched before the talk existed. */
+export const createTalkFormSchema = talkFormSchema.extend({
+  prefetchedTranscript: z
+    .object({
+      jobId: z.string().optional(),
+      mediaUrl: z.string(),
+      serviceUrl: z.string().optional(),
+      sourceDescription: z.string().optional(),
+      sourceTitle: z.string().optional(),
+      text: z.string().optional(),
+    })
+    .optional(),
+});
+
+export type CreateTalkFormData = z.infer<typeof createTalkFormSchema>;
+
+export function toCreateTalkInput(data: CreateTalkFormData) {
   const { format, publishedAt, ...talk } = data;
 
   return {

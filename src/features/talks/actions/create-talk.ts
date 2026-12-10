@@ -5,7 +5,7 @@ import { api } from '@/convex/_generated/api';
 import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { fetchAuthMutation } from '@/services/auth/server';
 
-import { talkFormSchema, toCreateTalkInput } from '../schemas/talk-form';
+import { createTalkFormSchema, toCreateTalkInput } from '../schemas/talk-form';
 
 export async function createTalkAction(data: unknown) {
   return await runAdminFormAction({
@@ -16,7 +16,7 @@ export async function createTalkAction(data: unknown) {
         toCreateTalkInput(input)
       ),
     }),
-    schema: talkFormSchema,
+    schema: createTalkFormSchema,
     tags: ['talks', 'form-options', 'topics'],
   });
 }

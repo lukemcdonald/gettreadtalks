@@ -724,3 +724,117 @@ describe('confirmed transcript generation', () => {
     });
   });
 });
+
+describe('transcript fetched before create', () => {
+  async function createWithPrefetched(
+    seed: Awaited<ReturnType<typeof seedAdmin>>,
+    prefetchedTranscript: {
+      jobId?: string;
+      mediaUrl: string;
+      serviceUrl?: string;
+      sourceTitle?: string;
+      text?: string;
+    }
+  ) {
+    return await seed.asAdmin.mutation(api.talks.createTalk, {
+      mediaUrl: YOUTUBE_URL,
+      prefetchedTranscript,
+      speakerId: seed.speakerId,
+      title: 'Prefetched Talk',
+    });
+  }
+
+  it('keeps the fetched transcript and drafts without fetching again', async () => {
+    await withDraftMocks(async (seed) => {
+      const fetchMock = replyWith(SUCCESS_REPLY);
+      const talkId = await createWithPrefetched(seed, {
+        mediaUrl: YOUTUBE_URL,
+        sourceTitle: 'Video Title',
+        text: 'Prefetched transcript.',
+      });
+
+      expect(await loadDraft(seed.t, talkId)).toMatchObject({
+        talk: { hasTranscript: true },
+      });
+
+      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(seed.t, talkId);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(saved.transcript).toMatchObject({
+        sourceTitle: 'Video Title',
+        text: 'Prefetched transcript.',
+      });
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+    });
+  });
+
+  it('resumes a still-processing job without confirming again', async () => {
+    await withDraftMocks(async (seed) => {
+      const fetchMock = replyWith(SUCCESS_REPLY);
+      const talkId = await createWithPrefetched(seed, {
+        jobId: 'job-1',
+        mediaUrl: YOUTUBE_URL,
+        serviceUrl: AUDIO_URL,
+      });
+
+      expect(await loadLatestFetch(seed.t, talkId)).toMatchObject({
+        jobId: 'job-1',
+        status: 'pending',
+      });
+
+      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(
+        fetchMock.mock.calls.map(([url, , options]) => [url, options])
+      ).toEqual([[AUDIO_URL, { jobId: 'job-1' }]]);
+      expect(await loadDraft(seed.t, talkId)).toMatchObject({
+        transcript: { text: FETCHED_TRANSCRIPT },
+      });
+    });
+  });
+
+  it('ignores a result fetched for a different media URL', async () => {
+    await withDraftMocks(async (seed) => {
+      const fetchMock = replyWith(SUCCESS_REPLY);
+      const talkId = await createWithPrefetched(seed, {
+        jobId: 'job-1',
+        mediaUrl: AUDIO_URL,
+        serviceUrl: AUDIO_URL,
+        text: 'Transcript for another URL.',
+      });
+
+      expect(await loadDraft(seed.t, talkId)).toMatchObject({
+        transcript: null,
+      });
+
+      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(
+        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
+      ).toEqual([[YOUTUBE_URL, undefined]]);
+      expect(await loadDraft(seed.t, talkId)).toMatchObject({
+        transcript: { text: FETCHED_TRANSCRIPT },
+      });
+    });
+  });
+
+  it('fetches as usual when the result holds neither text nor a job', async () => {
+    await withDraftMocks(async (seed) => {
+      const fetchMock = replyWith(SUCCESS_REPLY);
+      const talkId = await createWithPrefetched(seed, {
+        mediaUrl: YOUTUBE_URL,
+      });
+
+      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      expect(
+        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
+      ).toEqual([[YOUTUBE_URL, undefined]]);
+      expect(await loadDraft(seed.t, talkId)).toMatchObject({
+        transcript: { text: FETCHED_TRANSCRIPT },
+      });
+    });
+  });
+});
