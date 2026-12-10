@@ -60,7 +60,6 @@ export function getTalkCreateFormValues() {
   };
 }
 
-/** Create also carries a transcript, or a still-processing job, fetched before the talk existed. */
 export const createTalkFormSchema = talkFormSchema.extend({
   prefetchedTranscript: z
     .object({

@@ -15,7 +15,6 @@ import { Button } from '@/components/ui/primitives/button';
 
 interface ConfirmDialogProps {
   cancelLabel?: string;
-  /** Content between the header and the footer, such as choices to confirm. */
   children?: ReactNode;
   confirmDisabled?: boolean;
   confirmLabel?: string;

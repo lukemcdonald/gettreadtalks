@@ -8,9 +8,7 @@ import { useState } from 'react';
 
 import { Checkbox, ConfirmDialog } from '@/components/ui';
 import { getSpeakerMatch, getSpeakerName } from '@/features/speakers/utils';
-
-export const TRANSCRIPT_STILL_PROCESSING_NOTE =
-  'The transcript is still being made from the audio. It will be attached when you create the talk.';
+import { TRANSCRIPT_STILL_PROCESSING_NOTE } from '@/features/talks/utils';
 
 interface FillValues {
   speakerId?: SpeakerId;
@@ -53,7 +51,6 @@ function FillRow({
   );
 }
 
-/** The title and the single matching speaker the video offers; an unmatched name is only a hint. */
 function getFillOffer(
   result: GeneratedTalkResult,
   speakers: SpeakerListItem[]
@@ -77,7 +74,6 @@ function formatSpeakerOffer(match: {
     : `Found: ${match.name}. Pick or create the speaker yourself.`;
 }
 
-/** Lists what the video offers; fields the admin already filled start unticked. */
 export function GenerateTalkFillDialog({
   current,
   onFill,

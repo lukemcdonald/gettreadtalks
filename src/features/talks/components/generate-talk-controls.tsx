@@ -3,8 +3,8 @@
 import type { useGenerateTalkFromMediaUrl } from '@/features/talks/components/use-generate-talk-from-media-url';
 
 import { Button, ConfirmDialog } from '@/components/ui';
-import { TRANSCRIPT_STILL_PROCESSING_NOTE } from '@/features/talks/components/generate-talk-fill-dialog';
 import {
+  TRANSCRIPT_STILL_PROCESSING_NOTE,
   formatTranscriptFetchCost,
   formatTranscriptGenerateLabel,
 } from '@/features/talks/utils';
@@ -26,7 +26,6 @@ function formatGenerateStatus(generate: GenerateTalk) {
   return generate.isProcessing ? TRANSCRIPT_STILL_PROCESSING_NOTE : null;
 }
 
-/** The Generate button, its status line, and the cost prompt for media without captions. */
 export function GenerateTalkControls({ generate }: { generate: GenerateTalk }) {
   const cost = generate.costPrompt?.cost;
 

@@ -234,12 +234,9 @@ async function startTalkAutoDraft(
       : undefined;
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
+    jobId: job?.jobId,
     talkId,
   });
-
-  if (job) {
-    await ctx.db.patch(runId, { jobId: job.jobId });
-  }
 
   await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
     continueDraft: true,

@@ -42,7 +42,6 @@ function toPrefetchedTranscript(result: GeneratedTalkResult) {
   };
 }
 
-/** Holds one result per media URL so the transcript it paid for is never fetched again while the URL matches. */
 export function useGenerateTalkFromMediaUrl(mediaUrl: string) {
   const generate = useAction(api.talks.generateTalkFromMediaUrl);
   const [held, setHeld] = useState<GeneratedTalkResult | null>(null);
