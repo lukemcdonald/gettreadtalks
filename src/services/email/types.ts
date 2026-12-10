@@ -1,4 +1,4 @@
-export interface EmailTemplateProps {
+interface EmailTemplateProps {
   email: string;
 }
 

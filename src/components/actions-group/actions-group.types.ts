@@ -17,7 +17,7 @@ export interface ActionsGroupMenuItem {
   variant?: 'default' | 'destructive';
 }
 
-export interface PrimaryAction {
+interface PrimaryAction {
   disabled?: boolean;
   href?: string;
   icon?: ReactNode;

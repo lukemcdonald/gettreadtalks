@@ -42,7 +42,7 @@ export interface SearchHit {
   type: SearchResultType;
 }
 
-export interface SearchSpeaker {
+interface SearchSpeaker {
   firstName: string;
   lastName: string;
   slug: string;

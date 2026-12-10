@@ -1,4 +1,4 @@
-export interface ManageHoverItem {
+interface ManageHoverItem {
   label: string;
   value?: boolean | number | string | null;
 }
