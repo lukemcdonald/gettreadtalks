@@ -35,7 +35,17 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 - Overlays: Dialog for blocking confirm/alert; Drawer for everything else (it stacks). Never import Sheet in feature or page code.
 - Pass `match` on every `FieldError` used with React Hook Form, or RHF messages never render. Outside a field, wrap `FieldError` in `<Field className="contents">`.
 - Never show env var names, stack traces, raw `error.message`, or config in UI. Report with `reportUnexpectedError` and show a plain message.
-- A PR that changes a UI pattern updates `DESIGN.md`.
+- Stock COSS first. Use theme utilities and tokens from `src/assets/theme.css`; never paste hex, `oklch` or arbitrary values. Email is the exception: hex in `convex/emails/components/styles.ts`, and no React Email `Tailwind` (it emits oklch).
+- Reuse the shared component instead of copying its classes: `VideoFrame` (never restyled per route), `FeaturedVideoCard`, `SectionHeading`, `MetadataGroup`, `ManageTable`, `ArchiveBackLink`.
+- Only video and hero frames are lifted; everything else is flat `background` or `card`. One font, Inter; hierarchy comes from size and weight.
+- One `h1` per page, section titles `h2`, card titles one level below their container. Never skip levels; metadata labels are not headings.
+- Admin content is edited on full pages (`EditorShell`), never in an overlay; Add speaker's `FormSheet` is the one exception. Edit sits in the sidebar's Actions, never beside the title.
+- No visible breadcrumbs (keep the JSON-LD ones), no Updated column, and only a status dot on mobile manage rows.
+- Speaker role is its own muted line, never inline with the name.
+- Date fields are stock `Input type="date"` via `DateField`; no calendar popover.
+- Theme and account controls live in the mobile menu, not the mobile header.
+- Loading skeletons match the page's stable layout so nothing jumps on load.
+- When a PR settles a UI rule the code can't show, add it here as one line.
 
 ## Next.js rendering and caching
 
