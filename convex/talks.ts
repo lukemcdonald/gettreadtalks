@@ -9,6 +9,10 @@ export {
   suggestTalkDetails,
 } from './model/talks/detailsSuggest';
 export {
+  generateTalkFromMediaUrl,
+  requireAdminAccess,
+} from './model/talks/mediaDetails';
+export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,
   saveTalkTranscriptFetchJob,
