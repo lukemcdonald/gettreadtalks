@@ -495,6 +495,28 @@ describe('TalkEditor', () => {
     expect(screen.getByTestId('editor-save-state')).toHaveTextContent('Saved');
   });
 
+  it('publishes a talk with no stored status without saving it as Published', async () => {
+    saveSucceeds();
+    publishTalkAction.mockResolvedValue({
+      data: { talkId: talk._id },
+      success: true,
+    });
+    // A legacy talk saved before status existed.
+    const { click } = renderEditor({ status: null as never });
+
+    await selectStatus(click, 'Published');
+    await click(screen.getByTestId('editor-save'));
+
+    await waitFor(() => {
+      expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
+    });
+    expect(updateTalkAction).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'backlog' }),
+      talk._id,
+      undefined
+    );
+  });
+
   it('keeps the chosen status unsaved when publishing fails', async () => {
     saveSucceeds();
     publishTalkAction.mockResolvedValue({
@@ -615,7 +637,7 @@ describe('TalkEditor', () => {
     });
   });
 
-  it('reads Off for a missing summary service with no retry or Generate', () => {
+  it('reads Off for a missing summary service and keeps Generate to retry', () => {
     loadPipeline();
     renderEditor({ draftSummary: 'Summary service is not configured.' });
 
@@ -627,7 +649,28 @@ describe('TalkEditor', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByTestId('talk-pipeline-action')).toBeNull();
-    expect(screen.queryByTestId('generate-summary')).toBeNull();
+    expect(screen.getByTestId('generate-summary')).toBeEnabled();
+  });
+
+  it('retries a failed transcript fetch from the next step', async () => {
+    loadPipeline({
+      fetch: {
+        errorCode: 'UPSTREAM_ERROR',
+        message: 'Transcript service returned an error.',
+        status: 'failed',
+      },
+    });
+    const { click } = renderEditor();
+    const retry = screen.getByTestId('talk-pipeline-action');
+
+    expect(retry).toHaveTextContent('Retry');
+
+    await click(retry);
+
+    expect(createTalkTranscriptFetch).toHaveBeenCalledWith({
+      confirmRefetch: false,
+      talkId: talk._id,
+    });
   });
 
   it('shows a failed study reason under the main button', () => {

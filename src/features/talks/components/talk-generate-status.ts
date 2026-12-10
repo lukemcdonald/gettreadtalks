@@ -58,7 +58,7 @@ export function isTalkDraftStatus(value: string | null | undefined) {
   );
 }
 
-export function isTalkServiceOff(draft: string | null | undefined) {
+function isTalkServiceOff(draft: string | null | undefined) {
   return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
 }
 

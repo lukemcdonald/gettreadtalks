@@ -13,7 +13,6 @@ import {
   getTalkGenerateIdleStatus,
   getTalkGeneratePendingLabel,
   isTalkDraftStatus,
-  isTalkServiceOff,
 } from '@/features/talks/components/talk-generate-status';
 
 export function TalkSummaryGenerate({
@@ -64,10 +63,6 @@ export function TalkSummaryGenerate({
     }
 
     setIsPending(false);
-  }
-
-  if (isTalkServiceOff(talk?.draftSummary)) {
-    return null;
   }
 
   return (

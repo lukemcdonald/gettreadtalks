@@ -61,8 +61,9 @@ function keepSelectedStatusUnsaved(
 ) {
   const selected = form.getValues('status');
 
+  form.resetField('status', { defaultValue: written });
+
   if (selected !== written) {
-    form.resetField('status', { defaultValue: written });
     form.setValue('status', selected, { shouldDirty: true });
   }
 }
@@ -310,7 +311,7 @@ export function useTalkEditor({
 
     setIsPublishing(true);
 
-    const result = await save(talk.status)
+    const result = await save(talk.status ?? 'backlog')
       .then((saved) => (saved ? publishTalkAction(talk._id) : null))
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
