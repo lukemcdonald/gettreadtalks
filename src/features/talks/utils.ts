@@ -109,7 +109,7 @@ function formatTranscriptFetchEstimate({
   return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
 }
 
-function formatTranscriptFetchCost(
+export function formatTranscriptFetchCost(
   cost: TranscriptFetchCost,
   errorCode?: string
 ) {
