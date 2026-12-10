@@ -8,7 +8,7 @@ interface TalkTrackProperties {
   talk_slug: string;
 }
 
-export interface ToolCallProperties {
+interface ToolCallProperties {
   error?: string;
   success: boolean;
   tool_name: string;

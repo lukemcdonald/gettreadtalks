@@ -14,7 +14,7 @@ export type HeaderSearchAction =
       type: 'changeValue';
     };
 
-export interface HeaderSearchState {
+interface HeaderSearchState {
   open: boolean;
   previousHits: SearchHit[] | null;
   value: string;

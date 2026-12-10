@@ -33,9 +33,9 @@ export const AREA_NAV_ICONS = {
   topics: TagIcon,
 } as const satisfies Record<string, LucideIcon>;
 
-export type AreaNavIcon = keyof typeof AREA_NAV_ICONS;
+type AreaNavIcon = keyof typeof AREA_NAV_ICONS;
 
-export interface AreaNavChild {
+interface AreaNavChild {
   href: Route;
   label: string;
 }

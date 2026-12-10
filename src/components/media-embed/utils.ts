@@ -1,6 +1,6 @@
 import { getVideoId } from '@/convex/lib/videoUrl';
 
-export type MediaType =
+type MediaType =
   | { type: 'audio'; src: string }
   | { type: 'unknown'; href: string }
   | { type: 'video'; src: string }

@@ -4,14 +4,12 @@ import { getClientIp } from '@/convex/lib/clientIp';
 
 export { mcpLimiterToken } from '@/convex/lib/mcpToken';
 
-export interface McpRateLimitResult {
+interface McpRateLimitResult {
   ok: boolean;
   retryAfter: number | null;
 }
 
-export type ConsumeMcpRateLimit = (
-  request: Request
-) => Promise<McpRateLimitResult>;
+type ConsumeMcpRateLimit = (request: Request) => Promise<McpRateLimitResult>;
 
 const MCP_CORS_HEADERS = {
   'Access-Control-Allow-Headers':

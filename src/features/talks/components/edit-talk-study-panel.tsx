@@ -212,7 +212,7 @@ export function useTalkStudyPanelForm({
   };
 }
 
-export type TalkStudyPanelState = ReturnType<typeof useTalkStudyPanelForm>;
+type TalkStudyPanelState = ReturnType<typeof useTalkStudyPanelForm>;
 
 export function EditTalkStudyPanel({
   canGenerate,

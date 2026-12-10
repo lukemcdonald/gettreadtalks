@@ -53,7 +53,7 @@ export async function listUserFavoriteClips(
     })
   );
 
-  return enriched.filter((x): x is NonNullable<typeof x> => x !== null);
+  return enriched.filter((x) => x !== null);
 }
 
 export async function listUserFavoriteSpeakers(
@@ -82,7 +82,7 @@ export async function listUserFavoriteSpeakers(
     })
   );
 
-  return enriched.filter((x): x is NonNullable<typeof x> => x !== null);
+  return enriched.filter((x) => x !== null);
 }
 
 export async function listUserFavoriteTalks(
@@ -117,7 +117,7 @@ export async function listUserFavoriteTalks(
     })
   );
 
-  return enriched.filter((x): x is NonNullable<typeof x> => x !== null);
+  return enriched.filter((x) => x !== null);
 }
 
 export async function listUserFinishedTalks(
@@ -152,7 +152,7 @@ export async function listUserFinishedTalks(
     })
   );
 
-  return enriched.filter((x): x is NonNullable<typeof x> => x !== null);
+  return enriched.filter((x) => x !== null);
 }
 
 /**
