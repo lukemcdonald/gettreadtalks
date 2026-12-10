@@ -3,6 +3,7 @@ import type { TalkFormData } from './talk-form';
 import { describe, expect, it } from '@/test';
 
 import {
+  createTalkFormSchema,
   getTalkCreateFormValues,
   talkFormSchema,
   toCreateTalkInput,
@@ -106,5 +107,25 @@ describe('talk create format', () => {
 
   it('omits an empty format', () => {
     expect(createTalkInput('')).not.toHaveProperty('format');
+  });
+});
+
+describe('talk create prefetched transcript', () => {
+  it('keeps the transcript fetched before create on the mutation input', () => {
+    const prefetchedTranscript = {
+      jobId: 'job-1',
+      mediaUrl: talkFields.mediaUrl,
+      serviceUrl: 'https://example.com/talk.mp3',
+    };
+    const parsed = createTalkFormSchema.parse({
+      ...talkFields,
+      format: 'sermon',
+      prefetchedTranscript,
+      speakerId: 'speakers:example',
+    });
+
+    expect(toCreateTalkInput(parsed).prefetchedTranscript).toEqual(
+      prefetchedTranscript
+    );
   });
 });

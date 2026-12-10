@@ -15,10 +15,13 @@ import { Button } from '@/components/ui/primitives/button';
 
 interface ConfirmDialogProps {
   cancelLabel?: string;
-  confirmLabel: string;
+  children?: ReactNode;
+  confirmDisabled?: boolean;
+  confirmLabel?: string;
   confirmVariant?: 'default' | 'destructive';
   description: ReactNode;
-  onConfirm: () => void;
+  /** Without it, only the cancel button shows. */
+  onConfirm?: () => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   title: string;
@@ -26,7 +29,9 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({
   cancelLabel = 'Cancel',
-  confirmLabel,
+  children,
+  confirmDisabled,
+  confirmLabel = 'Confirm',
   confirmVariant = 'default',
   description,
   onConfirm,
@@ -41,16 +46,20 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children ? <div className="px-6 pb-6">{children}</div> : null}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
             {cancelLabel}
           </AlertDialogClose>
-          <AlertDialogClose
-            onClick={onConfirm}
-            render={<Button variant={confirmVariant} />}
-          >
-            {confirmLabel}
-          </AlertDialogClose>
+          {onConfirm ? (
+            <AlertDialogClose
+              disabled={confirmDisabled}
+              onClick={onConfirm}
+              render={<Button variant={confirmVariant} />}
+            >
+              {confirmLabel}
+            </AlertDialogClose>
+          ) : null}
         </AlertDialogFooter>
       </AlertDialogPopup>
     </AlertDialog>

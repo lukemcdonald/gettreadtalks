@@ -82,6 +82,9 @@ function formatCredits(credits: number) {
   return `${credits} ${credits === 1 ? 'credit' : 'credits'}`;
 }
 
+export const TRANSCRIPT_STILL_PROCESSING_NOTE =
+  'The transcript is still being made from the audio. It will be attached when you create the talk.';
+
 export function formatTranscriptGenerateLabel(cost?: TranscriptFetchCost) {
   if (cost?.estimatedCredits === undefined) {
     return 'Generate';
@@ -109,7 +112,7 @@ function formatTranscriptFetchEstimate({
   return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
 }
 
-function formatTranscriptFetchCost(
+export function formatTranscriptFetchCost(
   cost: TranscriptFetchCost,
   errorCode?: string
 ) {
