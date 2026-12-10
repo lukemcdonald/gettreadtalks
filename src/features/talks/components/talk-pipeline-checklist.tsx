@@ -224,8 +224,7 @@ function PipelineRow({
   stage: TalkGenerationStage;
   step: PipelineStep;
 }) {
-  const hasReason =
-    stage.message !== undefined && !ALERT_STAGE_KINDS.has(stage.kind);
+  const reason = ALERT_STAGE_KINDS.has(stage.kind) ? undefined : stage.message;
   const word = TALK_GENERATION_STAGE_LABEL[stage.kind];
 
   return (
@@ -237,12 +236,8 @@ function PipelineRow({
       <TalkStageDot stage={stage} />
       <span className="text-foreground font-medium">{STEP_LABEL[step]}</span>
       <span className="text-muted-foreground ml-auto">{word}</span>
-      {hasReason && stage.message ? (
-        <StageReason
-          label={STEP_LABEL[step]}
-          message={stage.message}
-          word={word}
-        />
+      {reason ? (
+        <StageReason label={STEP_LABEL[step]} message={reason} word={word} />
       ) : null}
     </li>
   );

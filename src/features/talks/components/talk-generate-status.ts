@@ -59,9 +59,7 @@ export function isTalkDraftStatus(value: string | null | undefined) {
 }
 
 export function isTalkServiceOff(draft: string | null | undefined) {
-  return (
-    draft !== undefined && draft !== null && TALK_SERVICE_OFF_TEXT.has(draft)
-  );
+  return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
 }
 
 export function getTalkGenerateIdleStatus(
