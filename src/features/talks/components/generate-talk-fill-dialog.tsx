@@ -15,6 +15,19 @@ interface FillValues {
   title?: string;
 }
 
+function formatFillDescription(
+  canFill: boolean,
+  status: GeneratedTalkResult['status']
+) {
+  if (canFill) {
+    return 'Choose which fields to fill from the video. You can still edit them after.';
+  }
+
+  return status === 'processing'
+    ? 'Nothing to fill until the transcript is ready.'
+    : 'Nothing found in the video can fill these fields.';
+}
+
 function FillRow({
   checked,
   current,
@@ -112,11 +125,7 @@ export function GenerateTalkFillDialog({
       cancelLabel={canFill ? 'Cancel' : 'Close'}
       confirmDisabled={!(ticked.speaker || ticked.title)}
       confirmLabel="Fill selected"
-      description={
-        canFill
-          ? 'Choose which fields to fill from the video. You can still edit them after.'
-          : 'Nothing found in the video can fill these fields.'
-      }
+      description={formatFillDescription(canFill, result.status)}
       onConfirm={canFill ? handleFill : undefined}
       onOpenChange={onOpenChange}
       open={open}

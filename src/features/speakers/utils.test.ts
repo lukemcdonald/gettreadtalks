@@ -42,6 +42,19 @@ describe('getSpeakerMatch', () => {
     ).toBeDefined();
   });
 
+  it('keeps word boundaries across hyphens and drops Sister', () => {
+    const hyphenated = [
+      { _id: 'd', firstName: 'Mary-Jane', lastName: 'Watson' },
+    ];
+
+    expect(getSpeakerMatch(hyphenated, 'Mary Jane Watson')?.speaker).toBe(
+      hyphenated[0]
+    );
+    expect(getSpeakerMatch(speakers, 'Sister Mary Jones')?.speaker).toBe(
+      speakers[2]
+    );
+  });
+
   it('keeps the name without a speaker when several share it', () => {
     expect(
       getSpeakerMatch(

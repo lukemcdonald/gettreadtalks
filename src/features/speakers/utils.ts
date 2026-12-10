@@ -76,14 +76,14 @@ export function groupSpeakersByLastName(speakers: Speaker[]) {
 }
 
 const SPEAKER_HONORIFIC_PATTERN =
-  /^(?:pastor|rev|reverend|dr|bishop|elder|brother|father) /u;
+  /^(?:pastor|rev|reverend|dr|bishop|elder|brother|sister|father) /u;
 
 function normalizeSpeakerName(name: string) {
   return name
     .normalize('NFD')
     .replaceAll(/\p{M}/gu, '')
     .toLowerCase()
-    .replaceAll(/[^\p{L}\p{N}\s]/gu, '')
+    .replaceAll(/[^\p{L}\p{N}\s]/gu, ' ')
     .replaceAll(/\s+/gu, ' ')
     .trim()
     .replace(SPEAKER_HONORIFIC_PATTERN, '');

@@ -121,6 +121,9 @@ describe('GenerateTalkFillDialog', () => {
     });
 
     expect(screen.getByTestId('fill-processing-note')).toBeInTheDocument();
+    expect(
+      screen.getByText('Nothing to fill until the transcript is ready.')
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });
 });

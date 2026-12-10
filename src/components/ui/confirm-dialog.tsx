@@ -31,7 +31,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancel',
   children,
   confirmDisabled,
-  confirmLabel,
+  confirmLabel = 'Confirm',
   confirmVariant = 'default',
   description,
   onConfirm,
