@@ -2,50 +2,45 @@
 
 import type {
   TalkGenerationStage,
+  TalkGenerationStageKind,
+  TalkGenerationStatus,
   TalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import type { TalkId } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 
-import { useAction, useQuery } from 'convex/react';
+import { useQuery } from 'convex/react';
+import { InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
-import { updateTalksCacheAction } from '@/features/talks/actions/update-talks-cache';
 import {
   TALK_GENERATION_STAGE_LABEL,
   getTalkGenerationStatus,
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
-import {
-  formatErrorMessage,
-  reportUnexpectedError,
-  toUserErrorMessage,
-} from '@/services/errors';
+import { formatErrorMessage } from '@/services/errors';
 import { cn } from '@/utils';
 
-type ChecklistStep =
-  | 'details'
-  | 'published'
-  | 'study'
-  | 'summary'
-  | 'transcript';
+type PipelineStep = keyof TalkGenerationStatus;
+
+const PIPELINE_STEPS = [
+  'transcript',
+  'summary',
+  'study',
+] as const satisfies readonly PipelineStep[];
 
 const STEP_LABEL = {
-  details: 'Details',
-  published: 'Published',
   study: 'Study',
   summary: 'Summary',
   transcript: 'Transcript',
-} as const satisfies Record<ChecklistStep, string>;
+} as const satisfies Record<PipelineStep, string>;
 
-const NEXT_STEP_ACTION_LABEL = {
+export const NEXT_STEP_ACTION_LABEL = {
   'confirm-cost': 'Confirm cost',
-  publish: 'Publish',
   'publish-study': 'Publish study',
-  'retry-generate': 'Generate again',
   'retry-transcript': 'Retry',
   review: 'Review',
 } as const satisfies Record<TalkNextStep['action'], string>;
@@ -55,81 +50,45 @@ const REVIEW_TAB = {
   summary: 'content',
 } as const satisfies Record<'study' | 'summary', EditTalkTab>;
 
-interface TalkPipelineChecklistProps {
-  details: { hasErrors: boolean; isDirty: boolean };
-  isPublishing: boolean;
-  isStudyReviewed: boolean;
-  onPublish: () => void;
-  onSave: () => Promise<boolean>;
-  onShowTab: (tab: EditTalkTab) => void;
-  talkId: TalkId;
-}
+const STAGE_DOT_CLASS = {
+  draft: 'bg-amber-500',
+  failed: 'bg-destructive',
+  fetching: 'bg-sky-500 motion-safe:animate-pulse',
+  generating: 'bg-sky-500 motion-safe:animate-pulse',
+  missing: 'bg-muted-foreground/64',
+  off: 'bg-muted-foreground/64',
+  published: 'bg-emerald-500',
+  ready: 'bg-emerald-500',
+  saved: 'bg-emerald-500',
+  unavailable: 'bg-muted-foreground/64',
+  waiting: 'bg-amber-500',
+} as const satisfies Record<TalkGenerationStageKind, string>;
 
-function formatStageText(stage: TalkGenerationStage) {
-  const label = TALK_GENERATION_STAGE_LABEL[stage.kind];
+/** Stages whose reason needs the admin, so it shows under the main button. */
+const ALERT_STAGE_KINDS = new Set<TalkGenerationStageKind>([
+  'failed',
+  'waiting',
+]);
 
-  return stage.message ? `${label}. ${stage.message}` : label;
-}
-
-function formatActionError(error: Error | null, isShown: boolean) {
-  return error && isShown ? formatErrorMessage(error) : null;
-}
-
-function formatDetailsText({
-  hasErrors,
-  isDirty,
-}: TalkPipelineChecklistProps['details']) {
-  if (hasErrors) {
-    return 'Needs attention';
-  }
-
-  return isDirty ? 'Unsaved changes' : 'Saved';
-}
-
-function ChecklistRow({
-  action,
-  state,
-  step,
-  text,
-}: {
-  action?: React.ReactNode;
-  state: string;
-  step: ChecklistStep;
-  text: string;
-}) {
-  return (
-    <li
-      className={cn(
-        'flex flex-col gap-2 rounded-lg px-3 py-2',
-        action ? 'bg-accent' : null
-      )}
-      data-next-step={action ? 'true' : undefined}
-      data-state={state}
-      data-testid={`talk-pipeline-${step}`}
-    >
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-foreground font-medium">{STEP_LABEL[step]}</span>
-        <span className="text-muted-foreground text-right">{text}</span>
-      </div>
-      {action}
-    </li>
-  );
-}
+export type TalkPipeline = ReturnType<typeof useTalkPipeline>;
 
 /**
- * The talk's progress from details to published, live from Convex, with the
- * one action that needs the admin next beside its step.
+ * The talk's transcript, summary and study progress, live from Convex, with
+ * the one step that needs the admin next. `null` until the queries load.
  */
-// fallow-ignore-next-line complexity
-export function TalkPipelineChecklist({
-  details,
-  isPublishing,
+export function useTalkPipeline({
+  hasValidationErrors,
   isStudyReviewed,
-  onPublish,
-  onSave,
+  onPublishStudy,
   onShowTab,
   talkId,
-}: TalkPipelineChecklistProps) {
+}: {
+  hasValidationErrors: boolean;
+  isStudyReviewed: boolean;
+  onPublishStudy: () => void;
+  onShowTab: (tab: EditTalkTab) => void;
+  talkId: TalkId;
+}) {
   const talk = useQuery(api.talks.getTalk, { id: talkId });
   const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
   const study = useQuery(api.talkFeatures.getTalkFeatureProgress, {
@@ -137,10 +96,6 @@ export function TalkPipelineChecklist({
     talkId,
   });
   const transcriptFetch = useTalkTranscriptFetchActions(talkId);
-  const generateSummary = useAction(api.talks.generateTalkSummary);
-  const generateStudy = useAction(api.talkFeatures.generateStudy);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<string | null>(null);
 
   if (
     !(transcriptFetch.isLoaded && talk) ||
@@ -151,7 +106,6 @@ export function TalkPipelineChecklist({
   }
 
   const hasTranscript = Boolean(transcript);
-  const isPublished = talk.status === 'published';
   const stages = getTalkGenerationStatus({
     draftStudy: talk.draftStudy,
     draftSummary: talk.draftSummary,
@@ -163,50 +117,34 @@ export function TalkPipelineChecklist({
   });
   const nextStep = getTalkNextStep({
     canRetryTranscript: transcriptFetch.canFetch,
-    hasValidationErrors: details.hasErrors,
-    isPublished,
+    hasValidationErrors,
+    isPublished: talk.status === 'published',
     isStudyReviewed,
     stages,
   });
+  const alerts = PIPELINE_STEPS.flatMap((step) => {
+    const { kind, message } = stages[step];
 
-  /** Saves first so generation reads the editor's latest details. */
-  async function handleGenerate(step: 'study' | 'summary') {
-    setGenerateError(null);
-    setIsGenerating(true);
+    return message && ALERT_STAGE_KINDS.has(kind)
+      ? [{ isError: kind === 'failed', message }]
+      : [];
+  });
 
-    try {
-      if (await onSave()) {
-        const result = await (
-          step === 'summary' ? generateSummary : generateStudy
-        )({ talkId });
-
-        if (result.status === 'failed') {
-          setGenerateError(toUserErrorMessage(result.message));
-        } else {
-          await updateTalksCacheAction();
-        }
-      }
-    } catch (error) {
-      setGenerateError(reportUnexpectedError(error));
-    }
-
-    setIsGenerating(false);
+  if (transcriptFetch.error) {
+    alerts.push({
+      isError: true,
+      message: formatErrorMessage(transcriptFetch.error),
+    });
   }
 
-  // fallow-ignore-next-line complexity
-  function handleNextStep(step: TalkNextStep) {
-    switch (step.action) {
+  function handleNextStep() {
+    switch (nextStep?.action) {
       case 'confirm-cost': {
         transcriptFetch.confirmCost(hasTranscript);
         break;
       }
-      case 'publish':
       case 'publish-study': {
-        onPublish();
-        break;
-      }
-      case 'retry-generate': {
-        handleGenerate(step.step);
+        onPublishStudy();
         break;
       }
       case 'retry-transcript': {
@@ -214,7 +152,7 @@ export function TalkPipelineChecklist({
         break;
       }
       case 'review': {
-        onShowTab(REVIEW_TAB[step.step]);
+        onShowTab(REVIEW_TAB[nextStep.step]);
         break;
       }
       default: {
@@ -223,75 +161,125 @@ export function TalkPipelineChecklist({
     }
   }
 
-  function renderAction(step: ChecklistStep) {
-    if (nextStep?.step !== step) {
-      return;
-    }
+  return {
+    alerts,
+    isNextStepDisabled:
+      nextStep?.action === 'confirm-cost' && !transcriptFetch.canFetch,
+    nextStep,
+    handleNextStep,
+    stages,
+  };
+}
 
-    const isPending =
-      isGenerating ||
-      (nextStep.action.startsWith('publish') ? isPublishing : false);
+function TalkStageDot({
+  className,
+  stage,
+}: {
+  className?: string;
+  stage: TalkGenerationStage;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'size-2 shrink-0 rounded-full',
+        STAGE_DOT_CLASS[stage.kind],
+        className
+      )}
+    />
+  );
+}
 
-    const error =
-      nextStep.action === 'retry-generate'
-        ? generateError
-        : formatActionError(transcriptFetch.error, step === 'transcript');
-
-    return (
-      <>
-        <Button
-          className="self-start"
-          data-testid="talk-pipeline-action"
-          disabled={
-            nextStep.action === 'confirm-cost' && !transcriptFetch.canFetch
-          }
-          loading={isPending}
-          onClick={() => {
-            handleNextStep(nextStep);
-          }}
-          size="sm"
-          type="button"
-        >
-          {NEXT_STEP_ACTION_LABEL[nextStep.action]}
-        </Button>
-        {error ? (
-          <p className="text-destructive" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </>
-    );
-  }
+/** A row's reason sits behind a disclosure when no action can clear it. */
+function StageReason({
+  label,
+  message,
+  word,
+}: {
+  label: string;
+  message: string;
+  word: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <section aria-label="Talk progress" className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">Progress</h2>
-      <ol
-        aria-live="polite"
-        className="flex flex-col gap-1 text-sm"
-        data-testid="talk-pipeline-checklist"
+    <>
+      <Button
+        aria-expanded={isOpen}
+        aria-label={`Why is ${label} ${word.toLowerCase()}?`}
+        className="-my-1"
+        onClick={() => {
+          setIsOpen((open) => !open);
+        }}
+        size="icon-xs"
+        type="button"
+        variant="ghost"
       >
-        <ChecklistRow
-          state={details.hasErrors ? 'failed' : 'ready'}
-          step="details"
-          text={formatDetailsText(details)}
+        <InfoIcon aria-hidden />
+      </Button>
+      {isOpen ? (
+        <p className="text-muted-foreground basis-full pl-4">{message}</p>
+      ) : null}
+    </>
+  );
+}
+
+function PipelineRow({
+  stage,
+  step,
+}: {
+  stage: TalkGenerationStage;
+  step: PipelineStep;
+}) {
+  const hasReason =
+    stage.message !== undefined && !ALERT_STAGE_KINDS.has(stage.kind);
+  const word = TALK_GENERATION_STAGE_LABEL[stage.kind];
+
+  return (
+    <li
+      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+      data-state={stage.kind}
+      data-testid={`talk-pipeline-${step}`}
+    >
+      <TalkStageDot stage={stage} />
+      <span className="text-foreground font-medium">{STEP_LABEL[step]}</span>
+      <span className="text-muted-foreground ml-auto">{word}</span>
+      {hasReason && stage.message ? (
+        <StageReason
+          label={STEP_LABEL[step]}
+          message={stage.message}
+          word={word}
         />
-        {(['transcript', 'summary', 'study'] as const).map((step) => (
-          <ChecklistRow
-            action={renderAction(step)}
-            key={step}
-            state={stages[step].kind}
-            step={step}
-            text={formatStageText(stages[step])}
-          />
-        ))}
-        <ChecklistRow
-          action={renderAction('published')}
-          state={isPublished ? 'published' : 'missing'}
-          step="published"
-          text={isPublished ? 'Published' : 'Not published'}
-        />
-      </ol>
-    </section>
+      ) : null}
+    </li>
+  );
+}
+
+/** Transcript, summary and study as one compact row each. */
+export function TalkPipelineChecklist({
+  stages,
+}: {
+  stages: TalkGenerationStatus;
+}) {
+  return (
+    <ol
+      aria-live="polite"
+      className="flex flex-col gap-2 text-sm"
+      data-testid="talk-pipeline-checklist"
+    >
+      {PIPELINE_STEPS.map((step) => (
+        <PipelineRow key={step} stage={stages[step]} step={step} />
+      ))}
+    </ol>
+  );
+}
+
+export function TalkPipelineDots({ stages }: { stages: TalkGenerationStatus }) {
+  return (
+    <span className="flex items-center gap-1">
+      {PIPELINE_STEPS.map((step) => (
+        <TalkStageDot key={step} stage={stages[step]} />
+      ))}
+    </span>
   );
 }

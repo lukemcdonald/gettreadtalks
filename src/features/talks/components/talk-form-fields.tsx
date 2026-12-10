@@ -22,10 +22,7 @@ import { talkFormats } from '@/convex/model/talks/validators';
 import { CollectionSelectField } from '@/features/collections/components/collection-select-field';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
 import { FieldSuggestion } from '@/features/talks/components/field-suggestion';
-import {
-  SuggestTalkDetailsButton,
-  useTalkDetailSuggestions,
-} from '@/features/talks/components/suggest-talk-details-button';
+import { useTalkDetailSuggestions } from '@/features/talks/components/suggest-talk-details-button';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicField } from '@/features/topics/components/topic-field';
 
@@ -46,7 +43,6 @@ interface TalkCollectionFieldsProps {
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
   form: UseFormReturn<TalkFormData>;
-  hasTranscript: boolean;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
   speakers: SpeakerListItem[];
   talkId: TalkId;
@@ -103,7 +99,6 @@ function TalkCollectionFields({
 export function TalkFormFields({
   collections,
   form,
-  hasTranscript,
   onSpeakerCreated,
   speakers,
   talkId,
@@ -119,18 +114,6 @@ export function TalkFormFields({
 
   return (
     <div className="space-y-4">
-      <SuggestTalkDetailsButton
-        hasNewSuggestions={Boolean(
-          visible.format ||
-          visible.scripture ||
-          visible.title ||
-          visible.topicIds.length > 0
-        )}
-        hasTranscript={hasTranscript}
-        suggestions={details.suggestions}
-        talkId={talkId}
-      />
-
       <div className="space-y-2">
         <TextField
           control={control}

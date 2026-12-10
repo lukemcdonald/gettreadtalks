@@ -7,10 +7,14 @@ import {
   isTranscriptSourceUnsupported,
 } from '@/features/talks/utils';
 
-const TALK_DRAFT_STATUS_TEXT = new Set([
+const TALK_SERVICE_OFF_TEXT = new Set([
   'Study service is not configured.',
-  'Study service returned an error.',
   'Summary service is not configured.',
+]);
+
+const TALK_DRAFT_STATUS_TEXT = new Set([
+  ...TALK_SERVICE_OFF_TEXT,
+  'Study service returned an error.',
   'Summary service returned an error.',
   'This study has already been reviewed.',
   'This summary has already been edited.',
@@ -22,11 +26,12 @@ export const TALK_CREATE_DRAFT_HINT =
   'After you create this talk, we will fetch the transcript and draft a summary and study.';
 
 export const TALK_GENERATION_STAGE_LABEL = {
-  draft: 'Draft ready',
+  draft: 'Draft',
   failed: 'Failed',
   fetching: 'Fetching',
   generating: 'Generating',
   missing: 'None',
+  off: 'Off',
   published: 'Published',
   ready: 'Ready',
   saved: 'Saved',
@@ -50,6 +55,13 @@ export interface TalkGenerationStatus {
 export function isTalkDraftStatus(value: string | null | undefined) {
   return (
     value !== undefined && value !== null && TALK_DRAFT_STATUS_TEXT.has(value)
+  );
+}
+
+/** True when a generation run recorded that its AI service is not configured. */
+export function isTalkServiceOff(draft: string | null | undefined) {
+  return (
+    draft !== undefined && draft !== null && TALK_SERVICE_OFF_TEXT.has(draft)
   );
 }
 
@@ -134,6 +146,10 @@ function getTalkDraftStep(draft: string | null | undefined) {
     return { kind: 'generating' } as const;
   }
 
+  if (isTalkServiceOff(draft)) {
+    return { kind: 'off', message: draft } as const;
+  }
+
   if (isTalkDraftStatus(draft)) {
     return { kind: 'failed', message: draft } as const;
   }
@@ -157,6 +173,7 @@ function formatTranscriptConfirmMessage(
     : TRANSCRIPT_CONFIRM_HINT;
 }
 
+// fallow-ignore-next-line complexity
 function getTranscriptStage({
   fetch,
   hasSource,
@@ -217,8 +234,8 @@ function getSummaryStage({
     return { kind: 'draft' };
   }
 
-  if (draft.kind === 'failed') {
-    return { kind: 'failed', message: draft.message };
+  if (draft.kind === 'off' || draft.kind === 'failed') {
+    return { kind: draft.kind, message: draft.message };
   }
 
   if (!hasSource) {
@@ -253,8 +270,8 @@ function getStudyStage({
     return { kind: 'draft' };
   }
 
-  if (draft.kind === 'failed') {
-    return { kind: 'failed', message: draft.message };
+  if (draft.kind === 'off' || draft.kind === 'failed') {
+    return { kind: draft.kind, message: draft.message };
   }
 
   if (isSummaryGenerating) {
@@ -317,20 +334,13 @@ export function getTalkGenerationStatus({
 
 export type TalkNextStep =
   | { action: 'confirm-cost' | 'retry-transcript'; step: 'transcript' }
-  | { action: 'publish'; step: 'published' }
   | { action: 'publish-study'; step: 'study' }
-  | { action: 'retry-generate' | 'review'; step: 'study' | 'summary' };
-
-const WORKING_STAGE_KINDS = new Set<TalkGenerationStageKind>([
-  'fetching',
-  'generating',
-]);
+  | { action: 'review'; step: 'study' | 'summary' };
 
 /**
- * The one pipeline step that needs the admin next, or `null` while stages
- * are still working or nothing is left to do. First match wins.
+ * The one pipeline step that needs the admin next, or `null` when nothing is
+ * left to do. First match wins.
  */
-// fallow-ignore-next-line complexity
 export function getTalkNextStep({
   canRetryTranscript,
   hasValidationErrors,
@@ -354,28 +364,12 @@ export function getTalkNextStep({
     return { action: 'retry-transcript', step: 'transcript' };
   }
 
-  const isWorking = [study, summary, transcript].some((stage) =>
-    WORKING_STAGE_KINDS.has(stage.kind)
-  );
-
-  // A retry while another stage works is rejected as already processing.
-  if (!isWorking && (summary.kind === 'failed' || study.kind === 'failed')) {
-    return {
-      action: 'retry-generate',
-      step: summary.kind === 'failed' ? 'summary' : 'study',
-    };
-  }
-
   if (summary.kind === 'draft') {
     return { action: 'review', step: 'summary' };
   }
 
   if (study.kind === 'draft' && !isStudyReviewed) {
     return { action: 'review', step: 'study' };
-  }
-
-  if (!(isPublished || hasValidationErrors || isWorking)) {
-    return { action: 'publish', step: 'published' };
   }
 
   if (isPublished && study.kind === 'draft' && !hasValidationErrors) {

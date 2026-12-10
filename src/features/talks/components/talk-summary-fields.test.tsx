@@ -63,4 +63,19 @@ describe('TalkSummaryFields', () => {
       'Generated draft.'
     );
   });
+
+  it('offers Generate only while the summary is empty', async () => {
+    const view = render(<SummaryEditor talk={null} />);
+    const field = screen.getByTestId('talk-summary-field');
+
+    expect(screen.getByTestId('talk-summary-generate')).toBeInTheDocument();
+
+    await view.type(field, 'A summary');
+
+    expect(screen.queryByTestId('talk-summary-generate')).toBeNull();
+
+    await view.clear(field);
+
+    expect(screen.getByTestId('talk-summary-generate')).toBeInTheDocument();
+  });
 });

@@ -43,6 +43,12 @@ export function useTalkDetailSuggestions(
   const options = { shouldDirty: true, shouldValidate: true };
 
   return {
+    hasNewSuggestions: Boolean(
+      visible.format ||
+      visible.scripture ||
+      visible.title ||
+      visible.topicIds.length > 0
+    ),
     handleDismiss: (part: SuggestionPart) => {
       dismiss.mutate({ part, talkId });
     },
@@ -92,7 +98,10 @@ function formatSuggestStatus(args: {
   return args.isEmptyRun ? EMPTY_TEXT : null;
 }
 
-export function SuggestTalkDetailsButton({
+export type SuggestTalkDetails = ReturnType<typeof useSuggestTalkDetails>;
+
+/** Runs Suggest details and words its status; the editor calls it once so the state outlives the drawer. */
+export function useSuggestTalkDetails({
   hasNewSuggestions,
   hasTranscript,
   suggestions,
@@ -118,16 +127,7 @@ export function SuggestTalkDetailsButton({
     setRun({ ...run, isEmpty: !hasNewSuggestions });
   }
 
-  const statusText = formatSuggestStatus({
-    error,
-    hasTranscript,
-    // "No new suggestions." describes only a run that produced nothing visible.
-    isEmptyRun: isRunResultShown && run?.isEmpty === true,
-    isPending,
-    suggestions,
-  });
-
-  async function handleClick() {
+  async function handleSuggest() {
     setError(null);
     setIsRunning(true);
 
@@ -146,13 +146,33 @@ export function SuggestTalkDetailsButton({
     setIsRunning(false);
   }
 
+  return {
+    handleSuggest,
+    // A stored pending left by a crashed run must not block a retry.
+    isDisabled: !hasTranscript || isRunning,
+    isRunning,
+    statusText: formatSuggestStatus({
+      error,
+      hasTranscript,
+      // "No new suggestions." describes only a run that produced nothing visible.
+      isEmptyRun: isRunResultShown && run?.isEmpty === true,
+      isPending,
+      suggestions,
+    }),
+  };
+}
+
+export function SuggestTalkDetailsButton({
+  suggest,
+}: {
+  suggest: SuggestTalkDetails;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
-        // A stored pending left by a crashed run must not block a retry.
-        disabled={!hasTranscript || isRunning}
-        loading={isRunning}
-        onClick={handleClick}
+        disabled={suggest.isDisabled}
+        loading={suggest.isRunning}
+        onClick={suggest.handleSuggest}
         size="sm"
         type="button"
         variant="outline"
@@ -164,7 +184,7 @@ export function SuggestTalkDetailsButton({
         className="text-muted-foreground text-sm"
         data-testid="suggest-details-status"
       >
-        {statusText}
+        {suggest.statusText}
       </output>
     </div>
   );

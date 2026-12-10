@@ -13,6 +13,7 @@ import {
   getTalkGenerateIdleStatus,
   getTalkGeneratePendingLabel,
   isTalkDraftStatus,
+  isTalkServiceOff,
 } from '@/features/talks/components/talk-generate-status';
 
 export function TalkSummaryGenerate({
@@ -63,6 +64,11 @@ export function TalkSummaryGenerate({
     }
 
     setIsPending(false);
+  }
+
+  // The progress row explains an Off service; a Generate that can only fail is hidden.
+  if (isTalkServiceOff(talk?.draftSummary)) {
+    return null;
   }
 
   return (
