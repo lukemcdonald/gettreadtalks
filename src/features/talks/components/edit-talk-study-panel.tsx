@@ -251,10 +251,6 @@ function formatStudyLiveNote({
     : 'Goes live when the talk is published.';
 }
 
-/**
- * The Study tab's sidebar section. The study publishes on its own, saving
- * its body and status together.
- */
 export function TalkStudySection({
   canGenerate,
   hasTranscript,

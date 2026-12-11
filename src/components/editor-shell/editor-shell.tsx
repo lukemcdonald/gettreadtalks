@@ -57,7 +57,6 @@ interface EditorShellProps {
   /** Replaces the actions bar below `lg` with a sticky one-line bar. */
   mobileBar?: ReactNode;
   saveState?: EditorSaveState;
-  /** A Draft or Published badge beside the title. */
   status?: StatusType;
   testId?: string;
   title: string;

@@ -15,7 +15,6 @@ import {
   MenuTrigger,
 } from '@/components/ui/primitives/menu';
 
-/** A primary button joined to a menu reads as one split button; without one, the menu alone. */
 export function ActionsGroup({
   className,
   disabled,

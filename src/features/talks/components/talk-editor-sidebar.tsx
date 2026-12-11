@@ -52,10 +52,6 @@ export function hasTalkEditorAttention({
   );
 }
 
-/**
- * Publish for a draft, Save for a published talk, with Unpublish, Save
- * draft, Suggest and Delete in its menu.
- */
 export function TalkEditorActions({
   isPending,
   isPublishBlocked,
@@ -175,10 +171,6 @@ export function TalkProgressSection({
   );
 }
 
-/**
- * Every action for the talk: the split button, anything that needs the
- * admin, then the section for the open tab.
- */
 export function TalkEditorSidebar({
   actionError,
   actions,

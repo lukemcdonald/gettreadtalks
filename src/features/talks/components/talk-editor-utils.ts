@@ -12,7 +12,6 @@ export interface TalkUrlChange {
 
 export type TalkMainAction = 'publish' | 'save';
 
-/** A draft's main button publishes it; a published talk's saves it live. */
 export function getTalkMainAction(savedStatus: Talk['status']): TalkMainAction {
   return savedStatus === 'published' ? 'save' : 'publish';
 }

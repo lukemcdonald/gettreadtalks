@@ -45,7 +45,6 @@ export function EditTalkTranscriptPanel({
   );
 }
 
-/** The Transcript tab's sidebar section: it is private, and fetched here. */
 export function TalkTranscriptSection({
   mediaUrl,
   savedMediaUrl,

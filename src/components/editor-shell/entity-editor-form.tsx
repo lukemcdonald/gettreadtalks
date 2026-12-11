@@ -16,7 +16,6 @@ import { useListReturnPath } from './use-list-return-path';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
 
 interface EntityEditorFormProps {
-  /** Replaces the Save button, such as a Publish or Save split button. */
   actions?: ReactNode;
   backLabel: string;
   children: ReactNode;
