@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  getPublishedAtForStatus,
   loadFullPage,
   loadUntilFull,
   paginateArray,
@@ -37,28 +36,6 @@ describe('slugify', () => {
     expect(slugify('  The Cross: A Study -- Part 1  ')).toBe(
       'the-cross-a-study-part-1'
     );
-  });
-});
-
-describe('getPublishedAtForStatus', () => {
-  it('sets publishedAt when publishing without an existing timestamp', () => {
-    const before = Date.now();
-    const publishedAt = getPublishedAtForStatus('published');
-
-    expect(publishedAt).toBeGreaterThanOrEqual(before);
-    expect(publishedAt).toBeLessThanOrEqual(Date.now());
-  });
-
-  it('keeps the existing publishedAt when already published', () => {
-    expect(getPublishedAtForStatus('published', 1_700_000_000_000)).toBe(
-      1_700_000_000_000
-    );
-  });
-
-  it('clears publishedAt for a non-published status', () => {
-    expect(
-      getPublishedAtForStatus('archived', 1_700_000_000_000)
-    ).toBeUndefined();
   });
 });
 

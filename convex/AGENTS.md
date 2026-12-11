@@ -34,7 +34,7 @@ _Queries:_
 
 _Mutations:_
 
-- `create*`, `update*`, `archive*` (soft delete), `destroy*` (hard delete)
+- `create*`, `update*`, `publish*`, `unpublish*`, `destroy*` (hard delete)
 - `add*To*`, `remove*From*` — Associations
 - `favorite*`, `unfavorite*`, `finish*`, `unfinish*` — User actions
 

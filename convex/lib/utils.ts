@@ -174,19 +174,9 @@ export async function getOrThrow<T extends TableNames>(
   return entity;
 }
 
-/**
- * Calculates publishedAt timestamp based on status change.
- * Returns existing timestamp if already published, Date.now() if transitioning to published, or undefined for other statuses.
- */
-export function getPublishedAtForStatus(
-  newStatus: StatusType,
-  currentPublishedAt?: number
-): number | undefined {
-  if (newStatus === 'published') {
-    return currentPublishedAt ?? Date.now();
-  }
-
-  return undefined;
+/** Legacy statuses from an editor opened before the two-state model save as draft. */
+export function toWritableStatus(status: StatusType): 'draft' | 'published' {
+  return status === 'published' ? 'published' : 'draft';
 }
 
 // Keep each read inside a normal Convex page, and stop a scan that never fills.
