@@ -58,7 +58,9 @@ describe('clip status', () => {
     await expect(
       asAdmin.mutation(api.clips.publishClip, { clipId })
     ).rejects.toThrow('Media URL is required to publish');
-    expect((await loadClip(clipId))?.status).toBe('draft');
+    const clip = await loadClip(clipId);
+
+    expect(clip?.status).toBe('draft');
   });
 
   it('keeps the first publish date across unpublish and publish', async () => {
