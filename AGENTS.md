@@ -40,7 +40,6 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 - Only video and hero frames are lifted; everything else is flat `background` or `card`. One font, Inter; hierarchy comes from size and weight.
 - One `h1` per page, section titles `h2`, card titles one level below their container. Never skip levels; metadata labels are not headings.
 - Admin content is edited on full pages (`EditorShell`), never in an overlay; Add speaker's `FormSheet` is the one exception. Edit sits in the sidebar's Actions, never beside the title.
-- Talks and clips are Draft or Published. Editor actions live in the sidebar's Publish/Save split button and the section for the open tab, never in the content area (the study's Write/Preview toggle is the one exception).
 - No visible breadcrumbs (keep the JSON-LD ones), no Updated column, and only a status dot on mobile manage rows.
 - Speaker role is its own muted line, never inline with the name.
 - Date fields are stock `Input type="date"` via `DateField`; no calendar popover.
