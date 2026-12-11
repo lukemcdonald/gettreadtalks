@@ -254,6 +254,7 @@ function formatStudyLiveNote({
 export function TalkStudySection({
   canGenerate,
   hasTranscript,
+  isSaving,
   isTalkPublished,
   isUpdatingStatus,
   onStatusChange,
@@ -262,6 +263,7 @@ export function TalkStudySection({
 }: {
   canGenerate: boolean;
   hasTranscript: boolean;
+  isSaving: boolean;
   isTalkPublished: boolean;
   isUpdatingStatus: boolean;
   onStatusChange: (status: TalkFeatureFormData['status']) => void;
@@ -302,7 +304,8 @@ export function TalkStudySection({
           },
         ]}
         primaryAction={{
-          disabled: !(isStudyPublished || hasBody) || generate.isPending,
+          disabled:
+            !(isStudyPublished || hasBody) || generate.isPending || isSaving,
           label: isStudyPublished ? 'Unpublish study' : 'Publish study',
           loading: isUpdatingStatus,
           onClick: () => {

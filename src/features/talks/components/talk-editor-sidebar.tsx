@@ -180,11 +180,13 @@ export function TalkEditorSidebar({
   isPublishBlocked,
   onShowFailedPart,
   pipeline,
+  suggestStatus,
 }: TalkEditorAttention & {
   actions: ReactNode;
   children: ReactNode;
   isPublished: boolean;
   onShowFailedPart: () => void;
+  suggestStatus: string | null;
 }) {
   return (
     <div className="flex w-full flex-col gap-4">
@@ -211,6 +213,15 @@ export function TalkEditorSidebar({
         {actionError ? (
           <p className="text-destructive" role="alert">
             {actionError}
+          </p>
+        ) : null}
+        {suggestStatus ? (
+          <p
+            aria-live="polite"
+            className="text-muted-foreground"
+            data-testid="suggest-details-status"
+          >
+            {suggestStatus}
           </p>
         ) : null}
         {pipeline?.alerts.map(({ isError, message }) => (

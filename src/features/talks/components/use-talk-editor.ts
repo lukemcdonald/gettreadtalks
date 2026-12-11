@@ -320,16 +320,23 @@ export function useTalkEditor({
 
   /** Publishes or unpublishes the study now, with its unsaved body, apart from the shared Save. */
   async function handleStudyStatus(status: TalkFeatureFormData['status']) {
+    const previousStatus = study.form.getValues('status');
+
+    // The form's saved baseline must carry the new status, or a later Save
+    // sends the old one back.
+    study.form.setValue('status', status);
+
     const values = await getValidValues(study.form);
 
     if (!values) {
+      study.form.setValue('status', previousStatus);
       return;
     }
 
     setIsUpdatingStudyStatus(true);
 
     const saved = await studySubmit
-      .submitValues({ ...values, status })
+      .submitValues(values)
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
         return false;
@@ -337,6 +344,10 @@ export function useTalkEditor({
       .finally(() => {
         setIsUpdatingStudyStatus(false);
       });
+
+    if (!saved) {
+      study.form.setValue('status', previousStatus);
+    }
 
     if (saved) {
       toastManager.add({

@@ -716,6 +716,39 @@ describe('TalkEditor', () => {
     expect(mainButton()).toHaveTextContent('Publish');
   });
 
+  it('keeps a just-published study published on the next Save', async () => {
+    saveSucceeds();
+    setStudy({ body: '## Study', status: 'draft' });
+    const { click, type } = renderEditor({ status: 'published' });
+
+    await click(screen.getByTestId('edit-talk-tab-study'));
+    await click(screen.getByTestId('study-publish'));
+
+    await waitFor(() => {
+      expect(updateTalkFeatureAction).toHaveBeenCalledTimes(1);
+    });
+
+    await click(screen.getByRole('button', { name: 'Write' }));
+    await type(screen.getByTestId('talk-study-field'), ' more');
+    await click(mainButton());
+
+    await waitFor(() => {
+      expect(updateTalkFeatureAction).toHaveBeenCalledTimes(2);
+    });
+    expect(updateTalkFeatureAction).toHaveBeenLastCalledWith(
+      { body: '## Study more', status: 'published' },
+      talk._id
+    );
+  });
+
+  it('shows the Suggest details outcome under the actions', () => {
+    renderEditor();
+
+    expect(screen.getByTestId('suggest-details-status')).toHaveTextContent(
+      'Suggest details needs a transcript.'
+    );
+  });
+
   it('unpublishes the study of a published talk', async () => {
     saveSucceeds();
     setStudy({ body: '## Study', status: 'published' });

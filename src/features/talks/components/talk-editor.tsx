@@ -143,6 +143,7 @@ export function TalkEditor({
       {...attention}
       actions={renderActions('editor-save')}
       isPublished={isPublished}
+      suggestStatus={suggest.statusText ?? null}
       onShowFailedPart={() => {
         if (failedPart) {
           showTab(TALK_EDITOR_PART_TAB[failedPart]);
@@ -157,6 +158,7 @@ export function TalkEditor({
           canGenerate={canGenerate}
           hasTranscript={summary.hasTranscript}
           isTalkPublished={isPublished}
+          isSaving={isMainActionPending}
           isUpdatingStatus={editor.isUpdatingStudyStatus}
           onStatusChange={editor.handleStudyStatus}
           study={study}
