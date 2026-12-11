@@ -22,6 +22,7 @@ import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
 import { updateClipAction } from '@/features/clips/actions/update-clip';
 import { buildAdminListPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
+import { reportUnexpectedError } from '@/services/errors';
 
 import { clipFormSchema } from '../schemas/clip-form';
 import { ClipFormFields } from './clip-form-fields';
@@ -74,12 +75,19 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
 
     setIsPublishing(true);
 
-    const result = await publishClipAction(clip._id).finally(() => {
-      setIsPublishing(false);
-    });
+    let published = false;
 
+    try {
+      const result = await publishClipAction(clip._id);
+
+      published = result.success;
+    } catch (error) {
+      reportUnexpectedError(error);
+    }
+
+    setIsPublishing(false);
     toastManager.add(
-      result.success
+      published
         ? { title: 'Published', type: 'success' }
         : { title: 'Failed to publish clip', type: 'error' }
     );

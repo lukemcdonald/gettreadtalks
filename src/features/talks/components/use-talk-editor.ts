@@ -335,15 +335,15 @@ export function useTalkEditor({
 
     setIsUpdatingStudyStatus(true);
 
-    const saved = await studySubmit
-      .submitValues(values)
-      .catch((error: unknown) => {
-        setActionError(reportUnexpectedError(error));
-        return false;
-      })
-      .finally(() => {
-        setIsUpdatingStudyStatus(false);
-      });
+    let saved = false;
+
+    try {
+      saved = await studySubmit.submitValues(values);
+    } catch (error) {
+      setActionError(reportUnexpectedError(error));
+    }
+
+    setIsUpdatingStudyStatus(false);
 
     if (!saved) {
       study.form.setValue('status', previousStatus);
