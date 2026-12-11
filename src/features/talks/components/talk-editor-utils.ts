@@ -10,25 +10,10 @@ export interface TalkUrlChange {
   oldUrl: string;
 }
 
-export type TalkMainAction = 'publish' | 'save' | 'unpublish';
+export type TalkMainAction = 'publish' | 'save';
 
-/** The sidebar main button's mode: the selected status against the saved one. */
-export function getTalkMainAction(
-  savedStatus: TalkFormData['status'],
-  selectedStatus: TalkFormData['status']
-): TalkMainAction {
-  const isPublished = savedStatus === 'published';
-  const willPublish = selectedStatus === 'published';
-
-  if (willPublish && !isPublished) {
-    return 'publish';
-  }
-
-  if (isPublished && !willPublish) {
-    return 'unpublish';
-  }
-
-  return 'save';
+export function getTalkMainAction(savedStatus: Talk['status']): TalkMainAction {
+  return savedStatus === 'published' ? 'save' : 'publish';
 }
 
 export function getTalkFormValues(talk: TalkWithTopicIds): TalkFormData {
@@ -42,7 +27,6 @@ export function getTalkFormValues(talk: TalkWithTopicIds): TalkFormData {
     scripture: talk.scripture ?? '',
     slug: talk.slug ?? '',
     speakerId: talk.speakerId,
-    status: talk.status ?? 'backlog',
     title: talk.title ?? '',
     topicIds: talk.topicIds,
   };

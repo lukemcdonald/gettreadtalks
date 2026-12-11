@@ -46,7 +46,6 @@ import type * as model_clips_helpers from "../model/clips/helpers.js";
 import type * as model_clips_index from "../model/clips/index.js";
 import type * as model_clips_mutations from "../model/clips/mutations.js";
 import type * as model_clips_queries from "../model/clips/queries.js";
-import type * as model_clips_validators from "../model/clips/validators.js";
 import type * as model_collections_helpers from "../model/collections/helpers.js";
 import type * as model_collections_index from "../model/collections/index.js";
 import type * as model_collections_mutations from "../model/collections/mutations.js";
@@ -145,7 +144,6 @@ declare const fullApi: ApiFromModules<{
   "model/clips/index": typeof model_clips_index;
   "model/clips/mutations": typeof model_clips_mutations;
   "model/clips/queries": typeof model_clips_queries;
-  "model/clips/validators": typeof model_clips_validators;
   "model/collections/helpers": typeof model_collections_helpers;
   "model/collections/index": typeof model_collections_index;
   "model/collections/mutations": typeof model_collections_mutations;

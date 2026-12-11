@@ -9,6 +9,7 @@ import { updateTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
 import { parseUtcDate } from '@/convex/lib/publishedAt';
+import { PUBLIC_CONTENT_TAGS } from '@/lib/forms/run-admin-form-action';
 import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
 import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
 
@@ -68,9 +69,9 @@ export async function updateTalkAction(
       toUpdateTalkInput(parsed.data, talkId, summary)
     );
 
-    updateTag('talks');
-    updateTag('form-options');
-    updateTag('topics');
+    for (const tag of [...PUBLIC_CONTENT_TAGS, 'form-options']) {
+      updateTag(tag);
+    }
 
     return {
       data: { talkId },

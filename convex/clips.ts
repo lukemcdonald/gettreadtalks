@@ -10,4 +10,10 @@ export const {
 } = queries;
 
 // Mutations
-export const { archiveClip, createClip, destroyClip, updateClip } = mutations;
+export const {
+  createClip,
+  destroyClip,
+  publishClip,
+  unpublishClip,
+  updateClip,
+} = mutations;

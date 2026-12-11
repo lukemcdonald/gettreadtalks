@@ -1,8 +1,10 @@
+import type { StatusType } from '@/lib/entities/types';
 import type { Route } from 'next';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { ArrowLeftIcon } from 'lucide-react';
 
+import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import { Link } from '@/components/ui';
 import { cn } from '@/utils';
 
@@ -55,6 +57,7 @@ interface EditorShellProps {
   /** Replaces the actions bar below `lg` with a sticky one-line bar. */
   mobileBar?: ReactNode;
   saveState?: EditorSaveState;
+  status?: StatusType;
   testId?: string;
   title: string;
 }
@@ -66,6 +69,7 @@ export function EditorShell({
   children,
   mobileBar,
   saveState,
+  status,
   testId,
   title,
 }: EditorShellProps) {
@@ -82,6 +86,7 @@ export function EditorShell({
         </Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="min-w-0 text-2xl tracking-tight">{title}</h1>
+          {status ? <ManageStatusBadge status={status} /> : null}
           {saveState ? <EditorSaveIndicator saveState={saveState} /> : null}
         </div>
       </header>

@@ -43,13 +43,14 @@ export const {
 
 // Mutations
 export const {
-  archiveTalk,
   completeTalkTranscriptFetch,
   createTalk,
   createTalkTranscriptFetch,
   destroyTalk,
   dismissTalkDetailSuggestion,
+  migrateLegacyContentStatus,
   publishTalk,
+  unpublishTalk,
   updateGeneratedTalkSummary,
   updateTalk,
   updateTalkDetailSuggestions,

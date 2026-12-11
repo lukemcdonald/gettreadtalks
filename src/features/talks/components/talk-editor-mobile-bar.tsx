@@ -1,7 +1,6 @@
 'use client';
 
 import type { EditorSaveState } from '@/components/editor-shell';
-import type { TalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import type { TalkGenerationStatus } from '@/features/talks/components/talk-generate-status';
 import type { ReactNode } from 'react';
 
@@ -10,20 +9,15 @@ import {
   BottomDrawer,
   BottomDrawerPanel,
   BottomDrawerPopup,
-  Button,
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui';
-import { TALK_MAIN_ACTION_LABEL } from '@/features/talks/components/talk-editor-sidebar';
 import { TalkPipelineDots } from '@/features/talks/components/talk-pipeline-checklist';
 
 interface TalkEditorMobileBarProps {
+  actions: ReactNode;
   children: ReactNode;
-  isMainActionDisabled: boolean;
-  isMainActionPending: boolean;
-  mainAction: TalkMainAction;
   needsAttention: boolean;
-  onMainAction: () => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   saveState: EditorSaveState;
@@ -31,16 +25,13 @@ interface TalkEditorMobileBarProps {
 }
 
 /**
- * One line below `lg`: the main button acts directly, and the rest of the
- * bar opens the full status box in a bottom drawer.
+ * One line below `lg`: the split button acts directly, and the rest of the
+ * bar opens the full sidebar in a bottom drawer.
  */
 export function TalkEditorMobileBar({
+  actions,
   children,
-  isMainActionDisabled,
-  isMainActionPending,
-  mainAction,
   needsAttention,
-  onMainAction,
   onOpenChange,
   open,
   saveState,
@@ -74,16 +65,7 @@ export function TalkEditorMobileBar({
           />
         ) : null}
       </button>
-      <Button
-        data-testid="editor-bar-action"
-        disabled={isMainActionDisabled}
-        loading={isMainActionPending}
-        onClick={onMainAction}
-        size="sm"
-        type="button"
-      >
-        {TALK_MAIN_ACTION_LABEL[mainAction]}
-      </Button>
+      <div className="shrink-0">{actions}</div>
       <BottomDrawer onOpenChange={onOpenChange} open={open}>
         <BottomDrawerPopup>
           <DrawerHeader>

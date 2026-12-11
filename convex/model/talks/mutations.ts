@@ -17,16 +17,17 @@ import {
 } from '../../lib/errors';
 import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
 import {
-  deleteAll,
   getOrThrow,
   slugify,
   talkSlugExistsForSpeaker,
+  toWritableStatus,
 } from '../../lib/utils';
+import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
-import { isEligibleStudyDraft, loadTalkFeature } from '../talkFeatures/helpers';
+import { deleteClipWithRelations } from '../clips/helpers';
 import { clearTalkDraftStep } from './autoDraft';
-import { insertTalkTranscript } from './helpers';
+import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
@@ -35,7 +36,6 @@ import {
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
 import {
-  statusType,
   talkDetailSuggestions,
   talkFormat,
   talkTranscriptFetchCost,
@@ -158,36 +158,6 @@ function publishedAtForTalk({
   return publishedAt;
 }
 
-/**
- * Archive a talk (soft delete by setting status to archived).
- */
-export const archiveTalk = mutation({
-  args: {
-    talkId: v.id('talks'),
-  },
-  handler: async (ctx, args) => {
-    const { talkId } = args;
-
-    await requireAdmin(ctx);
-
-    const talk = await getOrThrow(ctx, {
-      id: talkId,
-      table: 'talks',
-    });
-
-    const isArchived = talk.status === 'archived';
-    const newStatus = isArchived ? 'backlog' : 'archived';
-
-    await ctx.db.patch(talkId, {
-      status: newStatus,
-      updatedAt: Date.now(),
-    });
-
-    return null;
-  },
-  returns: v.null(),
-});
-
 const prefetchedTalkTranscript = v.object({
   jobId: v.optional(v.string()),
   mediaUrl: v.string(),
@@ -298,7 +268,9 @@ export const createTalk = mutation({
       );
     }
 
-    const status = talkArgs.status || 'backlog';
+    const status = talkArgs.status
+      ? toWritableStatus(talkArgs.status)
+      : 'draft';
     const publishedAt = publishedAtForTalk({
       requestedPublishedAt,
       status,
@@ -350,8 +322,7 @@ async function clearFailedTranscriptFetches(
 }
 
 /**
- * Publish a talk and its study draft in one transaction. A missing or empty
- * study does not block publishing.
+ * Publish a talk. Its study keeps its own status.
  */
 export const publishTalk = mutation({
   args: {
@@ -370,8 +341,6 @@ export const publishTalk = mutation({
       throwValidationError('Media URL is required to publish', 'mediaUrl');
     }
 
-    const now = Date.now();
-
     await ctx.db.patch(talkId, {
       publishedAt: publishedAtForTalk({
         currentPublishedAt: talk.publishedAt,
@@ -379,18 +348,25 @@ export const publishTalk = mutation({
         wasPublished: talk.status === 'published',
       }),
       status: 'published',
-      updatedAt: now,
+      updatedAt: Date.now(),
     });
 
-    const study = await loadTalkFeature(ctx, { kind: 'study', talkId });
+    return null;
+  },
+  returns: v.null(),
+});
 
-    if (study && isEligibleStudyDraft(study)) {
-      await ctx.db.patch(study._id, {
-        manuallyEditedAt: now,
-        status: 'published',
-        updatedAt: now,
-      });
-    }
+/**
+ * Take a talk off the site. Its publish date stays for the next publish.
+ */
+export const unpublishTalk = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+    await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    await ctx.db.patch(talkId, { status: 'draft', updatedAt: Date.now() });
 
     return null;
   },
@@ -422,6 +398,7 @@ export const updateTalk = mutation({
       format,
       publishedAt: requestedPublishedAt,
       slug: rawSlug,
+      status,
       summary,
       talkId,
       topicIds,
@@ -431,6 +408,10 @@ export const updateTalk = mutation({
     await requireAdmin(ctx);
 
     const updates: Partial<Doc<'talks'>> = rest;
+
+    if (status !== undefined) {
+      updates.status = toWritableStatus(status);
+    }
 
     assignTalkFormat(updates, format);
     const talk = await getOrThrow(ctx, {
@@ -510,47 +491,7 @@ export const destroyTalk = mutation({
       table: 'talks',
     });
 
-    const [features, fetches, talksOnTopics, transcripts] = await Promise.all([
-      ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscriptFetches')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talksOnTopics')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscripts')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-    ]);
-
-    await deleteAll(ctx, { items: features });
-    await deleteAll(ctx, { items: fetches });
-    await deleteAll(ctx, { items: talksOnTopics });
-    await deleteAll(ctx, { items: transcripts });
-
-    const favorites = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect();
-
-    await deleteAll(ctx, { items: favorites });
-
-    const finished = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect();
-
-    await deleteAll(ctx, { items: finished });
-
-    // Clips remain intact - talkId is optional and nullability is intentional
-
-    await ctx.db.delete(talkId);
+    await deleteTalkWithRelations(ctx, talkId);
 
     return null;
   },
@@ -889,4 +830,79 @@ export const completeTalkTranscriptFetch = internalMutation({
     return null;
   },
   returns: v.null(),
+});
+
+const LEGACY_STATUS_BATCH_SIZE = 50;
+
+const migrationCounts = v.object({
+  deleted: v.number(),
+  drafted: v.number(),
+});
+
+async function migrateLegacyStatusBatch(
+  ctx: MutationCtx,
+  { table }: { table: 'clips' | 'talks' }
+) {
+  const archived = await ctx.db
+    .query(table)
+    .withIndex('by_status_and_publishedAt', (q) => q.eq('status', 'archived'))
+    .take(LEGACY_STATUS_BATCH_SIZE);
+
+  for (const row of archived) {
+    // oxlint-disable-next-line no-await-in-loop -- each delete cleans up its own related rows
+    await (table === 'talks'
+      ? deleteTalkWithRelations(ctx, row._id as Id<'talks'>)
+      : deleteClipWithRelations(ctx, row._id as Id<'clips'>));
+  }
+
+  const [backlog, approved] = await Promise.all(
+    (['backlog', 'approved'] as const).map((status) =>
+      ctx.db
+        .query(table)
+        .withIndex('by_status_and_publishedAt', (q) => q.eq('status', status))
+        .take(LEGACY_STATUS_BATCH_SIZE)
+    )
+  );
+  const drafts = [...(backlog ?? []), ...(approved ?? [])];
+
+  await Promise.all(
+    drafts.map((row) => ctx.db.patch(row._id, { status: 'draft' }))
+  );
+
+  return {
+    counts: { deleted: archived.length, drafted: drafts.length },
+    hasMore:
+      archived.length === LEGACY_STATUS_BATCH_SIZE ||
+      backlog?.length === LEGACY_STATUS_BATCH_SIZE ||
+      approved?.length === LEGACY_STATUS_BATCH_SIZE,
+  };
+}
+
+/**
+ * One-off: delete archived talks and clips and turn backlog and approved ones
+ * into drafts, in batches that reschedule until none are left. Run on
+ * production before the schema drops the legacy statuses.
+ */
+export const migrateLegacyContentStatus = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const clips = await migrateLegacyStatusBatch(ctx, { table: 'clips' });
+    const talks = await migrateLegacyStatusBatch(ctx, { table: 'talks' });
+    const hasMore = clips.hasMore || talks.hasMore;
+
+    if (hasMore) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.talks.migrateLegacyContentStatus,
+        {}
+      );
+    }
+
+    return { clips: clips.counts, hasMore, talks: talks.counts };
+  },
+  returns: v.object({
+    clips: migrationCounts,
+    hasMore: v.boolean(),
+    talks: migrationCounts,
+  }),
 });

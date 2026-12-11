@@ -3,20 +3,44 @@
 import type { ClipId } from '@/features/clips/types';
 import type { StatusType } from '@/lib/entities/types';
 
-import { beforeEach, describe, expect, it, render, screen } from '@/test';
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  render,
+  screen,
+  waitFor,
+} from '@/test';
 
 import { EditClipForm } from './edit-clip-form';
 
-const { updateClipAction } = vi.hoisted(() => ({
-  updateClipAction: vi.fn(),
-}));
+const { publishClipAction, unpublishClipAction, updateClipAction } = vi.hoisted(
+  () => ({
+    publishClipAction: vi.fn(),
+    unpublishClipAction: vi.fn(),
+    updateClipAction: vi.fn(),
+  })
+);
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock('@/features/clips/actions/update-clip', () => ({
   updateClipAction,
+}));
+
+vi.mock('@/features/clips/actions/destroy-clip', () => ({
+  destroyClipAction: vi.fn(),
+}));
+
+vi.mock('@/features/clips/actions/publish-clip', () => ({
+  publishClipAction,
+}));
+
+vi.mock('@/features/clips/actions/unpublish-clip', () => ({
+  unpublishClipAction,
 }));
 
 const clip = {
@@ -25,80 +49,85 @@ const clip = {
   title: 'Grace',
 };
 
-function renderForm({
-  status,
-  statusPrefill,
-}: {
-  status: StatusType;
-  statusPrefill?: 'archived';
-}) {
+function renderForm(status: StatusType) {
   return render(
-    <EditClipForm
-      clip={{ ...clip, status }}
-      speakers={[]}
-      statusPrefill={statusPrefill}
-      talks={[]}
-    />
+    <EditClipForm clip={{ ...clip, status }} speakers={[]} talks={[]} />
   );
 }
 
 beforeEach(() => {
-  updateClipAction.mockReset();
-  updateClipAction.mockResolvedValue({
-    data: { clipId: clip._id },
-    success: true,
-  });
+  for (const action of [
+    publishClipAction,
+    unpublishClipAction,
+    updateClipAction,
+  ]) {
+    action.mockReset();
+    action.mockResolvedValue({ data: null, success: true });
+  }
 });
 
-describe('EditClipForm publish', () => {
-  it('publishes a backlog clip by saving it with the published status', async () => {
-    const { click } = renderForm({ status: 'backlog' });
+describe('EditClipForm', () => {
+  it('publishes a draft clip from the main button', async () => {
+    const { click } = renderForm('draft');
 
-    await click(screen.getByTestId('editor-publish'));
+    await click(screen.getByRole('button', { name: 'Publish' }));
+
+    expect(publishClipAction).toHaveBeenCalledWith(clip._id);
+  });
+
+  it('saves edits as a draft before publishing them', async () => {
+    const { click, type } = renderForm('draft');
+
+    await type(screen.getByLabelText(/Title/u), ' Abounding');
+    await click(screen.getByRole('button', { name: 'Publish' }));
 
     expect(updateClipAction).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'published', title: 'Grace' }),
+      expect.objectContaining({ title: 'Grace Abounding' }),
       clip._id
     );
-  });
-
-  it('hides Publish once the clip is published and keeps it in Status', () => {
-    renderForm({ status: 'published' });
-
-    expect(screen.queryByTestId('editor-publish')).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent(
-      'Published'
+    expect(updateClipAction).not.toHaveBeenCalledWith(
+      expect.objectContaining({ status: expect.anything() }),
+      clip._id
+    );
+    expect(publishClipAction).toHaveBeenCalledWith(clip._id);
+    expect(updateClipAction.mock.invocationCallOrder[0]).toBeLessThan(
+      publishClipAction.mock.invocationCallOrder[0] ?? 0
     );
   });
-});
 
-describe('EditClipForm status pre-fill', () => {
-  it('shows an unsaved archived status and saves it', async () => {
-    const { click } = renderForm({
-      status: 'published',
-      statusPrefill: 'archived',
+  it('saves edits when Enter is pressed in a field', async () => {
+    const { type } = renderForm('draft');
+
+    await type(screen.getByLabelText(/Title/u), ' Abounding{Enter}');
+
+    await waitFor(() => {
+      expect(updateClipAction).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Grace Abounding' }),
+        clip._id
+      );
     });
-
-    expect(screen.getByTestId('unsaved-status-notice')).toHaveTextContent(
-      'Status was pre-filled as Archived and is not saved until you press Save.'
-    );
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent(
-      'Archived'
-    );
-
-    await click(screen.getByTestId('editor-save'));
-
-    expect(updateClipAction).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'archived' }),
-      clip._id
-    );
+    expect(publishClipAction).not.toHaveBeenCalled();
   });
 
-  it('hides the notice when the clip is already archived', () => {
-    renderForm({ status: 'archived', statusPrefill: 'archived' });
+  it('saves a published clip and offers Unpublish in the menu', async () => {
+    const { click } = renderForm('published');
+
+    await click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(updateClipAction).toHaveBeenCalledTimes(1);
+    expect(publishClipAction).not.toHaveBeenCalled();
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+    await click(screen.getByRole('menuitem', { name: 'Unpublish' }));
+
+    expect(unpublishClipAction).toHaveBeenCalledWith(clip._id);
+  });
+
+  it('has no Status field', () => {
+    renderForm('draft');
 
     expect(
-      screen.queryByTestId('unsaved-status-notice')
+      screen.queryByRole('combobox', { name: 'Status' })
     ).not.toBeInTheDocument();
   });
 });

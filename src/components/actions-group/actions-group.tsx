@@ -2,7 +2,7 @@
 
 import type { ActionsGroupProps } from './actions-group.types';
 
-import { EllipsisIcon } from 'lucide-react';
+import { ChevronDownIcon, EllipsisIcon } from 'lucide-react';
 import { Fragment } from 'react';
 
 import { Button, Group, GroupSeparator } from '@/components/ui';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/primitives/menu';
 
 export function ActionsGroup({
+  className,
   disabled,
   menuItems,
   primaryAction,
@@ -28,25 +29,32 @@ export function ActionsGroup({
   }
 
   return (
-    <Group aria-label="Actions group">
+    <Group aria-label="Actions group" className={className}>
       {!!primaryAction && (
         <Button
-          disabled={disabled || primaryAction.disabled || primaryAction.loading}
+          className="flex-1"
+          data-save-state={primaryAction.saveState}
+          data-testid={primaryAction.testId}
+          disabled={disabled || primaryAction.disabled}
+          loading={primaryAction.loading}
           // oxlint-disable-next-line react/jsx-handler-names -- public API exposes onClick
           onClick={primaryAction.onClick}
           render={
             primaryAction.href ? <Link href={primaryAction.href} /> : undefined
           }
           type={primaryAction.type}
+          variant={primaryAction.variant}
         >
-          {primaryAction.loading
-            ? primaryAction.loadingLabel || primaryAction.label
-            : primaryAction.label}
+          {primaryAction.label}
         </Button>
       )}
 
       {!!hasItems && !!primaryAction && (
-        <GroupSeparator className="bg-primary/72" />
+        <GroupSeparator
+          className={
+            primaryAction.variant === 'outline' ? undefined : 'bg-primary/72'
+          }
+        />
       )}
 
       {!!hasItems && (
@@ -55,13 +63,17 @@ export function ActionsGroup({
             render={
               <Button
                 aria-label="More actions"
-                disabled={disabled}
-                size="icon-sm"
-                variant="ghost"
+                disabled={disabled || primaryAction?.loading}
+                size={primaryAction ? 'icon' : 'icon-sm'}
+                variant={primaryAction ? primaryAction.variant : 'ghost'}
               />
             }
           >
-            <EllipsisIcon className="size-4" />
+            {primaryAction ? (
+              <ChevronDownIcon className="size-4" />
+            ) : (
+              <EllipsisIcon className="size-4" />
+            )}
           </MenuTrigger>
           <MenuPopup align="end">
             {visibleItems.map((item) => (
@@ -77,13 +89,23 @@ export function ActionsGroup({
                     item.href ? (
                       <Link href={item.href} />
                     ) : (
-                      <button aria-label={item.label} type="button" />
+                      // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- MenuItem renders the label and description inside this button
+                      <button type="button" />
                     )
                   }
                   variant={item.variant}
                 >
                   {item.icon}
-                  {item.label}
+                  {item.description ? (
+                    <span className="flex flex-col">
+                      {item.label}
+                      <span className="text-muted-foreground text-xs">
+                        {item.description}
+                      </span>
+                    </span>
+                  ) : (
+                    item.label
+                  )}
                 </MenuItem>
               </Fragment>
             ))}

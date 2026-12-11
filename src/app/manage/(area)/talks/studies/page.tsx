@@ -12,7 +12,7 @@ import {
 } from '@/components/manage-table';
 import { Skeleton } from '@/components/ui';
 import { SelectFilter } from '@/components/ui/select-filter';
-import { STUDY_STATUS_OPTIONS } from '@/lib/entities/manage-status';
+import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 interface ManageStudiesPageProps {
   searchParams: Promise<ManageStudiesSearchParams>;
@@ -28,10 +28,10 @@ export default function ManageStudiesPage({
         <ManageFilters searchPlaceholder="Search talks and speakers...">
           <SelectFilter
             className={manageFilterSelectClassName}
-            defaultValue="draft"
+            defaultValue="published"
             label="Status"
             name="study"
-            options={[...STUDY_STATUS_OPTIONS]}
+            options={[...PUBLISH_STATUS_OPTIONS]}
           />
         </ManageFilters>
       </Suspense>

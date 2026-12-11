@@ -1,39 +1,61 @@
 import type { Doc } from '../../_generated/dataModel';
 
-import { getManyFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
 import { throwValidationError } from '../../lib/errors';
-import {
-  deleteAll,
-  generateSlug,
-  getOrThrow,
-  getPublishedAtForStatus,
-} from '../../lib/utils';
+import { getPublishedAt } from '../../lib/publishedAt';
+import { generateSlug, getOrThrow, toWritableStatus } from '../../lib/utils';
+import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
-import { statusType } from './validators';
+import { deleteClipWithRelations } from './helpers';
 
 /**
- * Archive a clip (soft delete by setting status to archived).
+ * Publish a clip. The first publish sets its publish date; later ones keep it.
  */
-export const archiveClip = mutation({
+export const publishClip = mutation({
   args: {
     clipId: v.id('clips'),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { clipId }) => {
     await requireAdmin(ctx);
 
-    await getOrThrow(ctx, {
-      id: args.clipId,
-      table: 'clips',
-    });
+    const clip = await getOrThrow(ctx, { id: clipId, table: 'clips' });
 
-    await ctx.db.patch(args.clipId, {
-      publishedAt: undefined,
-      status: 'archived',
+    if (!clip.title.trim()) {
+      throwValidationError('Title is required to publish', 'title');
+    }
+
+    if (!clip.mediaUrl.trim()) {
+      throwValidationError('Media URL is required to publish', 'mediaUrl');
+    }
+
+    await ctx.db.patch(clipId, {
+      publishedAt: getPublishedAt({
+        currentPublishedAt: clip.publishedAt,
+        status: 'published',
+        wasPublished: clip.status === 'published',
+      }),
+      status: 'published',
       updatedAt: Date.now(),
     });
+
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
+ * Take a clip off the site. Its publish date stays for the next publish.
+ */
+export const unpublishClip = mutation({
+  args: {
+    clipId: v.id('clips'),
+  },
+  handler: async (ctx, { clipId }) => {
+    await requireAdmin(ctx);
+    await getOrThrow(ctx, { id: clipId, table: 'clips' });
+    await ctx.db.patch(clipId, { status: 'draft', updatedAt: Date.now() });
 
     return null;
   },
@@ -57,16 +79,7 @@ export const destroyClip = mutation({
       table: 'clips',
     });
 
-    const favorites = await getManyFrom(
-      ctx.db,
-      'userFavoriteClips',
-      'by_clipId',
-      clipId
-    );
-
-    await deleteAll(ctx, { items: favorites });
-
-    await ctx.db.delete(clipId);
+    await deleteClipWithRelations(ctx, clipId);
 
     return null;
   },
@@ -97,12 +110,11 @@ export const createClip = mutation({
       table: 'clips',
     });
 
-    const status = args.status ?? 'backlog';
-    const publishedAt = getPublishedAtForStatus(status);
+    const status = args.status ? toWritableStatus(args.status) : 'draft';
 
     return await ctx.db.insert('clips', {
       ...args,
-      publishedAt,
+      publishedAt: getPublishedAt({ status }),
       slug,
       status,
     });
@@ -126,7 +138,7 @@ export const updateClip = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    const { clipId, ...rest } = args;
+    const { clipId, status, ...rest } = args;
     const updates: Partial<Doc<'clips'>> = rest;
 
     const clip = await getOrThrow(ctx, {
@@ -151,11 +163,13 @@ export const updateClip = mutation({
       }
     }
 
-    if (updates.status) {
-      updates.publishedAt = getPublishedAtForStatus(
-        updates.status,
-        clip.publishedAt
-      );
+    if (status !== undefined) {
+      updates.status = toWritableStatus(status);
+      updates.publishedAt = getPublishedAt({
+        currentPublishedAt: clip.publishedAt,
+        status: updates.status,
+        wasPublished: clip.status === 'published',
+      });
     }
 
     updates.updatedAt = Date.now();

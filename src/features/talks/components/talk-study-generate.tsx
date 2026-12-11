@@ -5,7 +5,6 @@ import type { TalkId } from '@/features/talks/types';
 import { useAction, useQuery } from 'convex/react';
 import { useState } from 'react';
 
-import { Button } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import {
@@ -13,7 +12,7 @@ import {
   getTalkGeneratePendingLabel,
 } from '@/features/talks/components/talk-generate-status';
 
-export function TalkStudyGenerate({
+export function useTalkStudyGenerate({
   canGenerate,
   hasTranscript,
   onGenerated,
@@ -27,22 +26,13 @@ export function TalkStudyGenerate({
   const generate = useAction(api.talkFeatures.generateStudy);
   const talk = useQuery(api.talks.getTalk, { id: talkId });
   const [error, setError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
   const draft = talk?.draftStudy;
-  const draftPending = draft === TALK_DRAFT_PENDING;
-  const pendingLabel = getTalkGeneratePendingLabel(
-    canGenerate,
-    hasTranscript,
-    'study'
-  );
-  const statusText =
-    isPending || draftPending
-      ? pendingLabel
-      : getTalkGenerateIdleStatus(canGenerate, error ?? draft ?? null);
+  const isPending = isRunning || draft === TALK_DRAFT_PENDING;
 
-  async function handleClick() {
+  async function handleGenerate() {
     setError(null);
-    setIsPending(true);
+    setIsRunning(true);
 
     try {
       const result = await generate({ talkId });
@@ -56,33 +46,15 @@ export function TalkStudyGenerate({
       setError('Something went wrong. Please try again.');
     }
 
-    setIsPending(false);
+    setIsRunning(false);
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        data-testid="generate-study"
-        disabled={
-          !canGenerate || isPending || talk === undefined || draftPending
-        }
-        loading={isPending}
-        onClick={handleClick}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        Generate study
-      </Button>
-      {statusText ? (
-        <p
-          aria-live="polite"
-          className="text-muted-foreground text-sm"
-          data-testid="generate-study-status"
-        >
-          {statusText}
-        </p>
-      ) : null}
-    </div>
-  );
+  return {
+    handleGenerate,
+    isDisabled: !canGenerate || isPending || talk === undefined,
+    isPending,
+    statusText: isPending
+      ? getTalkGeneratePendingLabel(canGenerate, hasTranscript, 'study')
+      : getTalkGenerateIdleStatus(canGenerate, error ?? draft ?? null),
+  };
 }

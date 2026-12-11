@@ -63,7 +63,7 @@ describe('getPublishedAt', () => {
       getPublishedAt({
         currentPublishedAt: NOW,
         requestedPublishedAt,
-        status: 'backlog',
+        status: 'draft',
       })
     ).toBe(requestedPublishedAt);
   });
@@ -72,7 +72,7 @@ describe('getPublishedAt', () => {
     expect(
       getPublishedAt({
         currentPublishedAt: NOW,
-        status: 'archived',
+        status: 'draft',
       })
     ).toBe(NOW);
   });
@@ -82,7 +82,7 @@ describe('getPublishedAt', () => {
       getPublishedAt({
         currentPublishedAt: NOW,
         requestedPublishedAt: null,
-        status: 'backlog',
+        status: 'draft',
       })
     ).toBe(NOW);
   });

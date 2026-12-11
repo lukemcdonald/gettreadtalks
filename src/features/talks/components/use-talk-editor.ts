@@ -2,18 +2,21 @@
 
 import type { TalkUrlChange } from '@/features/talks/components/talk-editor-utils';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
+import type { TalkFeatureFormData } from '@/features/talks/schemas/talk-study-form';
 import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
-import type { StatusPrefill } from '@/lib/entities/status-prefill';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 
 import { useUnsavedChangesGuard } from '@/components/editor-shell';
+import { toastManager } from '@/components/ui/primitives/toast';
 import { api } from '@/convex/_generated/api';
 import { publishTalkAction } from '@/features/talks/actions/publish-talk';
+import { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
 import { updateTalkAction } from '@/features/talks/actions/update-talk';
 import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
@@ -25,12 +28,10 @@ import { useTalkSummaryForm } from '@/features/talks/components/talk-summary-fie
 import { talkFormSchema } from '@/features/talks/schemas/talk-form';
 import { getEditTalkTab } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
-import { getUnsavedStatusPrefill } from '@/lib/entities/status-prefill';
 import {
   resetToSubmittedValues,
   useEditorSubmit,
 } from '@/lib/forms/use-editor-submit';
-import { useStatusPrefillForm } from '@/lib/forms/use-status-prefill-form';
 import { reportUnexpectedError } from '@/services/errors';
 
 /** The part of the talk a failed Save belongs to, and the tab that shows it. */
@@ -54,44 +55,13 @@ async function getValidValues<TFieldValues extends FieldValues>(
   return (await form.trigger()) ? form.getValues() : null;
 }
 
-/** Makes `written` the saved status, so a different selected status stays an unsaved edit. */
-function keepSelectedStatusUnsaved(
-  form: UseFormReturn<TalkFormData>,
-  written: TalkFormData['status']
-) {
-  const selected = form.getValues('status');
-
-  form.resetField('status', { defaultValue: written });
-
-  if (selected !== written) {
-    form.setValue('status', selected, { shouldDirty: true });
-  }
-}
-
-function useTalkDetailsForm(
-  talk: TalkWithTopicIds,
-  statusPrefill?: StatusPrefill
-) {
-  const savedValues = getTalkFormValues(talk);
-  const unsavedStatus = getUnsavedStatusPrefill(
-    savedValues.status,
-    statusPrefill
-  );
-  const displayedValues = unsavedStatus
-    ? { ...savedValues, status: unsavedStatus }
-    : savedValues;
-  const form = useStatusPrefillForm(
-    savedValues,
-    displayedValues,
-    unsavedStatus,
-    {
-      mode: 'onBlur',
-      // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
-      resolver: zodResolver(talkFormSchema as any),
-    }
-  );
-
-  return { form, unsavedStatus };
+function useTalkDetailsForm(talk: TalkWithTopicIds) {
+  return useForm<TalkFormData>({
+    mode: 'onBlur',
+    // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
+    resolver: zodResolver(talkFormSchema as any),
+    values: getTalkFormValues(talk),
+  });
 }
 
 function useEditTalkTab() {
@@ -164,16 +134,14 @@ function useUrlChangeConfirm() {
 // fallow-ignore-next-line complexity
 export function useTalkEditor({
   hasTranscript,
-  statusPrefill,
   studyFeature,
   talk,
 }: {
   hasTranscript: boolean;
-  statusPrefill?: StatusPrefill;
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
 }) {
-  const details = useTalkDetailsForm(talk, statusPrefill);
+  const details = { form: useTalkDetailsForm(talk) };
   const summary = useTalkSummaryForm(talk._id, hasTranscript);
   const study = useTalkStudyPanelForm({
     initialFeature: studyFeature,
@@ -186,6 +154,7 @@ export function useTalkEditor({
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isUpdatingStudyStatus, setIsUpdatingStudyStatus] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({
     form: details.form,
@@ -212,8 +181,7 @@ export function useTalkEditor({
 
   // Each save step reads `form.formState` at call time, not a render-time
   // copy, so edits made while an earlier step was saving are not skipped.
-  /** `status` overrides the selected one, so Publish never writes Published itself. */
-  async function saveDetails(status?: TalkFormData['status']) {
+  async function saveDetails() {
     if (!(details.form.formState.isDirty || summary.form.formState.isDirty)) {
       return true;
     }
@@ -233,12 +201,10 @@ export function useTalkEditor({
       return null;
     }
 
-    const sent = { ...values, status: status ?? values.status };
-    const saved = await detailsSubmit.submitValues(sent);
+    const saved = await detailsSubmit.submitValues(values);
 
     if (saved) {
       resetToSubmittedValues(summary.form, summaryValues);
-      keepSelectedStatusUnsaved(details.form, sent.status);
     }
 
     return saved;
@@ -279,7 +245,7 @@ export function useTalkEditor({
   }
 
   /** Saves every dirty part; resolves `true` when nothing is left unsaved. */
-  async function save(detailsStatus?: TalkFormData['status']) {
+  async function save() {
     if (isSaving) {
       return false;
     }
@@ -288,7 +254,7 @@ export function useTalkEditor({
     setFailedPart(null);
     setIsSaving(true);
 
-    const saved = await saveParts(detailsStatus)
+    const saved = await saveParts()
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
         return false;
@@ -300,9 +266,15 @@ export function useTalkEditor({
     return saved;
   }
 
+  async function handleSave() {
+    if (await save()) {
+      toastManager.add({ title: 'Saved', type: 'success' });
+    }
+  }
+
   /**
-   * Saves anything unsaved under the saved status, then publishes the talk
-   * and its study draft, so a failed publish never leaves the talk live.
+   * Saves anything unsaved as a draft, including the publish date, then
+   * publishes, so a failed save never puts half the edits live.
    */
   async function handlePublish() {
     if (isPublishing) {
@@ -311,7 +283,7 @@ export function useTalkEditor({
 
     setIsPublishing(true);
 
-    const result = await save(talk.status ?? 'backlog')
+    const result = await save()
       .then((saved) => (saved ? publishTalkAction(talk._id) : null))
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
@@ -321,7 +293,9 @@ export function useTalkEditor({
         setIsPublishing(false);
       });
 
-    if (result && !result.success) {
+    if (result?.success) {
+      toastManager.add({ title: 'Published', type: 'success' });
+    } else if (result) {
       setActionError(
         result.errors._form ??
           Object.values(result.errors)[0] ??
@@ -330,9 +304,62 @@ export function useTalkEditor({
     }
   }
 
-  async function saveParts(detailsStatus?: TalkFormData['status']) {
+  /**
+   * Takes the talk down first, then saves any edits as a draft, so a failed
+   * save never leaves it live and invalid edits never block taking it down.
+   */
+  async function handleUnpublish() {
+    const result = await unpublishTalkAction(talk._id);
+
+    if (result.success) {
+      await save();
+    }
+
+    return result;
+  }
+
+  /** Publishes or unpublishes the study now, with its unsaved body, apart from the shared Save. */
+  async function handleStudyStatus(status: TalkFeatureFormData['status']) {
+    const previousStatus = study.form.getValues('status');
+
+    // The form's saved baseline must carry the new status, or a later Save
+    // sends the old one back.
+    study.form.setValue('status', status);
+
+    const values = await getValidValues(study.form);
+
+    if (!values) {
+      study.form.setValue('status', previousStatus);
+      return;
+    }
+
+    setIsUpdatingStudyStatus(true);
+
+    let saved = false;
+
+    try {
+      saved = await studySubmit.submitValues(values);
+    } catch (error) {
+      setActionError(reportUnexpectedError(error));
+    }
+
+    setIsUpdatingStudyStatus(false);
+
+    if (!saved) {
+      study.form.setValue('status', previousStatus);
+    }
+
+    if (saved) {
+      toastManager.add({
+        title: status === 'published' ? 'Study published' : 'Study unpublished',
+        type: 'success',
+      });
+    }
+  }
+
+  async function saveParts() {
     const steps = [
-      ['details', () => saveDetails(detailsStatus)],
+      ['details', saveDetails],
       ['study', saveStudy],
       ['transcript', saveTranscript],
     ] as const;
@@ -361,9 +388,12 @@ export function useTalkEditor({
     isDirty,
     isPublishing,
     isSaving,
+    isUpdatingStudyStatus,
     handlePublish,
+    handleSave,
+    handleStudyStatus,
+    handleUnpublish,
     actionError,
-    save,
     study,
     summary,
     tabs,

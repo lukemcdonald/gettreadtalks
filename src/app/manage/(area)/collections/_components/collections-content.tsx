@@ -5,7 +5,7 @@ import { CollectionsTableRow } from '@/features/collections/components/collectio
 import { loadAllCollections } from '@/features/collections/queries/load-all-collections';
 import {
   hasManageListFilters,
-  parsePresenceStatus,
+  parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
 interface ManageCollectionsContentProps {
@@ -16,7 +16,7 @@ export async function ManageCollectionsContent({
   searchParams,
 }: ManageCollectionsContentProps) {
   const { cursor, search, status: statusParam } = await searchParams;
-  const status = parsePresenceStatus(statusParam);
+  const status = parsePublishStatus(statusParam);
   const result = await loadAllCollections({
     cursor,
     limit: 50,

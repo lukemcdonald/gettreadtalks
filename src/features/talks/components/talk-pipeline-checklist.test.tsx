@@ -1,7 +1,9 @@
-import { describe, expect, it, render, screen, within } from '@/test';
+import { describe, expect, it, render, screen, vi, within } from '@/test';
 
 import { getTalkGenerationStatus } from './talk-generate-status';
 import { TalkPipelineChecklist } from './talk-pipeline-checklist';
+
+const onShowTab = vi.fn();
 
 function renderChecklist(
   overrides: Partial<Parameters<typeof getTalkGenerationStatus>[0]> = {}
@@ -14,7 +16,9 @@ function renderChecklist(
     ...overrides,
   });
 
-  return render(<TalkPipelineChecklist stages={stages} />);
+  return render(
+    <TalkPipelineChecklist onShowTab={onShowTab} stages={stages} />
+  );
 }
 
 describe('TalkPipelineChecklist', () => {
@@ -33,13 +37,25 @@ describe('TalkPipelineChecklist', () => {
     expect(screen.queryByTestId('talk-pipeline-published')).toBeNull();
   });
 
-  it('reads Failed with no button and no reason in the row', () => {
+  it('reads Failed with no reason in the row', () => {
     renderChecklist({ draftSummary: 'Summary service returned an error.' });
     const summary = screen.getByTestId('talk-pipeline-summary');
 
     expect(summary).toHaveTextContent('SummaryFailed');
     expect(summary).not.toHaveTextContent('Summary service returned an error.');
-    expect(within(summary).queryByRole('button')).toBeNull();
+    expect(within(summary).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('opens the tab for a row', async () => {
+    const { click } = renderChecklist();
+
+    await click(
+      within(screen.getByTestId('talk-pipeline-study')).getByRole('button', {
+        name: /Study/u,
+      })
+    );
+
+    expect(onShowTab).toHaveBeenCalledWith('study');
   });
 
   it('reads Off for a missing service and shows why only on request', async () => {

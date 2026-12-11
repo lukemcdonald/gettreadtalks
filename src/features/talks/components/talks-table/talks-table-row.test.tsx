@@ -81,7 +81,7 @@ describe('TalksTableRow', () => {
   });
 
   it('still opens the edit drawer from an unpublished title', () => {
-    const talk = createTalk({ status: 'backlog' });
+    const talk = createTalk({ status: 'draft' });
     setup(talk);
 
     expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
@@ -96,7 +96,7 @@ describe('TalksTableRow', () => {
     expect(screen.getByTestId('talk-actions-menu')).toBeInTheDocument();
   });
 
-  it('opens the study editor without talk archive or delete', () => {
+  it('opens the study editor without the talk row menu', () => {
     const talk = createTalk();
 
     render(

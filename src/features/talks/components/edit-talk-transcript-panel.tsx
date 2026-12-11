@@ -4,6 +4,7 @@ import type { TalkId } from '@/features/talks/types';
 
 import { useQuery } from 'convex/react';
 
+import { Badge } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { TalkTranscriptEditor } from '@/features/talks/components/talk-transcript-editor';
 import { TalkTranscriptFetch } from '@/features/talks/components/talk-transcript-fetch';
@@ -13,7 +14,6 @@ export function EditTalkTranscriptPanel({
   draft,
   error,
   isSaving,
-  mediaUrl,
   onDraftChange,
   savedMediaUrl,
   talkId,
@@ -21,37 +21,18 @@ export function EditTalkTranscriptPanel({
   draft: string | undefined;
   error: Error | null;
   isSaving: boolean;
-  mediaUrl: string;
   onDraftChange: (draft: string) => void;
   savedMediaUrl: string;
   talkId: TalkId;
 }) {
   const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
-  const hasTranscript = Boolean(transcript);
-  const urlChanged = mediaUrl.trim() !== savedMediaUrl.trim();
 
   return (
     <div
       className="flex flex-col gap-4"
       data-testid="edit-talk-transcript-panel"
     >
-      <p className="text-muted-foreground text-sm">
-        The transcript is private and only used to generate the summary and
-        study.
-      </p>
-      {urlChanged ? (
-        <p className="text-muted-foreground text-sm">
-          Save the talk before fetching a transcript for the new URL.
-        </p>
-      ) : (
-        <TalkTranscriptFetch
-          hasTranscript={hasTranscript}
-          mediaUrl={savedMediaUrl}
-          showLabel={false}
-          talkId={talkId}
-        />
-      )}
-      {hasTranscript || hasTalkTranscriptSource(savedMediaUrl) ? (
+      {transcript || hasTalkTranscriptSource(savedMediaUrl) ? (
         <TalkTranscriptEditor
           draft={draft}
           error={error}
@@ -61,5 +42,40 @@ export function EditTalkTranscriptPanel({
         />
       ) : null}
     </div>
+  );
+}
+
+export function TalkTranscriptSection({
+  mediaUrl,
+  savedMediaUrl,
+  talkId,
+}: {
+  mediaUrl: string;
+  savedMediaUrl: string;
+  talkId: TalkId;
+}) {
+  const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
+
+  return (
+    <section aria-label="Transcript" className="flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 text-sm font-medium">
+        Transcript <Badge variant="outline">Private</Badge>
+      </h2>
+      <p className="text-muted-foreground text-sm">
+        Only used to generate the summary and study.
+      </p>
+      {mediaUrl.trim() === savedMediaUrl.trim() ? (
+        <TalkTranscriptFetch
+          hasTranscript={Boolean(transcript)}
+          mediaUrl={savedMediaUrl}
+          showLabel={false}
+          talkId={talkId}
+        />
+      ) : (
+        <p className="text-muted-foreground text-sm">
+          Save the talk before fetching a transcript for the new URL.
+        </p>
+      )}
+    </section>
   );
 }

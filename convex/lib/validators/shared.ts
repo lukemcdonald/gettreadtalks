@@ -1,14 +1,15 @@
 import { v } from 'convex/values';
 
 /**
- * Database status types.
- * Used for actual document status in the database.
+ * Talk and clip status. Nothing writes the backlog, approved or archived
+ * literals; they stay only until the status migration has run on production.
  */
 export const statusType = v.union(
+  v.literal('draft'),
+  v.literal('published'),
   v.literal('approved'),
   v.literal('archived'),
-  v.literal('backlog'),
-  v.literal('published')
+  v.literal('backlog')
 );
 
 /**

@@ -134,7 +134,7 @@ function TalkTranscriptFetchControls({
             type="button"
             variant="ghost"
           >
-            Re-fetch
+            Fetch again
           </Button>
         ) : null}
       </div>

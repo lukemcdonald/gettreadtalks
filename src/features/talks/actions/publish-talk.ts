@@ -2,31 +2,24 @@
 
 import 'server-only';
 import type { TalkId } from '../types';
-import type { ActionResult } from '@/lib/forms/types';
 
-import { updateTag } from 'next/cache';
+import { zid } from 'convex-helpers/server/zod4';
 
 import { api } from '@/convex/_generated/api';
-import { toConvexFormErrors } from '@/lib/forms/validation';
-import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
+import {
+  PUBLIC_CONTENT_TAGS,
+  runAdminFormAction,
+} from '@/lib/forms/run-admin-form-action';
+import { fetchAuthMutation } from '@/services/auth/server';
 
-export async function publishTalkAction(
-  talkId: TalkId
-): Promise<ActionResult<null>> {
-  await requireAdminUser();
-
-  try {
-    await fetchAuthMutation(api.talks.publishTalk, { talkId });
-
-    // Publishing changes which speakers, topics, collections and clips show publicly.
-    updateTag('clips');
-    updateTag('collections');
-    updateTag('speakers');
-    updateTag('talks');
-    updateTag('topics');
-
-    return { data: null, success: true };
-  } catch (error) {
-    return { errors: toConvexFormErrors(error), success: false };
-  }
+export async function publishTalkAction(talkId: TalkId) {
+  return await runAdminFormAction({
+    data: talkId,
+    mutate: async (id) => {
+      await fetchAuthMutation(api.talks.publishTalk, { talkId: id });
+      return null;
+    },
+    schema: zid('talks'),
+    tags: PUBLIC_CONTENT_TAGS,
+  });
 }

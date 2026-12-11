@@ -12,7 +12,7 @@ import {
 } from '@/components/manage-table';
 import { Skeleton } from '@/components/ui';
 import { SelectFilter } from '@/components/ui/select-filter';
-import { CONTENT_STATUS_OPTIONS } from '@/lib/entities/manage-status';
+import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 const STUDY_FILTER_OPTIONS = [
   { label: 'None', value: 'none' },
@@ -36,7 +36,7 @@ export default function ManageTalksPage({
       <Suspense fallback={<Skeleton className="h-16 w-full" />}>
         <ManageFilters
           searchPlaceholder="Search talks and speakers..."
-          statusOptions={CONTENT_STATUS_OPTIONS}
+          statusOptions={PUBLISH_STATUS_OPTIONS}
         >
           <SelectFilter
             className={manageFilterSelectClassName}

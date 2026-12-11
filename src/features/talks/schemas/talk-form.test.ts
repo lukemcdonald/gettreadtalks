@@ -91,7 +91,6 @@ function createTalkInput(format: TalkFormData['format']) {
     mediaUrl: talkFields.mediaUrl,
     publishedAt: '',
     speakerId: talkFields.speakerId as TalkFormData['speakerId'],
-    status: 'backlog',
     title: talkFields.title,
     topicIds: [],
   });

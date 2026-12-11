@@ -107,10 +107,6 @@ export function TalkFormFields({
   const { control, setValue } = form;
   const details = useTalkDetailSuggestions(form, talkId);
   const { visible } = details;
-  const status = useWatch({
-    control,
-    name: 'status',
-  });
 
   return (
     <div className="space-y-4">
@@ -217,15 +213,13 @@ export function TalkFormFields({
         setValue={setValue}
       />
 
-      {status === 'published' ? (
-        <DateField
-          control={control}
-          data-testid="publish-date"
-          description="Defaults to today when first published. Cannot be in the future."
-          label="Publish date"
-          name="publishedAt"
-        />
-      ) : null}
+      <DateField
+        control={control}
+        data-testid="publish-date"
+        description="Defaults to today when first published. Cannot be in the future."
+        label="Publish date"
+        name="publishedAt"
+      />
 
       <FeaturedField control={control} name="featured" />
     </div>

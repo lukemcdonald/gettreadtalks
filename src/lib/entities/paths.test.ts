@@ -28,12 +28,6 @@ describe('buildEntityEditPath', () => {
       '/manage/talks/talk123'
     );
   });
-
-  it('prefills archived status', () => {
-    expect(
-      buildEntityEditPath('talks', 'talk123', { status: 'archived' })
-    ).toBe('/manage/talks/talk123?status=archived');
-  });
 });
 
 describe('buildEntityNewPath', () => {
@@ -44,8 +38,8 @@ describe('buildEntityNewPath', () => {
 
 describe('getLoginRedirect', () => {
   it('keeps nested query params on the original url', () => {
-    expect(getLoginRedirect('/talks/edit/talk123?status=archived')).toBe(
-      '/login?redirect=%2Ftalks%2Fedit%2Ftalk123%3Fstatus%3Darchived'
+    expect(getLoginRedirect('/talks/edit/talk123?status=draft')).toBe(
+      '/login?redirect=%2Ftalks%2Fedit%2Ftalk123%3Fstatus%3Ddraft'
     );
   });
 });

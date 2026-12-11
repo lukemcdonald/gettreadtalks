@@ -11,12 +11,15 @@ const EMPTY_ADDITIONAL_ACTIONS: ContentActionsGroupProps['additionalActions'] =
 
 export function ContentActionsGroup({
   additionalActions = EMPTY_ADDITIONAL_ACTIONS,
+  className,
   content,
   contentType,
   disabled,
+  editUrl,
   listUrl,
-  onArchiveAction,
   onDeleteAction,
+  onPublishAction,
+  onUnpublishAction,
   primaryAction,
   viewUrl,
 }: ContentActionsGroupProps) {
@@ -32,15 +35,18 @@ export function ContentActionsGroup({
     content,
     contentType,
     disabled,
+    editUrl,
     listUrl,
-    onArchiveAction,
     onDeleteAction,
+    onPublishAction,
+    onUnpublishAction,
     viewUrl,
   });
 
   return (
     <>
       <ActionsGroup
+        className={className}
         disabled={isDisabled}
         menuItems={menuItems}
         primaryAction={primaryAction}

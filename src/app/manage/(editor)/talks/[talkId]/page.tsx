@@ -12,16 +12,12 @@ export const metadata: Metadata = {
 
 interface TalkEditorPageProps {
   params: Promise<{ talkId: TalkId }>;
-  searchParams: Promise<{ status?: string | string[] }>;
 }
 
-export default function TalkEditorPage({
-  params,
-  searchParams,
-}: TalkEditorPageProps) {
+export default function TalkEditorPage({ params }: TalkEditorPageProps) {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <TalkEditorLoader params={params} searchParams={searchParams} />
+      <TalkEditorLoader params={params} />
     </Suspense>
   );
 }

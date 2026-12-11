@@ -71,11 +71,6 @@ const gatedFunctions: {
   name: string;
 }[] = [
   {
-    call: (client, seed) =>
-      client.mutation(api.clips.archiveClip, { clipId: seed.clipId }),
-    name: 'clips.archiveClip',
-  },
-  {
     call: (client) =>
       client.mutation(api.clips.createClip, {
         mediaUrl: MEDIA_URL,
@@ -87,6 +82,16 @@ const gatedFunctions: {
     call: (client, seed) =>
       client.mutation(api.clips.destroyClip, { clipId: seed.clipId }),
     name: 'clips.destroyClip',
+  },
+  {
+    call: (client, seed) =>
+      client.mutation(api.clips.publishClip, { clipId: seed.clipId }),
+    name: 'clips.publishClip',
+  },
+  {
+    call: (client, seed) =>
+      client.mutation(api.clips.unpublishClip, { clipId: seed.clipId }),
+    name: 'clips.unpublishClip',
   },
   {
     call: (client, seed) =>
@@ -219,8 +224,8 @@ const gatedFunctions: {
   },
   {
     call: (client, seed) =>
-      client.mutation(api.talks.archiveTalk, { talkId: seed.talkId }),
-    name: 'talks.archiveTalk',
+      client.mutation(api.talks.unpublishTalk, { talkId: seed.talkId }),
+    name: 'talks.unpublishTalk',
   },
   {
     call: (client, seed) =>

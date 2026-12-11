@@ -5,9 +5,10 @@ import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 import { useRouter } from 'next/navigation';
 
 import { ContentActionsGroup } from '@/components/actions-group';
-import { useArchiveTalk } from '@/features/talks/hooks/use-archive-talk';
+import { publishTalkAction } from '@/features/talks/actions/publish-talk';
+import { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
 import { useDestroyTalk } from '@/features/talks/hooks/use-destroy-talk';
-import { buildTalksPath } from '@/features/talks/utils';
+import { buildTalkEditPath, buildTalksPath } from '@/features/talks/utils';
 import { buildAdminListPath } from '@/lib/entities/paths';
 
 interface TalkActionsMenuProps {
@@ -19,16 +20,11 @@ export function TalkActionsMenu({ talk, talkUrl }: TalkActionsMenuProps) {
   const talkId = talk._id;
   const router = useRouter();
 
-  const { archiveTalk } = useArchiveTalk();
   const { destroyTalk } = useDestroyTalk({
     onSuccess: () => {
       router.push(buildTalksPath());
     },
   });
-
-  async function handleArchive() {
-    return await archiveTalk(talkId);
-  }
 
   async function handleDelete() {
     return await destroyTalk(talkId);
@@ -38,9 +34,11 @@ export function TalkActionsMenu({ talk, talkUrl }: TalkActionsMenuProps) {
     <ContentActionsGroup
       content={talk}
       contentType="talk"
+      editUrl={buildTalkEditPath(talkId)}
       listUrl={buildAdminListPath('talks')}
-      onArchiveAction={handleArchive}
       onDeleteAction={handleDelete}
+      onPublishAction={() => publishTalkAction(talkId)}
+      onUnpublishAction={() => unpublishTalkAction(talkId)}
       viewUrl={talkUrl}
     />
   );

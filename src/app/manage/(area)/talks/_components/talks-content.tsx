@@ -5,7 +5,7 @@ import { TalksTableRow } from '@/features/talks/components/talks-table/talks-tab
 import { loadAllTalks } from '@/features/talks/queries/load-all-talks';
 import {
   hasManageListFilters,
-  parseContentStatus,
+  parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
 export interface ManageTalksSearchParams {
@@ -39,7 +39,7 @@ export async function ManageTalksContent({
   searchParams,
 }: ManageTalksContentProps) {
   const { cursor, search, status: statusParam, study } = await searchParams;
-  const status = parseContentStatus(statusParam);
+  const status = parsePublishStatus(statusParam);
   const result = await loadAllTalks({
     cursor,
     limit: 50,

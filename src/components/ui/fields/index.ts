@@ -10,7 +10,6 @@ export { OptionalSelect } from './optional-select';
 export { PasswordField } from './password-field';
 export { PasswordInput } from './password-input';
 export { SelectField } from './select-field';
-export { StatusField } from './status-field';
 export { TextField } from './text-field';
 export { TextareaField } from './textarea-field';
 export { UrlField } from './url-field';

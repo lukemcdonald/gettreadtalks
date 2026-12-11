@@ -16,25 +16,17 @@ import {
   buildEntityEditPath,
   getLoginRedirect,
 } from '@/lib/entities/paths';
-import { parseStatusPrefill } from '@/lib/entities/status-prefill';
 import { requireAdminUser } from '@/services/auth/server';
 
 interface TalkEditorLoaderProps {
   params: Promise<{ talkId: TalkId }>;
-  searchParams: Promise<{ status?: string | string[] }>;
 }
 
-export async function TalkEditorLoader({
-  params,
-  searchParams,
-}: TalkEditorLoaderProps) {
-  const [{ talkId }, { status }] = await Promise.all([params, searchParams]);
-  const statusPrefill = parseStatusPrefill(status);
+export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
+  const { talkId } = await params;
 
   await requireAdminUser(
-    getLoginRedirect(
-      buildEntityEditPath('talks', talkId, { status: statusPrefill })
-    ) as Route
+    getLoginRedirect(buildEntityEditPath('talks', talkId)) as Route
   );
 
   const [
@@ -61,7 +53,6 @@ export async function TalkEditorLoader({
       hasTranscript={Boolean(transcript)}
       key={talk._id}
       speakers={speakers}
-      statusPrefill={statusPrefill}
       studyFeature={feature}
       talk={{
         ...talk,
