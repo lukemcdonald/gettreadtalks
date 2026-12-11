@@ -85,6 +85,9 @@ export function EntityEditorForm({
       <form className="flex flex-col gap-6" id={formId} onSubmit={onSubmit}>
         <FormError error={error} />
         {children}
+        {actions ? (
+          <button aria-hidden className="sr-only" tabIndex={-1} type="submit" />
+        ) : null}
       </form>
       <UnsavedChangesDialog {...guard} />
     </EditorShell>

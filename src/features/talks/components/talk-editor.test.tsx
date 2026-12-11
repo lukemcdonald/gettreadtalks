@@ -220,7 +220,7 @@ describe('TalkEditor', () => {
 
     await openMenu(click);
 
-    const suggest = screen.getByRole('menuitem', { name: 'Suggest details' });
+    const suggest = screen.getByRole('menuitem', { name: /^Suggest details/u });
 
     expect(suggest).toHaveAttribute('data-disabled');
     expect(suggest).toHaveTextContent('Suggest details needs a transcript.');

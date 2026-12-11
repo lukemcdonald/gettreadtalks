@@ -3,7 +3,15 @@
 import type { ClipId } from '@/features/clips/types';
 import type { StatusType } from '@/lib/entities/types';
 
-import { beforeEach, describe, expect, it, render, screen } from '@/test';
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  render,
+  screen,
+  waitFor,
+} from '@/test';
 
 import { EditClipForm } from './edit-clip-form';
 
@@ -82,6 +90,23 @@ describe('EditClipForm', () => {
       clip._id
     );
     expect(publishClipAction).toHaveBeenCalledWith(clip._id);
+    expect(updateClipAction.mock.invocationCallOrder[0]).toBeLessThan(
+      publishClipAction.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it('saves edits when Enter is pressed in a field', async () => {
+    const { type } = renderForm('draft');
+
+    await type(screen.getByLabelText(/Title/u), ' Abounding{Enter}');
+
+    await waitFor(() => {
+      expect(updateClipAction).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Grace Abounding' }),
+        clip._id
+      );
+    });
+    expect(publishClipAction).not.toHaveBeenCalled();
   });
 
   it('saves a published clip and offers Unpublish in the menu', async () => {

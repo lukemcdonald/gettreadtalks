@@ -7,6 +7,7 @@ import type { TalkId, TalkListItem } from '@/features/talks/types';
 import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ContentActionsGroup } from '@/components/actions-group';
@@ -53,6 +54,7 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
       title: clip.title,
     },
   });
+  const [isPublishing, setIsPublishing] = useState(false);
   const { isPending, submitValues } = useEditorSubmit({
     form,
     submit: (data) => updateClipAction(data, clip._id),
@@ -70,7 +72,11 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
       return;
     }
 
-    const result = await publishClipAction(clip._id);
+    setIsPublishing(true);
+
+    const result = await publishClipAction(clip._id).finally(() => {
+      setIsPublishing(false);
+    });
 
     toastManager.add(
       result.success
@@ -96,7 +102,7 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
         <ContentActionsGroup
           additionalActions={[
             {
-              disabled: isPending,
+              disabled: isPending || isPublishing,
               hidden: isPublished,
               label: 'Save draft',
               onClick: handleSave,
@@ -110,7 +116,7 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
           onUnpublishAction={handleUnpublish}
           primaryAction={{
             label: isPublished ? 'Save' : 'Publish',
-            loading: isPending,
+            loading: isPending || isPublishing,
             onClick: isPublished ? handleSave : handlePublish,
             saveState: getEditorSaveState({
               isDirty: form.formState.isDirty,

@@ -89,7 +89,8 @@ export function ActionsGroup({
                     item.href ? (
                       <Link href={item.href} />
                     ) : (
-                      <button aria-label={item.label} type="button" />
+                      // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- MenuItem renders the label and description inside this button
+                      <button type="button" />
                     )
                   }
                   variant={item.variant}

@@ -281,6 +281,8 @@ export function TalkStudySection({
   });
   const isStudyPublished = feature?.status === 'published';
   const hasBody = Boolean(body?.trim());
+  // Generating replaces what is saved or typed, so either one needs a confirm.
+  const hasStudy = hasBody || Boolean(feature?.body?.trim());
 
   return (
     <section aria-label="Study" className="flex flex-col gap-3">
@@ -291,11 +293,11 @@ export function TalkStudySection({
         className="w-full"
         menuItems={[
           {
-            description: hasBody ? 'Replaces the current study' : undefined,
+            description: hasStudy ? 'Replaces the current study' : undefined,
             disabled: generate.isDisabled,
-            label: hasBody ? 'Generate again' : 'Generate study',
+            label: hasStudy ? 'Generate again' : 'Generate study',
             onClick: () => {
-              if (hasBody) {
+              if (hasStudy) {
                 setConfirmOpen(true);
               } else {
                 generate.handleGenerate();
