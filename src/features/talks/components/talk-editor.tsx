@@ -5,7 +5,6 @@ import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 import type { TopicListItem } from '@/features/topics/types';
-import type { StatusPrefill } from '@/lib/entities/status-prefill';
 
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
@@ -17,14 +16,21 @@ import {
   useListReturnPath,
 } from '@/components/editor-shell';
 import { FormError } from '@/components/ui';
-import { UnsavedStatusNotice } from '@/components/unsaved-status-notice';
-import { EditTalkStudyPanel } from '@/features/talks/components/edit-talk-study-panel';
+import {
+  EditTalkStudyPanel,
+  TalkStudySection,
+} from '@/features/talks/components/edit-talk-study-panel';
 import { EditTalkTabs } from '@/features/talks/components/edit-talk-tabs';
-import { EditTalkTranscriptPanel } from '@/features/talks/components/edit-talk-transcript-panel';
+import {
+  EditTalkTranscriptPanel,
+  TalkTranscriptSection,
+} from '@/features/talks/components/edit-talk-transcript-panel';
 import { useSuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import { TalkEditorMobileBar } from '@/features/talks/components/talk-editor-mobile-bar';
 import {
+  TalkEditorActions,
   TalkEditorSidebar,
+  TalkProgressSection,
   hasTalkEditorAttention,
 } from '@/features/talks/components/talk-editor-sidebar';
 import { getTalkMainAction } from '@/features/talks/components/talk-editor-utils';
@@ -44,7 +50,6 @@ interface TalkEditorProps {
   collections: CollectionListItem[];
   hasTranscript?: boolean;
   speakers: SpeakerListItem[];
-  statusPrefill?: StatusPrefill;
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
   topics: TopicListItem[];
@@ -55,7 +60,6 @@ export function TalkEditor({
   collections,
   hasTranscript = false,
   speakers,
-  statusPrefill,
   studyFeature,
   talk,
   topics,
@@ -63,24 +67,21 @@ export function TalkEditor({
   const backHref = useListReturnPath('talks');
   const editor = useTalkEditor({
     hasTranscript,
-    statusPrefill,
     studyFeature,
     talk,
   });
-  const { details, failedPart, isSaving, save, study, summary, tabs } = editor;
-  const [mediaUrl, selectedStatus] = useWatch({
+  const { details, failedPart, isSaving, study, summary, tabs } = editor;
+  const mediaUrl = useWatch({
     control: details.form.control,
-    name: ['mediaUrl', 'status'],
+    name: 'mediaUrl',
   });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   // Generation reads the saved talk, so an unsaved URL does not count.
   const canGenerate = hasTalkTranscriptSource(talk.mediaUrl);
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
-  const mainAction = getTalkMainAction(
-    talk.status ?? 'backlog',
-    selectedStatus
-  );
+  const isPublished = talk.status === 'published';
+  const mainAction = getTalkMainAction(talk.status);
   const isPublishBlocked = mainAction === 'publish' && hasDetailsErrors;
   const saveState = getEditorSaveState({
     isDirty: editor.isDirty,
@@ -93,10 +94,8 @@ export function TalkEditor({
   }
 
   const pipeline = useTalkPipeline({
-    hasValidationErrors: hasDetailsErrors,
     isStudyReviewed:
       tabs.hasOpenedStudy || study.feature?.manuallyEditedAt !== undefined,
-    onPublishStudy: editor.handlePublish,
     onShowTab: showTab,
     talkId: talk._id,
   });
@@ -110,7 +109,7 @@ export function TalkEditor({
     if (mainAction === 'publish') {
       editor.handlePublish();
     } else {
-      save();
+      editor.handleSave();
     }
   }
 
@@ -121,22 +120,57 @@ export function TalkEditor({
     isPublishBlocked,
     pipeline,
   };
+
+  function renderActions(testId: string) {
+    return (
+      <TalkEditorActions
+        isPending={isMainActionPending}
+        isPublishBlocked={isPublishBlocked}
+        mainAction={mainAction}
+        onMainAction={handleMainAction}
+        onSaveDraft={editor.handleSave}
+        onUnpublish={editor.handleUnpublish}
+        saveState={saveState}
+        suggest={suggest}
+        talk={talk}
+        testId={testId}
+      />
+    );
+  }
+
   const sidebar = (
     <TalkEditorSidebar
       {...attention}
-      control={details.form.control}
-      isMainActionPending={isMainActionPending}
-      isPublishing={editor.isPublishing}
-      mainAction={mainAction}
-      onMainAction={handleMainAction}
+      actions={renderActions('editor-save')}
+      isPublished={isPublished}
       onShowFailedPart={() => {
         if (failedPart) {
           showTab(TALK_EDITOR_PART_TAB[failedPart]);
         }
       }}
-      saveState={saveState}
-      suggest={suggest}
-    />
+    >
+      {tabs.tab === 'content' ? (
+        <TalkProgressSection onShowTab={showTab} pipeline={pipeline} />
+      ) : null}
+      {tabs.tab === 'study' ? (
+        <TalkStudySection
+          canGenerate={canGenerate}
+          hasTranscript={summary.hasTranscript}
+          isTalkPublished={isPublished}
+          isUpdatingStatus={editor.isUpdatingStudyStatus}
+          onStatusChange={editor.handleStudyStatus}
+          study={study}
+          talkId={talk._id}
+        />
+      ) : null}
+      {tabs.tab === 'transcript' ? (
+        <TalkTranscriptSection
+          mediaUrl={mediaUrl}
+          savedMediaUrl={talk.mediaUrl}
+          talkId={talk._id}
+        />
+      ) : null}
+    </TalkEditorSidebar>
   );
 
   return (
@@ -148,11 +182,8 @@ export function TalkEditor({
         backLabel="Talks"
         mobileBar={
           <TalkEditorMobileBar
-            isMainActionDisabled={isPublishBlocked}
-            isMainActionPending={isMainActionPending}
-            mainAction={mainAction}
+            actions={renderActions('editor-bar-action')}
             needsAttention={hasTalkEditorAttention(attention)}
-            onMainAction={handleMainAction}
             onOpenChange={setIsDrawerOpen}
             open={isDrawerOpen}
             saveState={saveState}
@@ -161,6 +192,7 @@ export function TalkEditor({
             {sidebar}
           </TalkEditorMobileBar>
         }
+        status={talk.status}
         testId="talk-editor"
         title={talk.title}
       >
@@ -176,12 +208,9 @@ export function TalkEditor({
               id={FORM_ID}
               onSubmit={(event) => {
                 event.preventDefault();
-                save();
+                editor.handleSave();
               }}
             >
-              {details.unsavedStatus ? (
-                <UnsavedStatusNotice status={details.unsavedStatus} />
-              ) : null}
               <FormError error={details.form.formState.errors.root} />
               <FormError error={summary.form.formState.errors.root} />
               <TalkFormFields
@@ -201,20 +230,12 @@ export function TalkEditor({
               />
             </form>
           ) : null}
-          {tabs.tab === 'study' ? (
-            <EditTalkStudyPanel
-              canGenerate={canGenerate}
-              hasTranscript={summary.hasTranscript}
-              study={study}
-              talkId={talk._id}
-            />
-          ) : null}
+          {tabs.tab === 'study' ? <EditTalkStudyPanel study={study} /> : null}
           {tabs.tab === 'transcript' ? (
             <EditTalkTranscriptPanel
               draft={editor.transcript.draft}
               error={editor.transcript.error}
               isSaving={isSaving}
-              mediaUrl={mediaUrl}
               onDraftChange={editor.transcript.handleDraftChange}
               savedMediaUrl={talk.mediaUrl}
               talkId={talk._id}

@@ -10,7 +10,7 @@ import type { TalkId } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 
 import { useQuery } from 'convex/react';
-import { InfoIcon } from 'lucide-react';
+import { ChevronRightIcon, InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui';
@@ -40,15 +40,15 @@ const STEP_LABEL = {
 
 export const NEXT_STEP_ACTION_LABEL = {
   'confirm-cost': 'Confirm cost',
-  'publish-study': 'Publish study',
   'retry-transcript': 'Retry',
   review: 'Review',
 } as const satisfies Record<TalkNextStep['action'], string>;
 
-const REVIEW_TAB = {
+const STEP_TAB = {
   study: 'study',
   summary: 'content',
-} as const satisfies Record<'study' | 'summary', EditTalkTab>;
+  transcript: 'transcript',
+} as const satisfies Record<PipelineStep, EditTalkTab>;
 
 const STAGE_DOT_CLASS = {
   draft: 'bg-amber-500',
@@ -77,15 +77,11 @@ export type TalkPipeline = ReturnType<typeof useTalkPipeline>;
  * the one step that needs the admin next. `null` until the queries load.
  */
 export function useTalkPipeline({
-  hasValidationErrors,
   isStudyReviewed,
-  onPublishStudy,
   onShowTab,
   talkId,
 }: {
-  hasValidationErrors: boolean;
   isStudyReviewed: boolean;
-  onPublishStudy: () => void;
   onShowTab: (tab: EditTalkTab) => void;
   talkId: TalkId;
 }) {
@@ -117,7 +113,6 @@ export function useTalkPipeline({
   });
   const nextStep = getTalkNextStep({
     canRetryTranscript: transcriptFetch.canFetch,
-    hasValidationErrors,
     isPublished: talk.status === 'published',
     isStudyReviewed,
     stages,
@@ -143,16 +138,12 @@ export function useTalkPipeline({
         transcriptFetch.confirmCost(hasTranscript);
         break;
       }
-      case 'publish-study': {
-        onPublishStudy();
-        break;
-      }
       case 'retry-transcript': {
         transcriptFetch.startFetch();
         break;
       }
       case 'review': {
-        onShowTab(REVIEW_TAB[nextStep.step]);
+        onShowTab(STEP_TAB[nextStep.step]);
         break;
       }
       default: {
@@ -218,9 +209,11 @@ function StageReason({
 }
 
 function PipelineRow({
+  onShowTab,
   stage,
   step,
 }: {
+  onShowTab: (tab: EditTalkTab) => void;
   stage: TalkGenerationStage;
   step: PipelineStep;
 }) {
@@ -233,9 +226,21 @@ function PipelineRow({
       data-state={stage.kind}
       data-testid={`talk-pipeline-${step}`}
     >
-      <TalkStageDot stage={stage} />
-      <span className="text-foreground font-medium">{STEP_LABEL[step]}</span>
-      <span className="text-muted-foreground ml-auto">{word}</span>
+      <button
+        className="hover:bg-accent focus-visible:ring-ring -mx-1 flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 text-left outline-none focus-visible:ring-2"
+        onClick={() => {
+          onShowTab(STEP_TAB[step]);
+        }}
+        type="button"
+      >
+        <TalkStageDot stage={stage} />
+        <span className="text-foreground font-medium">{STEP_LABEL[step]}</span>
+        <span className="text-muted-foreground ml-auto">{word}</span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-4"
+        />
+      </button>
       {reason ? (
         <StageReason label={STEP_LABEL[step]} message={reason} word={word} />
       ) : null}
@@ -244,8 +249,10 @@ function PipelineRow({
 }
 
 export function TalkPipelineChecklist({
+  onShowTab,
   stages,
 }: {
+  onShowTab: (tab: EditTalkTab) => void;
   stages: TalkGenerationStatus;
 }) {
   return (
@@ -255,7 +262,12 @@ export function TalkPipelineChecklist({
       data-testid="talk-pipeline-checklist"
     >
       {PIPELINE_STEPS.map((step) => (
-        <PipelineRow key={step} stage={stages[step]} step={step} />
+        <PipelineRow
+          key={step}
+          onShowTab={onShowTab}
+          stage={stages[step]}
+          step={step}
+        />
       ))}
     </ol>
   );

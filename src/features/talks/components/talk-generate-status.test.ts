@@ -371,7 +371,6 @@ describe('getTalkNextStep', () => {
   ) {
     return getTalkNextStep({
       canRetryTranscript: true,
-      hasValidationErrors: false,
       isPublished: false,
       isStudyReviewed: false,
       stages: settled,
@@ -468,22 +467,14 @@ describe('getTalkNextStep', () => {
     ).toBeNull();
   });
 
-  it('offers Publish study on a published talk with a reviewed study draft', () => {
+  it('asks to review the study draft of a published talk even after it was opened', () => {
     expect(
       nextStep({
         isPublished: true,
         isStudyReviewed: true,
         stages: { ...settled, study: { kind: 'draft' } },
       })
-    ).toEqual({ action: 'publish-study', step: 'study' });
-    expect(
-      nextStep({
-        hasValidationErrors: true,
-        isPublished: true,
-        isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'draft' } },
-      })
-    ).toBeNull();
+    ).toEqual({ action: 'review', step: 'study' });
   });
 
   it('offers nothing on a published talk with nothing left to do', () => {

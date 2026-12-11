@@ -5,7 +5,7 @@ import { ClipsTableRow } from '@/features/clips/components/clips-table/clips-tab
 import { loadAllClips } from '@/features/clips/queries/load-all-clips';
 import {
   hasManageListFilters,
-  parseContentStatus,
+  parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
 export interface ManageClipsSearchParams {
@@ -22,7 +22,7 @@ export async function ManageClipsContent({
   searchParams,
 }: ManageClipsContentProps) {
   const { cursor, search, status: statusParam } = await searchParams;
-  const status = parseContentStatus(statusParam);
+  const status = parsePublishStatus(statusParam);
   const result = await loadAllClips({
     cursor,
     limit: 50,

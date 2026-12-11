@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { toastManager } from '@/components/ui/primitives/toast';
-import { formatArchiveLabel } from '@/lib/entities/utils';
 import { formatErrorMessage } from '@/services/errors';
 import { capitalize } from '@/utils';
 
@@ -20,9 +19,11 @@ type ContentActionsStateProps = Pick<
   | 'content'
   | 'contentType'
   | 'disabled'
+  | 'editUrl'
   | 'listUrl'
-  | 'onArchiveAction'
   | 'onDeleteAction'
+  | 'onPublishAction'
+  | 'onUnpublishAction'
   | 'viewUrl'
 >;
 
@@ -46,31 +47,35 @@ function toastContentAction({
   });
 }
 
-function useArchiveContent({
+function usePublishToggle({
   contentId,
   contentType,
-  isArchived,
-  onArchiveAction,
+  isPublished,
+  onPublishAction,
+  onUnpublishAction,
 }: {
   contentId: ContentActionsGroupProps['content']['_id'];
   contentType: string;
-  isArchived: boolean;
-  onArchiveAction?: ContentActionsGroupProps['onArchiveAction'];
+  isPublished: boolean;
+  onPublishAction?: ContentActionsGroupProps['onPublishAction'];
+  onUnpublishAction?: ContentActionsGroupProps['onUnpublishAction'];
 }) {
   const router = useRouter();
-  const [isArchiving, setIsArchiving] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const action = isPublished ? onUnpublishAction : onPublishAction;
+  const verb = isPublished ? 'unpublish' : 'publish';
 
-  async function handleArchive() {
-    if (!onArchiveAction) {
+  async function handleToggle() {
+    if (!action) {
       return;
     }
 
-    setIsArchiving(true);
+    setIsPending(true);
 
-    const failureTitle = `Failed to ${isArchived ? 'unarchive' : 'archive'} ${contentType}`;
+    const failureTitle = `Failed to ${verb} ${contentType}`;
 
     try {
-      const result = await onArchiveAction(contentId);
+      const result = await action(contentId);
 
       if (isFailedActionResult(result)) {
         toastContentAction({
@@ -80,7 +85,7 @@ function useArchiveContent({
         });
       } else {
         toastContentAction({
-          title: `${capitalize(contentType)} ${isArchived ? 'unarchived' : 'archived'}`,
+          title: `${capitalize(contentType)} ${verb}ed`,
           type: 'success',
         });
         router.refresh();
@@ -93,10 +98,19 @@ function useArchiveContent({
       });
     }
 
-    setIsArchiving(false);
+    setIsPending(false);
   }
 
-  return { handleArchive, isArchiving };
+  return {
+    isPending,
+    publishToggle: action
+      ? {
+          disabled: isPending,
+          label: capitalize(verb),
+          onClick: handleToggle,
+        }
+      : undefined,
+  };
 }
 
 export function useContentActions({
@@ -104,17 +118,19 @@ export function useContentActions({
   content,
   contentType,
   disabled,
+  editUrl,
   listUrl,
-  onArchiveAction,
   onDeleteAction,
+  onPublishAction,
+  onUnpublishAction,
   viewUrl,
 }: ContentActionsStateProps) {
-  const isArchived = content.status === 'archived';
-  const { handleArchive, isArchiving } = useArchiveContent({
+  const { isPending, publishToggle } = usePublishToggle({
     contentId: content._id,
     contentType,
-    isArchived,
-    onArchiveAction,
+    isPublished: content.status === 'published',
+    onPublishAction,
+    onUnpublishAction,
   });
   const { deleteDialogOpen, handleDelete, isDeleting, setDeleteDialogOpen } =
     useEntityDeleteConfirm({
@@ -129,20 +145,12 @@ export function useContentActions({
     deleteDialogOpen,
     handleDelete,
     isDeleting,
-    isDisabled: disabled || isArchiving || isDeleting,
+    isDisabled: disabled || isPending || isDeleting,
     menuItems: getContentMenuItems({
       additionalActions,
-      archive: onArchiveAction
-        ? {
-            disabled: isArchiving,
-            label: formatArchiveLabel({
-              isLoading: isArchiving,
-              status: content.status,
-            }),
-            onClick: handleArchive,
-          }
-        : undefined,
+      editUrl,
       onDelete: onDeleteAction ? () => setDeleteDialogOpen(true) : undefined,
+      publishToggle,
       viewUrl,
     }),
     setDeleteDialogOpen,

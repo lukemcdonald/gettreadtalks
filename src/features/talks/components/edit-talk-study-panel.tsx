@@ -9,19 +9,22 @@ import { useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { ActionsGroup } from '@/components/actions-group';
+import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import {
   Button,
+  ConfirmDialog,
   Field,
   FieldError,
   FormError,
+  Group,
   Textarea,
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
-import { StudyStatusSelect } from '@/features/talks/components/study-status-select';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
-import { TalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
+import { useTalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
 import { talkFeatureFormSchema } from '@/features/talks/schemas/talk-study-form';
 
 const EMPTY_STUDY_FEATURE: TalkFeatureFormData = {
@@ -52,39 +55,39 @@ function getStudyTemplateWarning(body: string) {
   return `Missing template headings: ${missingHeadings.join(', ')}.`;
 }
 
-function TalkStudyToolbar({
-  canGenerate,
-  hasTranscript,
+/** Write and Preview change the view, not the study, so they stay above it. */
+function StudyViewToggle({
   isEditing,
-  onGenerated,
-  onToggleEditing,
-  talkId,
+  onEditingChange,
 }: {
-  canGenerate: boolean;
-  hasTranscript: boolean;
   isEditing: boolean;
-  onGenerated: () => void;
-  onToggleEditing: () => void;
-  talkId: TalkId;
+  onEditingChange: (editing: boolean) => void;
 }) {
   return (
-    <div className="flex w-full flex-wrap items-center gap-2">
-      <TalkStudyGenerate
-        canGenerate={canGenerate}
-        hasTranscript={hasTranscript}
-        onGenerated={onGenerated}
-        talkId={talkId}
-      />
+    <Group aria-label="Study view" className="self-end">
       <Button
-        className="shrink-0"
-        onClick={onToggleEditing}
+        aria-pressed={isEditing}
+        onClick={() => {
+          onEditingChange(true);
+        }}
         size="sm"
         type="button"
-        variant="outline"
+        variant={isEditing ? 'secondary' : 'outline'}
       >
-        {isEditing ? 'Done' : 'Edit'}
+        Write
       </Button>
-    </div>
+      <Button
+        aria-pressed={!isEditing}
+        onClick={() => {
+          onEditingChange(false);
+        }}
+        size="sm"
+        type="button"
+        variant={isEditing ? 'outline' : 'secondary'}
+      >
+        Preview
+      </Button>
+    </Group>
   );
 }
 
@@ -215,42 +218,130 @@ export function useTalkStudyPanelForm({
 type TalkStudyPanelState = ReturnType<typeof useTalkStudyPanelForm>;
 
 export function EditTalkStudyPanel({
-  canGenerate,
-  hasTranscript,
-  study: { body, feature, form, isEditing, setIsEditing },
-  talkId,
+  study: { body, form, isEditing, setIsEditing },
 }: {
-  canGenerate: boolean;
-  hasTranscript: boolean;
   study: TalkStudyPanelState;
-  talkId: TalkId;
 }) {
   return (
     <div className="flex flex-col gap-4" data-testid="edit-talk-study-panel">
       <FormError error={form.formState.errors.root} />
-      {/* Publish publishes the study; this select is how it returns to Draft. */}
-      {feature?.status === 'published' ? (
-        <div className="self-start">
-          <StudyStatusSelect control={form.control} name="status" />
-        </div>
-      ) : null}
-      <TalkStudyToolbar
-        canGenerate={canGenerate}
-        hasTranscript={hasTranscript}
-        isEditing={isEditing}
-        onGenerated={() => {
-          setIsEditing(false);
-        }}
-        onToggleEditing={() => {
-          setIsEditing((current) => !current);
-        }}
-        talkId={talkId}
-      />
+      <StudyViewToggle isEditing={isEditing} onEditingChange={setIsEditing} />
       <TalkStudyPanelBody
         body={body ?? ''}
         control={form.control}
         isEditing={isEditing}
       />
     </div>
+  );
+}
+
+function formatStudyLiveNote({
+  isStudyPublished,
+  isTalkPublished,
+}: {
+  isStudyPublished: boolean;
+  isTalkPublished: boolean;
+}) {
+  if (!isStudyPublished) {
+    return 'Not shown on the site.';
+  }
+
+  return isTalkPublished
+    ? 'Live on the talk page.'
+    : 'Goes live when the talk is published.';
+}
+
+/**
+ * The Study tab's sidebar section. The study publishes on its own, saving
+ * its body and status together.
+ */
+export function TalkStudySection({
+  canGenerate,
+  hasTranscript,
+  isTalkPublished,
+  isUpdatingStatus,
+  onStatusChange,
+  study: { body, feature, setIsEditing },
+  talkId,
+}: {
+  canGenerate: boolean;
+  hasTranscript: boolean;
+  isTalkPublished: boolean;
+  isUpdatingStatus: boolean;
+  onStatusChange: (status: TalkFeatureFormData['status']) => void;
+  study: TalkStudyPanelState;
+  talkId: TalkId;
+}) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const generate = useTalkStudyGenerate({
+    canGenerate,
+    hasTranscript,
+    onGenerated: () => {
+      setIsEditing(false);
+    },
+    talkId,
+  });
+  const isStudyPublished = feature?.status === 'published';
+  const hasBody = Boolean(body?.trim());
+
+  return (
+    <section aria-label="Study" className="flex flex-col gap-3">
+      <h2 className="flex items-center gap-2 text-sm font-medium">
+        Study <ManageStatusBadge status={feature?.status ?? 'draft'} />
+      </h2>
+      <ActionsGroup
+        className="w-full"
+        menuItems={[
+          {
+            description: hasBody ? 'Replaces the current study' : undefined,
+            disabled: generate.isDisabled,
+            label: hasBody ? 'Generate again' : 'Generate study',
+            onClick: () => {
+              if (hasBody) {
+                setConfirmOpen(true);
+              } else {
+                generate.handleGenerate();
+              }
+            },
+          },
+        ]}
+        primaryAction={{
+          disabled: !(isStudyPublished || hasBody) || generate.isPending,
+          label: isStudyPublished ? 'Unpublish study' : 'Publish study',
+          loading: isUpdatingStatus,
+          onClick: () => {
+            onStatusChange(isStudyPublished ? 'draft' : 'published');
+          },
+          testId: 'study-publish',
+          variant: 'outline',
+        }}
+      />
+      <p
+        className="text-muted-foreground text-sm"
+        data-testid="study-live-note"
+      >
+        {formatStudyLiveNote({ isStudyPublished, isTalkPublished })}
+      </p>
+      {generate.statusText ? (
+        <p
+          aria-live="polite"
+          className="text-muted-foreground text-sm"
+          data-testid="generate-study-status"
+        >
+          {generate.statusText}
+        </p>
+      ) : null}
+      <ConfirmDialog
+        confirmLabel="Generate again"
+        description="This replaces the current study with a new draft."
+        onConfirm={() => {
+          setConfirmOpen(false);
+          generate.handleGenerate();
+        }}
+        onOpenChange={setConfirmOpen}
+        open={confirmOpen}
+        title="Generate the study again?"
+      />
+    </section>
   );
 }

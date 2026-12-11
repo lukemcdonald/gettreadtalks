@@ -33,7 +33,7 @@ export async function ManageStudiesContent({
       cursor={cursor}
       isDone={result.isDone}
       isEmpty={result.talks.length === 0}
-      isFiltered={Boolean(search?.trim()) || study !== 'draft'}
+      isFiltered={Boolean(search?.trim()) || study !== 'published'}
       itemCount={result.talks.length}
       resource="studies"
     >

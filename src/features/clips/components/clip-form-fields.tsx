@@ -7,7 +7,6 @@ import { Controller } from 'react-hook-form';
 
 import {
   OptionalSelect,
-  StatusField,
   TextField,
   TextareaField,
   UrlField,
@@ -97,8 +96,6 @@ export function ClipFormFields({
           />
         )}
       />
-
-      <StatusField control={control} name="status" />
     </div>
   );
 }

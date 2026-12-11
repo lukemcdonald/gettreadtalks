@@ -28,12 +28,10 @@ describe('list return path', () => {
   });
 
   it('keeps entities apart', () => {
-    saveListQuery('/manage/clips?status=archived');
+    saveListQuery('/manage/clips?status=draft');
 
     expect(resolveListReturnPath('talks')).toBe('/manage/talks');
-    expect(resolveListReturnPath('clips')).toBe(
-      '/manage/clips?status=archived'
-    );
+    expect(resolveListReturnPath('clips')).toBe('/manage/clips?status=draft');
   });
 
   it('falls back to the bare list path', () => {

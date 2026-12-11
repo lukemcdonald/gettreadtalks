@@ -5,7 +5,7 @@ import { SpeakersTableRow } from '@/features/speakers/components/speakers-table/
 import { loadAllSpeakers } from '@/features/speakers/queries/load-all-speakers';
 import {
   hasManageListFilters,
-  parsePresenceStatus,
+  parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
 interface ManageSpeakersContentProps {
@@ -16,7 +16,7 @@ export async function ManageSpeakersContent({
   searchParams,
 }: ManageSpeakersContentProps) {
   const { cursor, search, status: statusParam } = await searchParams;
-  const status = parsePresenceStatus(statusParam);
+  const status = parsePublishStatus(statusParam);
   const result = await loadAllSpeakers({
     cursor,
     limit: 50,

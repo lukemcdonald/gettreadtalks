@@ -331,7 +331,6 @@ export function getTalkGenerationStatus({
 
 export type TalkNextStep =
   | { action: 'confirm-cost' | 'retry-transcript'; step: 'transcript' }
-  | { action: 'publish-study'; step: 'study' }
   | { action: 'review'; step: 'study' | 'summary' };
 
 /**
@@ -340,13 +339,11 @@ export type TalkNextStep =
  */
 export function getTalkNextStep({
   canRetryTranscript,
-  hasValidationErrors,
   isPublished,
   isStudyReviewed,
   stages,
 }: {
   canRetryTranscript: boolean;
-  hasValidationErrors: boolean;
   isPublished: boolean;
   isStudyReviewed: boolean;
   stages: TalkGenerationStatus;
@@ -365,12 +362,9 @@ export function getTalkNextStep({
     return { action: 'review', step: 'summary' };
   }
 
-  if (study.kind === 'draft' && !isStudyReviewed) {
+  // A live talk's draft study stays a step until it is published from the Study tab.
+  if (study.kind === 'draft' && (isPublished || !isStudyReviewed)) {
     return { action: 'review', step: 'study' };
-  }
-
-  if (isPublished && study.kind === 'draft' && !hasValidationErrors) {
-    return { action: 'publish-study', step: 'study' };
   }
 
   return null;

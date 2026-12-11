@@ -5,28 +5,22 @@ import type { SuggestTalkDetails } from '@/features/talks/components/suggest-tal
 import type { TalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import type { TalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import type { TalkEditorPart } from '@/features/talks/components/use-talk-editor';
-import type { TalkFormData } from '@/features/talks/schemas/talk-form';
-import type { Control } from 'react-hook-form';
+import type { Talk } from '@/features/talks/types';
+import type { EditTalkTab } from '@/features/talks/utils';
+import type { ReactNode } from 'react';
 
-import { EditorSaveIndicator } from '@/components/editor-shell';
-import { Button, SelectField } from '@/components/ui';
-import { SuggestTalkDetailsButton } from '@/features/talks/components/suggest-talk-details-button';
+import { ContentActionsGroup } from '@/components/actions-group';
+import { Button } from '@/components/ui';
+import { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
 import {
   NEXT_STEP_ACTION_LABEL,
   TalkPipelineChecklist,
 } from '@/features/talks/components/talk-pipeline-checklist';
+import { buildAdminListPath } from '@/lib/entities/paths';
 
-const STATUS_OPTIONS = [
-  { label: 'Backlog', value: 'backlog' },
-  { label: 'Approved', value: 'approved' },
-  { label: 'Published', value: 'published' },
-  { label: 'Archived', value: 'archived' },
-];
-
-export const TALK_MAIN_ACTION_LABEL = {
+const TALK_MAIN_ACTION_LABEL = {
   publish: 'Publish',
   save: 'Save',
-  unpublish: 'Unpublish',
 } as const satisfies Record<TalkMainAction, string>;
 
 const TALK_EDITOR_PART_LABEL = {
@@ -35,19 +29,11 @@ const TALK_EDITOR_PART_LABEL = {
   transcript: 'Transcript',
 } as const satisfies Record<TalkEditorPart, string>;
 
-interface TalkEditorSidebarProps {
+interface TalkEditorAttention {
   actionError: string | null;
-  control: Control<TalkFormData>;
   failedPart: TalkEditorPart | null;
-  isMainActionPending: boolean;
   isPublishBlocked: boolean;
-  isPublishing: boolean;
-  mainAction: TalkMainAction;
-  onMainAction: () => void;
-  onShowFailedPart: () => void;
   pipeline: TalkPipeline;
-  saveState: EditorSaveState;
-  suggest: SuggestTalkDetails;
 }
 
 /** True when the box shows anything under the main button. */
@@ -56,16 +42,76 @@ export function hasTalkEditorAttention({
   failedPart,
   isPublishBlocked,
   pipeline,
-}: Pick<
-  TalkEditorSidebarProps,
-  'actionError' | 'failedPart' | 'isPublishBlocked' | 'pipeline'
->) {
+}: TalkEditorAttention) {
   return Boolean(
     isPublishBlocked ||
     failedPart ||
     actionError ||
     pipeline?.alerts.length ||
     pipeline?.nextStep
+  );
+}
+
+/**
+ * Publish for a draft, Save for a published talk, with Unpublish, Save
+ * draft, Suggest and Delete in its menu.
+ */
+export function TalkEditorActions({
+  isPending,
+  isPublishBlocked,
+  mainAction,
+  onMainAction,
+  onSaveDraft,
+  onUnpublish,
+  saveState,
+  suggest,
+  talk,
+  testId,
+}: {
+  isPending: boolean;
+  isPublishBlocked: boolean;
+  mainAction: TalkMainAction;
+  onMainAction: () => void;
+  onSaveDraft: () => void;
+  onUnpublish: () => Promise<unknown>;
+  saveState: EditorSaveState;
+  suggest: SuggestTalkDetails;
+  talk: Pick<Talk, '_id' | 'status' | 'title'>;
+  testId: string;
+}) {
+  const isDraft = mainAction === 'publish';
+
+  return (
+    <ContentActionsGroup
+      additionalActions={[
+        {
+          disabled: isPending,
+          hidden: !isDraft,
+          label: 'Save draft',
+          onClick: onSaveDraft,
+        },
+        {
+          description: suggest.statusText ?? 'Title, topics and scripture',
+          disabled: suggest.isDisabled,
+          label: 'Suggest details',
+          onClick: suggest.handleSuggest,
+        },
+      ]}
+      className="w-full"
+      content={talk}
+      contentType="talk"
+      listUrl={buildAdminListPath('talks')}
+      onDeleteAction={() => destroyTalkAction(talk._id)}
+      onUnpublishAction={onUnpublish}
+      primaryAction={{
+        disabled: isPublishBlocked,
+        label: TALK_MAIN_ACTION_LABEL[mainAction],
+        loading: isPending,
+        onClick: onMainAction,
+        saveState,
+        testId,
+      }}
+    />
   );
 }
 
@@ -90,13 +136,7 @@ function FailedPartNotice({
   );
 }
 
-function NextStepButton({
-  isPublishing,
-  pipeline,
-}: {
-  isPublishing: boolean;
-  pipeline: NonNullable<TalkPipeline>;
-}) {
+function NextStepButton({ pipeline }: { pipeline: NonNullable<TalkPipeline> }) {
   const { nextStep } = pipeline;
 
   if (!nextStep) {
@@ -108,7 +148,6 @@ function NextStepButton({
       className="self-start"
       data-testid="talk-pipeline-action"
       disabled={pipeline.isNextStepDisabled}
-      loading={nextStep.action === 'publish-study' && isPublishing}
       onClick={pipeline.handleNextStep}
       size="sm"
       type="button"
@@ -119,42 +158,52 @@ function NextStepButton({
   );
 }
 
+export function TalkProgressSection({
+  onShowTab,
+  pipeline,
+}: {
+  onShowTab: (tab: EditTalkTab) => void;
+  pipeline: TalkPipeline;
+}) {
+  return (
+    <section aria-label="Talk progress" className="flex flex-col gap-3">
+      <h2 className="text-sm font-medium">Progress</h2>
+      {pipeline ? (
+        <TalkPipelineChecklist onShowTab={onShowTab} stages={pipeline.stages} />
+      ) : null}
+    </section>
+  );
+}
+
 /**
- * The talk's one status box: Status picks what the main button does, and
- * everything that needs the admin sits under that button.
+ * Every action for the talk: the split button, anything that needs the
+ * admin, then the section for the open tab.
  */
 export function TalkEditorSidebar({
   actionError,
-  control,
+  actions,
+  children,
   failedPart,
-  isMainActionPending,
+  isPublished,
   isPublishBlocked,
-  isPublishing,
-  mainAction,
-  onMainAction,
   onShowFailedPart,
   pipeline,
-  saveState,
-  suggest,
-}: TalkEditorSidebarProps) {
+}: TalkEditorAttention & {
+  actions: ReactNode;
+  children: ReactNode;
+  isPublished: boolean;
+  onShowFailedPart: () => void;
+}) {
   return (
     <div className="flex w-full flex-col gap-4">
-      <EditorSaveIndicator saveState={saveState} />
-      <SelectField
-        control={control}
-        label="Status"
-        name="status"
-        options={STATUS_OPTIONS}
-      />
-      <Button
-        data-testid="editor-save"
-        disabled={isPublishBlocked}
-        loading={isMainActionPending}
-        onClick={onMainAction}
-        type="button"
-      >
-        {TALK_MAIN_ACTION_LABEL[mainAction]}
-      </Button>
+      <div className="flex flex-col gap-2">
+        {actions}
+        <p className="text-muted-foreground text-sm">
+          {isPublished
+            ? 'Live. Saving updates the site right away.'
+            : 'Not on the site until you publish.'}
+        </p>
+      </div>
       <div className="flex flex-col gap-2 text-sm empty:hidden">
         {isPublishBlocked ? (
           <p
@@ -181,15 +230,9 @@ export function TalkEditorSidebar({
             {message}
           </p>
         ))}
-        {pipeline ? (
-          <NextStepButton isPublishing={isPublishing} pipeline={pipeline} />
-        ) : null}
+        {pipeline ? <NextStepButton pipeline={pipeline} /> : null}
       </div>
-      <section aria-label="Talk progress" className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium">Progress</h2>
-        {pipeline ? <TalkPipelineChecklist stages={pipeline.stages} /> : null}
-        <SuggestTalkDetailsButton suggest={suggest} />
-      </section>
+      <div className="border-t pt-4">{children}</div>
     </div>
   );
 }

@@ -5,9 +5,10 @@ import type { AdminClip } from '@/features/clips/types';
 import { useRouter } from 'next/navigation';
 
 import { ContentActionsGroup } from '@/components/actions-group';
-import { useArchiveClip } from '@/features/clips/hooks/use-archive-clip';
+import { publishClipAction } from '@/features/clips/actions/publish-clip';
+import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
 import { useDestroyClip } from '@/features/clips/hooks/use-destroy-clip';
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { buildAdminListPath, buildEntityEditPath } from '@/lib/entities/paths';
 
 interface ClipActionsMenuProps {
   clip: AdminClip;
@@ -18,16 +19,11 @@ export function ClipActionsMenu({ clip, clipUrl }: ClipActionsMenuProps) {
   const clipId = clip._id;
   const router = useRouter();
 
-  const { archiveClip } = useArchiveClip();
   const { destroyClip } = useDestroyClip({
     onSuccess: () => {
       router.push(buildAdminListPath('clips'));
     },
   });
-
-  async function handleArchive() {
-    return await archiveClip(clipId);
-  }
 
   async function handleDelete() {
     return await destroyClip(clipId);
@@ -37,9 +33,11 @@ export function ClipActionsMenu({ clip, clipUrl }: ClipActionsMenuProps) {
     <ContentActionsGroup
       content={clip}
       contentType="clip"
+      editUrl={buildEntityEditPath('clips', clipId)}
       listUrl={buildAdminListPath('clips')}
-      onArchiveAction={handleArchive}
       onDeleteAction={handleDelete}
+      onPublishAction={() => publishClipAction(clipId)}
+      onUnpublishAction={() => unpublishClipAction(clipId)}
       viewUrl={clipUrl}
     />
   );

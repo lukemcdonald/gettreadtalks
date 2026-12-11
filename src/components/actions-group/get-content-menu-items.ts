@@ -2,17 +2,19 @@ import type { ActionsGroupMenuItem } from './actions-group.types';
 
 export function getContentMenuItems({
   additionalActions = [],
-  archive,
+  editUrl,
   onDelete,
+  publishToggle,
   viewUrl,
 }: {
   additionalActions?: ActionsGroupMenuItem[];
-  archive?: {
+  editUrl?: string;
+  onDelete?: () => void;
+  publishToggle?: {
     disabled?: boolean;
     label: string;
     onClick: () => void;
   };
-  onDelete?: () => void;
   viewUrl?: string;
 }): ActionsGroupMenuItem[] {
   const items: ActionsGroupMenuItem[] = [];
@@ -21,8 +23,12 @@ export function getContentMenuItems({
     items.push({ href: viewUrl, label: 'View' });
   }
 
-  if (archive) {
-    items.push(archive);
+  if (editUrl) {
+    items.push({ href: editUrl, label: 'Edit' });
+  }
+
+  if (publishToggle) {
+    items.push(publishToggle);
   }
 
   items.push(...additionalActions);

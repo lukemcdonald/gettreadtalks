@@ -118,11 +118,13 @@ export class TalksPage {
     await this.page.waitForURL(/\/talks\/[^/]+\/[^/]+$/u);
   }
 
-  /** Saves every changed part from the editor sidebar and waits for Saved. */
+  /** Saves every changed part of a published talk and waits for the save to finish. */
   async saveChanges() {
-    await this.editor.getByTestId('editor-save').click();
-    await expect(this.editor.getByTestId('editor-save-state')).toHaveAttribute(
-      'data-state',
+    const save = this.editor.getByTestId('editor-save');
+
+    await save.click();
+    await expect(save).toHaveAttribute(
+      'data-save-state',
       'saved',
       // Save runs details, study and transcript in sequence.
       { timeout: 30_000 }

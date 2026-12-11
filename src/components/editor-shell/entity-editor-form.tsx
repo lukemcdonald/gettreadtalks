@@ -16,6 +16,8 @@ import { useListReturnPath } from './use-list-return-path';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
 
 interface EntityEditorFormProps {
+  /** Replaces the Save button, such as a Publish or Save split button. */
+  actions?: ReactNode;
   backLabel: string;
   children: ReactNode;
   entity: AdminEntity;
@@ -25,8 +27,6 @@ interface EntityEditorFormProps {
   /** Blocks Save without showing it as saving, such as while the form is locked. */
   isSaveDisabled?: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
-  /** Sidebar actions after Save, such as Publish. */
-  secondaryActions?: ReactNode;
   saveLabel?: string;
   saveState?: EditorSaveState;
   /** Read-only status badge at the top of the sidebar; omit for types without a status. */
@@ -36,6 +36,7 @@ interface EntityEditorFormProps {
 }
 
 export function EntityEditorForm({
+  actions,
   backLabel,
   children,
   entity,
@@ -46,7 +47,6 @@ export function EntityEditorForm({
   onSubmit,
   saveLabel = 'Save',
   saveState,
-  secondaryActions,
   status,
   testId,
   title,
@@ -64,16 +64,17 @@ export function EntityEditorForm({
               <ManageStatusBadge status={status} />
             </div>
           ) : null}
-          <Button
-            data-testid="editor-save"
-            disabled={isSaveDisabled}
-            form={formId}
-            loading={isPending}
-            type="submit"
-          >
-            {saveLabel}
-          </Button>
-          {secondaryActions}
+          {actions ?? (
+            <Button
+              data-testid="editor-save"
+              disabled={isSaveDisabled}
+              form={formId}
+              loading={isPending}
+              type="submit"
+            >
+              {saveLabel}
+            </Button>
+          )}
         </>
       }
       backHref={backHref}

@@ -7,6 +7,15 @@ import { updateTag } from 'next/cache';
 import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
 import { requireAdminUser } from '@/services/auth/server';
 
+/** Every public page that can show a talk or clip, for writes that change what is live. */
+export const PUBLIC_CONTENT_TAGS = [
+  'clips',
+  'collections',
+  'speakers',
+  'talks',
+  'topics',
+];
+
 /**
  * Admin form action flow: require admin, parse with Zod, run the mutation,
  * then invalidate `tags`. Validation and Convex errors come back as form errors.

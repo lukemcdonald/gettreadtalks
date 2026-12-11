@@ -32,9 +32,6 @@ export const talkFormSchema = z.object({
     .string({ error: 'Speaker is required' })
     .min(1, 'Speaker is required')
     .pipe(zid('speakers')),
-  status: z
-    .enum(['approved', 'archived', 'backlog', 'published'])
-    .default('backlog'),
   title: z.string().trim().min(2, 'Title must be at least 2 characters'),
   topicIds: z.array(zid('topics')).default([]),
 });
@@ -54,7 +51,6 @@ export function getTalkCreateFormValues() {
     publishedAt: '',
     scripture: '',
     speakerId: undefined,
-    status: 'backlog' as const,
     title: '',
     topicIds: [],
   };

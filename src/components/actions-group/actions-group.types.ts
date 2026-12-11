@@ -1,3 +1,4 @@
+import type { EditorSaveState } from '@/components/editor-shell';
 import type { StatusType } from '@/convex/lib/types';
 import type { ClipId } from '@/features/clips/types';
 import type { CollectionId } from '@/features/collections/types';
@@ -7,6 +8,7 @@ import type { TopicId } from '@/features/topics/types';
 import type { ReactNode } from 'react';
 
 export interface ActionsGroupMenuItem {
+  description?: string;
   disabled?: boolean;
   hidden?: boolean;
   href?: string;
@@ -20,15 +22,18 @@ export interface ActionsGroupMenuItem {
 interface PrimaryAction {
   disabled?: boolean;
   href?: string;
-  icon?: ReactNode;
   label: string;
   loading?: boolean;
-  loadingLabel?: string;
   onClick?: () => void;
+  /** Exposed as `data-save-state` so tests can wait for a save to finish. */
+  saveState?: EditorSaveState;
+  testId?: string;
   type?: 'button' | 'submit';
+  variant?: 'default' | 'outline';
 }
 
 export interface ActionsGroupProps {
+  className?: string;
   disabled?: boolean;
   menuItems: ActionsGroupMenuItem[];
   primaryAction?: PrimaryAction;
@@ -39,6 +44,7 @@ type ContentType = 'talk' | 'clip' | 'collection' | 'speaker' | 'topic';
 
 export interface ContentActionsGroupProps {
   additionalActions?: ActionsGroupMenuItem[];
+  className?: string;
   content: {
     _id: ContentId;
     status?: StatusType;
@@ -46,9 +52,11 @@ export interface ContentActionsGroupProps {
   };
   contentType: ContentType;
   disabled?: boolean;
+  editUrl?: string;
   listUrl?: string;
-  onArchiveAction?: (id: ContentId) => Promise<unknown>;
   onDeleteAction?: (id: ContentId) => Promise<unknown>;
+  onPublishAction?: (id: ContentId) => Promise<unknown>;
+  onUnpublishAction?: (id: ContentId) => Promise<unknown>;
   primaryAction?: PrimaryAction;
   viewUrl?: string;
 }

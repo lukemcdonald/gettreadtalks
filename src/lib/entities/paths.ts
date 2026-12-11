@@ -55,12 +55,8 @@ export function buildPathQuery(
   return `?${serialized}`;
 }
 
-export function buildEntityEditPath(
-  entity: AdminEntity,
-  id: string,
-  query?: { status?: 'archived' }
-) {
-  return `${MANAGE_PATH}/${entity}/${id}${buildPathQuery(query)}`;
+export function buildEntityEditPath(entity: AdminEntity, id: string) {
+  return `${MANAGE_PATH}/${entity}/${id}`;
 }
 
 export function buildEntityNewPath(entity: AdminEntity) {

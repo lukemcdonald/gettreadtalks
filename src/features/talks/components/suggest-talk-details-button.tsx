@@ -10,7 +10,6 @@ import { useAction, useQuery } from 'convex/react';
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { Button } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { getVisibleTalkSuggestions } from '@/features/talks/components/talk-detail-suggestions';
 import { useMutation } from '@/hooks';
@@ -171,32 +170,4 @@ export function useSuggestTalkDetails({
       suggestions,
     }),
   };
-}
-
-export function SuggestTalkDetailsButton({
-  suggest,
-}: {
-  suggest: SuggestTalkDetails;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        disabled={suggest.isDisabled}
-        loading={suggest.isRunning}
-        onClick={suggest.handleSuggest}
-        size="sm"
-        type="button"
-        variant="outline"
-      >
-        Suggest details
-      </Button>
-      <output
-        aria-live="polite"
-        className="text-muted-foreground text-sm"
-        data-testid="suggest-details-status"
-      >
-        {suggest.statusText}
-      </output>
-    </div>
-  );
 }

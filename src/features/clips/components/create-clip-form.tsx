@@ -30,7 +30,6 @@ export function CreateClipForm({ speakers, talks }: CreateClipFormProps) {
       description: '',
       mediaUrl: '',
       speakerId: undefined,
-      status: 'backlog',
       talkId: undefined,
       title: '',
     },

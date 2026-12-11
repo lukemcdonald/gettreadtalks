@@ -45,7 +45,6 @@ function formData(overrides: Partial<TalkFormData> = {}): TalkFormData {
     mediaUrl: 'https://example.com/talk',
     slug: 'the-cross',
     speakerId,
-    status: 'published',
     title: 'The Cross',
     topicIds: [],
     ...overrides,
@@ -72,13 +71,12 @@ describe('getTalkFormValues', () => {
       scripture: '',
       slug: 'the-cross',
       speakerId,
-      status: 'published',
       title: 'The Cross',
       topicIds: [],
     });
   });
 
-  it('keeps collection order and the saved status', () => {
+  it('keeps collection order', () => {
     const talk = talkWithTopics({
       collectionId: 'collections:romans' as Talk['collectionId'],
       collectionOrder: 3,
@@ -90,7 +88,6 @@ describe('getTalkFormValues', () => {
     expect(getTalkFormValues(talk)).toMatchObject({
       collectionOrder: 3,
       publishedAt: '',
-      status: 'published',
     });
   });
 
@@ -108,7 +105,7 @@ describe('getTalkFormValues', () => {
 describe('getUrlChangeForTalk', () => {
   it('returns null when the talk is not published', () => {
     expect(
-      getUrlChangeForTalk(publishedTalk({ status: 'backlog' }), formData())
+      getUrlChangeForTalk(publishedTalk({ status: 'draft' }), formData())
     ).toBeNull();
   });
 
@@ -163,12 +160,8 @@ describe('getUrlChangeForTalk', () => {
 });
 
 describe('getTalkMainAction', () => {
-  it('names Publish and Unpublish only for those transitions', () => {
-    expect(getTalkMainAction('backlog', 'published')).toBe('publish');
-    expect(getTalkMainAction('published', 'backlog')).toBe('unpublish');
-    expect(getTalkMainAction('published', 'archived')).toBe('unpublish');
-    expect(getTalkMainAction('published', 'published')).toBe('save');
-    expect(getTalkMainAction('backlog', 'archived')).toBe('save');
-    expect(getTalkMainAction('approved', 'approved')).toBe('save');
+  it('publishes a draft and saves a published talk', () => {
+    expect(getTalkMainAction('draft')).toBe('publish');
+    expect(getTalkMainAction('published')).toBe('save');
   });
 });

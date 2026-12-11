@@ -7,7 +7,7 @@ import { ManageNewButton } from '@/components/manage-new-button';
 import { ManagePageHeader } from '@/components/manage-page-header';
 import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';
 import { Skeleton } from '@/components/ui';
-import { PRESENCE_STATUS_OPTIONS } from '@/lib/entities/manage-status';
+import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 interface ManageSpeakersPageProps {
   searchParams: Promise<ManageListSearchParams>;
@@ -25,7 +25,7 @@ export default function ManageSpeakersPage({
       <Suspense fallback={<Skeleton className="h-16 w-full" />}>
         <ManageFilters
           searchPlaceholder="Search speakers..."
-          statusOptions={PRESENCE_STATUS_OPTIONS}
+          statusOptions={PUBLISH_STATUS_OPTIONS}
         />
       </Suspense>
       <Suspense fallback={<ManageTableSkeleton resource="speakers" />}>

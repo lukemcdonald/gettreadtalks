@@ -73,7 +73,7 @@ describe('ManageStudiesContent', () => {
     });
   });
 
-  it('opens the study editor and does not archive or delete the talk', async () => {
+  it('opens the study editor without the talk row menu', async () => {
     loadAllTalksMock.mockResolvedValue({
       continueCursor: '',
       isDone: true,
@@ -91,7 +91,7 @@ describe('ManageStudiesContent', () => {
       limit: 50,
       search: undefined,
       status: 'all',
-      studyStatus: 'draft',
+      studyStatus: 'published',
     });
     expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
       'href',
