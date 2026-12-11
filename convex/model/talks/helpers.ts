@@ -8,7 +8,7 @@ import type { PaginationOptions, WithoutSystemFields } from 'convex/server';
 import { asyncMap } from 'convex-helpers';
 import { getManyVia } from 'convex-helpers/server/relationships';
 
-import { enrichWithSpeaker, loadUntilFull } from '../../lib/utils';
+import { deleteAll, enrichWithSpeaker, loadUntilFull } from '../../lib/utils';
 import {
   DEFAULT_SEARCH_LIMIT,
   searchTitleQuery,
@@ -417,4 +417,49 @@ export async function insertTalkTranscript(
   await ctx.db.patch('talks', args.fields.talkId, { hasTranscript: true });
 
   return transcriptId;
+}
+
+/**
+ * Deletes a talk with its study, transcripts, fetches, topic links, favorites
+ * and finished marks. Clips keep their optional talkId.
+ */
+export async function deleteTalkWithRelations(
+  ctx: MutationCtx,
+  talkId: Id<'talks'>
+) {
+  const [favorites, features, fetches, finished, talksOnTopics, transcripts] =
+    await Promise.all([
+      ctx.db
+        .query('userFavoriteTalks')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscriptFetches')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('userFinishedTalks')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talksOnTopics')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+      ctx.db
+        .query('talkTranscripts')
+        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+        .collect(),
+    ]);
+
+  await deleteAll(ctx, { items: favorites });
+  await deleteAll(ctx, { items: features });
+  await deleteAll(ctx, { items: fetches });
+  await deleteAll(ctx, { items: finished });
+  await deleteAll(ctx, { items: talksOnTopics });
+  await deleteAll(ctx, { items: transcripts });
+  await ctx.db.delete(talkId);
 }

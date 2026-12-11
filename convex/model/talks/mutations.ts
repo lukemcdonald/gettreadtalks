@@ -17,7 +17,6 @@ import {
 } from '../../lib/errors';
 import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
 import {
-  deleteAll,
   getOrThrow,
   slugify,
   talkSlugExistsForSpeaker,
@@ -26,8 +25,9 @@ import {
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
+import { deleteClipWithRelations } from '../clips/helpers';
 import { clearTalkDraftStep } from './autoDraft';
-import { insertTalkTranscript } from './helpers';
+import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
@@ -491,47 +491,7 @@ export const destroyTalk = mutation({
       table: 'talks',
     });
 
-    const [features, fetches, talksOnTopics, transcripts] = await Promise.all([
-      ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscriptFetches')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talksOnTopics')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscripts')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-    ]);
-
-    await deleteAll(ctx, { items: features });
-    await deleteAll(ctx, { items: fetches });
-    await deleteAll(ctx, { items: talksOnTopics });
-    await deleteAll(ctx, { items: transcripts });
-
-    const favorites = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect();
-
-    await deleteAll(ctx, { items: favorites });
-
-    const finished = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect();
-
-    await deleteAll(ctx, { items: finished });
-
-    // Clips remain intact - talkId is optional and nullability is intentional
-
-    await ctx.db.delete(talkId);
+    await deleteTalkWithRelations(ctx, talkId);
 
     return null;
   },
@@ -872,44 +832,77 @@ export const completeTalkTranscriptFetch = internalMutation({
   returns: v.null(),
 });
 
+const LEGACY_STATUS_BATCH_SIZE = 50;
+
 const migrationCounts = v.object({
-  scanned: v.number(),
-  skipped: v.number(),
-  updated: v.number(),
+  deleted: v.number(),
+  drafted: v.number(),
 });
 
-async function migrateLegacyStatusInTable(
+async function migrateLegacyStatusBatch(
   ctx: MutationCtx,
   { table }: { table: 'clips' | 'talks' }
 ) {
-  const rows = await ctx.db.query(table).collect();
-  const legacyRows = rows.filter(
-    (row) => toWritableStatus(row.status) !== row.status
+  const archived = await ctx.db
+    .query(table)
+    .withIndex('by_status_and_publishedAt', (q) => q.eq('status', 'archived'))
+    .take(LEGACY_STATUS_BATCH_SIZE);
+
+  for (const row of archived) {
+    // oxlint-disable-next-line no-await-in-loop -- each delete cleans up its own related rows
+    await (table === 'talks'
+      ? deleteTalkWithRelations(ctx, row._id as Id<'talks'>)
+      : deleteClipWithRelations(ctx, row._id as Id<'clips'>));
+  }
+
+  const [backlog, approved] = await Promise.all(
+    (['backlog', 'approved'] as const).map((status) =>
+      ctx.db
+        .query(table)
+        .withIndex('by_status_and_publishedAt', (q) => q.eq('status', status))
+        .take(LEGACY_STATUS_BATCH_SIZE)
+    )
   );
+  const drafts = [...(backlog ?? []), ...(approved ?? [])];
 
   await Promise.all(
-    legacyRows.map((row) => ctx.db.patch(row._id, { status: 'draft' }))
+    drafts.map((row) => ctx.db.patch(row._id, { status: 'draft' }))
   );
 
   return {
-    scanned: rows.length,
-    skipped: rows.length - legacyRows.length,
-    updated: legacyRows.length,
+    counts: { deleted: archived.length, drafted: drafts.length },
+    hasMore:
+      archived.length === LEGACY_STATUS_BATCH_SIZE ||
+      backlog?.length === LEGACY_STATUS_BATCH_SIZE ||
+      approved?.length === LEGACY_STATUS_BATCH_SIZE,
   };
 }
 
 /**
- * One-off: turn backlog, approved and archived talks and clips into drafts.
- * Run on production before the schema drops the legacy statuses.
+ * One-off: delete archived talks and clips and turn backlog and approved ones
+ * into drafts, in batches that reschedule until none are left. Run on
+ * production before the schema drops the legacy statuses.
  */
 export const migrateLegacyContentStatus = internalMutation({
   args: {},
-  handler: async (ctx) => ({
-    clips: await migrateLegacyStatusInTable(ctx, { table: 'clips' }),
-    talks: await migrateLegacyStatusInTable(ctx, { table: 'talks' }),
-  }),
+  handler: async (ctx) => {
+    const clips = await migrateLegacyStatusBatch(ctx, { table: 'clips' });
+    const talks = await migrateLegacyStatusBatch(ctx, { table: 'talks' });
+    const hasMore = clips.hasMore || talks.hasMore;
+
+    if (hasMore) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.talks.migrateLegacyContentStatus,
+        {}
+      );
+    }
+
+    return { clips: clips.counts, hasMore, talks: talks.counts };
+  },
   returns: v.object({
     clips: migrationCounts,
+    hasMore: v.boolean(),
     talks: migrationCounts,
   }),
 });

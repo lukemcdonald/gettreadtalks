@@ -1,12 +1,13 @@
 import type { Doc, Id } from '../../_generated/dataModel';
-import type { QueryCtx } from '../../_generated/server';
+import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { SearchArgs, StatusSearchArgs } from '../search/helpers';
 import type { PaginationOptions } from 'convex/server';
 
 import { asyncMap } from 'convex-helpers';
+import { getManyFrom } from 'convex-helpers/server/relationships';
 
 import { filterClipsWithPublishedTalk } from '../../lib/filters';
-import { loadUntilFull } from '../../lib/utils';
+import { deleteAll, loadUntilFull } from '../../lib/utils';
 import { searchTitleQuery } from '../search/helpers';
 
 function publishedClipsQuery(ctx: QueryCtx) {
@@ -96,4 +97,20 @@ export async function enrichClipsForAdmin(
       talkTitle: talk?.title ?? null,
     };
   });
+}
+
+/** Deletes a clip and everyone's favorites of it. */
+export async function deleteClipWithRelations(
+  ctx: MutationCtx,
+  clipId: Id<'clips'>
+) {
+  const favorites = await getManyFrom(
+    ctx.db,
+    'userFavoriteClips',
+    'by_clipId',
+    clipId
+  );
+
+  await deleteAll(ctx, { items: favorites });
+  await ctx.db.delete(clipId);
 }

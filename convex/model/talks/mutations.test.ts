@@ -505,33 +505,48 @@ describe('dismissTalkDetailSuggestion', () => {
 });
 
 describe('migrateLegacyContentStatus', () => {
-  it('turns legacy talk and clip statuses into draft and keeps publish dates', async () => {
+  it('deletes archived talks and clips, drafts backlog and approved ones, and keeps published ones', async () => {
     const { speakerId, t } = await seedAdminTalk();
-    const ids = await t.run(async (ctx) => ({
-      approvedClipId: await insertClip(ctx, { status: 'approved' }),
-      approvedTalkId: await insertTalk(ctx, {
-        slug: 'approved',
-        speakerId,
-        status: 'approved',
-      }),
-      archivedTalkId: await insertTalk(ctx, {
+    const ids = await t.run(async (ctx) => {
+      const archivedTalkId = await insertTalk(ctx, {
         publishedAt: Date.parse('2024-03-01T00:00:00.000Z'),
         slug: 'archived',
         speakerId,
         status: 'archived',
-      }),
-      backlogClipId: await insertClip(ctx, { status: 'backlog' }),
-      backlogTalkId: await insertTalk(ctx, {
-        slug: 'backlog',
-        speakerId,
-        status: 'backlog',
-      }),
-      publishedTalkId: await insertTalk(ctx, {
-        slug: 'published',
-        speakerId,
-        status: 'published',
-      }),
-    }));
+      });
+
+      await ctx.db.insert('talkFeatures', {
+        body: '## Study',
+        generatedAt: 1,
+        kind: 'study',
+        status: 'draft',
+        talkId: archivedTalkId,
+        updatedAt: 1,
+      });
+
+      return {
+        approvedClipId: await insertClip(ctx, { status: 'approved' }),
+        approvedTalkId: await insertTalk(ctx, {
+          slug: 'approved',
+          speakerId,
+          status: 'approved',
+        }),
+        archivedClipId: await insertClip(ctx, { status: 'archived' }),
+        archivedTalkId,
+        backlogClipId: await insertClip(ctx, { status: 'backlog' }),
+        backlogTalkId: await insertTalk(ctx, {
+          publishedAt: Date.parse('2024-04-01T00:00:00.000Z'),
+          slug: 'backlog',
+          speakerId,
+          status: 'backlog',
+        }),
+        publishedTalkId: await insertTalk(ctx, {
+          slug: 'published',
+          speakerId,
+          status: 'published',
+        }),
+      };
+    });
 
     const result = await t.mutation(
       internal.talks.migrateLegacyContentStatus,
@@ -539,25 +554,35 @@ describe('migrateLegacyContentStatus', () => {
     );
 
     expect(result).toEqual({
-      clips: { scanned: 2, skipped: 0, updated: 2 },
-      talks: { scanned: 4, skipped: 1, updated: 3 },
+      clips: { deleted: 1, drafted: 2 },
+      hasMore: false,
+      talks: { deleted: 1, drafted: 2 },
     });
 
     const rows = await t.run(async (ctx) => ({
       approvedClip: await ctx.db.get('clips', ids.approvedClipId),
       approvedTalk: await ctx.db.get('talks', ids.approvedTalkId),
+      archivedClip: await ctx.db.get('clips', ids.archivedClipId),
       archivedTalk: await ctx.db.get('talks', ids.archivedTalkId),
+      archivedTalkFeatures: await ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) =>
+          q.eq('talkId', ids.archivedTalkId)
+        )
+        .collect(),
       backlogClip: await ctx.db.get('clips', ids.backlogClipId),
       backlogTalk: await ctx.db.get('talks', ids.backlogTalkId),
       publishedTalk: await ctx.db.get('talks', ids.publishedTalkId),
     }));
 
-    expect(rows.archivedTalk).toMatchObject({
-      publishedAt: Date.parse('2024-03-01T00:00:00.000Z'),
+    expect(rows.archivedTalk).toBeNull();
+    expect(rows.archivedTalkFeatures).toEqual([]);
+    expect(rows.archivedClip).toBeNull();
+    expect(rows.approvedTalk?.status).toBe('draft');
+    expect(rows.backlogTalk).toMatchObject({
+      publishedAt: Date.parse('2024-04-01T00:00:00.000Z'),
       status: 'draft',
     });
-    expect(rows.approvedTalk?.status).toBe('draft');
-    expect(rows.backlogTalk?.status).toBe('draft');
     expect(rows.approvedClip?.status).toBe('draft');
     expect(rows.backlogClip?.status).toBe('draft');
     expect(rows.publishedTalk?.status).toBe('published');
@@ -568,8 +593,9 @@ describe('migrateLegacyContentStatus', () => {
     );
 
     expect(secondRun).toEqual({
-      clips: { scanned: 2, skipped: 2, updated: 0 },
-      talks: { scanned: 4, skipped: 4, updated: 0 },
+      clips: { deleted: 0, drafted: 0 },
+      hasMore: false,
+      talks: { deleted: 0, drafted: 0 },
     });
   });
 });

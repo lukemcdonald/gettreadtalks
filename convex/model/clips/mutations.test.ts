@@ -49,6 +49,18 @@ describe('clip status', () => {
     expect(clip?.publishedAt).toBeGreaterThanOrEqual(before);
   });
 
+  it('refuses to publish a clip without a media URL', async () => {
+    const { asAdmin, loadClip, t } = await seedAdmin();
+    const clipId = await t.run(
+      async (ctx) => await insertClip(ctx, { mediaUrl: ' ', status: 'draft' })
+    );
+
+    await expect(
+      asAdmin.mutation(api.clips.publishClip, { clipId })
+    ).rejects.toThrow('Media URL is required to publish');
+    expect((await loadClip(clipId))?.status).toBe('draft');
+  });
+
   it('keeps the first publish date across unpublish and publish', async () => {
     const { asAdmin, loadClip, t } = await seedAdmin();
     const clipId = await t.run(

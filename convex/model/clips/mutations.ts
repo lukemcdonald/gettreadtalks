@@ -1,19 +1,14 @@
 import type { Doc } from '../../_generated/dataModel';
 
-import { getManyFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
 import { throwValidationError } from '../../lib/errors';
 import { getPublishedAt } from '../../lib/publishedAt';
-import {
-  deleteAll,
-  generateSlug,
-  getOrThrow,
-  toWritableStatus,
-} from '../../lib/utils';
+import { generateSlug, getOrThrow, toWritableStatus } from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
+import { deleteClipWithRelations } from './helpers';
 
 /**
  * Publish a clip. The first publish sets its publish date; later ones keep it.
@@ -26,6 +21,14 @@ export const publishClip = mutation({
     await requireAdmin(ctx);
 
     const clip = await getOrThrow(ctx, { id: clipId, table: 'clips' });
+
+    if (!clip.title.trim()) {
+      throwValidationError('Title is required to publish', 'title');
+    }
+
+    if (!clip.mediaUrl.trim()) {
+      throwValidationError('Media URL is required to publish', 'mediaUrl');
+    }
 
     await ctx.db.patch(clipId, {
       publishedAt: getPublishedAt({
@@ -76,16 +79,7 @@ export const destroyClip = mutation({
       table: 'clips',
     });
 
-    const favorites = await getManyFrom(
-      ctx.db,
-      'userFavoriteClips',
-      'by_clipId',
-      clipId
-    );
-
-    await deleteAll(ctx, { items: favorites });
-
-    await ctx.db.delete(clipId);
+    await deleteClipWithRelations(ctx, clipId);
 
     return null;
   },
