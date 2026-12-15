@@ -837,7 +837,24 @@ const LEGACY_STATUS_BATCH_SIZE = 50;
 const migrationCounts = v.object({
   deleted: v.number(),
   drafted: v.number(),
+  published: v.number(),
 });
+
+/** Publish date for a legacy approved row, or undefined when it cannot go live. */
+function getApprovedPublishedAt(row: Doc<'clips'> | Doc<'talks'>) {
+  if (!(row.title.trim() && row.mediaUrl.trim())) {
+    return;
+  }
+
+  const publishedAt = getPublishedAt({
+    currentPublishedAt: row.publishedAt,
+    status: 'published',
+  });
+
+  return publishedAt === undefined || isFuturePublishedAt(publishedAt)
+    ? undefined
+    : publishedAt;
+}
 
 async function migrateLegacyStatusBatch(
   ctx: MutationCtx,
@@ -863,14 +880,33 @@ async function migrateLegacyStatusBatch(
         .take(LEGACY_STATUS_BATCH_SIZE)
     )
   );
-  const drafts = [...(backlog ?? []), ...(approved ?? [])];
+  const drafts = [...(backlog ?? [])];
+  const publishes: { id: Id<'clips'> | Id<'talks'>; publishedAt: number }[] =
+    [];
 
-  await Promise.all(
-    drafts.map((row) => ctx.db.patch(row._id, { status: 'draft' }))
-  );
+  for (const row of approved ?? []) {
+    const publishedAt = getApprovedPublishedAt(row);
+
+    if (publishedAt === undefined) {
+      drafts.push(row);
+    } else {
+      publishes.push({ id: row._id, publishedAt });
+    }
+  }
+
+  await Promise.all([
+    ...drafts.map((row) => ctx.db.patch(row._id, { status: 'draft' })),
+    ...publishes.map(({ id, publishedAt }) =>
+      ctx.db.patch(id, { publishedAt, status: 'published' })
+    ),
+  ]);
 
   return {
-    counts: { deleted: archived.length, drafted: drafts.length },
+    counts: {
+      deleted: archived.length,
+      drafted: drafts.length,
+      published: publishes.length,
+    },
     hasMore:
       archived.length === LEGACY_STATUS_BATCH_SIZE ||
       backlog?.length === LEGACY_STATUS_BATCH_SIZE ||
@@ -879,9 +915,10 @@ async function migrateLegacyStatusBatch(
 }
 
 /**
- * One-off: delete archived talks and clips and turn backlog and approved ones
- * into drafts, in batches that reschedule until none are left. Run on
- * production before the schema drops the legacy statuses.
+ * One-off: delete archived talks and clips, draft backlog ones, and publish
+ * approved ones that pass the publish rules (the rest become drafts), in
+ * batches that reschedule until none are left. Run on production before the
+ * schema drops the legacy statuses.
  */
 export const migrateLegacyContentStatus = internalMutation({
   args: {},
