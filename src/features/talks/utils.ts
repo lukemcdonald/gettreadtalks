@@ -82,14 +82,6 @@ function formatCredits(credits: number) {
   return `${credits} ${credits === 1 ? 'credit' : 'credits'}`;
 }
 
-export function formatTranscriptGenerateLabel(cost?: TranscriptFetchCost) {
-  if (cost?.estimatedCredits === undefined) {
-    return 'Generate';
-  }
-
-  return `Generate (about ${formatCredits(cost.estimatedCredits)})`;
-}
-
 function formatTranscriptFetchEstimate({
   durationSeconds,
   estimatedCredits,
@@ -109,7 +101,7 @@ function formatTranscriptFetchEstimate({
   return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
 }
 
-export function formatTranscriptFetchCost(
+function formatTranscriptFetchCost(
   cost: TranscriptFetchCost,
   errorCode?: string
 ) {
