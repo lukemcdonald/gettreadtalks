@@ -39,7 +39,6 @@ export function ClipFormFields({
         label="Title"
         name="title"
         placeholder="Grace in Action"
-        required
       />
 
       <UrlField

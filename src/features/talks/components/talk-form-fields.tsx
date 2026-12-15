@@ -108,7 +108,6 @@ export function TalkFormFields({
         label="Title"
         name="title"
         placeholder="The Gospel of Grace"
-        required
       />
 
       <TextField
@@ -123,7 +122,6 @@ export function TalkFormFields({
         label="Speaker"
         name="speakerId"
         onSpeakerCreated={onSpeakerCreated}
-        required
         speakers={speakers}
       />
 

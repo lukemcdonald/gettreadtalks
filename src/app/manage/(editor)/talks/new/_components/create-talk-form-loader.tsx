@@ -2,7 +2,13 @@ import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-option
 import { CreateTalkForm } from '@/features/talks/components/create-talk-form';
 
 export async function CreateTalkFormLoader() {
-  const { speakers } = await loadFormOptions();
+  const { collections, speakers, topics } = await loadFormOptions();
 
-  return <CreateTalkForm speakers={speakers} />;
+  return (
+    <CreateTalkForm
+      collections={collections}
+      speakers={speakers}
+      topics={topics}
+    />
+  );
 }

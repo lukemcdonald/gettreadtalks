@@ -518,6 +518,18 @@ describe('talk drafts from a media URL', () => {
     expect(talk?.speakerId).toBeUndefined();
   });
 
+  it('keeps a slug typed on create over the title', async () => {
+    const { asAdmin, t } = await seedAdminTalk();
+    const talkId = await asAdmin.mutation(api.talks.createTalk, {
+      mediaUrl: MEDIA_URL,
+      slug: 'Grace Alone',
+      title: 'Sola Gratia',
+    });
+    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
+
+    expect(talk?.slug).toBe('grace-alone');
+  });
+
   it('sets the slug from the title once the draft gets one', async () => {
     const { asAdmin, load, talkId } = await createUrlOnlyDraft();
 

@@ -1,7 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
-import type { Infer } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -194,15 +193,6 @@ function publishedAtForTalk({
   return publishedAt;
 }
 
-const prefetchedTalkTranscript = v.object({
-  jobId: v.optional(v.string()),
-  mediaUrl: v.string(),
-  serviceUrl: v.optional(v.string()),
-  sourceDescription: v.optional(v.string()),
-  sourceTitle: v.optional(v.string()),
-  text: v.optional(v.string()),
-});
-
 /** A run is going while its transcript fetch, a draft step or its suggestions are still pending. */
 async function isTalkGenerationPending(ctx: MutationCtx, talk: Doc<'talks'>) {
   return (
@@ -227,51 +217,19 @@ async function createTalkGenerationRunId(
 
 /**
  * Fetches the transcript, then drafts the summary, study and detail
- * suggestions. A transcript fetched for this URL before create is saved, and a
- * still-processing job (prefetched, or left by a canceled run) is resumed, so
- * neither is paid for twice.
+ * suggestions. A still-processing job left by a canceled run is resumed, so it
+ * is not paid for twice.
  */
 async function startTalkGenerationRun(
   ctx: MutationCtx,
-  args: {
-    mediaUrl: string;
-    prefetchedTranscript?: Infer<typeof prefetchedTalkTranscript>;
-    talkId: Id<'talks'>;
-  }
+  { mediaUrl, talkId }: { mediaUrl: string; talkId: Id<'talks'> }
 ) {
-  const { mediaUrl, talkId } = args;
-  const prefetched =
-    args.prefetchedTranscript?.mediaUrl.trim() === mediaUrl.trim()
-      ? args.prefetchedTranscript
-      : undefined;
-  const text = prefetched?.text?.trim();
-
-  // The scheduled fetch skips the service when a transcript is already saved.
-  if (text) {
-    await insertTalkTranscript(ctx, {
-      fields: {
-        fetchedAt: Date.now(),
-        source: 'youtube_captions',
-        sourceDescription: prefetched?.sourceDescription,
-        sourceTitle: prefetched?.sourceTitle,
-        status: 'done',
-        talkId,
-        text,
-      },
-    });
-  }
-
   const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
   // A changed media URL deletes canceled fetches, so this job is for the same media.
-  const canceledJob =
+  const job =
     latest?.status === 'canceled' && latest.jobId
       ? { jobId: latest.jobId, mediaUrl }
       : undefined;
-  const prefetchedJob =
-    !text && prefetched?.jobId && prefetched.serviceUrl
-      ? { jobId: prefetched.jobId, mediaUrl: prefetched.serviceUrl }
-      : undefined;
-  const job = prefetchedJob ?? canceledJob;
   const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
@@ -306,8 +264,7 @@ export const createTalk = mutation({
         'scripture',
         'speakerId'
       ).fields,
-    /** A transcript, or a still-processing job, fetched for `mediaUrl` before the talk existed. */
-    prefetchedTranscript: v.optional(prefetchedTalkTranscript),
+    slug: v.optional(v.string()),
     status: v.optional(statusType),
     title: v.optional(v.string()),
     topicIds: v.optional(v.array(v.id('topics'))),
@@ -315,14 +272,9 @@ export const createTalk = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    const {
-      prefetchedTranscript,
-      publishedAt: requestedPublishedAt,
-      topicIds,
-      ...talkArgs
-    } = args;
+    const { publishedAt: requestedPublishedAt, topicIds, ...talkArgs } = args;
     const title = talkArgs.title?.trim() ?? '';
-    const slug = slugify(title);
+    const slug = slugify(talkArgs.slug?.trim() || title);
 
     if (
       slug &&
@@ -334,7 +286,7 @@ export const createTalk = mutation({
     ) {
       throwDuplicateSlug(
         'Talk with this title already exists for this speaker',
-        'title'
+        talkArgs.slug?.trim() ? 'slug' : 'title'
       );
     }
 
@@ -369,7 +321,6 @@ export const createTalk = mutation({
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
       await startTalkGenerationRun(ctx, {
         mediaUrl: talkArgs.mediaUrl,
-        prefetchedTranscript,
         talkId,
       });
     }

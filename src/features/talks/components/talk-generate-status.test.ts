@@ -1,10 +1,7 @@
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
 import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import { describe, expect, it } from '@/test';
 
 import {
-  TALK_CREATE_DRAFT_HINT,
-  formatTalkCreateGenerationHint,
   getTalkGenerationStatus,
   getTalkNextStep,
   getTalkSummaryEditorValue,
@@ -25,20 +22,6 @@ function status(
     ...overrides,
   });
 }
-
-describe('formatTalkCreateGenerationHint', () => {
-  it('explains background drafts for any media URL and stays quiet until one exists', () => {
-    expect(formatTalkCreateGenerationHint('')).toBeNull();
-    expect(formatTalkCreateGenerationHint('  ')).toBeNull();
-    expect(formatTalkCreateGenerationHint(youtube)).toBe(
-      TALK_CREATE_DRAFT_HINT
-    );
-    expect(formatTalkCreateGenerationHint(audio)).toBe(TALK_CREATE_DRAFT_HINT);
-    expect(formatTalkCreateGenerationHint('not a url')).toBe(
-      NO_TRANSCRIPT_SOURCE_MESSAGE
-    );
-  });
-});
 
 describe('getTalkSummaryEditorValue', () => {
   it('uses a real draft, never a pending or failure sentinel', () => {

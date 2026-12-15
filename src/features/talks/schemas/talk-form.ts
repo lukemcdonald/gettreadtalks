@@ -53,22 +53,7 @@ export function getTalkCreateFormValues() {
   };
 }
 
-export const createTalkFormSchema = talkFormSchema.extend({
-  prefetchedTranscript: z
-    .object({
-      jobId: z.string().optional(),
-      mediaUrl: z.string(),
-      serviceUrl: z.string().optional(),
-      sourceDescription: z.string().optional(),
-      sourceTitle: z.string().optional(),
-      text: z.string().optional(),
-    })
-    .optional(),
-});
-
-type CreateTalkFormData = z.infer<typeof createTalkFormSchema>;
-
-export function toCreateTalkInput(data: CreateTalkFormData) {
+export function toCreateTalkInput(data: TalkFormData) {
   const { format, publishedAt, ...talk } = data;
 
   return {

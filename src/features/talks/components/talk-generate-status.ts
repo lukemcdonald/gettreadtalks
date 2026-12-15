@@ -22,9 +22,6 @@ const TALK_DRAFT_STATUS_TEXT = new Set([
   TALK_DRAFT_PENDING,
 ]);
 
-export const TALK_CREATE_DRAFT_HINT =
-  'After you create this talk, we will fetch the transcript and draft a summary and study.';
-
 export const TALK_GENERATION_STAGE_LABEL = {
   draft: 'Draft',
   failed: 'Failed',
@@ -60,20 +57,6 @@ function isTalkDraftStatus(value: string | null | undefined) {
 
 function isTalkServiceOff(draft: string | null | undefined) {
   return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
-}
-
-export function formatTalkCreateGenerationHint(mediaUrl: string) {
-  const trimmed = mediaUrl.trim();
-
-  if (!trimmed) {
-    return null;
-  }
-
-  if (hasTalkTranscriptSource(trimmed)) {
-    return TALK_CREATE_DRAFT_HINT;
-  }
-
-  return NO_TRANSCRIPT_SOURCE_MESSAGE;
 }
 
 export function getTalkSummaryEditorValue(
