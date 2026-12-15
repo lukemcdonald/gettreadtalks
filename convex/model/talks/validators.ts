@@ -44,11 +44,6 @@ export const talkDetailSuggestions = v.object({
 
 export type TalkDetailSuggestions = Infer<typeof talkDetailSuggestions>;
 
-export const talkStudyStatus = v.union(
-  v.literal('draft'),
-  v.literal('published')
-);
-
 export const talkTranscriptQuality = v.union(
   v.literal('fair'),
   v.literal('good'),

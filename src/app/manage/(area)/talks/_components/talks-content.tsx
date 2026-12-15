@@ -12,40 +12,22 @@ export interface ManageTalksSearchParams {
   cursor?: string;
   search?: string;
   status?: StatusType | 'all';
-  study?: 'draft' | 'none' | 'published';
 }
 
 interface ManageTalksContentProps {
   searchParams: Promise<ManageTalksSearchParams>;
 }
 
-function hasTalksFilters({
-  search,
-  status,
-  study,
-}: {
-  search?: string;
-  status: string;
-  study?: string;
-}) {
-  if (hasManageListFilters({ search, status })) {
-    return true;
-  }
-
-  return Boolean(study);
-}
-
 export async function ManageTalksContent({
   searchParams,
 }: ManageTalksContentProps) {
-  const { cursor, search, status: statusParam, study } = await searchParams;
+  const { cursor, search, status: statusParam } = await searchParams;
   const status = parsePublishStatus(statusParam);
   const result = await loadAllTalks({
     cursor,
     limit: 50,
     search,
     status,
-    studyStatus: study,
   });
 
   return (
@@ -54,7 +36,7 @@ export async function ManageTalksContent({
       cursor={cursor}
       isDone={result.isDone}
       isEmpty={result.talks.length === 0}
-      isFiltered={hasTalksFilters({ search, status, study })}
+      isFiltered={hasManageListFilters({ search, status })}
       itemCount={result.talks.length}
       resource="talks"
     >

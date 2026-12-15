@@ -111,13 +111,13 @@ describe('getTalkGenerationStatus', () => {
     });
   });
 
-  it('restores draft-ready and published states on reopen', () => {
+  it('restores draft and saved states on reopen', () => {
     expect(
       status({
         draftSummary: 'Draft summary.',
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'draft' },
+        study: { hasBody: true },
       })
     ).toEqual({
       study: { kind: 'draft' },
@@ -129,11 +129,11 @@ describe('getTalkGenerationStatus', () => {
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toEqual({
-      study: { kind: 'published' },
+      study: { kind: 'draft' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -297,27 +297,27 @@ describe('getTalkGenerationStatus', () => {
         draftStudy: 'Study service is not configured.',
         draftSummary: 'Summary service is not configured.',
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toMatchObject({
-      study: { kind: 'published' },
+      study: { kind: 'draft' },
       summary: { kind: 'saved' },
     });
   });
 
-  it('keeps saved and published content when a later attempt failed', () => {
+  it('keeps saved content when a later attempt failed', () => {
     expect(
       status({
         draftStudy: 'Study service returned an error.',
         draftSummary: 'Summary service returned an error.',
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toEqual({
-      study: { kind: 'published' },
+      study: { kind: 'draft' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -336,14 +336,14 @@ describe('getTalkGenerationStatus', () => {
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'draft' },
+        study: { hasBody: true },
       }).study
     ).toEqual({ kind: 'draft' });
     expect(
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: false, status: 'draft' },
+        study: { hasBody: false },
       }).study
     ).toEqual({ kind: 'missing' });
   });
@@ -371,7 +371,6 @@ describe('getTalkNextStep', () => {
   ) {
     return getTalkNextStep({
       canRetryTranscript: true,
-      isPublished: false,
       isStudyReviewed: false,
       stages: settled,
       ...overrides,
@@ -467,21 +466,11 @@ describe('getTalkNextStep', () => {
     ).toBeNull();
   });
 
-  it('asks to review the study draft of a published talk even after it was opened', () => {
+  it('offers nothing once the study has been opened', () => {
     expect(
       nextStep({
-        isPublished: true,
         isStudyReviewed: true,
         stages: { ...settled, study: { kind: 'draft' } },
-      })
-    ).toEqual({ action: 'review', step: 'study' });
-  });
-
-  it('offers nothing on a published talk with nothing left to do', () => {
-    expect(
-      nextStep({
-        isPublished: true,
-        stages: { ...settled, study: { kind: 'published' } },
       })
     ).toBeNull();
   });

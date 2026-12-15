@@ -184,7 +184,6 @@ describe('auto draft', () => {
       expect(audio.talk?.status).toBe('draft');
       expect(audio.study).toMatchObject({
         body: GENERATED_STUDY,
-        status: 'draft',
       });
     });
   });
@@ -266,7 +265,6 @@ describe('auto draft', () => {
           body: 'Hand-written study.',
           generatedAt: Date.now(),
           kind: 'study',
-          status: 'draft',
           talkId,
           updatedAt: Date.now(),
         });
@@ -278,7 +276,6 @@ describe('auto draft', () => {
       expect(saved.transcript?.text).toBe('Hand-written transcript.');
       expect(saved.talk?.summary).toBe('Hand-written summary.');
       expect(saved.study?.body).toBe('Hand-written study.');
-      expect(saved.study?.status).toBe('draft');
     });
   });
 
@@ -347,7 +344,6 @@ describe('auto draft', () => {
       expect(saved.talk?.summary).toBeUndefined();
       expect(saved.study).toMatchObject({
         body: GENERATED_STUDY,
-        status: 'draft',
       });
     });
   });
@@ -369,7 +365,6 @@ describe('auto draft', () => {
         body: 'Kept study.',
         generatedAt: Date.now(),
         kind: 'study',
-        status: 'draft',
         talkId: id,
         updatedAt: Date.now(),
       });
@@ -384,7 +379,6 @@ describe('auto draft', () => {
     await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
       body: 'Saved study.',
       kind: 'study',
-      status: 'draft',
       talkId,
     });
 

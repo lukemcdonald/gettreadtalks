@@ -52,7 +52,7 @@ function RefetchTranscriptDialog({
   return (
     <ConfirmDialog
       confirmLabel="Re-fetch"
-      description="This replaces the saved transcript, including any edits. Published or hand-edited studies are left as they are."
+      description="This replaces the saved transcript, including any edits. Hand-edited studies are left as they are."
       onConfirm={onConfirm}
       onOpenChange={onOpenChange}
       open={open}

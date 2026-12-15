@@ -32,7 +32,6 @@ export const TALK_GENERATION_STAGE_LABEL = {
   generating: 'Generating',
   missing: 'None',
   off: 'Off',
-  published: 'Published',
   ready: 'Ready',
   saved: 'Saved',
   unavailable: 'Unavailable',
@@ -246,21 +245,15 @@ function getStudyStage({
   draft,
   hasBody,
   hasSource,
-  isPublished,
   isSummaryGenerating,
 }: {
   draft: ReturnType<typeof getTalkDraftStep>;
   hasBody: boolean;
   hasSource: boolean;
-  isPublished: boolean;
   isSummaryGenerating: boolean;
 }): TalkGenerationStage {
   if (draft.kind === 'generating') {
     return { kind: 'generating' };
-  }
-
-  if (isPublished) {
-    return { kind: 'published' };
   }
 
   if (hasBody) {
@@ -296,7 +289,7 @@ export function getTalkGenerationStatus({
   fetch: TranscriptFetchStageInput | null;
   hasTranscript: boolean;
   mediaUrl: string;
-  study: { hasBody: boolean; status: 'draft' | 'published' } | null;
+  study: { hasBody: boolean } | null;
   summary?: string;
 }): TalkGenerationStatus {
   // A saved transcript is enough to generate, whatever the media URL.
@@ -317,7 +310,6 @@ export function getTalkGenerationStatus({
       draft: studyDraft,
       hasBody: Boolean(study?.hasBody),
       hasSource,
-      isPublished: study?.status === 'published',
       isSummaryGenerating: summaryDraft.kind === 'generating',
     }),
     summary: getSummaryStage({
@@ -339,12 +331,10 @@ export type TalkNextStep =
  */
 export function getTalkNextStep({
   canRetryTranscript,
-  isPublished,
   isStudyReviewed,
   stages,
 }: {
   canRetryTranscript: boolean;
-  isPublished: boolean;
   isStudyReviewed: boolean;
   stages: TalkGenerationStatus;
 }): TalkNextStep | null {
@@ -362,8 +352,8 @@ export function getTalkNextStep({
     return { action: 'review', step: 'summary' };
   }
 
-  // A live talk's draft study stays a step until it is published from the Study tab.
-  if (study.kind === 'draft' && (isPublished || !isStudyReviewed)) {
+  // A generated study stays a step until someone opens or edits it; it goes live with the talk.
+  if (study.kind === 'draft' && !isStudyReviewed) {
     return { action: 'review', step: 'study' };
   }
 

@@ -9,19 +9,10 @@ const PUBLISH_STATUS_VALUES = [
 ] as const;
 
 type PublishStatusFilter = (typeof PUBLISH_STATUS_VALUES)[number];
-type StudyStatusFilter = (typeof PUBLISH_STATUS_OPTIONS)[number]['value'];
 
 export function parsePublishStatus(status?: string): PublishStatusFilter {
   if (isListed(status, PUBLISH_STATUS_VALUES)) {
     return status;
-  }
-
-  return 'published';
-}
-
-export function parseStudyStatus(study?: string): StudyStatusFilter {
-  if (study === 'draft') {
-    return 'draft';
   }
 
   return 'published';

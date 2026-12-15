@@ -20,10 +20,7 @@ const AREA_NAV: AreaNavSection[] = [
     href: ADMIN_LIST_PATHS.talks,
     items: [
       {
-        children: [
-          { href: '/manage/talks/studies', label: 'Studies' },
-          { href: '/manage/talks/transcripts', label: 'Transcripts' },
-        ],
+        children: [{ href: '/manage/talks/transcripts', label: 'Transcripts' }],
         href: ADMIN_LIST_PATHS.talks,
         icon: 'talks',
         label: 'Talks',

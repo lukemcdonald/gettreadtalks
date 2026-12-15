@@ -57,7 +57,6 @@ const STAGE_DOT_CLASS = {
   generating: 'bg-sky-500 motion-safe:animate-pulse',
   missing: 'bg-muted-foreground/64',
   off: 'bg-muted-foreground/64',
-  published: 'bg-emerald-500',
   ready: 'bg-emerald-500',
   saved: 'bg-emerald-500',
   unavailable: 'bg-muted-foreground/64',
@@ -113,7 +112,6 @@ export function useTalkPipeline({
   });
   const nextStep = getTalkNextStep({
     canRetryTranscript: transcriptFetch.canFetch,
-    isPublished: talk.status === 'published',
     isStudyReviewed,
     stages,
   });

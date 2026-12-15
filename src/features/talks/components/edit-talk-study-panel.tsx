@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { ActionsGroup } from '@/components/actions-group';
-import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import {
   Button,
   ConfirmDialog,
@@ -27,22 +26,15 @@ import { TalkStudyContent } from '@/features/talks/components/talk-study-content
 import { useTalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
 import { talkFeatureFormSchema } from '@/features/talks/schemas/talk-study-form';
 
-const EMPTY_STUDY_FEATURE: TalkFeatureFormData = {
-  body: '',
-  status: 'draft',
-};
+const EMPTY_STUDY_FEATURE: TalkFeatureFormData = { body: '' };
 const talkFeatureResolver = zodResolver(
   talkFeatureFormSchema
 ) as Resolver<TalkFeatureFormData>;
 
 function getTalkFeatureFormValues(feature: {
   body?: string;
-  status?: TalkFeatureFormData['status'];
 }): TalkFeatureFormData {
-  return {
-    body: feature.body ?? EMPTY_STUDY_FEATURE.body,
-    status: feature.status ?? EMPTY_STUDY_FEATURE.status,
-  };
+  return { body: feature.body ?? EMPTY_STUDY_FEATURE.body };
 }
 
 function getStudyTemplateWarning(body: string) {
@@ -157,12 +149,7 @@ function TalkStudyPanelBody({
   return <TalkStudyContent body={body} />;
 }
 
-export function useTalkStudyEditorForm(
-  feature: {
-    body?: string;
-    status?: TalkFeatureFormData['status'];
-  } | null
-) {
+export function useTalkStudyEditorForm(feature: { body?: string } | null) {
   return useForm<TalkFeatureFormData>({
     mode: 'onBlur',
     resetOptions: { keepDirtyValues: true },
@@ -235,38 +222,16 @@ export function EditTalkStudyPanel({
   );
 }
 
-function formatStudyLiveNote({
-  isStudyPublished,
-  isTalkPublished,
-}: {
-  isStudyPublished: boolean;
-  isTalkPublished: boolean;
-}) {
-  if (!isStudyPublished) {
-    return 'Not shown on the site.';
-  }
-
-  return isTalkPublished
-    ? 'Live on the talk page.'
-    : 'Goes live when the talk is published.';
-}
-
 export function TalkStudySection({
   canGenerate,
   hasTranscript,
-  isSaving,
   isTalkPublished,
-  isUpdatingStatus,
-  onStatusChange,
   study: { body, feature, setIsEditing },
   talkId,
 }: {
   canGenerate: boolean;
   hasTranscript: boolean;
-  isSaving: boolean;
   isTalkPublished: boolean;
-  isUpdatingStatus: boolean;
-  onStatusChange: (status: TalkFeatureFormData['status']) => void;
   study: TalkStudyPanelState;
   talkId: TalkId;
 }) {
@@ -279,16 +244,13 @@ export function TalkStudySection({
     },
     talkId,
   });
-  const isStudyPublished = feature?.status === 'published';
   const hasBody = Boolean(body?.trim());
   // Generating replaces what is saved or typed, so either one needs a confirm.
   const hasStudy = hasBody || Boolean(feature?.body?.trim());
 
   return (
     <section aria-label="Study" className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium">
-        Study <ManageStatusBadge status={feature?.status ?? 'draft'} />
-      </h2>
+      <h2 className="text-sm font-medium">Study</h2>
       <ActionsGroup
         className="w-full"
         menuItems={[
@@ -305,23 +267,14 @@ export function TalkStudySection({
             },
           },
         ]}
-        primaryAction={{
-          disabled:
-            !(isStudyPublished || hasBody) || generate.isPending || isSaving,
-          label: isStudyPublished ? 'Unpublish study' : 'Publish study',
-          loading: isUpdatingStatus,
-          onClick: () => {
-            onStatusChange(isStudyPublished ? 'draft' : 'published');
-          },
-          testId: 'study-publish',
-          variant: 'outline',
-        }}
       />
       <p
         className="text-muted-foreground text-sm"
         data-testid="study-live-note"
       >
-        {formatStudyLiveNote({ isStudyPublished, isTalkPublished })}
+        {isTalkPublished
+          ? 'Live on the talk page.'
+          : 'Goes live when the talk is published.'}
       </p>
       {generate.statusText ? (
         <p

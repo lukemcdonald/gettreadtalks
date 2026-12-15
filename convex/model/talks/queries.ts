@@ -1,10 +1,7 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { QueryCtx } from '../../_generated/server';
 import type { ContentSortOption } from '../../lib/sort';
-import type { StatusFilterType } from '../../lib/types';
-import type { talkStudyStatus } from './validators';
 import type { PaginationOptions } from 'convex/server';
-import type { Infer } from 'convex/values';
 
 import { getManyVia, getOneFrom } from 'convex-helpers/server/relationships';
 import {
@@ -19,7 +16,7 @@ import {
   loadSpeakerIdsBySlugs,
 } from '../../lib/filters';
 import { rotateContent } from '../../lib/rotateContent';
-import { byPublishedAt, getContentComparator } from '../../lib/sort';
+import { getContentComparator } from '../../lib/sort';
 import {
   enrichWithSpeaker,
   paginateArray,
@@ -34,7 +31,6 @@ import {
   listAllAdmin,
   normalizeSearchQuery,
 } from '../search/helpers';
-import { loadTalkFeature } from '../talkFeatures/helpers';
 import {
   enrichTalksForAdmin,
   enrichWithSpeakerAndTopics,
@@ -222,15 +218,15 @@ export const getTalkBySlug = query({
     ]);
 
     const validTopics = topics.filter((topic) => topic !== null);
-    const publishedStudyBody =
-      studyFeature?.status === 'published' ? studyFeature.body : null;
+    // The talk is already published here, and its study goes live with it.
+    const studyBody = studyFeature?.body.trim() ? studyFeature.body : null;
     const summary = talk.summary?.trim() ? talk.summary : null;
 
     return {
       clips,
       collection,
       speaker,
-      studyBody: publishedStudyBody,
+      studyBody,
       summary,
       talk: toPublicTalk(talk),
       topics: validTopics,
@@ -558,56 +554,6 @@ export const listTalks = query({
   returns: talkPageValidator,
 });
 
-function hasTalkStatus(talk: Doc<'talks'>, status: StatusFilterType) {
-  return status === 'all' || talk.status === status;
-}
-
-function compareTalksForStatusList(
-  left: Doc<'talks'>,
-  right: Doc<'talks'>,
-  status: StatusFilterType
-) {
-  if (status === 'all') {
-    return right._creationTime - left._creationTime;
-  }
-
-  return byPublishedAt(left, right);
-}
-
-type StudyListStatus = 'none' | Infer<typeof talkStudyStatus>;
-
-async function filterTalksByStudyStatus(
-  ctx: QueryCtx,
-  args: {
-    studyStatus: StudyListStatus;
-    talks: Doc<'talks'>[];
-  }
-) {
-  const features = await Promise.all(
-    args.talks.map((talk) =>
-      loadTalkFeature(ctx, {
-        kind: 'study',
-        talkId: talk._id,
-      })
-    )
-  );
-  const statusByTalkId = new Map(
-    features.flatMap((feature) =>
-      feature ? [[feature.talkId, feature.status] as const] : []
-    )
-  );
-
-  return args.talks.filter((talk) => {
-    const current = statusByTalkId.get(talk._id);
-
-    if (args.studyStatus === 'none') {
-      return current === undefined;
-    }
-
-    return current === args.studyStatus;
-  });
-}
-
 async function pageTalksFromSource<T>(
   source: AsyncIterable<T>,
   toTalk: (item: T) => Doc<'talks'> | null | Promise<Doc<'talks'> | null>,
@@ -650,117 +596,6 @@ async function pageTalksFromSource<T>(
   };
 }
 
-async function listTalksWithoutStudy(
-  ctx: QueryCtx,
-  args: {
-    paginationOpts: PaginationOptions;
-    status: StatusFilterType;
-  }
-) {
-  return await pageTalksFromSource(
-    talksByStatusQuery(ctx, { status: args.status }),
-    async (talk) => {
-      const feature = await loadTalkFeature(ctx, {
-        kind: 'study',
-        talkId: talk._id,
-      });
-
-      if (feature) {
-        return null;
-      }
-
-      return talk;
-    },
-    args.paginationOpts
-  );
-}
-
-async function listTalksWithStudyStatus(
-  ctx: QueryCtx,
-  args: {
-    paginationOpts: PaginationOptions;
-    status: StatusFilterType;
-    studyStatus: Infer<typeof talkStudyStatus>;
-  }
-) {
-  const features = await ctx.db
-    .query('talkFeatures')
-    .withIndex('by_kind_and_status', (q) =>
-      q.eq('kind', 'study').eq('status', args.studyStatus)
-    )
-    .collect();
-  const loaded = await Promise.all(
-    features.map((feature) => ctx.db.get('talks', feature.talkId))
-  );
-  const talks = loaded.filter(
-    (talk): talk is Doc<'talks'> =>
-      talk !== null && hasTalkStatus(talk, args.status)
-  );
-
-  talks.sort((left, right) =>
-    compareTalksForStatusList(left, right, args.status)
-  );
-
-  return paginateArray(
-    talks,
-    args.paginationOpts.cursor,
-    args.paginationOpts.numItems
-  );
-}
-
-async function listAllTalksByStudyStatus(
-  ctx: QueryCtx,
-  args: {
-    paginationOpts: PaginationOptions;
-    search?: string;
-    status: StatusFilterType;
-    studyStatus: StudyListStatus;
-  }
-) {
-  await requireAdmin(ctx);
-
-  const queryText = normalizeSearchQuery(args.search ?? '');
-
-  if (queryText) {
-    const matches = await filterTalksByStudyStatus(ctx, {
-      studyStatus: args.studyStatus,
-      talks: await searchTalksByTitleOrSpeaker(ctx, {
-        limit: LIST_SEARCH_LIMIT,
-        queryText,
-        status: args.status,
-      }),
-    });
-    const { continueCursor, isDone, page } = paginateArray(
-      matches,
-      args.paginationOpts.cursor,
-      args.paginationOpts.numItems
-    );
-
-    return {
-      continueCursor,
-      isDone,
-      page: await enrichTalksForAdmin(ctx, { talks: page }),
-    };
-  }
-
-  const result =
-    args.studyStatus === 'none'
-      ? await listTalksWithoutStudy(ctx, {
-          paginationOpts: args.paginationOpts,
-          status: args.status,
-        })
-      : await listTalksWithStudyStatus(ctx, {
-          paginationOpts: args.paginationOpts,
-          status: args.status,
-          studyStatus: args.studyStatus,
-        });
-
-  return {
-    ...result,
-    page: await enrichTalksForAdmin(ctx, { talks: result.page }),
-  };
-}
-
 /**
  * List all talks with speaker data and filtering support.
  * Use status='all' to fetch across all statuses, defaults to 'published'.
@@ -770,21 +605,9 @@ export const listAllTalks = query({
     paginationOpts: paginationOptsValidator,
     search: v.optional(v.string()),
     status: v.optional(statusFilterType),
-    studyStatus: v.optional(
-      v.union(v.literal('draft'), v.literal('none'), v.literal('published'))
-    ),
   },
   handler: async (ctx, args) => {
-    const { paginationOpts, search, status = 'published', studyStatus } = args;
-
-    if (studyStatus) {
-      return await listAllTalksByStudyStatus(ctx, {
-        paginationOpts,
-        search,
-        status,
-        studyStatus,
-      });
-    }
+    const { paginationOpts, search, status = 'published' } = args;
 
     return await listAllAdmin(ctx, {
       enrich: (page) => enrichTalksForAdmin(ctx, { talks: page }),

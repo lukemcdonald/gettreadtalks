@@ -157,9 +157,6 @@ export function TalkEditor({
           canGenerate={canGenerate}
           hasTranscript={summary.hasTranscript}
           isTalkPublished={isPublished}
-          isSaving={isMainActionPending}
-          isUpdatingStatus={editor.isUpdatingStudyStatus}
-          onStatusChange={editor.handleStudyStatus}
           study={study}
           talkId={talk._id}
         />
@@ -198,11 +195,7 @@ export function TalkEditor({
         title={talk.title}
       >
         <div className="flex flex-col gap-6">
-          <EditTalkTabs
-            onValueChange={tabs.handleTabChange}
-            studyStatus={studyFeature?.status}
-            value={tabs.tab}
-          />
+          <EditTalkTabs onValueChange={tabs.handleTabChange} value={tabs.tab} />
           {tabs.tab === 'content' ? (
             <form
               className="space-y-4"
