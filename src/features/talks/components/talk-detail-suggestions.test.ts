@@ -11,6 +11,7 @@ const PRAYER = 'topic_prayer' as Id<'topics'>;
 const READY: TalkDetailSuggestions = {
   format: 'lecture',
   scripture: 'Romans 8',
+  speakerName: 'John Owen',
   status: 'ready',
   title: 'No Condemnation',
   topicIds: [GRACE, PRAYER],
@@ -19,47 +20,36 @@ const READY: TalkDetailSuggestions = {
 const EMPTY_FORM = {
   format: '' as const,
   scripture: '',
+  speakerId: undefined,
   title: '',
   topicIds: [],
 };
 
 describe('getVisibleTalkSuggestions', () => {
-  it('hides a scripture suggestion equal to the field', () => {
-    expect(
-      getVisibleTalkSuggestions(READY, {
-        ...EMPTY_FORM,
-        scripture: ' Romans 8 ',
-      }).scripture
-    ).toBeNull();
+  it('lists only the empty fields', () => {
+    const visible = getVisibleTalkSuggestions(READY, {
+      ...EMPTY_FORM,
+      format: 'sermon',
+      speakerId: 'speaker_1' as Id<'speakers'>,
+      title: 'Untitled',
+    });
+
+    expect(visible).toMatchObject({
+      format: null,
+      scripture: 'Romans 8',
+      speakerName: null,
+      title: null,
+    });
   });
 
-  it('shows a scripture suggestion that differs from a filled field', () => {
-    expect(
-      getVisibleTalkSuggestions(READY, {
-        ...EMPTY_FORM,
-        scripture: 'John 3',
-      }).scripture
-    ).toBe('Romans 8');
-  });
-
-  it('hides a title the field already has and shows a different one', () => {
-    expect(
-      getVisibleTalkSuggestions(READY, {
-        ...EMPTY_FORM,
-        title: 'No Condemnation ',
-      }).title
-    ).toBeNull();
-    expect(
-      getVisibleTalkSuggestions(READY, { ...EMPTY_FORM, title: 'Untitled' })
-        .title
-    ).toBe('No Condemnation');
-  });
-
-  it('hides a format the form already has', () => {
-    expect(
-      getVisibleTalkSuggestions(READY, { ...EMPTY_FORM, format: 'lecture' })
-        .format
-    ).toBeNull();
+  it('lists every suggestion for an empty form', () => {
+    expect(getVisibleTalkSuggestions(READY, EMPTY_FORM)).toEqual({
+      format: 'lecture',
+      scripture: 'Romans 8',
+      speakerName: 'John Owen',
+      title: 'No Condemnation',
+      topicIds: [GRACE, PRAYER],
+    });
   });
 
   it('leaves out topics already selected', () => {
@@ -74,7 +64,13 @@ describe('getVisibleTalkSuggestions', () => {
     (status) => {
       expect(
         getVisibleTalkSuggestions({ ...READY, status }, EMPTY_FORM)
-      ).toEqual({ format: null, scripture: null, title: null, topicIds: [] });
+      ).toEqual({
+        format: null,
+        scripture: null,
+        speakerName: null,
+        title: null,
+        topicIds: [],
+      });
     }
   );
 });

@@ -1,7 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
-import type { TalkDetailSuggestions } from './validators';
 import type { Infer } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
@@ -720,53 +719,6 @@ export const updateGeneratedTalkSummary = internalMutation({
     return args.talkId;
   },
   returns: v.id('talks'),
-});
-
-function withoutSuggestionPart(
-  suggestions: TalkDetailSuggestions,
-  part: 'format' | 'scripture' | 'title' | Id<'topics'>
-): TalkDetailSuggestions {
-  if (part === 'format' || part === 'scripture' || part === 'title') {
-    return { ...suggestions, [part]: undefined };
-  }
-
-  return {
-    ...suggestions,
-    topicIds: suggestions.topicIds?.filter((id) => id !== part),
-  };
-}
-
-/** Remove one suggestion part; the rest stay for the editor. */
-export const dismissTalkDetailSuggestion = mutation({
-  args: {
-    part: v.union(
-      v.literal('format'),
-      v.literal('scripture'),
-      v.literal('title'),
-      v.id('topics')
-    ),
-    talkId: v.id('talks'),
-  },
-  handler: async (ctx, { part, talkId }) => {
-    await requireAdmin(ctx);
-
-    const talk = await getOrThrow(ctx, {
-      id: talkId,
-      table: 'talks',
-    });
-    const suggestions = talk.detailSuggestions;
-
-    if (!suggestions) {
-      return null;
-    }
-
-    await ctx.db.patch(talkId, {
-      detailSuggestions: withoutSuggestionPart(suggestions, part),
-    });
-
-    return null;
-  },
-  returns: v.null(),
 });
 
 /** Returns false, writing nothing, when the run that sent it was canceled or replaced. */

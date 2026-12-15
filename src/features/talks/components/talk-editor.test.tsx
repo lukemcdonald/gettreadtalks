@@ -585,6 +585,25 @@ describe('TalkEditor', () => {
     expect(screen.queryByTestId('generate-summary')).toBeNull();
   });
 
+  it('hides Review suggestions when no suggestion fits an empty field', () => {
+    loadPipeline();
+    renderEditor({ detailSuggestions: { status: 'ready', title: 'Other' } });
+
+    expect(screen.queryByTestId('talk-review-suggestions')).toBeNull();
+  });
+
+  it('opens the suggestions drawer with its count', async () => {
+    loadPipeline();
+    const { click } = renderEditor({
+      detailSuggestions: { scripture: 'Romans 8', status: 'ready' },
+    });
+
+    await click(screen.getByTestId('talk-review-suggestions'));
+
+    expect(screen.getByTestId('talk-suggestions-drawer')).toBeVisible();
+    expect(screen.getByTestId('talk-suggestion-scripture')).toBeVisible();
+  });
+
   it('keeps a draft with no speaker unpublished, flags Speaker and focuses it', async () => {
     saveSucceeds();
     const { click } = renderEditor({ speakerId: undefined });

@@ -49,7 +49,6 @@ export const {
   createTalk,
   createTalkTranscriptFetch,
   destroyTalk,
-  dismissTalkDetailSuggestion,
   migrateLegacyContentStatus,
   publishTalk,
   startTalkGeneration,

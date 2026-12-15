@@ -35,6 +35,10 @@ import {
 import { getTalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
 import { useTalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
+import {
+  TalkSuggestionsDrawer,
+  useTalkSuggestionRows,
+} from '@/features/talks/components/talk-suggestions-drawer';
 import { TalkSummaryFields } from '@/features/talks/components/talk-summary-fields';
 import { UrlChangeDialog } from '@/features/talks/components/url-change-dialog';
 import {
@@ -75,6 +79,7 @@ export function TalkEditor({
     name: 'mediaUrl',
   });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   // Generation reads the saved talk, so an unsaved URL does not count.
   const isGenerateDisabled =
     mediaUrl.trim() !== talk.mediaUrl.trim() ||
@@ -100,6 +105,12 @@ export function TalkEditor({
     onShowTab: showTab,
     talkId: talk._id,
   });
+  const suggestionRows = useTalkSuggestionRows({
+    form: details.form,
+    speakers,
+    suggestions: pipeline?.detailSuggestions,
+    topics,
+  });
 
   function handleMainAction() {
     if (mainAction === 'publish') {
@@ -115,6 +126,7 @@ export function TalkEditor({
     failedPart,
     isPublishBlocked,
     pipeline,
+    suggestionCount: suggestionRows.length,
   };
 
   function renderActions(testId: string) {
@@ -139,6 +151,10 @@ export function TalkEditor({
       {...attention}
       actions={renderActions('editor-save')}
       isPublished={isPublished}
+      onReviewSuggestions={() => {
+        setIsDrawerOpen(false);
+        setIsSuggestionsOpen(true);
+      }}
       onShowFailedPart={() => {
         if (failedPart) {
           showTab(TALK_EDITOR_PART_TAB[failedPart]);
@@ -201,7 +217,6 @@ export function TalkEditor({
                 collections={collections}
                 form={details.form}
                 speakers={speakers}
-                talkId={talk._id}
                 topics={topics}
               />
               <TalkSummaryFields form={summary.form} />
@@ -220,6 +235,12 @@ export function TalkEditor({
           ) : null}
         </div>
       </EditorShell>
+      <TalkSuggestionsDrawer
+        form={details.form}
+        onOpenChange={setIsSuggestionsOpen}
+        open={isSuggestionsOpen}
+        rows={suggestionRows}
+      />
       <UrlChangeDialog {...editor.urlChangeDialog} />
       <UnsavedChangesDialog {...editor.guard} />
     </>

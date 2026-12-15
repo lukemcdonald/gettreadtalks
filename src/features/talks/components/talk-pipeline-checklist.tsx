@@ -168,6 +168,7 @@ export function useTalkPipeline({
 
   return {
     alerts,
+    detailSuggestions: talk.detailSuggestions,
     generation: {
       cancel: () => {
         cancel.mutate({ talkId });

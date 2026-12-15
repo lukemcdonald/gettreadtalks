@@ -33,6 +33,7 @@ interface TalkEditorAttention {
   failedPart: TalkEditorPart | null;
   isPublishBlocked: boolean;
   pipeline: TalkPipeline;
+  suggestionCount: number;
 }
 
 /** True when the box shows anything under the main button. */
@@ -41,9 +42,11 @@ export function hasTalkEditorAttention({
   failedPart,
   isPublishBlocked,
   pipeline,
+  suggestionCount,
 }: TalkEditorAttention) {
   return Boolean(
     isPublishBlocked ||
+    suggestionCount ||
     failedPart ||
     actionError ||
     pipeline?.alerts.length ||
@@ -184,12 +187,15 @@ export function TalkEditorSidebar({
   failedPart,
   isPublished,
   isPublishBlocked,
+  onReviewSuggestions,
   onShowFailedPart,
   pipeline,
+  suggestionCount,
 }: TalkEditorAttention & {
   actions: ReactNode;
   children: ReactNode;
   isPublished: boolean;
+  onReviewSuggestions: () => void;
   onShowFailedPart: () => void;
 }) {
   return (
@@ -229,6 +235,18 @@ export function TalkEditorSidebar({
           </p>
         ))}
         {pipeline ? <NextStepButton pipeline={pipeline} /> : null}
+        {suggestionCount > 0 ? (
+          <Button
+            className="self-start"
+            data-testid="talk-review-suggestions"
+            onClick={onReviewSuggestions}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Review suggestions ({suggestionCount})
+          </Button>
+        ) : null}
       </div>
       <div className="border-t pt-4">{children}</div>
     </div>
