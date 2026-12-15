@@ -28,11 +28,8 @@ export const talkFormSchema = z.object({
   publishedAt: publishDateSchema,
   scripture: z.string().optional(),
   slug: z.string().trim().optional(),
-  speakerId: z
-    .string({ error: 'Speaker is required' })
-    .min(1, 'Speaker is required')
-    .pipe(zid('speakers')),
-  title: z.string().trim().min(2, 'Title must be at least 2 characters'),
+  speakerId: zid('speakers').optional(),
+  title: z.string().trim(),
   topicIds: z.array(zid('topics')).default([]),
 });
 

@@ -125,7 +125,6 @@ export function TalkEditor({
     return (
       <TalkEditorActions
         isPending={isMainActionPending}
-        isPublishBlocked={isPublishBlocked}
         mainAction={mainAction}
         onMainAction={handleMainAction}
         onSaveDraft={editor.handleSave}

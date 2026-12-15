@@ -54,7 +54,6 @@ export function hasTalkEditorAttention({
 
 export function TalkEditorActions({
   isPending,
-  isPublishBlocked,
   mainAction,
   onMainAction,
   onSaveDraft,
@@ -65,7 +64,6 @@ export function TalkEditorActions({
   testId,
 }: {
   isPending: boolean;
-  isPublishBlocked: boolean;
   mainAction: TalkMainAction;
   onMainAction: () => void;
   onSaveDraft: () => void;
@@ -100,7 +98,6 @@ export function TalkEditorActions({
       onDeleteAction={() => destroyTalkAction(talk._id)}
       onUnpublishAction={onUnpublish}
       primaryAction={{
-        disabled: isPublishBlocked,
         label: TALK_MAIN_ACTION_LABEL[mainAction],
         loading: isPending,
         onClick: onMainAction,

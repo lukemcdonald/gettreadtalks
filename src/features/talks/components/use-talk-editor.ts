@@ -21,6 +21,7 @@ import { updateTalkAction } from '@/features/talks/actions/update-talk';
 import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
 import {
+  getMissingPublishFields,
   getTalkFormValues,
   getUrlChangeForTalk,
 } from '@/features/talks/components/talk-editor-utils';
@@ -278,6 +279,21 @@ export function useTalkEditor({
    */
   async function handlePublish() {
     if (isPublishing) {
+      return;
+    }
+
+    const missing = getMissingPublishFields(details.form.getValues());
+
+    if (missing.length > 0) {
+      for (const [index, { message, name }] of missing.entries()) {
+        details.form.setError(
+          name,
+          { message, type: 'required' },
+          { shouldFocus: index === 0 }
+        );
+      }
+
+      tabs.handleTabChange('content');
       return;
     }
 

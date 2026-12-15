@@ -69,6 +69,15 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
 
   // Edits save as a draft first, so a failed save never puts half of them live.
   const handlePublish = form.handleSubmit(async (values) => {
+    if (!values.title) {
+      form.setError(
+        'title',
+        { message: 'Title is required to publish', type: 'required' },
+        { shouldFocus: true }
+      );
+      return;
+    }
+
     if (form.formState.isDirty && !(await submitValues(values))) {
       return;
     }

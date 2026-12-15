@@ -52,6 +52,7 @@ export function SpeakerCombobox({
         aria-invalid={fieldState.invalid}
         id={field.name}
         placeholder="Search speakers..."
+        ref={field.ref}
         showClear
       />
       <ComboboxPopup>

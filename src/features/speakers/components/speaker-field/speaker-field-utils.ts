@@ -5,6 +5,7 @@ import { getSpeakerName } from '@/features/speakers/utils';
 export interface SpeakerFieldValue {
   name: string;
   onChange: (value: SpeakerId | undefined) => void;
+  ref?: (element: HTMLInputElement | null) => void;
   value: SpeakerId | undefined;
 }
 

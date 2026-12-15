@@ -342,16 +342,18 @@ export function toPublicTalk<T extends object>(talk: T): T {
 }
 
 /**
- * Attach the speaker for items that always have a speakerId (talks).
+ * Attach each item's speaker, or null when it has none yet (draft talks).
  */
 export async function enrichWithSpeaker<
-  T extends { speakerId: Id<'speakers'> },
+  T extends { speakerId?: Id<'speakers'> },
 >(
   ctx: QueryCtx,
   args: { items: T[] }
 ): Promise<(T & { speaker: Doc<'speakers'> | null })[]> {
   return await asyncMap(args.items, async (item: T) => {
-    const speaker = await ctx.db.get('speakers', item.speakerId);
+    const speaker = item.speakerId
+      ? await ctx.db.get('speakers', item.speakerId)
+      : null;
 
     return { ...toPublicTalk(item), speaker };
   });

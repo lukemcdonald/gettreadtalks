@@ -101,3 +101,21 @@ describe('clip status', () => {
     expect(clip?.publishedAt).toBe(PUBLISHED_AT);
   });
 });
+
+describe('clip drafts from a media URL', () => {
+  it('creates a draft with only a media URL and refuses to publish it without a title', async () => {
+    const { asAdmin, loadClip } = await seedAdmin();
+    const clipId = await asAdmin.mutation(api.clips.createClip, {
+      mediaUrl: MEDIA_URL,
+    });
+
+    expect(await loadClip(clipId)).toMatchObject({
+      slug: '',
+      status: 'draft',
+      title: '',
+    });
+    await expect(
+      asAdmin.mutation(api.clips.publishClip, { clipId })
+    ).rejects.toThrow('Title is required to publish');
+  });
+});

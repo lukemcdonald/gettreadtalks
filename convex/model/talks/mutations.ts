@@ -97,32 +97,31 @@ async function setTalkTopics(
   );
 }
 
+/** An empty slug falls back to the title, and a draft with neither has no slug yet. */
 async function applyTalkSlugUpdate(
   ctx: MutationCtx,
   args: {
     rawSlug: string;
-    speakerId: Id<'speakers'>;
+    speakerId?: Id<'speakers'>;
     talk: Doc<'talks'>;
-    talkId: Id<'talks'>;
+    title: string;
     updates: Partial<Doc<'talks'>>;
   }
 ) {
-  const newSlug = slugify(args.rawSlug);
-
-  if (!newSlug) {
-    throwValidationError('Slug cannot be empty', 'slug');
-  }
+  const newSlug = slugify(args.rawSlug) || slugify(args.title);
 
   if (newSlug === args.talk.slug) {
     return;
   }
 
   if (
-    await talkSlugExistsForSpeaker(ctx, {
-      excludeId: args.talkId,
+    newSlug &&
+    args.speakerId &&
+    (await talkSlugExistsForSpeaker(ctx, {
+      excludeId: args.talk._id,
       slug: newSlug,
       speakerId: args.speakerId,
-    })
+    }))
   ) {
     throwDuplicateSlug(
       'A talk with this slug already exists for this speaker',
@@ -131,6 +130,43 @@ async function applyTalkSlugUpdate(
   }
 
   args.updates.slug = newSlug;
+}
+
+/** Drafts may be missing anything but the media URL; a published talk needs all of this. */
+async function assertTalkPublishable(
+  ctx: MutationCtx,
+  talk: Pick<Doc<'talks'>, 'mediaUrl' | 'slug' | 'speakerId' | 'title'> & {
+    _id?: Id<'talks'>;
+  }
+) {
+  if (!talk.mediaUrl.trim()) {
+    throwValidationError('Media URL is required to publish', 'mediaUrl');
+  }
+
+  if (!talk.title.trim()) {
+    throwValidationError('Title is required to publish', 'title');
+  }
+
+  if (!talk.speakerId) {
+    throwValidationError('Speaker is required to publish', 'speakerId');
+  }
+
+  if (!talk.slug) {
+    throwValidationError('Slug is required to publish', 'slug');
+  }
+
+  if (
+    await talkSlugExistsForSpeaker(ctx, {
+      excludeId: talk._id,
+      slug: talk.slug,
+      speakerId: talk.speakerId,
+    })
+  ) {
+    throwDuplicateSlug(
+      'A talk with this slug already exists for this speaker',
+      'slug'
+    );
+  }
 }
 
 function publishedAtForTalk({
@@ -232,12 +268,12 @@ export const createTalk = mutation({
         'mediaUrl',
         'publishedAt',
         'scripture',
-        'speakerId',
-        'title'
+        'speakerId'
       ).fields,
     /** A transcript, or a still-processing job, fetched for `mediaUrl` before the talk existed. */
     prefetchedTranscript: v.optional(prefetchedTalkTranscript),
     status: v.optional(statusType),
+    title: v.optional(v.string()),
     topicIds: v.optional(v.array(v.id('topics'))),
   },
   handler: async (ctx, args) => {
@@ -249,18 +285,16 @@ export const createTalk = mutation({
       topicIds,
       ...talkArgs
     } = args;
-
-    if (!talkArgs.title.trim()) {
-      throwValidationError('Title cannot be empty', 'title');
-    }
-
-    const slug = slugify(talkArgs.title);
+    const title = talkArgs.title?.trim() ?? '';
+    const slug = slugify(title);
 
     if (
-      await talkSlugExistsForSpeaker(ctx, {
+      slug &&
+      talkArgs.speakerId &&
+      (await talkSlugExistsForSpeaker(ctx, {
         slug,
         speakerId: talkArgs.speakerId,
-      })
+      }))
     ) {
       throwDuplicateSlug(
         'Talk with this title already exists for this speaker',
@@ -276,11 +310,16 @@ export const createTalk = mutation({
       status,
     });
 
+    if (status === 'published') {
+      await assertTalkPublishable(ctx, { ...talkArgs, slug, title });
+    }
+
     const talkId = await ctx.db.insert('talks', {
       ...talkArgs,
       publishedAt,
       slug,
       status,
+      title,
     });
 
     if (topicIds !== undefined) {
@@ -322,7 +361,7 @@ async function clearFailedTranscriptFetches(
 }
 
 /**
- * Publish a talk. Its study keeps its own status.
+ * Publish a talk once its media URL, title, speaker and slug are set.
  */
 export const publishTalk = mutation({
   args: {
@@ -333,13 +372,7 @@ export const publishTalk = mutation({
 
     const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
 
-    if (!talk.title.trim()) {
-      throwValidationError('Title is required to publish', 'title');
-    }
-
-    if (!talk.mediaUrl.trim()) {
-      throwValidationError('Media URL is required to publish', 'mediaUrl');
-    }
+    await assertTalkPublishable(ctx, talk);
 
     await ctx.db.patch(talkId, {
       publishedAt: publishedAtForTalk({
@@ -418,20 +451,22 @@ export const updateTalk = mutation({
       id: talkId,
       table: 'talks',
     });
-    const speakerIdToCheck = updates.speakerId || talk.speakerId;
-
-    if (updates.title !== undefined && !updates.title.trim()) {
-      throwValidationError('Title cannot be empty', 'title');
+    if (updates.title !== undefined) {
+      updates.title = updates.title.trim();
     }
 
-    if (rawSlug !== undefined) {
+    if (rawSlug !== undefined || !talk.slug) {
       await applyTalkSlugUpdate(ctx, {
-        rawSlug,
-        speakerId: speakerIdToCheck,
+        rawSlug: rawSlug ?? talk.slug,
+        speakerId: updates.speakerId ?? talk.speakerId,
         talk,
-        talkId,
+        title: updates.title ?? talk.title,
         updates,
       });
+    }
+
+    if ((updates.status ?? talk.status) === 'published') {
+      await assertTalkPublishable(ctx, { ...talk, ...updates });
     }
 
     updates.publishedAt = publishedAtForTalk({

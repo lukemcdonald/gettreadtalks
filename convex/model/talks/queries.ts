@@ -413,7 +413,7 @@ async function listPublishedTalksForFormat(
   const result = await pageTalksFromSource(
     source,
     (talk) => {
-      if (speakerIds && !speakerIds.has(talk.speakerId)) {
+      if (speakerIds && !(talk.speakerId && speakerIds.has(talk.speakerId))) {
         return null;
       }
 
@@ -523,7 +523,9 @@ export const listTalks = query({
 
       talks =
         speakerIds.size > 0
-          ? talks.filter((talk) => speakerIds.has(talk.speakerId))
+          ? talks.filter(
+              (talk) => talk.speakerId && speakerIds.has(talk.speakerId)
+            )
           : [];
     }
 

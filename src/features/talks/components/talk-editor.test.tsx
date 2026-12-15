@@ -121,13 +121,15 @@ function renderEditor({
   draftStudy,
   draftSummary,
   status = 'draft',
+  ...overrides
 }: {
   detailSuggestions?: Talk['detailSuggestions'];
   draftStudy?: string;
   draftSummary?: string;
+  speakerId?: Talk['speakerId'];
   status?: Talk['status'];
 } = {}) {
-  const editorTalk = { ...talk, status };
+  const editorTalk = { ...talk, ...overrides, status };
 
   queryResults.set('talks:getTalk', {
     ...editorTalk,
@@ -568,17 +570,18 @@ describe('TalkEditor', () => {
     expect(mainButton()).toHaveTextContent('Publish');
   });
 
-  it('holds Publish and says why under the button while the details are invalid', async () => {
-    const { clear, click } = renderEditor();
+  it('keeps a draft with no speaker unpublished, flags Speaker and focuses it', async () => {
+    saveSucceeds();
+    const { click } = renderEditor({ speakerId: undefined });
 
-    await clear(screen.getByRole('textbox', { name: /Title/u }));
-    await click(screen.getByRole('textbox', { name: /Scripture/u }));
+    await click(mainButton());
 
+    expect(publishTalkAction).not.toHaveBeenCalled();
     expect(mainButton()).toHaveTextContent('Publish');
-    expect(mainButton()).toBeDisabled();
-    expect(screen.getByTestId('editor-publish-reason')).toHaveTextContent(
-      'Fix the highlighted details to publish.'
-    );
+    expect(
+      await screen.findByText('Speaker is required to publish')
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Speaker/u })).toHaveFocus();
   });
 
   it('unpublishes first, then saves unsaved edits as a draft', async () => {
@@ -607,7 +610,7 @@ describe('TalkEditor', () => {
   it('unpublishes while the details are invalid and keeps the edits unsaved', async () => {
     const { clear, click } = renderEditor({ status: 'published' });
 
-    await clear(screen.getByRole('textbox', { name: /Title/u }));
+    await clear(screen.getByRole('textbox', { name: /Media URL/u }));
     await click(screen.getByRole('textbox', { name: /Scripture/u }));
     await openMenu(click);
     await click(screen.getByRole('menuitem', { name: 'Unpublish' }));

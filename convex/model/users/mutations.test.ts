@@ -50,7 +50,7 @@ describe('users.deleteUser', () => {
         )
         .first();
       const talk = await ctx.db.get('talks', talkId);
-      const speaker = talk
+      const speaker = talk?.speakerId
         ? await ctx.db.get('speakers', talk.speakerId)
         : null;
 

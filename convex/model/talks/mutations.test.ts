@@ -599,3 +599,92 @@ describe('migrateLegacyContentStatus', () => {
     });
   });
 });
+
+describe('talk drafts from a media URL', () => {
+  async function createUrlOnlyDraft() {
+    const seed = await seedAdminTalk();
+    const talkId = await seed.asAdmin.mutation(api.talks.createTalk, {
+      mediaUrl: MEDIA_URL,
+    });
+
+    async function load() {
+      return await seed.t.run(async (ctx) => await ctx.db.get('talks', talkId));
+    }
+
+    return { ...seed, load, talkId };
+  }
+
+  it('creates a draft with only a media URL and no slug', async () => {
+    const { load } = await createUrlOnlyDraft();
+    const talk = await load();
+
+    expect(talk).toMatchObject({ slug: '', status: 'draft', title: '' });
+    expect(talk?.speakerId).toBeUndefined();
+  });
+
+  it('sets the slug from the title once the draft gets one', async () => {
+    const { asAdmin, load, talkId } = await createUrlOnlyDraft();
+
+    await asAdmin.mutation(api.talks.updateTalk, {
+      slug: '',
+      talkId,
+      title: 'Grace Alone',
+    });
+
+    const talk = await load();
+
+    expect(talk?.slug).toBe('grace-alone');
+  });
+
+  it('refuses to publish without a speaker', async () => {
+    const { asAdmin, talkId } = await createUrlOnlyDraft();
+
+    await asAdmin.mutation(api.talks.updateTalk, {
+      talkId,
+      title: 'Grace Alone',
+    });
+
+    await expect(
+      asAdmin.mutation(api.talks.publishTalk, { talkId })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({
+        errorCode: ErrorCodes.VALIDATION_FAILED,
+        field: 'speakerId',
+      }),
+    });
+  });
+
+  it('refuses to publish without a title', async () => {
+    const { asAdmin, speakerId, talkId } = await createUrlOnlyDraft();
+
+    await asAdmin.mutation(api.talks.updateTalk, { speakerId, talkId });
+
+    await expect(
+      asAdmin.mutation(api.talks.publishTalk, { talkId })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({
+        errorCode: ErrorCodes.VALIDATION_FAILED,
+        field: 'title',
+      }),
+    });
+  });
+
+  it('refuses to publish when the speaker already has a talk with that slug', async () => {
+    const { asAdmin, speakerId, t, talkId } = await createUrlOnlyDraft();
+
+    await t.run(
+      async (ctx) => await insertTalk(ctx, { slug: 'grace-alone', speakerId })
+    );
+    await asAdmin.mutation(api.talks.updateTalk, {
+      talkId,
+      title: 'Grace Alone',
+    });
+    await asAdmin.mutation(api.talks.updateTalk, { speakerId, talkId });
+
+    await expect(
+      asAdmin.mutation(api.talks.publishTalk, { talkId })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({ field: 'slug' }),
+    });
+  });
+});

@@ -6,7 +6,7 @@ export const clipFormSchema = z.object({
   mediaUrl: z.url('Please enter a valid URL'),
   speakerId: zid('speakers').optional(),
   talkId: zid('talks').optional(),
-  title: z.string().trim().min(1, 'Title is required'),
+  title: z.string().trim(),
 });
 
 export type ClipFormData = z.infer<typeof clipFormSchema>;

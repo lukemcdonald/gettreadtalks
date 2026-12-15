@@ -181,7 +181,9 @@ export async function searchPublishedTalks(
         return false;
       }
 
-      const speaker = await ctx.db.get('speakers', talk.speakerId);
+      const speaker = talk.speakerId
+        ? await ctx.db.get('speakers', talk.speakerId)
+        : null;
 
       return speaker !== null;
     },
@@ -308,7 +310,7 @@ export async function enrichWithTopics<T extends { _id: Id<'talks'> }>(
 }
 
 export async function enrichWithSpeakerAndTopics<
-  T extends { _id: Id<'talks'>; speakerId: Id<'speakers'> },
+  T extends { _id: Id<'talks'>; speakerId?: Id<'speakers'> },
 >(ctx: QueryCtx, args: { talks: T[] }) {
   return await enrichWithTopics(ctx, {
     talks: await enrichWithSpeaker(ctx, { items: args.talks }),

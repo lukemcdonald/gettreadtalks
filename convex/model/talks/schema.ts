@@ -28,7 +28,7 @@ export const talkFields = {
   publishedAt: v.optional(v.number()),
   scripture: v.optional(v.string()),
   slug: v.string(),
-  speakerId: v.id('speakers'),
+  speakerId: v.optional(v.id('speakers')),
   status: statusType,
   summary: v.optional(v.string()),
   summaryGeneratedAt: v.optional(v.number()),
