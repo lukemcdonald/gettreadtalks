@@ -5,7 +5,7 @@ import { v } from 'convex/values';
 import { mutation } from '../../_generated/server';
 import { throwValidationError } from '../../lib/errors';
 import { getPublishedAt } from '../../lib/publishedAt';
-import { generateSlug, getOrThrow, toWritableStatus } from '../../lib/utils';
+import { generateSlug, getOrThrow } from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from './helpers';
@@ -110,7 +110,7 @@ export const createClip = mutation({
       table: 'clips',
     });
 
-    const status = args.status ? toWritableStatus(args.status) : 'draft';
+    const status = args.status ?? 'draft';
 
     return await ctx.db.insert('clips', {
       ...args,
@@ -164,7 +164,7 @@ export const updateClip = mutation({
     }
 
     if (status !== undefined) {
-      updates.status = toWritableStatus(status);
+      updates.status = status;
       updates.publishedAt = getPublishedAt({
         currentPublishedAt: clip.publishedAt,
         status: updates.status,

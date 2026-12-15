@@ -157,7 +157,7 @@ describe('listFeaturedSpeakers', () => {
         const talkId = await insertTalk(ctx, {
           slug: `hidden-featured-talk-${index}`,
           speakerId,
-          status: 'backlog',
+          status: 'draft',
           title: `Hidden Featured Talk ${index}`,
         });
 
@@ -258,7 +258,7 @@ describe('listAllSpeakers', () => {
       const talkId = await insertTalk(ctx, {
         slug: 'admin-draft-parent-talk',
         speakerId: draftClipSpeakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Admin Draft Parent',
       });
 

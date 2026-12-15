@@ -17,7 +17,7 @@ function Editor({ isDirty }: { isDirty: boolean }) {
 
   return (
     <>
-      <a href="/manage/talks?status=backlog">Back</a>
+      <a href="/manage/talks?status=draft">Back</a>
       <a href="/manage/talks" target="_blank">
         New tab
       </a>
@@ -76,7 +76,7 @@ describe('useUnsavedChangesGuard', () => {
     await click(screen.getByRole('link', { name: 'Back' }));
     await click(await screen.findByRole('button', { name: 'Leave' }));
 
-    expect(push).toHaveBeenCalledWith('/manage/talks?status=backlog');
+    expect(push).toHaveBeenCalledWith('/manage/talks?status=draft');
   });
 
   it('lets links through when nothing is unsaved', async () => {
@@ -84,7 +84,7 @@ describe('useUnsavedChangesGuard', () => {
 
     await click(screen.getByRole('link', { name: 'Back' }));
 
-    expect(navigated).toHaveBeenCalledWith('/manage/talks?status=backlog');
+    expect(navigated).toHaveBeenCalledWith('/manage/talks?status=draft');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 

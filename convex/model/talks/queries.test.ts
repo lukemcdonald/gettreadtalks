@@ -224,7 +224,7 @@ describe('listTalksByTopics', () => {
       const draftTalkId = await insertTalk(ctx, {
         slug: 'draft-same-topic',
         speakerId: otherSpeakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Same Topic',
       });
       await insertTalkOnTopic(ctx, {
@@ -340,8 +340,8 @@ describe('listAllTalks', () => {
     ]);
     expect(published.page.map((talk) => talk.status)).toEqual(['published']);
     expect(all.page.map((talk) => talk.status).toSorted()).toEqual([
-      'backlog',
-      'backlog',
+      'draft',
+      'draft',
       'published',
     ]);
     expect(all.page).toHaveLength(published.page.length + 2);
@@ -380,11 +380,11 @@ describe('listAllTalks', () => {
         speakerId,
         title: 'Study Published',
       });
-      const backlogDraftTalkId = await insertTalk(ctx, {
-        slug: 'study-backlog-draft',
+      const unpublishedTalkId = await insertTalk(ctx, {
+        slug: 'study-unpublished-draft',
         speakerId,
-        status: 'backlog',
-        title: 'Study Backlog Draft',
+        status: 'draft',
+        title: 'Study Unpublished Draft',
       });
 
       await ctx.db.insert('talkFeatures', {
@@ -404,11 +404,11 @@ describe('listAllTalks', () => {
         updatedAt: Date.now(),
       });
       await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nBacklog draft study.',
+        body: '## Main points\n\nUnpublished draft study.',
         generatedAt: Date.now(),
         kind: 'study',
         status: 'draft',
-        talkId: backlogDraftTalkId,
+        talkId: unpublishedTalkId,
         updatedAt: Date.now(),
       });
     });
@@ -436,7 +436,7 @@ describe('listAllTalks', () => {
     });
     const searchedDrafts = await asAdmin.query(api.talks.listAllTalks, {
       paginationOpts,
-      search: 'Backlog',
+      search: 'Unpublished',
       status: 'all',
       studyStatus: 'draft',
     });
@@ -453,8 +453,8 @@ describe('listAllTalks', () => {
 
     expect(none.page.map((talk) => talk.slug)).toEqual(['study-none']);
     expect(draft.page.map((talk) => talk.slug).toSorted()).toEqual([
-      'study-backlog-draft',
       'study-draft',
+      'study-unpublished-draft',
     ]);
     expect(published.page.map((talk) => talk.slug)).toEqual([
       'study-published',
@@ -463,13 +463,13 @@ describe('listAllTalks', () => {
       'study-draft',
     ]);
     expect(searchedDrafts.page.map((talk) => talk.slug)).toEqual([
-      'study-backlog-draft',
+      'study-unpublished-draft',
     ]);
     expect(firstPage.isDone).toBe(false);
     expect(secondPage.isDone).toBe(true);
     expect(
       [firstPage.page[0]?.slug, secondPage.page[0]?.slug].toSorted()
-    ).toEqual(['study-backlog-draft', 'study-draft']);
+    ).toEqual(['study-draft', 'study-unpublished-draft']);
   });
 
   it('keeps paging study features past talks that do not match status', async () => {
@@ -502,16 +502,16 @@ describe('listAllTalks', () => {
       });
 
       for (let index = 0; index < 3; index += 1) {
-        // oxlint-disable-next-line no-await-in-loop -- newer backlog features must page before the published match
+        // oxlint-disable-next-line no-await-in-loop -- newer draft features must page before the published match
         const talkId = await insertTalk(ctx, {
-          slug: `backlog-draft-study-${index}`,
+          slug: `unpublished-draft-study-${index}`,
           speakerId,
-          status: 'backlog',
-          title: `Backlog Draft Study ${index}`,
+          status: 'draft',
+          title: `Unpublished Draft Study ${index}`,
         });
-        // oxlint-disable-next-line no-await-in-loop -- newer backlog features must page before the published match
+        // oxlint-disable-next-line no-await-in-loop -- newer draft features must page before the published match
         await ctx.db.insert('talkFeatures', {
-          body: `## Main points\n\nBacklog ${index}.`,
+          body: `## Main points\n\nUnpublished ${index}.`,
           generatedAt: Date.now(),
           kind: 'study',
           status: 'draft',
@@ -614,10 +614,10 @@ describe('listFeaturedTalksWithSpeakers', () => {
 
       await insertTalk(ctx, {
         featured: true,
-        slug: 'backlog-featured-talk',
+        slug: 'unpublished-featured-talk',
         speakerId,
-        status: 'backlog',
-        title: 'Backlog Featured Talk',
+        status: 'draft',
+        title: 'Unpublished Featured Talk',
       });
     });
 
@@ -696,7 +696,7 @@ describe('listTalks format', () => {
         format: 'debate',
         slug: 'draft-debate',
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Debate',
       });
     });
@@ -925,7 +925,7 @@ describe('getTalkFormatFilter', () => {
         format: 'lecture',
         slug: 'draft-lecture',
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Lecture',
       });
     });
