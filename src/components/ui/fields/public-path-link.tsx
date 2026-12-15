@@ -2,7 +2,6 @@ import { ExternalLinkIcon } from 'lucide-react';
 
 import { Link } from '../link';
 
-/** The live page for published content, shown under the field that sets its URL. */
 export function PublicPathLink({ path }: { path: string }) {
   return (
     <Link

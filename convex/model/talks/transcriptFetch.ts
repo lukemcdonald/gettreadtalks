@@ -468,7 +468,6 @@ export const fetchTalkTranscript = internalAction({
     talkId: v.id('talks'),
   },
   handler: async (ctx, args) => {
-    // A canceled fetch never calls the service again.
     if (
       !(await ctx.runQuery(internal.talks.isTalkTranscriptFetchPending, {
         runId: args.runId,

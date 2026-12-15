@@ -93,7 +93,6 @@ export async function saveSuggestedTalkDetails(
 ) {
   const { generationRunId, source, talkId } = args;
 
-  // A canceled run stops here, before paying for the model call.
   if (
     !(await setSuggestions(ctx, {
       generationRunId,

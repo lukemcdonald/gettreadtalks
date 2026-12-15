@@ -16,7 +16,6 @@ import { getSpeakerName } from '@/features/speakers/utils';
 
 interface ClipFormFieldsProps {
   control: Control<ClipFormData>;
-  /** Set once published; shown under Title, which sets the clip URL. */
   publicPath?: string;
   speakers: SpeakerListItem[];
   talks: TalkListItem[];

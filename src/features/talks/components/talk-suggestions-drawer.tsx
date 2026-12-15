@@ -4,7 +4,7 @@ import type { TalkDetailSuggestions } from '@/convex/model/talks/validators';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TopicListItem } from '@/features/topics/types';
-import type { UseFormReturn } from 'react-hook-form';
+import type { PathValue, UseFormReturn } from 'react-hook-form';
 
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
@@ -27,6 +27,22 @@ interface SuggestionRow {
 }
 
 const SET_OPTIONS = { shouldDirty: true, shouldValidate: true };
+
+function toFieldRow<Name extends 'format' | 'scripture' | 'title'>(
+  name: Name,
+  label: string,
+  value: PathValue<TalkFormData, Name>,
+  display = String(value)
+): SuggestionRow {
+  return {
+    apply: ({ setValue }) => {
+      setValue(name, value, SET_OPTIONS);
+    },
+    key: name,
+    label,
+    value: display,
+  };
+}
 
 /** One row per suggestion for an empty field; an unmatched speaker has no `apply`. */
 export function useTalkSuggestionRows({
@@ -54,16 +70,7 @@ export function useTalkSuggestionRows({
   const rows: SuggestionRow[] = [];
 
   if (visible.title) {
-    const value = visible.title;
-
-    rows.push({
-      apply: ({ setValue }) => {
-        setValue('title', value, SET_OPTIONS);
-      },
-      key: 'title',
-      label: 'Title',
-      value,
-    });
+    rows.push(toFieldRow('title', 'Title', visible.title));
   }
 
   const match = getSpeakerMatch(speakers, visible.speakerName ?? undefined);
@@ -86,29 +93,18 @@ export function useTalkSuggestionRows({
   }
 
   if (visible.scripture) {
-    const value = visible.scripture;
-
-    rows.push({
-      apply: ({ setValue }) => {
-        setValue('scripture', value, SET_OPTIONS);
-      },
-      key: 'scripture',
-      label: 'Scripture',
-      value,
-    });
+    rows.push(toFieldRow('scripture', 'Scripture', visible.scripture));
   }
 
   if (visible.format) {
-    const value = visible.format;
-
-    rows.push({
-      apply: ({ setValue }) => {
-        setValue('format', value, SET_OPTIONS);
-      },
-      key: 'format',
-      label: 'Format',
-      value: formatTalkFormat(value),
-    });
+    rows.push(
+      toFieldRow(
+        'format',
+        'Format',
+        visible.format,
+        formatTalkFormat(visible.format)
+      )
+    );
   }
 
   for (const topicId of visible.topicIds) {

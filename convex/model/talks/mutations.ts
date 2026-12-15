@@ -193,7 +193,6 @@ function publishedAtForTalk({
   return publishedAt;
 }
 
-/** A run is going while its transcript fetch, a draft step or its suggestions are still pending. */
 async function isTalkGenerationPending(ctx: MutationCtx, talk: Doc<'talks'>) {
   return (
     talk.draftSummary === TALK_DRAFT_PENDING ||

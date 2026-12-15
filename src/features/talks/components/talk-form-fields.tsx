@@ -42,7 +42,6 @@ interface TalkFormFieldsProps {
   collections: CollectionListItem[];
   form: UseFormReturn<TalkFormData>;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
-  /** Set once published; shown under Slug. */
   publicPath?: string;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];

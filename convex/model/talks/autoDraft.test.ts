@@ -886,7 +886,6 @@ describe('generation runs', () => {
       );
       const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
 
-      // Only the first call runs; the resume waits on its timer.
       vi.runOnlyPendingTimers();
       await t.finishInProgressScheduledFunctions();
       await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });

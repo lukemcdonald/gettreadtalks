@@ -67,7 +67,6 @@ const STAGE_DOT_CLASS = {
   waiting: 'bg-amber-500',
 } as const satisfies Record<TalkGenerationStageKind, string>;
 
-/** Stages that mean a generation run is going. */
 const RUNNING_STAGE_KINDS = new Set<TalkGenerationStageKind>([
   'fetching',
   'generating',
