@@ -1,16 +1,6 @@
 import { v } from 'convex/values';
 
-/**
- * Talk and clip status. Nothing writes the backlog, approved or archived
- * literals; they stay only until the status migration has run on production.
- */
-export const statusType = v.union(
-  v.literal('draft'),
-  v.literal('published'),
-  v.literal('approved'),
-  v.literal('archived'),
-  v.literal('backlog')
-);
+export const statusType = v.union(v.literal('draft'), v.literal('published'));
 
 /**
  * Status filter type for admin queries.

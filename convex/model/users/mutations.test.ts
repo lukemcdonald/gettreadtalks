@@ -108,7 +108,7 @@ describe('published favorites', () => {
       const speakerId = await insertSpeaker(ctx);
       const draftTalkId = await insertTalk(ctx, {
         speakerId,
-        status: 'backlog',
+        status: 'draft',
       });
       const publishedTalkId = await insertTalk(ctx, {
         slug: 'published-talk',

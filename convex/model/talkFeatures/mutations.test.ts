@@ -118,11 +118,11 @@ describe('publishStudyDrafts', () => {
 
     const seeded = await t.run(async (ctx) => {
       const speakerId = await insertSpeaker(ctx);
-      const backlogTalkId = await insertTalk(ctx, {
-        slug: 'backlog-study',
+      const draftTalkId = await insertTalk(ctx, {
+        slug: 'draft-study',
         speakerId,
-        status: 'backlog',
-        title: 'Backlog Study',
+        status: 'draft',
+        title: 'Draft Study',
       });
       const staleTalkId = await insertTalk(ctx, {
         slug: 'stale-study',
@@ -138,10 +138,10 @@ describe('publishStudyDrafts', () => {
       const keepTalkId = await insertTalk(ctx, {
         slug: 'keep-study',
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Keep Study',
       });
-      const backlogStudyId = await insertStudy(ctx, { talkId: backlogTalkId });
+      const draftStudyId = await insertStudy(ctx, { talkId: draftTalkId });
       const staleId = await insertStudy(ctx, { talkId: staleTalkId });
       const deletedId = await insertStudy(ctx, { talkId: deletedTalkId });
       const keepId = await insertStudy(ctx, { talkId: keepTalkId });
@@ -150,8 +150,8 @@ describe('publishStudyDrafts', () => {
       await ctx.db.delete(deletedId);
 
       return {
-        backlogStudyId,
-        backlogTalkId,
+        draftStudyId,
+        draftTalkId,
         deletedId,
         keepId,
         staleId,
@@ -160,7 +160,7 @@ describe('publishStudyDrafts', () => {
 
     const result = await asAdmin.mutation(api.talkFeatures.publishStudyDrafts, {
       featureIds: [
-        seeded.backlogStudyId,
+        seeded.draftStudyId,
         seeded.staleId,
         seeded.deletedId,
         seeded.keepId,
@@ -170,16 +170,16 @@ describe('publishStudyDrafts', () => {
     expect(result).toEqual({ published: 2, skipped: 2 });
 
     const after = await t.run(async (ctx) => ({
-      backlogStudy: await ctx.db.get(seeded.backlogStudyId),
-      backlogTalk: await ctx.db.get(seeded.backlogTalkId),
+      draftStudy: await ctx.db.get(seeded.draftStudyId),
+      draftTalk: await ctx.db.get(seeded.draftTalkId),
       deleted: await ctx.db.get(seeded.deletedId),
       keep: await ctx.db.get(seeded.keepId),
       stale: await ctx.db.get(seeded.staleId),
     }));
 
-    expect(after.backlogStudy?.status).toBe('published');
-    expect(after.backlogStudy?.body).toBe(STUDY_BODY);
-    expect(after.backlogTalk?.status).toBe('backlog');
+    expect(after.draftStudy?.status).toBe('published');
+    expect(after.draftStudy?.body).toBe(STUDY_BODY);
+    expect(after.draftTalk?.status).toBe('draft');
     expect(after.keep?.status).toBe('published');
     expect(after.stale?.status).toBe('draft');
     expect(after.stale?.body).toBe('   ');

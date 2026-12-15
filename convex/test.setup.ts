@@ -188,7 +188,7 @@ export async function seedVisibilityCatalog(
       collectionId: unpublishedOnlyCollectionId,
       slug: visibilitySlugs.draftTalk,
       speakerId: publishedSpeakerId,
-      status: 'backlog',
+      status: 'draft',
       title: 'Grace Draft',
     });
     const publishedTalkId = await insertTalk(ctx, {
@@ -202,7 +202,7 @@ export async function seedVisibilityCatalog(
     await insertTalk(ctx, {
       slug: 'unpublished-from-draft-speaker',
       speakerId: draftSpeakerId,
-      status: 'backlog',
+      status: 'draft',
       title: 'Hidden Talk',
     });
 

@@ -244,7 +244,7 @@ describe('registerSignedInWebMcpTools', () => {
   );
 
   it('does not change an unpublished talk', async () => {
-    const { mutate, registerTool } = await registerFlags(true, 'approved');
+    const { mutate, registerTool } = await registerFlags(true, 'draft');
     const result = await getExecute(registerTool, 'set_favorite')(
       { enabled: true, talk: '/talks/john-doe/sample-sermon-on-romans-8' },
       { signal: new AbortController().signal }
