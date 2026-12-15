@@ -840,7 +840,6 @@ const migrationCounts = v.object({
   published: v.number(),
 });
 
-/** Publish date for a legacy approved row, or undefined when it cannot go live. */
 function getApprovedPublishedAt(row: Doc<'clips'> | Doc<'talks'>) {
   if (!(row.title.trim() && row.mediaUrl.trim())) {
     return;
