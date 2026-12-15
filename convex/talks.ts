@@ -15,6 +15,7 @@ export {
 export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,
+  isTalkTranscriptFetchPending,
   saveTalkTranscriptFetchJob,
 } from './model/talks/transcriptFetch';
 export {
@@ -43,6 +44,7 @@ export const {
 
 // Mutations
 export const {
+  cancelTalkGeneration,
   completeTalkTranscriptFetch,
   createTalk,
   createTalkTranscriptFetch,
@@ -50,6 +52,7 @@ export const {
   dismissTalkDetailSuggestion,
   migrateLegacyContentStatus,
   publishTalk,
+  startTalkGeneration,
   unpublishTalk,
   updateGeneratedTalkSummary,
   updateTalk,

@@ -37,6 +37,8 @@ export const talkDetailSuggestions = v.object({
   /** Plain failure text shown to the admin. */
   message: v.optional(v.string()),
   scripture: v.optional(v.string()),
+  /** Matched to a speaker by name in the editor; the talk's speaker is never set from it. */
+  speakerName: v.optional(v.string()),
   status: talkDetailSuggestionsStatus,
   title: v.optional(v.string()),
   topicIds: v.optional(v.array(v.id('topics'))),
@@ -97,6 +99,7 @@ export type TranscriptFetchCost = Infer<typeof talkTranscriptFetchCost>;
 export const TALK_DRAFT_PENDING = 'pending';
 
 export const talkTranscriptFetchStatus = v.union(
+  v.literal('canceled'),
   v.literal('failed'),
   v.literal('pending'),
   v.literal('success')

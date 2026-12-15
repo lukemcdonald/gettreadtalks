@@ -6,21 +6,26 @@ import { internalMutation, mutation } from '../../_generated/server';
 import { throwConvexError } from '../../lib/errors';
 import { getOrThrow } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
-import { clearTalkDraftStep } from '../talks/autoDraft';
+import { clearTalkDraftStep, isStaleGenerationRun } from '../talks/autoDraft';
 import { hasReviewedTalkFeature, loadTalkFeature } from './helpers';
 import { talkFeatureKind } from './validators';
 
 export const saveTalkFeatureDraft = internalMutation({
   args: {
     body: v.string(),
+    generationRunId: v.optional(v.string()),
     kind: talkFeatureKind,
     talkId: v.id('talks'),
   },
   handler: async (ctx, args) => {
-    await getOrThrow(ctx, {
+    const talk = await getOrThrow(ctx, {
       id: args.talkId,
       table: 'talks',
     });
+
+    if (isStaleGenerationRun(talk, args.generationRunId)) {
+      return null;
+    }
 
     const existing = await loadTalkFeature(ctx, {
       kind: args.kind,
@@ -56,7 +61,7 @@ export const saveTalkFeatureDraft = internalMutation({
 
     return featureId;
   },
-  returns: v.id('talkFeatures'),
+  returns: v.union(v.id('talkFeatures'), v.null()),
 });
 
 export const updateTalkFeature = mutation({

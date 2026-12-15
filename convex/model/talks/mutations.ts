@@ -26,7 +26,7 @@ import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from '../clips/helpers';
-import { clearTalkDraftStep } from './autoDraft';
+import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
 import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
@@ -36,6 +36,7 @@ import {
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
 import {
+  TALK_DRAFT_PENDING,
   talkDetailSuggestions,
   talkFormat,
   talkTranscriptFetchCost,
@@ -203,8 +204,35 @@ const prefetchedTalkTranscript = v.object({
   text: v.optional(v.string()),
 });
 
-/** A transcript fetched for this URL before create is saved, and a still-processing job is resumed, so neither is paid for twice. */
-async function startTalkAutoDraft(
+/** A run is going while its transcript fetch, a draft step or its suggestions are still pending. */
+async function isTalkGenerationPending(ctx: MutationCtx, talk: Doc<'talks'>) {
+  return (
+    talk.draftSummary === TALK_DRAFT_PENDING ||
+    talk.draftStudy === TALK_DRAFT_PENDING ||
+    talk.detailSuggestions?.status === 'pending' ||
+    (await loadPendingTalkTranscriptFetch(ctx, { talkId: talk._id })) !== null
+  );
+}
+
+/** Saves the new run's id on the talk, so every earlier run's saves are dropped. */
+async function createTalkGenerationRunId(
+  ctx: MutationCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  const generationRunId = crypto.randomUUID();
+
+  await ctx.db.patch(talkId, { generationRunId });
+
+  return generationRunId;
+}
+
+/**
+ * Fetches the transcript, then drafts the summary, study and detail
+ * suggestions. A transcript fetched for this URL before create is saved, and a
+ * still-processing job (prefetched, or left by a canceled run) is resumed, so
+ * neither is paid for twice.
+ */
+async function startTalkGenerationRun(
   ctx: MutationCtx,
   args: {
     mediaUrl: string;
@@ -234,10 +262,18 @@ async function startTalkAutoDraft(
     });
   }
 
-  const job =
+  const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+  // A changed media URL deletes canceled fetches, so this job is for the same media.
+  const canceledJob =
+    latest?.status === 'canceled' && latest.jobId
+      ? { jobId: latest.jobId, mediaUrl }
+      : undefined;
+  const prefetchedJob =
     !text && prefetched?.jobId && prefetched.serviceUrl
       ? { jobId: prefetched.jobId, mediaUrl: prefetched.serviceUrl }
       : undefined;
+  const job = prefetchedJob ?? canceledJob;
+  const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
     jobId: job?.jobId,
@@ -246,6 +282,7 @@ async function startTalkAutoDraft(
 
   await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
     continueDraft: true,
+    generationRunId,
     mediaUrl,
     runId,
     talkId,
@@ -331,7 +368,7 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      await startTalkAutoDraft(ctx, {
+      await startTalkGenerationRun(ctx, {
         mediaUrl: talkArgs.mediaUrl,
         prefetchedTranscript,
         talkId,
@@ -343,8 +380,8 @@ export const createTalk = mutation({
   returns: v.id('talks'),
 });
 
-/** Failed fetches describe the old media URL, so a new URL starts clean. */
-async function clearFailedTranscriptFetches(
+/** Failed and canceled fetches describe the old media URL, so a new URL starts clean. */
+async function clearEndedTranscriptFetches(
   ctx: MutationCtx,
   { talkId }: { talkId: Id<'talks'> }
 ) {
@@ -355,7 +392,7 @@ async function clearFailedTranscriptFetches(
 
   await Promise.all(
     fetches
-      .filter((row) => row.status === 'failed')
+      .filter((row) => row.status === 'failed' || row.status === 'canceled')
       .map((row) => ctx.db.delete(row._id))
   );
 }
@@ -501,12 +538,85 @@ export const updateTalk = mutation({
       updates.mediaUrl !== undefined &&
       updates.mediaUrl.trim() !== talk.mediaUrl.trim()
     ) {
-      await clearFailedTranscriptFetches(ctx, { talkId });
+      await clearEndedTranscriptFetches(ctx, { talkId });
     }
 
     return talkId;
   },
   returns: v.id('talks'),
+});
+
+/** Runs transcript, summary, study and detail suggestions again; filled content is kept. */
+export const startTalkGeneration = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    const transcript = await getOneFrom(
+      ctx.db,
+      'talkTranscripts',
+      'by_talkId',
+      talkId
+    );
+
+    if (!(transcript?.text?.trim() || hasTalkTranscriptSource(talk.mediaUrl))) {
+      throwValidationError(
+        'Add a media URL with a transcript source to generate.',
+        'mediaUrl'
+      );
+    }
+
+    if (await isTalkGenerationPending(ctx, talk)) {
+      throwValidationError('Generation is already running.');
+    }
+
+    await startTalkGenerationRun(ctx, { mediaUrl: talk.mediaUrl, talkId });
+
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
+ * Stops a run. Finished steps keep their output; the step running now has its
+ * result dropped, and a transcript job keeps its id for the next run to resume.
+ */
+export const cancelTalkGeneration = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    const pendingFetch = await loadPendingTalkTranscriptFetch(ctx, { talkId });
+
+    if (pendingFetch) {
+      await ctx.db.patch(pendingFetch._id, {
+        checkedAt: Date.now(),
+        status: 'canceled',
+      });
+    }
+
+    await ctx.db.patch(talkId, {
+      generationRunId: undefined,
+      ...(talk.draftStudy === TALK_DRAFT_PENDING
+        ? { draftStudy: undefined }
+        : {}),
+      ...(talk.draftSummary === TALK_DRAFT_PENDING
+        ? { draftSummary: undefined }
+        : {}),
+      ...(talk.detailSuggestions?.status === 'pending'
+        ? { detailSuggestions: undefined }
+        : {}),
+    });
+
+    return null;
+  },
+  returns: v.null(),
 });
 
 /**
@@ -581,6 +691,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
  */
 export const updateGeneratedTalkSummary = internalMutation({
   args: {
+    generationRunId: v.optional(v.string()),
     generator: v.string(),
     summary: v.string(),
     talkId: v.id('talks'),
@@ -590,6 +701,10 @@ export const updateGeneratedTalkSummary = internalMutation({
       id: args.talkId,
       table: 'talks',
     });
+
+    if (isStaleGenerationRun(talk, args.generationRunId)) {
+      return args.talkId;
+    }
 
     if (hasManuallyEditedTalkSummary(talk)) {
       throwConvexError(409, 'Summary already edited');
@@ -654,21 +769,28 @@ export const dismissTalkDetailSuggestion = mutation({
   returns: v.null(),
 });
 
+/** Returns false, writing nothing, when the run that sent it was canceled or replaced. */
 export const updateTalkDetailSuggestions = internalMutation({
   args: {
+    generationRunId: v.optional(v.string()),
     talkId: v.id('talks'),
     value: talkDetailSuggestions,
   },
-  handler: async (ctx, { talkId, value }) => {
-    await getOrThrow(ctx, {
+  handler: async (ctx, { generationRunId, talkId, value }) => {
+    const talk = await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
     });
+
+    if (isStaleGenerationRun(talk, generationRunId)) {
+      return false;
+    }
+
     await ctx.db.patch(talkId, { detailSuggestions: value });
 
-    return null;
+    return true;
   },
-  returns: v.null(),
+  returns: v.boolean(),
 });
 
 export const updateTalkSummary = mutation({
@@ -775,9 +897,15 @@ export const createTalkTranscriptFetch = mutation({
       ctx,
       { talkId }
     );
+    const draftsAfter = confirmCost && continueDraft;
+    const generationRunId = draftsAfter
+      ? (talk.generationRunId ??
+        (await createTalkGenerationRunId(ctx, { talkId })))
+      : undefined;
 
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
       ...(confirmCost ? { confirm: true, continueDraft } : {}),
+      ...(generationRunId ? { generationRunId } : {}),
       mediaUrl: talk.mediaUrl,
       runId,
       talkId,

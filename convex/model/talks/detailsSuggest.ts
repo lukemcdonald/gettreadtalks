@@ -70,19 +70,39 @@ export const talkDetailsGenerator = {
 
 async function setSuggestions(
   ctx: ActionCtx,
-  args: { talkId: Id<'talks'>; value: TalkDetailSuggestions }
-) {
-  await ctx.runMutation(internal.talks.updateTalkDetailSuggestions, args);
+  args: {
+    generationRunId?: string;
+    talkId: Id<'talks'>;
+    value: TalkDetailSuggestions;
+  }
+): Promise<boolean> {
+  return await ctx.runMutation(
+    internal.talks.updateTalkDetailSuggestions,
+    args
+  );
 }
 
 /** Generates and stores suggestions, replacing earlier ones. Never writes a talk field. */
 export async function saveSuggestedTalkDetails(
   ctx: ActionCtx,
-  args: { source: TalkDetailsSource; talkId: Id<'talks'> }
+  args: {
+    generationRunId?: string;
+    source: TalkDetailsSource;
+    talkId: Id<'talks'>;
+  }
 ) {
-  const { source, talkId } = args;
+  const { generationRunId, source, talkId } = args;
 
-  await setSuggestions(ctx, { talkId, value: { status: 'pending' } });
+  // A canceled run stops here, before paying for the model call.
+  if (
+    !(await setSuggestions(ctx, {
+      generationRunId,
+      talkId,
+      value: { status: 'pending' },
+    }))
+  ) {
+    return { status: 'canceled' as const };
+  }
 
   // Any throw after the pending write must end in failed, or Suggest details shows pending forever.
   try {
@@ -104,11 +124,13 @@ export async function saveSuggestedTalkDetails(
     const generatedAt = Date.now();
 
     await setSuggestions(ctx, {
+      generationRunId,
       talkId,
       value: {
         format: parseTalkFormat(generated.format.trim()),
         generatedAt,
         scripture: generated.scripture.trim() || undefined,
+        speakerName: generated.speakerName.trim() || undefined,
         status: 'ready',
         title: source.sourceTitle.trim() || generated.title.trim() || undefined,
         topicIds,
@@ -119,7 +141,11 @@ export async function saveSuggestedTalkDetails(
   } catch {
     const message = DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR;
 
-    await setSuggestions(ctx, { talkId, value: { message, status: 'failed' } });
+    await setSuggestions(ctx, {
+      generationRunId,
+      talkId,
+      value: { message, status: 'failed' },
+    });
 
     return { message, status: 'failed' as const };
   }
@@ -154,10 +180,14 @@ export const suggestTalkDetails = action({
       };
     }
 
-    return await saveSuggestedTalkDetails(ctx, {
+    const result = await saveSuggestedTalkDetails(ctx, {
       source: { ...source, transcript: source.transcript },
       talkId,
     });
+
+    return result.status === 'canceled'
+      ? { message: DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR, status: 'failed' }
+      : result;
   },
   returns: v.union(
     v.object({ message: v.string(), status: v.literal('failed') }),

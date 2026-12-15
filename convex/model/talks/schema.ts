@@ -22,6 +22,8 @@ export const talkFields = {
   draftSummary: v.optional(v.string()),
   featured: v.optional(v.boolean()),
   format: v.optional(talkFormat),
+  /** The generation run allowed to write drafts; canceling clears it so a stale run's saves are dropped. */
+  generationRunId: v.optional(v.string()),
   /** Set when a talkTranscripts row exists, so listings skip reading transcript text. */
   hasTranscript: v.optional(v.boolean()),
   mediaUrl: v.string(),

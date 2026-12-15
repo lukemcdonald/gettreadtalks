@@ -331,6 +331,12 @@ describe('getTalkGenerationStatus', () => {
     });
   });
 
+  it('shows a canceled transcript fetch as not fetched, not failed', () => {
+    expect(status({ fetch: { status: 'canceled' } }).transcript).toEqual({
+      kind: 'missing',
+    });
+  });
+
   it('maps study progress from hasBody, not study text', () => {
     expect(
       status({

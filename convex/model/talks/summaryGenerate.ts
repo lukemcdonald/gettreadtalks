@@ -256,6 +256,7 @@ export const talkSummaryGenerator = {
 export async function saveGeneratedTalkSummary(
   ctx: ActionCtx,
   args: {
+    generationRunId?: string;
     source: TalkSummaryWithTranscript;
     talkId: Id<'talks'>;
   }
@@ -275,6 +276,7 @@ export async function saveGeneratedTalkSummary(
 
   try {
     await ctx.runMutation(internal.talks.updateGeneratedTalkSummary, {
+      generationRunId: args.generationRunId,
       generator: TALK_SUMMARY_MODEL,
       summary: generated.summary,
       talkId: args.talkId,

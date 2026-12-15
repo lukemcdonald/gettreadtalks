@@ -76,6 +76,7 @@ export const talkStudyGenerator = {
 export async function saveGeneratedTalkStudy(
   ctx: ActionCtx,
   args: {
+    generationRunId?: string;
     source: TalkSummaryWithTranscript;
     talkId: Id<'talks'>;
   }
@@ -96,6 +97,7 @@ export async function saveGeneratedTalkStudy(
   try {
     await ctx.runMutation(internal.talkFeatures.saveTalkFeatureDraft, {
       body,
+      generationRunId: args.generationRunId,
       kind: 'study',
       talkId: args.talkId,
     });

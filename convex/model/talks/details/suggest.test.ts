@@ -87,6 +87,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'homily',
       scripture: ' Romans 8 ',
+      speakerName: '',
       title: ' No Condemnation ',
       topics: ['grace', 'made-up', 'prayer'],
     });
@@ -113,6 +114,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'sermon',
       scripture: '',
+      speakerName: '',
       title: 'Something Else',
       topics: [],
     });
@@ -134,6 +136,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'sermon',
       scripture: '',
+      speakerName: '',
       title: 'Something Else',
       topics: [],
     });
@@ -157,6 +160,7 @@ describe('suggestTalkDetails', () => {
       return Promise.resolve({
         format: '',
         scripture: '',
+        speakerName: '',
         title: '',
         topics: [],
       });
@@ -177,6 +181,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'sermon',
       scripture: '',
+      speakerName: '',
       title: '',
       topics: ['grace', 'prayer', 'hope', 'faith'],
     });
@@ -208,6 +213,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'sermon',
       scripture: 'John 3',
+      speakerName: '',
       title: 'First',
       topics: [],
     });
@@ -215,6 +221,7 @@ describe('suggestTalkDetails', () => {
     generateReturns({
       format: 'lecture',
       scripture: '',
+      speakerName: '',
       title: 'Second',
       topics: ['grace'],
     });

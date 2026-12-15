@@ -126,6 +126,7 @@ async function withDraftMocks(
     Promise.resolve({
       format: 'sermon',
       scripture: 'Romans 8',
+      speakerName: '',
       title: 'Suggested Title',
       topics: [],
     });
@@ -208,6 +209,7 @@ describe('auto draft', () => {
         return Promise.resolve({
           format: 'sermon',
           scripture: 'Romans 8',
+          speakerName: '',
           title: 'Suggested Title',
           topics: [],
         });
@@ -829,6 +831,195 @@ describe('transcript fetched before create', () => {
       expect(await loadDraft(seed.t, talkId)).toMatchObject({
         transcript: { text: FETCHED_TRANSCRIPT },
       });
+    });
+  });
+});
+
+describe('generation runs', () => {
+  async function insertTalkWithTranscript(
+    t: ConvexTest,
+    speakerId: Id<'speakers'>
+  ) {
+    return await t.run(async (ctx) => {
+      const talkId = await insertTalk(ctx, {
+        mediaUrl: YOUTUBE_URL,
+        slug: 'has-transcript',
+        speakerId,
+        status: 'draft',
+        title: 'Has Transcript',
+      });
+
+      await ctx.db.insert('talkTranscripts', {
+        source: 'youtube_captions',
+        status: 'done',
+        talkId,
+        text: FETCHED_TRANSCRIPT,
+      });
+
+      return talkId;
+    });
+  }
+
+  it('drafts from the saved transcript without fetching it again', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const fetchMock = replyWith(SUCCESS_REPLY);
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study?.body).toBe(GENERATED_STUDY);
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
+    });
+  });
+
+  it('refuses to start while a run is going', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+
+      await expect(
+        asAdmin.mutation(api.talks.startTalkGeneration, { talkId })
+      ).rejects.toMatchObject({
+        data: expect.objectContaining({
+          errorCode: ErrorCodes.VALIDATION_FAILED,
+        }),
+      });
+    });
+  });
+
+  it('keeps the summary and drops the study and details when canceled during the study', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+      const detailsGenerate = vi.fn(talkDetailsGenerator.generate);
+
+      talkDetailsGenerator.generate = detailsGenerate;
+      talkStudyGenerator.generate = async () => {
+        await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+
+        return GENERATED_STUDY;
+      };
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study).toBeNull();
+      expect(saved.talk?.draftStudy).toBeUndefined();
+      expect(saved.talk?.draftSummary).toBeUndefined();
+      expect(saved.talk?.detailSuggestions).toBeUndefined();
+      expect(detailsGenerate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('lets a run started after a cancel finish without the old run writing over it', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+      let calls = 0;
+
+      talkStudyGenerator.generate = async () => {
+        calls += 1;
+
+        if (calls === 1) {
+          await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+          await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+
+          return 'Old study.';
+        }
+
+        return 'New study.';
+      };
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.study?.body).toBe('New study.');
+      expect(saved.talk?.draftStudy).toBeUndefined();
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
+    });
+  });
+
+  it('stores the speaker name the details step suggests', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+
+      talkDetailsGenerator.generate = () =>
+        Promise.resolve({
+          format: '',
+          scripture: '',
+          speakerName: 'John Owen',
+          title: '',
+          topics: [],
+        });
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.detailSuggestions?.speakerName).toBe('John Owen');
+    });
+  });
+
+  it('runs the whole chain for a draft with only a media URL', async () => {
+    await withDraftMocks(async ({ asAdmin, t }) => {
+      replyWith({ ...SUCCESS_REPLY, title: 'Video Title' });
+      const talkId = await asAdmin.mutation(api.talks.createTalk, {
+        mediaUrl: YOUTUBE_URL,
+      });
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study?.body).toBe(GENERATED_STUDY);
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
+    });
+  });
+
+  it('resumes the same transcript job after a cancel and a new run', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const fetchMock = replyWith(
+        {
+          jobId: 'job-1',
+          mediaUrl: YOUTUBE_URL,
+          retryAfter: Date.now() + 15_000,
+          status: 'processing',
+        },
+        SUCCESS_REPLY
+      );
+      const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
+
+      // Only the first call runs; the resume waits on its timer.
+      vi.runOnlyPendingTimers();
+      await t.finishInProgressScheduledFunctions();
+      await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        jobId: 'job-1',
+        status: 'canceled',
+      });
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(fetchMock.mock.calls.map((call) => call[2]?.jobId)).toEqual([
+        undefined,
+        'job-1',
+      ]);
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
     });
   });
 });
