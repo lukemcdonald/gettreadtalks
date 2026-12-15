@@ -1,7 +1,6 @@
 'use client';
 
 import type { EditorSaveState } from '@/components/editor-shell';
-import type { SuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import type { TalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import type { TalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import type { TalkEditorPart } from '@/features/talks/components/use-talk-editor';
@@ -53,27 +52,30 @@ export function hasTalkEditorAttention({
 }
 
 export function TalkEditorActions({
+  generation,
+  isGenerateDisabled,
   isPending,
   mainAction,
   onMainAction,
   onSaveDraft,
   onUnpublish,
   saveState,
-  suggest,
   talk,
   testId,
 }: {
+  generation: NonNullable<TalkPipeline>['generation'] | undefined;
+  isGenerateDisabled: boolean;
   isPending: boolean;
   mainAction: TalkMainAction;
   onMainAction: () => void;
   onSaveDraft: () => void;
   onUnpublish: () => Promise<unknown>;
   saveState: EditorSaveState;
-  suggest: SuggestTalkDetails;
   talk: Pick<Talk, '_id' | 'status' | 'title'>;
   testId: string;
 }) {
   const isDraft = mainAction === 'publish';
+  const isRunning = generation?.isRunning ?? false;
 
   return (
     <ContentActionsGroup
@@ -85,10 +87,17 @@ export function TalkEditorActions({
           onClick: onSaveDraft,
         },
         {
-          description: suggest.statusText ?? 'Title, topics and scripture',
-          disabled: suggest.isDisabled,
-          label: 'Suggest details',
-          onClick: suggest.handleSuggest,
+          description: 'Transcript, summary, study and details',
+          disabled: isGenerateDisabled || !generation || generation.isPending,
+          hidden: isRunning,
+          label: 'Generate',
+          onClick: () => generation?.start(),
+        },
+        {
+          disabled: generation?.isPending,
+          hidden: !isRunning,
+          label: 'Cancel generation',
+          onClick: () => generation?.cancel(),
         },
       ]}
       className="w-full"
@@ -177,13 +186,11 @@ export function TalkEditorSidebar({
   isPublishBlocked,
   onShowFailedPart,
   pipeline,
-  suggestStatus,
 }: TalkEditorAttention & {
   actions: ReactNode;
   children: ReactNode;
   isPublished: boolean;
   onShowFailedPart: () => void;
-  suggestStatus: string | null;
 }) {
   return (
     <div className="flex w-full flex-col gap-4">
@@ -210,15 +217,6 @@ export function TalkEditorSidebar({
         {actionError ? (
           <p className="text-destructive" role="alert">
             {actionError}
-          </p>
-        ) : null}
-        {suggestStatus ? (
-          <p
-            aria-live="polite"
-            className="text-muted-foreground"
-            data-testid="suggest-details-status"
-          >
-            {suggestStatus}
           </p>
         ) : null}
         {pipeline?.alerts.map(({ isError, message }) => (

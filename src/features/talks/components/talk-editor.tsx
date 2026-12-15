@@ -25,7 +25,6 @@ import {
   EditTalkTranscriptPanel,
   TalkTranscriptSection,
 } from '@/features/talks/components/edit-talk-transcript-panel';
-import { useSuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import { TalkEditorMobileBar } from '@/features/talks/components/talk-editor-mobile-bar';
 import {
   TalkEditorActions,
@@ -77,7 +76,9 @@ export function TalkEditor({
   });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   // Generation reads the saved talk, so an unsaved URL does not count.
-  const canGenerate = hasTalkTranscriptSource(talk.mediaUrl);
+  const isGenerateDisabled =
+    mediaUrl.trim() !== talk.mediaUrl.trim() ||
+    !(summary.hasTranscript || hasTalkTranscriptSource(talk.mediaUrl));
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
   const isPublished = talk.status === 'published';
@@ -97,11 +98,6 @@ export function TalkEditor({
     isStudyReviewed:
       tabs.hasOpenedStudy || study.feature?.manuallyEditedAt !== undefined,
     onShowTab: showTab,
-    talkId: talk._id,
-  });
-  const suggest = useSuggestTalkDetails({
-    form: details.form,
-    hasTranscript: summary.hasTranscript,
     talkId: talk._id,
   });
 
@@ -124,13 +120,14 @@ export function TalkEditor({
   function renderActions(testId: string) {
     return (
       <TalkEditorActions
+        generation={pipeline?.generation}
+        isGenerateDisabled={isGenerateDisabled}
         isPending={isMainActionPending}
         mainAction={mainAction}
         onMainAction={handleMainAction}
         onSaveDraft={editor.handleSave}
         onUnpublish={editor.handleUnpublish}
         saveState={saveState}
-        suggest={suggest}
         talk={talk}
         testId={testId}
       />
@@ -142,7 +139,6 @@ export function TalkEditor({
       {...attention}
       actions={renderActions('editor-save')}
       isPublished={isPublished}
-      suggestStatus={suggest.statusText ?? null}
       onShowFailedPart={() => {
         if (failedPart) {
           showTab(TALK_EDITOR_PART_TAB[failedPart]);
@@ -153,13 +149,7 @@ export function TalkEditor({
         <TalkProgressSection onShowTab={showTab} pipeline={pipeline} />
       ) : null}
       {tabs.tab === 'study' ? (
-        <TalkStudySection
-          canGenerate={canGenerate}
-          hasTranscript={summary.hasTranscript}
-          isTalkPublished={isPublished}
-          study={study}
-          talkId={talk._id}
-        />
+        <TalkStudySection isTalkPublished={isPublished} />
       ) : null}
       {tabs.tab === 'transcript' ? (
         <TalkTranscriptSection
@@ -214,14 +204,7 @@ export function TalkEditor({
                 talkId={talk._id}
                 topics={topics}
               />
-              <TalkSummaryFields
-                canGenerate={canGenerate}
-                form={summary.form}
-                hasTranscript={summary.hasTranscript}
-                onFlagsChange={summary.handleFlagsChange}
-                summaryFlags={summary.summaryFlags}
-                talkId={talk._id}
-              />
+              <TalkSummaryFields form={summary.form} />
             </form>
           ) : null}
           {tabs.tab === 'study' ? <EditTalkStudyPanel study={study} /> : null}

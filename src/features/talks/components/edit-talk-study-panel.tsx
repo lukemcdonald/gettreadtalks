@@ -9,10 +9,8 @@ import { useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import { ActionsGroup } from '@/components/actions-group';
 import {
   Button,
-  ConfirmDialog,
   Field,
   FieldError,
   FormError,
@@ -23,7 +21,6 @@ import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
-import { useTalkStudyGenerate } from '@/features/talks/components/talk-study-generate';
 import { talkFeatureFormSchema } from '@/features/talks/schemas/talk-study-form';
 
 const EMPTY_STUDY_FEATURE: TalkFeatureFormData = { body: '' };
@@ -223,51 +220,13 @@ export function EditTalkStudyPanel({
 }
 
 export function TalkStudySection({
-  canGenerate,
-  hasTranscript,
   isTalkPublished,
-  study: { body, feature, setIsEditing },
-  talkId,
 }: {
-  canGenerate: boolean;
-  hasTranscript: boolean;
   isTalkPublished: boolean;
-  study: TalkStudyPanelState;
-  talkId: TalkId;
 }) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const generate = useTalkStudyGenerate({
-    canGenerate,
-    hasTranscript,
-    onGenerated: () => {
-      setIsEditing(false);
-    },
-    talkId,
-  });
-  const hasBody = Boolean(body?.trim());
-  // Generating replaces what is saved or typed, so either one needs a confirm.
-  const hasStudy = hasBody || Boolean(feature?.body?.trim());
-
   return (
     <section aria-label="Study" className="flex flex-col gap-3">
       <h2 className="text-sm font-medium">Study</h2>
-      <ActionsGroup
-        className="w-full"
-        menuItems={[
-          {
-            description: hasStudy ? 'Replaces the current study' : undefined,
-            disabled: generate.isDisabled,
-            label: hasStudy ? 'Generate again' : 'Generate study',
-            onClick: () => {
-              if (hasStudy) {
-                setConfirmOpen(true);
-              } else {
-                generate.handleGenerate();
-              }
-            },
-          },
-        ]}
-      />
       <p
         className="text-muted-foreground text-sm"
         data-testid="study-live-note"
@@ -276,26 +235,6 @@ export function TalkStudySection({
           ? 'Live on the talk page.'
           : 'Goes live when the talk is published.'}
       </p>
-      {generate.statusText ? (
-        <p
-          aria-live="polite"
-          className="text-muted-foreground text-sm"
-          data-testid="generate-study-status"
-        >
-          {generate.statusText}
-        </p>
-      ) : null}
-      <ConfirmDialog
-        confirmLabel="Generate again"
-        description="This replaces the current study with a new draft."
-        onConfirm={() => {
-          setConfirmOpen(false);
-          generate.handleGenerate();
-        }}
-        onOpenChange={setConfirmOpen}
-        open={confirmOpen}
-        title="Generate the study again?"
-      />
     </section>
   );
 }

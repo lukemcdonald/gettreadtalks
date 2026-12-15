@@ -53,53 +53,26 @@ const needsConfirmation = {
   message: 'Needs confirmation.',
 } as const;
 
-describe('TalkTranscriptFetch cost confirmation', () => {
-  it('offers Generate with the estimate and the local hint, not a failure', async () => {
-    const { click } = renderRow(needsConfirmation);
+describe('TalkTranscriptFetch', () => {
+  it('shows the cost and the local hint, not a failure, while waiting for confirmation', () => {
+    renderRow(needsConfirmation);
 
     expect(screen.getByTestId('transcript-status')).not.toHaveTextContent(
       'Failed'
     );
     expect(screen.getByTestId('transcript-local-hint')).toBeInTheDocument();
-    expect(screen.queryByTestId('get-transcript')).toBeNull();
-
-    const generate = screen.getByTestId('generate-transcript');
-
-    expect(generate).toHaveAccessibleName(/42 credits/u);
-    await click(generate);
-
-    expect(mutate).toHaveBeenCalledTimes(1);
-    expect(mutate).toHaveBeenCalledWith({
-      confirmCost: true,
-      confirmRefetch: false,
-      talkId,
-    });
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
-  it('makes Generate the only action when a transcript is saved', async () => {
-    const { click } = renderRow(needsConfirmation, true);
+  it('confirms before fetching a saved transcript again', async () => {
+    const { click } = renderRow({ status: 'success' }, true);
 
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    await click(screen.getByTestId('generate-transcript'));
+    await click(screen.getByRole('button', { name: 'Fetch again' }));
 
-    expect(mutate).toHaveBeenCalledWith({
-      confirmCost: true,
-      confirmRefetch: true,
-      talkId,
-    });
-  });
+    expect(mutate).not.toHaveBeenCalled();
 
-  it('offers no Generate when over budget and keeps Get disabled', () => {
-    vi.useFakeTimers({ now: creditsResetAt - 60_000, toFake: ['Date'] });
-    renderRow({
-      cost: { creditsLeft: 30, creditsResetAt, estimatedCredits: 84 },
-      errorCode: 'OVER_BUDGET',
-      message: 'Over budget.',
-      retryAfter: creditsResetAt,
-    });
-    vi.useRealTimers();
+    await click(screen.getByRole('button', { name: 'Re-fetch' }));
 
-    expect(screen.queryByTestId('generate-transcript')).toBeNull();
-    expect(screen.getByTestId('get-transcript')).toBeDisabled();
+    expect(mutate).toHaveBeenCalledWith({ confirmRefetch: true, talkId });
   });
 });

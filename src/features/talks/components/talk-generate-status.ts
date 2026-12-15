@@ -46,12 +46,13 @@ export interface TalkGenerationStage {
 }
 
 export interface TalkGenerationStatus {
+  details: TalkGenerationStage;
   study: TalkGenerationStage;
   summary: TalkGenerationStage;
   transcript: TalkGenerationStage;
 }
 
-export function isTalkDraftStatus(value: string | null | undefined) {
+function isTalkDraftStatus(value: string | null | undefined) {
   return (
     value !== undefined && value !== null && TALK_DRAFT_STATUS_TEXT.has(value)
   );
@@ -59,35 +60,6 @@ export function isTalkDraftStatus(value: string | null | undefined) {
 
 function isTalkServiceOff(draft: string | null | undefined) {
   return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
-}
-
-export function getTalkGenerateIdleStatus(
-  canGenerate: boolean,
-  error: string | null
-) {
-  if (error) {
-    return error;
-  }
-
-  if (!canGenerate) {
-    return NO_TRANSCRIPT_SOURCE_MESSAGE;
-  }
-
-  return null;
-}
-
-export function getTalkGeneratePendingLabel(
-  canGenerate: boolean,
-  hasTranscript: boolean,
-  kind: 'study' | 'summary'
-) {
-  const label = kind === 'summary' ? 'summary' : 'study';
-
-  if (canGenerate && !hasTranscript) {
-    return `Getting transcript and generating ${label}...`;
-  }
-
-  return `Generating ${label}...`;
 }
 
 export function formatTalkCreateGenerationHint(mediaUrl: string) {
@@ -275,7 +247,27 @@ function getStudyStage({
   return { kind: 'missing' };
 }
 
+function getDetailsStage(
+  suggestions: { message?: string; status: string } | undefined
+): TalkGenerationStage {
+  switch (suggestions?.status) {
+    case 'pending': {
+      return { kind: 'generating' };
+    }
+    case 'ready': {
+      return { kind: 'ready' };
+    }
+    case 'failed': {
+      return { kind: 'failed', message: suggestions.message };
+    }
+    default: {
+      return { kind: 'missing' };
+    }
+  }
+}
+
 export function getTalkGenerationStatus({
+  detailSuggestions,
   draftStudy,
   draftSummary,
   fetch,
@@ -284,6 +276,7 @@ export function getTalkGenerationStatus({
   study,
   summary,
 }: {
+  detailSuggestions?: { message?: string; status: string };
   draftStudy?: string;
   draftSummary?: string;
   fetch: TranscriptFetchStageInput | null;
@@ -306,6 +299,7 @@ export function getTalkGenerationStatus({
   });
 
   return {
+    details: getDetailsStage(detailSuggestions),
     study: getStudyStage({
       draft: studyDraft,
       hasBody: Boolean(study?.hasBody),

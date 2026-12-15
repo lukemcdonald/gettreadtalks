@@ -105,6 +105,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'waiting' },
       summary: { kind: 'generating' },
       transcript: { kind: 'ready' },
@@ -120,6 +121,7 @@ describe('getTalkGenerationStatus', () => {
         study: { hasBody: true },
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'draft' },
       summary: { kind: 'draft' },
       transcript: { kind: 'ready' },
@@ -133,6 +135,7 @@ describe('getTalkGenerationStatus', () => {
         summary: 'Saved summary.',
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'draft' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
@@ -148,6 +151,7 @@ describe('getTalkGenerationStatus', () => {
         },
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: {
@@ -164,6 +168,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: {
         kind: 'failed',
         message: 'Study service returned an error.',
@@ -209,6 +214,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: 'not a url',
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'unavailable' },
       summary: { kind: 'unavailable' },
       transcript: { kind: 'unavailable' },
@@ -222,6 +228,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: false,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'fetching' },
@@ -235,6 +242,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'ready' },
@@ -252,6 +260,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'unavailable' },
       summary: { kind: 'unavailable' },
       transcript: { kind: 'unavailable', message: 'Unsupported.' },
@@ -270,6 +279,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'ready' },
@@ -285,6 +295,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'off', message: 'Study service is not configured.' },
       summary: { kind: 'off', message: 'Summary service is not configured.' },
       transcript: { kind: 'ready' },
@@ -317,6 +328,7 @@ describe('getTalkGenerationStatus', () => {
         summary: 'Saved summary.',
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'draft' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
@@ -325,10 +337,26 @@ describe('getTalkGenerationStatus', () => {
 
   it('leaves idle YouTube talks missing instead of inventing a queue', () => {
     expect(status()).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'missing' },
     });
+  });
+
+  it('maps detail suggestions to the details stage', () => {
+    expect(status().details).toEqual({ kind: 'missing' });
+    expect(
+      status({ detailSuggestions: { status: 'pending' } }).details
+    ).toEqual({ kind: 'generating' });
+    expect(status({ detailSuggestions: { status: 'ready' } }).details).toEqual({
+      kind: 'ready',
+    });
+    expect(
+      status({
+        detailSuggestions: { message: 'Could not suggest.', status: 'failed' },
+      }).details
+    ).toEqual({ kind: 'failed', message: 'Could not suggest.' });
   });
 
   it('shows a canceled transcript fetch as not fetched, not failed', () => {
@@ -367,6 +395,7 @@ describe('getTalkGenerationStatus', () => {
 
 describe('getTalkNextStep', () => {
   const settled = {
+    details: { kind: 'missing' },
     study: { kind: 'missing' },
     summary: { kind: 'saved' },
     transcript: { kind: 'ready' },
@@ -464,6 +493,7 @@ describe('getTalkNextStep', () => {
     expect(
       nextStep({
         stages: {
+          details: { kind: 'missing' },
           study: { kind: 'unavailable' },
           summary: { kind: 'unavailable' },
           transcript: { kind: 'unavailable' },

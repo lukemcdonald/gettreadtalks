@@ -12,7 +12,6 @@ import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/promp
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import {
   formatTranscriptFetchFailure,
-  formatTranscriptGenerateLabel,
   hasTalkTranscriptSource,
   isTranscriptFetchAwaitingConfirmation,
 } from '@/features/talks/utils';
@@ -71,7 +70,7 @@ function TalkTranscriptFetchControls({
   showLabel: boolean;
   talkId: TalkId;
 }) {
-  const { canFetch, confirmCost, error, fetch, startFetch, startRefetch } =
+  const { canFetch, error, fetch, startRefetch } =
     useTalkTranscriptFetchActions(talkId);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const saved = hasTranscript || fetch?.status === 'success';
@@ -79,16 +78,8 @@ function TalkTranscriptFetchControls({
   const statusText = getTranscriptFetchStatusText(fetch, saved);
   const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
-  function handleGet() {
-    startFetch();
-  }
-
   function handleRefetch() {
     setConfirmOpen(true);
-  }
-
-  function handleGenerate() {
-    confirmCost(saved);
   }
 
   return (
@@ -102,30 +93,6 @@ function TalkTranscriptFetchControls({
         >
           {statusText}
         </p>
-        {awaitingConfirmation ? (
-          <Button
-            data-testid="generate-transcript"
-            disabled={disabled}
-            onClick={handleGenerate}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            {formatTranscriptGenerateLabel(fetch?.cost)}
-          </Button>
-        ) : null}
-        {saved || awaitingConfirmation ? null : (
-          <Button
-            data-testid="get-transcript"
-            disabled={disabled}
-            onClick={handleGet}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Get
-          </Button>
-        )}
         {saved && !awaitingConfirmation ? (
           <Button
             disabled={disabled}

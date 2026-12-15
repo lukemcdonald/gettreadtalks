@@ -88,6 +88,7 @@ vi.mock('@/features/speakers/actions/create-speaker', () => ({
 }));
 
 const speakerId = 'speakers:example' as Talk['speakerId'];
+const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 
 const talk = {
   _creationTime: 0,
@@ -126,6 +127,7 @@ function renderEditor({
   detailSuggestions?: Talk['detailSuggestions'];
   draftStudy?: string;
   draftSummary?: string;
+  mediaUrl?: string;
   speakerId?: Talk['speakerId'];
   status?: Talk['status'];
 } = {}) {
@@ -209,38 +211,6 @@ describe('TalkEditor', () => {
     updateTalkFeatureAction.mockReset();
     updateTalkTranscript.mockReset();
     vi.spyOn(toastManager, 'add');
-  });
-
-  it('fills suggested details as unsaved edits and explains a disabled Suggest details', async () => {
-    const { click } = renderEditor({
-      detailSuggestions: {
-        scripture: 'Romans 8',
-        status: 'ready',
-        title: 'No Condemnation',
-      },
-    });
-
-    await openMenu(click);
-
-    const suggest = screen.getByRole('menuitem', { name: /^Suggest details/u });
-
-    expect(suggest).toHaveAttribute('data-disabled');
-    expect(suggest).toHaveTextContent('Suggest details needs a transcript.');
-
-    await click(screen.getByRole('button', { name: 'Use suggested title' }));
-    await click(
-      screen.getByRole('button', { name: 'Use suggested scripture' })
-    );
-
-    expect(screen.getByLabelText(/^Title/u)).toHaveValue('No Condemnation');
-    expect(screen.getByRole('textbox', { name: /Scripture/u })).toHaveValue(
-      'Romans 8'
-    );
-    expect(mainButton()).toHaveAttribute('data-save-state', 'dirty');
-    expect(updateTalkAction).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('button', { name: 'Use suggested title' })
-    ).toBeNull();
   });
 
   it('saves a published talk once, shows Saved and returns to idle', async () => {
@@ -570,6 +540,51 @@ describe('TalkEditor', () => {
     expect(mainButton()).toHaveTextContent('Publish');
   });
 
+  it('offers Generate, not Cancel, when no run is going', async () => {
+    loadPipeline();
+    const { click } = renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    await openMenu(click);
+
+    expect(screen.getByRole('menuitem', { name: /^Generate/u })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /^Cancel/u })).toBeNull();
+  });
+
+  it('offers Cancel, not Generate, while a stage is running', async () => {
+    loadPipeline({ fetch: { status: 'pending' } });
+    const { click } = renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    await openMenu(click);
+
+    expect(
+      screen.getByRole('menuitem', { name: /^Cancel generation/u })
+    ).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /^Generate/u })).toBeNull();
+  });
+
+  it('holds Generate while a new media URL is unsaved', async () => {
+    loadPipeline();
+    const { clear, click, type } = renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    await clear(screen.getByRole('textbox', { name: /Media URL/u }));
+    await type(
+      screen.getByRole('textbox', { name: /Media URL/u }),
+      'https://www.youtube.com/watch?v=other'
+    );
+    await openMenu(click);
+
+    expect(
+      screen.getByRole('menuitem', { name: /^Generate/u })
+    ).toHaveAttribute('data-disabled');
+  });
+
+  it('has no Generate summary button on the content tab', () => {
+    loadPipeline();
+    renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    expect(screen.queryByTestId('generate-summary')).toBeNull();
+  });
+
   it('keeps a draft with no speaker unpublished, flags Speaker and focuses it', async () => {
     saveSucceeds();
     const { click } = renderEditor({ speakerId: undefined });
@@ -688,68 +703,6 @@ describe('TalkEditor', () => {
         { name: 'Fetch again' }
       )
     ).toBeNull();
-  });
-
-  it('shows the Suggest details outcome under the actions', () => {
-    renderEditor();
-
-    expect(screen.getByTestId('suggest-details-status')).toHaveTextContent(
-      'Suggest details needs a transcript.'
-    );
-  });
-
-  it('generates the study again after confirming', async () => {
-    setStudy({ body: '## Study' });
-    queryResults.set('talks:getTalk', {
-      ...talk,
-      mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-    });
-    const { click } = render(
-      <TalkEditor
-        collections={[]}
-        hasTranscript
-        speakers={[]}
-        talk={{
-          ...talk,
-          mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-        }}
-        topics={[]}
-      />
-    );
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-    await openMenu(
-      click,
-      within(sidebar()).getByRole('region', { name: 'Study' })
-    );
-    await click(screen.getByRole('menuitem', { name: /Generate again/u }));
-
-    expect(generateStudy).not.toHaveBeenCalled();
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'Generate the study again?',
-    });
-
-    await click(within(dialog).getByRole('button', { name: 'Generate again' }));
-
-    await waitFor(() => {
-      expect(generateStudy).toHaveBeenCalledWith({ talkId: talk._id });
-    });
-  });
-
-  it('reads Off for a missing summary service and keeps Generate to retry', () => {
-    loadPipeline();
-    renderEditor({ draftSummary: 'Summary service is not configured.' });
-
-    expect(screen.getByTestId('talk-pipeline-summary')).toHaveTextContent(
-      'SummaryOff'
-    );
-    expect(
-      screen.getByRole('button', { name: 'Why is Summary off?' })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByTestId('talk-pipeline-action')).toBeNull();
-    expect(screen.getByTestId('generate-summary')).toBeEnabled();
   });
 
   it('retries a failed transcript fetch from the next step', async () => {
