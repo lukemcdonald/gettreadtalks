@@ -13,6 +13,7 @@ import {
   DateField,
   FeaturedField,
   NumberField,
+  PublicPathLink,
   SelectField,
   TextField,
   UrlField,
@@ -41,6 +42,8 @@ interface TalkFormFieldsProps {
   collections: CollectionListItem[];
   form: UseFormReturn<TalkFormData>;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
+  /** Set once published; shown under Slug. */
+  publicPath?: string;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];
 }
@@ -96,6 +99,7 @@ export function TalkFormFields({
   collections,
   form,
   onSpeakerCreated,
+  publicPath,
   speakers,
   topics,
 }: TalkFormFieldsProps) {
@@ -112,7 +116,9 @@ export function TalkFormFields({
 
       <TextField
         control={control}
-        description="Changing this will change the talk URL"
+        description={
+          publicPath ? <PublicPathLink path={publicPath} /> : undefined
+        }
         label="Slug"
         name="slug"
       />
@@ -158,7 +164,6 @@ export function TalkFormFields({
       <DateField
         control={control}
         data-testid="publish-date"
-        description="Defaults to today when first published. Cannot be in the future."
         label="Publish date"
         name="publishedAt"
       />

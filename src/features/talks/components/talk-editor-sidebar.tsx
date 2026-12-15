@@ -65,6 +65,7 @@ export function TalkEditorActions({
   saveState,
   talk,
   testId,
+  viewUrl,
 }: {
   generation: NonNullable<TalkPipeline>['generation'] | undefined;
   isGenerateDisabled: boolean;
@@ -76,6 +77,7 @@ export function TalkEditorActions({
   saveState: EditorSaveState;
   talk: Pick<Talk, '_id' | 'status' | 'title'>;
   testId: string;
+  viewUrl?: string;
 }) {
   const isDraft = mainAction === 'publish';
   const isRunning = generation?.isRunning ?? false;
@@ -116,6 +118,7 @@ export function TalkEditorActions({
         saveState,
         testId,
       }}
+      viewUrl={viewUrl}
     />
   );
 }

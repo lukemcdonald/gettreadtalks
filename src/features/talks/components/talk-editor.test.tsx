@@ -585,6 +585,44 @@ describe('TalkEditor', () => {
     expect(screen.queryByTestId('generate-summary')).toBeNull();
   });
 
+  it('links a published talk to its public page and offers View', async () => {
+    queryResults.set('talks:getTalk', { ...talk, status: 'published' });
+    const { click } = render(
+      <TalkEditor
+        collections={[]}
+        speakers={[
+          {
+            _id: speakerId as NonNullable<Talk['speakerId']>,
+            firstName: 'John',
+            lastName: 'Owen',
+            slug: 'john-owen',
+          },
+        ]}
+        talk={{ ...talk, status: 'published' }}
+        topics={[]}
+      />
+    );
+
+    expect(screen.getByTestId('public-path-link')).toHaveAttribute(
+      'href',
+      '/talks/john-owen/the-cross'
+    );
+
+    await openMenu(click);
+
+    expect(screen.getByRole('menuitem', { name: 'View' })).toBeVisible();
+  });
+
+  it('has no public link or View on a draft talk', async () => {
+    const { click } = renderEditor();
+
+    expect(screen.queryByTestId('public-path-link')).toBeNull();
+
+    await openMenu(click);
+
+    expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
+  });
+
   it('hides Review suggestions when no suggestion fits an empty field', () => {
     loadPipeline();
     renderEditor({ detailSuggestions: { status: 'ready', title: 'Other' } });

@@ -45,7 +45,7 @@ import {
   TALK_EDITOR_PART_TAB,
   useTalkEditor,
 } from '@/features/talks/components/use-talk-editor';
-import { hasTalkTranscriptSource } from '@/features/talks/utils';
+import { buildTalkPath, hasTalkTranscriptSource } from '@/features/talks/utils';
 
 const FORM_ID = 'talk-editor-form';
 
@@ -87,6 +87,13 @@ export function TalkEditor({
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
   const isPublished = talk.status === 'published';
+  const speakerSlug = speakers.find(
+    (speaker) => speaker._id === talk.speakerId
+  )?.slug;
+  const publicPath =
+    isPublished && speakerSlug
+      ? buildTalkPath({ slug: talk.slug, speaker: { slug: speakerSlug } })
+      : undefined;
   const mainAction = getTalkMainAction(talk.status);
   const isPublishBlocked = mainAction === 'publish' && hasDetailsErrors;
   const saveState = getEditorSaveState({
@@ -142,6 +149,7 @@ export function TalkEditor({
         saveState={saveState}
         talk={talk}
         testId={testId}
+        viewUrl={publicPath}
       />
     );
   }
@@ -216,6 +224,7 @@ export function TalkEditor({
               <TalkFormFields
                 collections={collections}
                 form={details.form}
+                publicPath={publicPath}
                 speakers={speakers}
                 topics={topics}
               />

@@ -43,6 +43,7 @@ export async function loadFormOptions() {
       firstName: speaker.firstName,
       lastName: speaker.lastName,
       role: speaker.role,
+      slug: speaker.slug,
     })),
     talks: talksResult.page.map((item) => ({
       _id: item._id,
