@@ -532,6 +532,12 @@ describe('migrateLegacyContentStatus', () => {
           speakerId,
           status: 'approved',
         }),
+        approvedBlankTitleTalkId: await insertTalk(ctx, {
+          slug: 'approved-blank-title',
+          speakerId,
+          status: 'approved',
+          title: ' ',
+        }),
         approvedClipId: await insertClip(ctx, {
           publishedAt: approvedPublishedAt,
           status: 'approved',
@@ -578,13 +584,17 @@ describe('migrateLegacyContentStatus', () => {
     expect(result).toEqual({
       clips: { deleted: 1, drafted: 1, published: 1 },
       hasMore: false,
-      talks: { deleted: 1, drafted: 3, published: 2 },
+      talks: { deleted: 1, drafted: 4, published: 2 },
     });
 
     const rows = await t.run(async (ctx) => ({
       approvedBlankMediaTalk: await ctx.db.get(
         'talks',
         ids.approvedBlankMediaTalkId
+      ),
+      approvedBlankTitleTalk: await ctx.db.get(
+        'talks',
+        ids.approvedBlankTitleTalkId
       ),
       approvedClip: await ctx.db.get('clips', ids.approvedClipId),
       approvedFutureTalk: await ctx.db.get('talks', ids.approvedFutureTalkId),
@@ -619,6 +629,7 @@ describe('migrateLegacyContentStatus', () => {
       Date.now()
     );
     expect(rows.approvedBlankMediaTalk?.status).toBe('draft');
+    expect(rows.approvedBlankTitleTalk?.status).toBe('draft');
     expect(rows.approvedFutureTalk?.status).toBe('draft');
     expect(rows.backlogTalk).toMatchObject({
       publishedAt: Date.parse('2024-04-01T00:00:00.000Z'),
