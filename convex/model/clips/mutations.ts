@@ -10,6 +10,16 @@ import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from './helpers';
 
+function assertClipPublishable(clip: { mediaUrl: string; title: string }) {
+  if (!clip.title.trim()) {
+    throwValidationError('Title is required to publish', 'title');
+  }
+
+  if (!clip.mediaUrl.trim()) {
+    throwValidationError('Media URL is required to publish', 'mediaUrl');
+  }
+}
+
 /**
  * Publish a clip. The first publish sets its publish date; later ones keep it.
  */
@@ -22,13 +32,7 @@ export const publishClip = mutation({
 
     const clip = await getOrThrow(ctx, { id: clipId, table: 'clips' });
 
-    if (!clip.title.trim()) {
-      throwValidationError('Title is required to publish', 'title');
-    }
-
-    if (!clip.mediaUrl.trim()) {
-      throwValidationError('Media URL is required to publish', 'mediaUrl');
-    }
+    assertClipPublishable(clip);
 
     await ctx.db.patch(clipId, {
       publishedAt: getPublishedAt({
@@ -104,8 +108,8 @@ export const createClip = mutation({
     const title = args.title?.trim() ?? '';
     const status = args.status ?? 'draft';
 
-    if (status === 'published' && !title) {
-      throwValidationError('Title is required to publish', 'title');
+    if (status === 'published') {
+      assertClipPublishable({ mediaUrl: args.mediaUrl, title });
     }
 
     // A draft with no title has no slug, so no public URL, until it gets one.
@@ -152,11 +156,8 @@ export const updateClip = mutation({
       updates.title = updates.title.trim();
     }
 
-    if (
-      (status ?? clip.status) === 'published' &&
-      !(updates.title ?? clip.title)
-    ) {
-      throwValidationError('Title is required to publish', 'title');
+    if ((status ?? clip.status) === 'published') {
+      assertClipPublishable({ ...clip, ...updates });
     }
 
     // A new title moves the slug; clearing a draft's title keeps the old one.

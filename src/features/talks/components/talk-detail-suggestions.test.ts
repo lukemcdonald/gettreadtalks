@@ -42,6 +42,22 @@ describe('getVisibleTalkSuggestions', () => {
     });
   });
 
+  it('hides a suggestion for a filled scripture', () => {
+    expect(
+      getVisibleTalkSuggestions(READY, { ...EMPTY_FORM, scripture: 'John 3' })
+        .scripture
+    ).toBeNull();
+  });
+
+  it('treats a whitespace-only title as empty and trims the suggestion', () => {
+    expect(
+      getVisibleTalkSuggestions(
+        { ...READY, title: '  No Condemnation  ' },
+        { ...EMPTY_FORM, title: '   ' }
+      ).title
+    ).toBe('No Condemnation');
+  });
+
   it('lists every suggestion for an empty form', () => {
     expect(getVisibleTalkSuggestions(READY, EMPTY_FORM)).toEqual({
       format: 'lecture',

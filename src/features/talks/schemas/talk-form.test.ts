@@ -96,11 +96,8 @@ function createTalkInput(format: TalkFormData['format']) {
 }
 
 describe('talk create format', () => {
-  it('starts on sermon and sends that format', () => {
-    expect(getTalkCreateFormValues().format).toBe('sermon');
-    expect(createTalkInput(getTalkCreateFormValues().format).format).toBe(
-      'sermon'
-    );
+  it('starts with no format so a suggested format can fill it', () => {
+    expect(getTalkCreateFormValues().format).toBe('');
   });
 
   it('omits an empty format', () => {

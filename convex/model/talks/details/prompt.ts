@@ -34,6 +34,7 @@ export const talkDetailsOutputSchema = z.object({
 export interface TalkDetailsPromptInput {
   scripture: string;
   sourceDescription: string;
+  sourceTitle: string;
   speaker: string;
   title: string;
   topics: { slug: string; title: string }[];
@@ -43,6 +44,7 @@ export interface TalkDetailsPromptInput {
 export function buildTalkDetailsPrompt({
   scripture,
   sourceDescription,
+  sourceTitle,
   speaker,
   title,
   topics,
@@ -51,6 +53,7 @@ export function buildTalkDetailsPrompt({
   return [
     `current title: ${title.trim() || '(empty)'}`,
     `speaker: ${speaker.trim() || '(unknown)'}`,
+    ...(sourceTitle.trim() ? [`video title: ${sourceTitle.trim()}`] : []),
     `current scripture: ${scripture.trim() || '(empty)'}`,
     'topics (slug: title):',
     ...topics.map((topic) => `${topic.slug}: ${topic.title}`),

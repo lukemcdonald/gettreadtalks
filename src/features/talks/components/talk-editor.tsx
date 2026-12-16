@@ -170,7 +170,10 @@ export function TalkEditor({
         <TalkProgressSection onShowTab={showTab} pipeline={pipeline} />
       ) : null}
       {tabs.tab === 'study' ? (
-        <TalkStudySection isTalkPublished={isPublished} />
+        <TalkStudySection
+          hasStudy={Boolean(study.feature?.body.trim())}
+          isTalkPublished={isPublished}
+        />
       ) : null}
       {tabs.tab === 'transcript' ? (
         <TalkTranscriptSection

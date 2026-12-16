@@ -283,15 +283,15 @@ export function useTalkEditor({
     const missing = getMissingPublishFields(details.form.getValues());
 
     if (missing.length > 0) {
-      for (const [index, { message, name }] of missing.entries()) {
-        details.form.setError(
-          name,
-          { message, type: 'required' },
-          { shouldFocus: index === 0 }
-        );
+      for (const { message, name } of missing) {
+        details.form.setError(name, { message, type: 'required' });
       }
 
+      // The Content fields mount after the tab switch, so focus waits a frame.
       tabs.handleTabChange('content');
+      requestAnimationFrame(() => {
+        details.form.setFocus(missing[0].name);
+      });
       return;
     }
 

@@ -219,9 +219,27 @@ export function EditTalkStudyPanel({
   );
 }
 
-export function TalkStudySection({
+function getStudyLiveNote({
+  hasStudy,
   isTalkPublished,
 }: {
+  hasStudy: boolean;
+  isTalkPublished: boolean;
+}) {
+  if (!hasStudy) {
+    return 'Not shown on the site.';
+  }
+
+  return isTalkPublished
+    ? 'Live on the talk page.'
+    : 'Goes live when the talk is published.';
+}
+
+export function TalkStudySection({
+  hasStudy,
+  isTalkPublished,
+}: {
+  hasStudy: boolean;
   isTalkPublished: boolean;
 }) {
   return (
@@ -231,9 +249,7 @@ export function TalkStudySection({
         className="text-muted-foreground text-sm"
         data-testid="study-live-note"
       >
-        {isTalkPublished
-          ? 'Live on the talk page.'
-          : 'Goes live when the talk is published.'}
+        {getStudyLiveNote({ hasStudy, isTalkPublished })}
       </p>
     </section>
   );

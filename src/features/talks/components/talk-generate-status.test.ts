@@ -105,7 +105,7 @@ describe('getTalkGenerationStatus', () => {
       })
     ).toEqual({
       details: { kind: 'missing' },
-      study: { kind: 'draft' },
+      study: { kind: 'saved' },
       summary: { kind: 'draft' },
       transcript: { kind: 'ready' },
     });
@@ -119,7 +119,7 @@ describe('getTalkGenerationStatus', () => {
       })
     ).toEqual({
       details: { kind: 'missing' },
-      study: { kind: 'draft' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -295,7 +295,7 @@ describe('getTalkGenerationStatus', () => {
         summary: 'Saved summary.',
       })
     ).toMatchObject({
-      study: { kind: 'draft' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
     });
   });
@@ -312,7 +312,7 @@ describe('getTalkGenerationStatus', () => {
       })
     ).toEqual({
       details: { kind: 'missing' },
-      study: { kind: 'draft' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -355,7 +355,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
         study: { hasBody: true },
       }).study
-    ).toEqual({ kind: 'draft' });
+    ).toEqual({ kind: 'saved' });
     expect(
       status({
         fetch: { status: 'success' },
@@ -400,7 +400,7 @@ describe('getTalkNextStep', () => {
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           transcript: { kind: 'waiting' },
         },
       })
@@ -440,28 +440,28 @@ describe('getTalkNextStep', () => {
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           summary: { kind: 'off' },
         },
       })
     ).toEqual({ action: 'review', step: 'study' });
   });
 
-  it('points at a summary draft before a study draft', () => {
+  it('points at a summary draft before an unreviewed study', () => {
     expect(
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           summary: { kind: 'draft' },
         },
       })
     ).toEqual({ action: 'review', step: 'summary' });
   });
 
-  it('points at an unreviewed study draft', () => {
+  it('points at an unreviewed generated study', () => {
     expect(
-      nextStep({ stages: { ...settled, study: { kind: 'draft' } } })
+      nextStep({ stages: { ...settled, study: { kind: 'saved' } } })
     ).toEqual({ action: 'review', step: 'study' });
   });
 
@@ -470,7 +470,7 @@ describe('getTalkNextStep', () => {
     expect(
       nextStep({
         isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'draft' } },
+        stages: { ...settled, study: { kind: 'saved' } },
       })
     ).toBeNull();
     expect(
@@ -489,7 +489,7 @@ describe('getTalkNextStep', () => {
     expect(
       nextStep({
         isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'draft' } },
+        stages: { ...settled, study: { kind: 'saved' } },
       })
     ).toBeNull();
   });

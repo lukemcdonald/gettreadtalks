@@ -60,8 +60,27 @@ describe('TalkTranscriptFetch', () => {
     expect(screen.getByTestId('transcript-status')).not.toHaveTextContent(
       'Failed'
     );
+    expect(screen.getByTestId('transcript-status')).toHaveTextContent(
+      /42 credits/u
+    );
     expect(screen.getByTestId('transcript-local-hint')).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('disables Fetch again while over budget', () => {
+    vi.useFakeTimers({ now: creditsResetAt - 60_000, toFake: ['Date'] });
+    renderRow(
+      {
+        cost: { creditsLeft: 30, creditsResetAt, estimatedCredits: 84 },
+        errorCode: 'OVER_BUDGET',
+        message: 'Over budget.',
+        retryAfter: creditsResetAt,
+      },
+      true
+    );
+    vi.useRealTimers();
+
+    expect(screen.getByRole('button', { name: 'Fetch again' })).toBeDisabled();
   });
 
   it('confirms before fetching a saved transcript again', async () => {

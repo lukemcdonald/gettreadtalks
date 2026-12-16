@@ -218,7 +218,7 @@ export const getTalkBySlug = query({
     ]);
 
     const validTopics = topics.filter((topic) => topic !== null);
-    // The talk is already published here, and its study goes live with it.
+    // The study has no status of its own; whoever can view the talk sees it.
     const studyBody = studyFeature?.body.trim() ? studyFeature.body : null;
     const summary = talk.summary?.trim() ? talk.summary : null;
 

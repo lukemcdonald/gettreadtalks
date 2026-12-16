@@ -88,6 +88,14 @@ vi.mock('@/features/speakers/actions/create-speaker', () => ({
 }));
 
 const speakerId = 'speakers:example' as Talk['speakerId'];
+const SPEAKERS = [
+  {
+    _id: speakerId as NonNullable<Talk['speakerId']>,
+    firstName: 'John',
+    lastName: 'Owen',
+    slug: 'john-owen',
+  },
+];
 const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 
 const talk = {
@@ -591,14 +599,7 @@ describe('TalkEditor', () => {
     const { click } = render(
       <TalkEditor
         collections={[]}
-        speakers={[
-          {
-            _id: speakerId as NonNullable<Talk['speakerId']>,
-            firstName: 'John',
-            lastName: 'Owen',
-            slug: 'john-owen',
-          },
-        ]}
+        speakers={SPEAKERS}
         talk={{ ...talk, status: 'published' }}
         topics={[]}
       />
@@ -615,7 +616,16 @@ describe('TalkEditor', () => {
   });
 
   it('has no public link or View on a draft talk', async () => {
-    const { click } = renderEditor();
+    queryResults.set('talks:getTalk', talk);
+    // The speaker resolves, so draft status is the only reason the link is hidden.
+    const { click } = render(
+      <TalkEditor
+        collections={[]}
+        speakers={SPEAKERS}
+        talk={{ ...talk, status: 'draft' }}
+        topics={[]}
+      />
+    );
 
     expect(screen.queryByTestId('public-path-link')).toBeNull();
 

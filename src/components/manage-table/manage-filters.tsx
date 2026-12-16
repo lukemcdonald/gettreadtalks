@@ -6,7 +6,7 @@ import {
 } from '@/components/manage-table/manage-search-input';
 import { SelectFilter } from '@/components/ui/select-filter';
 
-export const manageFilterSelectClassName =
+const manageFilterSelectClassName =
   'min-w-0 flex-1 basis-0 md:w-48 md:flex-none';
 
 export function ManageFilters({

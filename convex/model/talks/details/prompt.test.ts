@@ -5,6 +5,7 @@ import { buildTalkDetailsPrompt } from './prompt';
 const INPUT = {
   scripture: '',
   sourceDescription: '',
+  sourceTitle: '',
   speaker: 'John Owen',
   title: 'Untitled',
   topics: [{ slug: 'grace', title: 'Grace' }],
@@ -20,6 +21,17 @@ describe('buildTalkDetailsPrompt', () => {
 
     expect(prompt).toContain(
       'video description (may be inaccurate; scripture hint only):\nText: Romans 8:28\ntranscript:'
+    );
+  });
+
+  it('adds the video title after the speaker for speaker matching', () => {
+    const prompt = buildTalkDetailsPrompt({
+      ...INPUT,
+      sourceTitle: 'John Piper | Romans 8',
+    });
+
+    expect(prompt).toContain(
+      'speaker: John Owen\nvideo title: John Piper | Romans 8\n'
     );
   });
 

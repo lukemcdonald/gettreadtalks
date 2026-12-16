@@ -17,6 +17,8 @@ export async function updateClipAction(data: unknown, clipId: ClipId) {
       await fetchAuthMutation(api.clips.updateClip, {
         ...stripEmptyStrings(input),
         clipId,
+        // Sent even when empty so clearing a draft's title saves.
+        title: input.title,
       });
 
       return { clipId };

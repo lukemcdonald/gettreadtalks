@@ -29,7 +29,12 @@ export const talkFormSchema = z.object({
   scripture: z.string().optional(),
   slug: z.string().trim().optional(),
   speakerId: zid('speakers').optional(),
-  title: z.string().trim(),
+  title: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || value.length >= 2, {
+      error: 'Title must be at least 2 characters',
+    }),
   topicIds: z.array(zid('topics')).default([]),
 });
 
@@ -43,7 +48,7 @@ export function getTalkCreateFormValues() {
     collectionId: undefined,
     collectionOrder: undefined,
     featured: false,
-    format: 'sermon' as const,
+    format: '' as const,
     mediaUrl: '',
     publishedAt: '',
     scripture: '',

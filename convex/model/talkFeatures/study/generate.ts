@@ -132,7 +132,8 @@ export async function generateTalkStudy(
     talkId: args.talkId,
   });
 
-  if (source.studyReviewed) {
+  // A filled study may already be live with its talk, so generation never replaces it.
+  if (source.studyReviewed || source.studyBody.trim()) {
     return toFailedResult('ALREADY_REVIEWED');
   }
 

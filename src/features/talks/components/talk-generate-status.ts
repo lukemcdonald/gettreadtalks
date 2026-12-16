@@ -211,8 +211,9 @@ function getStudyStage({
     return { kind: 'generating' };
   }
 
+  // The study has no status of its own; it goes live with the talk.
   if (hasBody) {
-    return { kind: 'draft' };
+    return { kind: 'saved' };
   }
 
   if (draft.kind === 'off' || draft.kind === 'failed') {
@@ -330,7 +331,7 @@ export function getTalkNextStep({
   }
 
   // A generated study stays a step until someone opens or edits it; it goes live with the talk.
-  if (study.kind === 'draft' && !isStudyReviewed) {
+  if (study.kind === 'saved' && !isStudyReviewed) {
     return { action: 'review', step: 'study' };
   }
 

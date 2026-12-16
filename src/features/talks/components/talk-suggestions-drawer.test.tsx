@@ -69,7 +69,15 @@ function renderDrawer({
 
   const view = render(<Harness />);
 
-  return { ...view, getValues: () => captured.form?.getValues() };
+  function getValues() {
+    if (!captured.form) {
+      throw new Error('Form not rendered');
+    }
+
+    return captured.form.getValues();
+  }
+
+  return { ...view, getValues };
 }
 
 function rowCheckbox(key: string) {
@@ -114,8 +122,8 @@ describe('TalkSuggestionsDrawer', () => {
     expect(screen.queryByTestId('talk-suggestions-drawer')).toBeNull();
   });
 
-  it('shows an unmatched speaker it cannot tick', async () => {
-    const { click, getValues } = renderDrawer({
+  it('shows an unmatched speaker it cannot tick', () => {
+    renderDrawer({
       suggestions: { speakerName: 'Charles Spurgeon', status: 'ready' },
     });
 
@@ -125,9 +133,16 @@ describe('TalkSuggestionsDrawer', () => {
     expect(rowCheckbox('speaker')).not.toBeChecked();
     expect(rowCheckbox('speaker')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByTestId('talk-suggestions-apply')).toBeDisabled();
+  });
+
+  it('closes on Cancel without applying the ticked rows', async () => {
+    const { click, getValues } = renderDrawer();
+
+    expect(rowCheckbox('title')).toBeChecked();
 
     await click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(getValues()?.speakerId).toBeUndefined();
+    expect(getValues()).toMatchObject({ scripture: '', title: '' });
+    expect(screen.queryByTestId('talk-suggestions-drawer')).toBeNull();
   });
 });

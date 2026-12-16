@@ -142,7 +142,6 @@ The good in view is being conformed to the image of the Son.
 
 Name one hard circumstance and ask to be shaped like the Son in it this week.`,
     kind: 'study' as const,
-    status: 'draft' as const,
     talkSlug: PREVIEW_TALKS.ROMANS_8.slug,
   },
   THE_PRODIGAL_SON: {
@@ -189,7 +188,6 @@ God shows his love in that while we were still sinners, Christ died for us.
 
 This week, receive one person the way the father runs: before the speech is finished.`,
     kind: 'study' as const,
-    status: 'published' as const,
     talkSlug: PREVIEW_TALKS.THE_PRODIGAL_SON.slug,
   },
 };

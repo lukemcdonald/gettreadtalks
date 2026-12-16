@@ -158,6 +158,13 @@ describe('generateStudy', () => {
       expect(draft?.status).toBeUndefined();
       expect(draft?.manuallyEditedAt).toBeUndefined();
 
+      const refusedFilled = await asAdmin.action(
+        api.talkFeatures.generateStudy,
+        { talkId }
+      );
+
+      expect(refusedFilled.status).toBe('failed');
+
       await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
         body: '## Main points\n\nHand-edited study.',
         kind: 'study',
