@@ -37,6 +37,14 @@ export function ClipFormFields({
 
   return (
     <div className="space-y-4">
+      <UrlField
+        control={control}
+        label="Media URL"
+        name="mediaUrl"
+        placeholder="https://example.com/clip.mp4"
+        required
+      />
+
       <TextField
         control={control}
         description={
@@ -45,14 +53,6 @@ export function ClipFormFields({
         label="Title"
         name="title"
         placeholder="Grace in Action"
-      />
-
-      <UrlField
-        control={control}
-        label="Media URL"
-        name="mediaUrl"
-        placeholder="https://example.com/clip.mp4"
-        required
       />
 
       <TextareaField

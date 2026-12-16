@@ -38,7 +38,14 @@ describe('CreateTalkForm', () => {
   it('creates a talk from a media URL alone', async () => {
     const { click, type } = renderForm();
 
+    expect(screen.getByTestId('editor-save')).toHaveTextContent('Create Talk');
+
     await type(screen.getByLabelText(/Media URL/u), MEDIA_URL);
+
+    expect(screen.getByTestId('editor-save')).toHaveTextContent(
+      'Create and Generate'
+    );
+
     await click(screen.getByTestId('editor-save'));
 
     await waitFor(() => {

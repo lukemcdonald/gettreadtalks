@@ -8,7 +8,7 @@ import type { TopicListItem } from '@/features/topics/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
@@ -18,6 +18,7 @@ import {
   getTalkCreateFormValues,
   talkFormSchema,
 } from '@/features/talks/schemas/talk-form';
+import { hasTalkTranscriptSource } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
@@ -37,6 +38,7 @@ export function CreateTalkForm({
     // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
     resolver: zodResolver(talkFormSchema as any),
   });
+  const mediaUrl = useWatch({ control: form.control, name: 'mediaUrl' });
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
     onSuccess: (data) => {
@@ -54,7 +56,11 @@ export function CreateTalkForm({
       isDirty={form.formState.isDirty}
       isPending={isPending}
       onSubmit={handleSubmit}
-      saveLabel="Create Talk"
+      saveLabel={
+        hasTalkTranscriptSource(mediaUrl)
+          ? 'Create and Generate'
+          : 'Create Talk'
+      }
       testId="create-talk-editor"
       title="New Talk"
     >

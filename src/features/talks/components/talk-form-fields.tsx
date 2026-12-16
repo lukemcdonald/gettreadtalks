@@ -106,6 +106,14 @@ export function TalkFormFields({
 
   return (
     <div className="space-y-4">
+      <UrlField
+        control={control}
+        label="Media URL"
+        name="mediaUrl"
+        placeholder="https://example.com/audio.mp3"
+        required
+      />
+
       <TextField
         control={control}
         label="Title"
@@ -128,14 +136,6 @@ export function TalkFormFields({
         name="speakerId"
         onSpeakerCreated={onSpeakerCreated}
         speakers={speakers}
-      />
-
-      <UrlField
-        control={control}
-        label="Media URL"
-        name="mediaUrl"
-        placeholder="https://example.com/audio.mp3"
-        required
       />
 
       <TextField
