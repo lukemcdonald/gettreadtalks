@@ -8,6 +8,7 @@ export class AuthPage {
   readonly signIn: Locator;
   readonly signInSubmit: Locator;
   readonly signOut: Locator;
+  readonly signUpSubmit: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -23,6 +24,9 @@ export class AuthPage {
       .getByTestId('sign-in-submit')
       .filter({ visible: true });
     this.signOut = page.getByTestId('sign-out');
+    this.signUpSubmit = page
+      .getByTestId('sign-up-submit')
+      .filter({ visible: true });
   }
 
   async gotoLogin() {
@@ -32,6 +36,13 @@ export class AuthPage {
   async logOut() {
     await this.accountMenu.click();
     await this.signOut.click();
+  }
+
+  async signUp(email: string, password: string) {
+    await this.page.goto('/register');
+    await this.email.fill(email);
+    await this.password.fill(password);
+    await this.signUpSubmit.click();
   }
 
   async submit(email: string, password: string) {

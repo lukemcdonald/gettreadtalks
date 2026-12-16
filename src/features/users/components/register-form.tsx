@@ -117,7 +117,11 @@ export function RegisterForm({
         onTokenChange={setCaptchaToken}
         resetKey={captchaResetKey}
       />
-      <AuthFormActions isSubmitting={isSubmitting} label="Create Account">
+      <AuthFormActions
+        isSubmitting={isSubmitting}
+        label="Create Account"
+        testId="sign-up-submit"
+      >
         <p className="text-muted-foreground text-center text-sm">
           Already have an account?{' '}
           <Link className="text-foreground hover:underline" href="/login">
