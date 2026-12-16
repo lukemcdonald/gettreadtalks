@@ -1,22 +1,15 @@
 'use client';
 
-import type { TalkFeature } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 
-import { ManageStatusDot } from '@/components/manage-table/manage-status-badge';
 import { Tabs, TabsList, TabsTab } from '@/components/ui';
 
 interface EditTalkTabsProps {
   onValueChange: (tab: EditTalkTab) => void;
-  studyStatus?: TalkFeature['status'] | null;
   value: EditTalkTab;
 }
 
-export function EditTalkTabs({
-  onValueChange,
-  studyStatus,
-  value,
-}: EditTalkTabsProps) {
+export function EditTalkTabs({ onValueChange, value }: EditTalkTabsProps) {
   return (
     <Tabs
       onValueChange={(next) => {
@@ -44,7 +37,6 @@ export function EditTalkTabs({
           value="study"
         >
           Study
-          {studyStatus ? <ManageStatusDot status={studyStatus} /> : null}
         </TabsTab>
         <TabsTab
           className="grow-0"

@@ -21,6 +21,7 @@ import {
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
+import { useMutation } from '@/hooks';
 import { formatErrorMessage } from '@/services/errors';
 import { cn } from '@/utils';
 
@@ -30,9 +31,11 @@ const PIPELINE_STEPS = [
   'transcript',
   'summary',
   'study',
+  'details',
 ] as const satisfies readonly PipelineStep[];
 
 const STEP_LABEL = {
+  details: 'Details',
   study: 'Study',
   summary: 'Summary',
   transcript: 'Transcript',
@@ -45,6 +48,7 @@ export const NEXT_STEP_ACTION_LABEL = {
 } as const satisfies Record<TalkNextStep['action'], string>;
 
 const STEP_TAB = {
+  details: 'content',
   study: 'study',
   summary: 'content',
   transcript: 'transcript',
@@ -57,12 +61,16 @@ const STAGE_DOT_CLASS = {
   generating: 'bg-sky-500 motion-safe:animate-pulse',
   missing: 'bg-muted-foreground/64',
   off: 'bg-muted-foreground/64',
-  published: 'bg-emerald-500',
   ready: 'bg-emerald-500',
   saved: 'bg-emerald-500',
   unavailable: 'bg-muted-foreground/64',
   waiting: 'bg-amber-500',
 } as const satisfies Record<TalkGenerationStageKind, string>;
+
+const RUNNING_STAGE_KINDS = new Set<TalkGenerationStageKind>([
+  'fetching',
+  'generating',
+]);
 
 /** Stages whose reason needs the admin, so it shows under the main button. */
 const ALERT_STAGE_KINDS = new Set<TalkGenerationStageKind>([
@@ -73,8 +81,8 @@ const ALERT_STAGE_KINDS = new Set<TalkGenerationStageKind>([
 export type TalkPipeline = ReturnType<typeof useTalkPipeline>;
 
 /**
- * The talk's transcript, summary and study progress, live from Convex, with
- * the one step that needs the admin next. `null` until the queries load.
+ * The talk's transcript, summary, study and details progress, live from
+ * Convex, with the one step that needs the admin next and Generate and Cancel. `null` until the queries load.
  */
 export function useTalkPipeline({
   isStudyReviewed,
@@ -92,6 +100,8 @@ export function useTalkPipeline({
     talkId,
   });
   const transcriptFetch = useTalkTranscriptFetchActions(talkId);
+  const start = useMutation(api.talks.startTalkGeneration);
+  const cancel = useMutation(api.talks.cancelTalkGeneration);
 
   if (
     !(transcriptFetch.isLoaded && talk) ||
@@ -103,6 +113,7 @@ export function useTalkPipeline({
 
   const hasTranscript = Boolean(transcript);
   const stages = getTalkGenerationStatus({
+    detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
     draftSummary: talk.draftSummary,
     fetch: transcriptFetch.fetch,
@@ -113,7 +124,6 @@ export function useTalkPipeline({
   });
   const nextStep = getTalkNextStep({
     canRetryTranscript: transcriptFetch.canFetch,
-    isPublished: talk.status === 'published',
     isStudyReviewed,
     stages,
   });
@@ -125,12 +135,15 @@ export function useTalkPipeline({
       : [];
   });
 
-  if (transcriptFetch.error) {
-    alerts.push({
-      isError: true,
-      message: formatErrorMessage(transcriptFetch.error),
-    });
+  for (const error of [transcriptFetch.error, start.error, cancel.error]) {
+    if (error) {
+      alerts.push({ isError: true, message: formatErrorMessage(error) });
+    }
   }
+
+  const isRunning = PIPELINE_STEPS.some((step) =>
+    RUNNING_STAGE_KINDS.has(stages[step].kind)
+  );
 
   function handleNextStep() {
     switch (nextStep?.action) {
@@ -154,6 +167,17 @@ export function useTalkPipeline({
 
   return {
     alerts,
+    detailSuggestions: talk.detailSuggestions,
+    generation: {
+      cancel: () => {
+        cancel.mutate({ talkId });
+      },
+      isPending: start.isLoading || cancel.isLoading,
+      isRunning,
+      start: () => {
+        start.mutate({ talkId });
+      },
+    },
     handleNextStep,
     isNextStepDisabled:
       nextStep?.action === 'confirm-cost' && !transcriptFetch.canFetch,

@@ -1,10 +1,7 @@
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
 import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import { describe, expect, it } from '@/test';
 
 import {
-  TALK_CREATE_DRAFT_HINT,
-  formatTalkCreateGenerationHint,
   getTalkGenerationStatus,
   getTalkNextStep,
   getTalkSummaryEditorValue,
@@ -25,20 +22,6 @@ function status(
     ...overrides,
   });
 }
-
-describe('formatTalkCreateGenerationHint', () => {
-  it('explains background drafts for any media URL and stays quiet until one exists', () => {
-    expect(formatTalkCreateGenerationHint('')).toBeNull();
-    expect(formatTalkCreateGenerationHint('  ')).toBeNull();
-    expect(formatTalkCreateGenerationHint(youtube)).toBe(
-      TALK_CREATE_DRAFT_HINT
-    );
-    expect(formatTalkCreateGenerationHint(audio)).toBe(TALK_CREATE_DRAFT_HINT);
-    expect(formatTalkCreateGenerationHint('not a url')).toBe(
-      NO_TRANSCRIPT_SOURCE_MESSAGE
-    );
-  });
-});
 
 describe('getTalkSummaryEditorValue', () => {
   it('uses a real draft, never a pending or failure sentinel', () => {
@@ -105,22 +88,24 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'waiting' },
       summary: { kind: 'generating' },
       transcript: { kind: 'ready' },
     });
   });
 
-  it('restores draft-ready and published states on reopen', () => {
+  it('restores draft and saved states on reopen', () => {
     expect(
       status({
         draftSummary: 'Draft summary.',
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'draft' },
+        study: { hasBody: true },
       })
     ).toEqual({
-      study: { kind: 'draft' },
+      details: { kind: 'missing' },
+      study: { kind: 'saved' },
       summary: { kind: 'draft' },
       transcript: { kind: 'ready' },
     });
@@ -129,11 +114,12 @@ describe('getTalkGenerationStatus', () => {
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toEqual({
-      study: { kind: 'published' },
+      details: { kind: 'missing' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -148,6 +134,7 @@ describe('getTalkGenerationStatus', () => {
         },
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: {
@@ -164,6 +151,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: {
         kind: 'failed',
         message: 'Study service returned an error.',
@@ -209,6 +197,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: 'not a url',
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'unavailable' },
       summary: { kind: 'unavailable' },
       transcript: { kind: 'unavailable' },
@@ -222,6 +211,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: false,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'fetching' },
@@ -235,6 +225,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'ready' },
@@ -252,6 +243,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'unavailable' },
       summary: { kind: 'unavailable' },
       transcript: { kind: 'unavailable', message: 'Unsupported.' },
@@ -270,6 +262,7 @@ describe('getTalkGenerationStatus', () => {
         mediaUrl: audio,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'ready' },
@@ -285,6 +278,7 @@ describe('getTalkGenerationStatus', () => {
         hasTranscript: true,
       })
     ).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'off', message: 'Study service is not configured.' },
       summary: { kind: 'off', message: 'Summary service is not configured.' },
       transcript: { kind: 'ready' },
@@ -297,27 +291,28 @@ describe('getTalkGenerationStatus', () => {
         draftStudy: 'Study service is not configured.',
         draftSummary: 'Summary service is not configured.',
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toMatchObject({
-      study: { kind: 'published' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
     });
   });
 
-  it('keeps saved and published content when a later attempt failed', () => {
+  it('keeps saved content when a later attempt failed', () => {
     expect(
       status({
         draftStudy: 'Study service returned an error.',
         draftSummary: 'Summary service returned an error.',
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'published' },
+        study: { hasBody: true },
         summary: 'Saved summary.',
       })
     ).toEqual({
-      study: { kind: 'published' },
+      details: { kind: 'missing' },
+      study: { kind: 'saved' },
       summary: { kind: 'saved' },
       transcript: { kind: 'ready' },
     });
@@ -325,9 +320,31 @@ describe('getTalkGenerationStatus', () => {
 
   it('leaves idle YouTube talks missing instead of inventing a queue', () => {
     expect(status()).toEqual({
+      details: { kind: 'missing' },
       study: { kind: 'missing' },
       summary: { kind: 'missing' },
       transcript: { kind: 'missing' },
+    });
+  });
+
+  it('maps detail suggestions to the details stage', () => {
+    expect(status().details).toEqual({ kind: 'missing' });
+    expect(
+      status({ detailSuggestions: { status: 'pending' } }).details
+    ).toEqual({ kind: 'generating' });
+    expect(status({ detailSuggestions: { status: 'ready' } }).details).toEqual({
+      kind: 'ready',
+    });
+    expect(
+      status({
+        detailSuggestions: { message: 'Could not suggest.', status: 'failed' },
+      }).details
+    ).toEqual({ kind: 'failed', message: 'Could not suggest.' });
+  });
+
+  it('shows a canceled transcript fetch as not fetched, not failed', () => {
+    expect(status({ fetch: { status: 'canceled' } }).transcript).toEqual({
+      kind: 'missing',
     });
   });
 
@@ -336,14 +353,14 @@ describe('getTalkGenerationStatus', () => {
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: true, status: 'draft' },
+        study: { hasBody: true },
       }).study
-    ).toEqual({ kind: 'draft' });
+    ).toEqual({ kind: 'saved' });
     expect(
       status({
         fetch: { status: 'success' },
         hasTranscript: true,
-        study: { hasBody: false, status: 'draft' },
+        study: { hasBody: false },
       }).study
     ).toEqual({ kind: 'missing' });
   });
@@ -361,6 +378,7 @@ describe('getTalkGenerationStatus', () => {
 
 describe('getTalkNextStep', () => {
   const settled = {
+    details: { kind: 'missing' },
     study: { kind: 'missing' },
     summary: { kind: 'saved' },
     transcript: { kind: 'ready' },
@@ -371,7 +389,6 @@ describe('getTalkNextStep', () => {
   ) {
     return getTalkNextStep({
       canRetryTranscript: true,
-      isPublished: false,
       isStudyReviewed: false,
       stages: settled,
       ...overrides,
@@ -383,7 +400,7 @@ describe('getTalkNextStep', () => {
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           transcript: { kind: 'waiting' },
         },
       })
@@ -423,28 +440,28 @@ describe('getTalkNextStep', () => {
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           summary: { kind: 'off' },
         },
       })
     ).toEqual({ action: 'review', step: 'study' });
   });
 
-  it('points at a summary draft before a study draft', () => {
+  it('points at a summary draft before an unreviewed study', () => {
     expect(
       nextStep({
         stages: {
           ...settled,
-          study: { kind: 'draft' },
+          study: { kind: 'saved' },
           summary: { kind: 'draft' },
         },
       })
     ).toEqual({ action: 'review', step: 'summary' });
   });
 
-  it('points at an unreviewed study draft', () => {
+  it('points at an unreviewed generated study', () => {
     expect(
-      nextStep({ stages: { ...settled, study: { kind: 'draft' } } })
+      nextStep({ stages: { ...settled, study: { kind: 'saved' } } })
     ).toEqual({ action: 'review', step: 'study' });
   });
 
@@ -453,12 +470,13 @@ describe('getTalkNextStep', () => {
     expect(
       nextStep({
         isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'draft' } },
+        stages: { ...settled, study: { kind: 'saved' } },
       })
     ).toBeNull();
     expect(
       nextStep({
         stages: {
+          details: { kind: 'missing' },
           study: { kind: 'unavailable' },
           summary: { kind: 'unavailable' },
           transcript: { kind: 'unavailable' },
@@ -467,21 +485,11 @@ describe('getTalkNextStep', () => {
     ).toBeNull();
   });
 
-  it('asks to review the study draft of a published talk even after it was opened', () => {
+  it('offers nothing once the study has been opened', () => {
     expect(
       nextStep({
-        isPublished: true,
         isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'draft' } },
-      })
-    ).toEqual({ action: 'review', step: 'study' });
-  });
-
-  it('offers nothing on a published talk with nothing left to do', () => {
-    expect(
-      nextStep({
-        isPublished: true,
-        stages: { ...settled, study: { kind: 'published' } },
+        stages: { ...settled, study: { kind: 'saved' } },
       })
     ).toBeNull();
   });

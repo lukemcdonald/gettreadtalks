@@ -76,6 +76,7 @@ export const talkStudyGenerator = {
 export async function saveGeneratedTalkStudy(
   ctx: ActionCtx,
   args: {
+    generationRunId?: string;
     source: TalkSummaryWithTranscript;
     talkId: Id<'talks'>;
   }
@@ -96,6 +97,7 @@ export async function saveGeneratedTalkStudy(
   try {
     await ctx.runMutation(internal.talkFeatures.saveTalkFeatureDraft, {
       body,
+      generationRunId: args.generationRunId,
       kind: 'study',
       talkId: args.talkId,
     });
@@ -130,7 +132,8 @@ export async function generateTalkStudy(
     talkId: args.talkId,
   });
 
-  if (source.studyReviewed) {
+  // A filled study may already be live with its talk, so generation never replaces it.
+  if (source.studyReviewed || source.studyBody.trim()) {
     return toFailedResult('ALREADY_REVIEWED');
   }
 

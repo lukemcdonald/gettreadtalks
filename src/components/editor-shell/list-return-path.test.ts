@@ -20,10 +20,10 @@ describe('list return path', () => {
 
   it('returns the talk sub-list that wrote last', () => {
     saveListQuery('/manage/talks?status=draft');
-    saveListQuery('/manage/talks/studies?study=draft');
+    saveListQuery('/manage/talks/transcripts?cursor=y');
 
     expect(resolveListReturnPath('talks')).toBe(
-      '/manage/talks/studies?study=draft'
+      '/manage/talks/transcripts?cursor=y'
     );
   });
 

@@ -22,19 +22,20 @@ function renderChecklist(
 }
 
 describe('TalkPipelineChecklist', () => {
-  it('shows one row each for transcript, summary and study', () => {
-    renderChecklist();
+  it('shows one row each for transcript, summary, study and details', () => {
+    renderChecklist({ detailSuggestions: { status: 'ready' } });
 
     expect(
       within(screen.getByTestId('talk-pipeline-checklist')).getAllByRole(
         'listitem'
       )
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(screen.getByTestId('talk-pipeline-transcript')).toHaveTextContent(
       'TranscriptReady'
     );
-    expect(screen.queryByTestId('talk-pipeline-details')).toBeNull();
-    expect(screen.queryByTestId('talk-pipeline-published')).toBeNull();
+    expect(screen.getByTestId('talk-pipeline-details')).toHaveTextContent(
+      'DetailsReady'
+    );
   });
 
   it('reads Failed with no reason in the row', () => {

@@ -46,7 +46,7 @@ describe('getTalkBySlug', () => {
     expect(unpublished).toBeNull();
   });
 
-  it('does not expose private transcript or study draft text', async () => {
+  it('keeps the transcript private and the study off listings', async () => {
     const t = createConvexTest();
     await seedVisibilityCatalog(t);
 
@@ -77,7 +77,6 @@ describe('getTalkBySlug', () => {
         body: `## Main points\n\n${featureSecret}`,
         generatedAt: Date.now(),
         kind: 'study',
-        status: 'draft',
         talkId: published.talk._id,
         updatedAt: Date.now(),
       });
@@ -99,18 +98,83 @@ describe('getTalkBySlug', () => {
       speakerSlug: visibilitySlugs.publishedSpeaker,
       talkSlug: visibilitySlugs.publishedTalk,
     });
-    const payload = JSON.stringify({
+    const listings = JSON.stringify({
       featured,
       listed,
       related,
       search,
       slugs,
-      talk,
     });
 
-    expect(payload).not.toContain(featureSecret);
-    expect(payload).not.toContain(transcriptSecret);
-    expect(talk?.studyBody).toBeNull();
+    expect(listings).not.toContain(featureSecret);
+    expect(JSON.stringify({ listings, talk })).not.toContain(transcriptSecret);
+    expect(talk?.studyBody).toContain(featureSecret);
+  });
+
+  it('shows the study with its published talk and takes both down on unpublish', async () => {
+    const t = createConvexTest();
+    await seedVisibilityCatalog(t);
+    const { asUser: asAdmin } = await signInAs(t, {
+      email: 'admin@example.test',
+      name: 'Admin',
+      role: 'admin',
+    });
+    const slugs = {
+      speakerSlug: visibilitySlugs.publishedSpeaker,
+      talkSlug: visibilitySlugs.publishedTalk,
+    };
+    const published = await t.query(api.talks.getTalkBySlug, slugs);
+
+    if (!published) {
+      throw new Error('expected a published talk');
+    }
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert('talkFeatures', {
+        body: '## Main points\n\nNever reviewed.',
+        generatedAt: Date.now(),
+        kind: 'study',
+        talkId: published.talk._id,
+        updatedAt: Date.now(),
+      });
+    });
+
+    const live = await t.query(api.talks.getTalkBySlug, slugs);
+
+    expect(live?.studyBody).toBe('## Main points\n\nNever reviewed.');
+
+    await t.run(async (ctx) => {
+      const feature = await ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) =>
+          q.eq('talkId', published.talk._id).eq('kind', 'study')
+        )
+        .unique();
+
+      if (feature) {
+        await ctx.db.patch(feature._id, { status: 'draft' });
+      }
+    });
+
+    const hiddenDraft = await t.query(api.talks.getTalkBySlug, slugs);
+
+    expect(hiddenDraft?.studyBody).toBeNull();
+
+    await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
+      body: '## Main points\n\nReviewed.',
+      kind: 'study',
+      talkId: published.talk._id,
+    });
+
+    const reviewed = await t.query(api.talks.getTalkBySlug, slugs);
+
+    expect(reviewed?.studyBody).toBe('## Main points\n\nReviewed.');
+
+    await asAdmin.mutation(api.talks.unpublishTalk, {
+      talkId: published.talk._id,
+    });
+
+    expect(await t.query(api.talks.getTalkBySlug, slugs)).toBeNull();
   });
 
   it('returns the talk summary when it is set', async () => {
@@ -147,7 +211,6 @@ describe('getTalkBySlug', () => {
         body: publishedStudyBody,
         generatedAt: Date.now(),
         kind: 'study',
-        status: 'published',
         talkId: published.talk._id,
         updatedAt: Date.now(),
       });
@@ -345,249 +408,6 @@ describe('listAllTalks', () => {
       'published',
     ]);
     expect(all.page).toHaveLength(published.page.length + 2);
-  });
-
-  it('filters talks by study status', async () => {
-    const t = createConvexTest();
-    const { asUser: asAdmin } = await signInAs(t, {
-      email: 'admin@example.test',
-      name: 'Admin',
-      role: 'admin',
-    });
-
-    await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen',
-      });
-      await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-06-01T12:00:00.000Z'),
-        slug: 'study-none',
-        speakerId,
-        summary: 'A summary without a study.',
-        title: 'Study None',
-      });
-      const draftTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-06-02T12:00:00.000Z'),
-        slug: 'study-draft',
-        speakerId,
-        title: 'Study Draft',
-      });
-      const publishedTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-06-03T12:00:00.000Z'),
-        slug: 'study-published',
-        speakerId,
-        title: 'Study Published',
-      });
-      const unpublishedTalkId = await insertTalk(ctx, {
-        slug: 'study-unpublished-draft',
-        speakerId,
-        status: 'draft',
-        title: 'Study Unpublished Draft',
-      });
-
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nDraft study.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'draft',
-        talkId: draftTalkId,
-        updatedAt: Date.now(),
-      });
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nPublished study.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'published',
-        talkId: publishedTalkId,
-        updatedAt: Date.now(),
-      });
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nUnpublished draft study.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'draft',
-        talkId: unpublishedTalkId,
-        updatedAt: Date.now(),
-      });
-    });
-
-    const paginationOpts = { cursor: null, numItems: 50 };
-    const none = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts,
-      status: 'all',
-      studyStatus: 'none',
-    });
-    const draft = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts,
-      status: 'all',
-      studyStatus: 'draft',
-    });
-    const published = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts,
-      status: 'all',
-      studyStatus: 'published',
-    });
-    const publishedDrafts = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts,
-      status: 'published',
-      studyStatus: 'draft',
-    });
-    const searchedDrafts = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts,
-      search: 'Unpublished',
-      status: 'all',
-      studyStatus: 'draft',
-    });
-    const firstPage = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts: { cursor: null, numItems: 1 },
-      status: 'all',
-      studyStatus: 'draft',
-    });
-    const secondPage = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts: { cursor: firstPage.continueCursor, numItems: 1 },
-      status: 'all',
-      studyStatus: 'draft',
-    });
-
-    expect(none.page.map((talk) => talk.slug)).toEqual(['study-none']);
-    expect(draft.page.map((talk) => talk.slug).toSorted()).toEqual([
-      'study-draft',
-      'study-unpublished-draft',
-    ]);
-    expect(published.page.map((talk) => talk.slug)).toEqual([
-      'study-published',
-    ]);
-    expect(publishedDrafts.page.map((talk) => talk.slug)).toEqual([
-      'study-draft',
-    ]);
-    expect(searchedDrafts.page.map((talk) => talk.slug)).toEqual([
-      'study-unpublished-draft',
-    ]);
-    expect(firstPage.isDone).toBe(false);
-    expect(secondPage.isDone).toBe(true);
-    expect(
-      [firstPage.page[0]?.slug, secondPage.page[0]?.slug].toSorted()
-    ).toEqual(['study-draft', 'study-unpublished-draft']);
-  });
-
-  it('keeps paging study features past talks that do not match status', async () => {
-    const t = createConvexTest();
-    const { asUser: asAdmin } = await signInAs(t, {
-      email: 'admin@example.test',
-      name: 'Admin',
-      role: 'admin',
-    });
-
-    await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen-skip',
-      });
-      const publishedTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-06-01T12:00:00.000Z'),
-        slug: 'published-draft-study',
-        speakerId,
-        title: 'Published Draft Study',
-      });
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nPublished draft.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'draft',
-        talkId: publishedTalkId,
-        updatedAt: Date.now(),
-      });
-
-      for (let index = 0; index < 3; index += 1) {
-        // oxlint-disable-next-line no-await-in-loop -- newer draft features must page before the published match
-        const talkId = await insertTalk(ctx, {
-          slug: `unpublished-draft-study-${index}`,
-          speakerId,
-          status: 'draft',
-          title: `Unpublished Draft Study ${index}`,
-        });
-        // oxlint-disable-next-line no-await-in-loop -- newer draft features must page before the published match
-        await ctx.db.insert('talkFeatures', {
-          body: `## Main points\n\nUnpublished ${index}.`,
-          generatedAt: Date.now(),
-          kind: 'study',
-          status: 'draft',
-          talkId,
-          updatedAt: Date.now(),
-        });
-      }
-    });
-
-    const page = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts: { cursor: null, numItems: 1 },
-      status: 'published',
-      studyStatus: 'draft',
-    });
-
-    expect(page.page.map((talk) => talk.slug)).toEqual([
-      'published-draft-study',
-    ]);
-    expect(page.isDone).toBe(true);
-  });
-
-  it('lists draft studies newest-first by publishedAt', async () => {
-    const t = createConvexTest();
-    const { asUser: asAdmin } = await signInAs(t, {
-      email: 'admin@example.test',
-      name: 'Admin',
-      role: 'admin',
-    });
-
-    await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen-study-order',
-      });
-      const newerTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-06-20T12:00:00.000Z'),
-        slug: 'newer-draft-study',
-        speakerId,
-        title: 'Newer Draft Study',
-      });
-      const olderTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-01-01T12:00:00.000Z'),
-        slug: 'older-draft-study',
-        speakerId,
-        title: 'Older Draft Study',
-      });
-
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nNewer draft.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'draft',
-        talkId: newerTalkId,
-        updatedAt: Date.now(),
-      });
-      await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nOlder draft.',
-        generatedAt: Date.now(),
-        kind: 'study',
-        status: 'draft',
-        talkId: olderTalkId,
-        updatedAt: Date.now(),
-      });
-    });
-
-    const page = await asAdmin.query(api.talks.listAllTalks, {
-      paginationOpts: { cursor: null, numItems: 10 },
-      status: 'published',
-      studyStatus: 'draft',
-    });
-
-    expect(page.page.map((talk) => talk.slug)).toEqual([
-      'newer-draft-study',
-      'older-draft-study',
-    ]);
   });
 });
 

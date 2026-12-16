@@ -22,9 +22,6 @@ const TALK_DRAFT_STATUS_TEXT = new Set([
   TALK_DRAFT_PENDING,
 ]);
 
-export const TALK_CREATE_DRAFT_HINT =
-  'After you create this talk, we will fetch the transcript and draft a summary and study.';
-
 export const TALK_GENERATION_STAGE_LABEL = {
   draft: 'Draft',
   failed: 'Failed',
@@ -32,7 +29,6 @@ export const TALK_GENERATION_STAGE_LABEL = {
   generating: 'Generating',
   missing: 'None',
   off: 'Off',
-  published: 'Published',
   ready: 'Ready',
   saved: 'Saved',
   unavailable: 'Unavailable',
@@ -47,12 +43,13 @@ export interface TalkGenerationStage {
 }
 
 export interface TalkGenerationStatus {
+  details: TalkGenerationStage;
   study: TalkGenerationStage;
   summary: TalkGenerationStage;
   transcript: TalkGenerationStage;
 }
 
-export function isTalkDraftStatus(value: string | null | undefined) {
+function isTalkDraftStatus(value: string | null | undefined) {
   return (
     value !== undefined && value !== null && TALK_DRAFT_STATUS_TEXT.has(value)
   );
@@ -60,49 +57,6 @@ export function isTalkDraftStatus(value: string | null | undefined) {
 
 function isTalkServiceOff(draft: string | null | undefined) {
   return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
-}
-
-export function getTalkGenerateIdleStatus(
-  canGenerate: boolean,
-  error: string | null
-) {
-  if (error) {
-    return error;
-  }
-
-  if (!canGenerate) {
-    return NO_TRANSCRIPT_SOURCE_MESSAGE;
-  }
-
-  return null;
-}
-
-export function getTalkGeneratePendingLabel(
-  canGenerate: boolean,
-  hasTranscript: boolean,
-  kind: 'study' | 'summary'
-) {
-  const label = kind === 'summary' ? 'summary' : 'study';
-
-  if (canGenerate && !hasTranscript) {
-    return `Getting transcript and generating ${label}...`;
-  }
-
-  return `Generating ${label}...`;
-}
-
-export function formatTalkCreateGenerationHint(mediaUrl: string) {
-  const trimmed = mediaUrl.trim();
-
-  if (!trimmed) {
-    return null;
-  }
-
-  if (hasTalkTranscriptSource(trimmed)) {
-    return TALK_CREATE_DRAFT_HINT;
-  }
-
-  return NO_TRANSCRIPT_SOURCE_MESSAGE;
 }
 
 export function getTalkSummaryEditorValue(
@@ -246,25 +200,20 @@ function getStudyStage({
   draft,
   hasBody,
   hasSource,
-  isPublished,
   isSummaryGenerating,
 }: {
   draft: ReturnType<typeof getTalkDraftStep>;
   hasBody: boolean;
   hasSource: boolean;
-  isPublished: boolean;
   isSummaryGenerating: boolean;
 }): TalkGenerationStage {
   if (draft.kind === 'generating') {
     return { kind: 'generating' };
   }
 
-  if (isPublished) {
-    return { kind: 'published' };
-  }
-
+  // The study has no status of its own; it goes live with the talk.
   if (hasBody) {
-    return { kind: 'draft' };
+    return { kind: 'saved' };
   }
 
   if (draft.kind === 'off' || draft.kind === 'failed') {
@@ -282,7 +231,27 @@ function getStudyStage({
   return { kind: 'missing' };
 }
 
+function getDetailsStage(
+  suggestions: { message?: string; status: string } | undefined
+): TalkGenerationStage {
+  switch (suggestions?.status) {
+    case 'pending': {
+      return { kind: 'generating' };
+    }
+    case 'ready': {
+      return { kind: 'ready' };
+    }
+    case 'failed': {
+      return { kind: 'failed', message: suggestions.message };
+    }
+    default: {
+      return { kind: 'missing' };
+    }
+  }
+}
+
 export function getTalkGenerationStatus({
+  detailSuggestions,
   draftStudy,
   draftSummary,
   fetch,
@@ -291,12 +260,13 @@ export function getTalkGenerationStatus({
   study,
   summary,
 }: {
+  detailSuggestions?: { message?: string; status: string };
   draftStudy?: string;
   draftSummary?: string;
   fetch: TranscriptFetchStageInput | null;
   hasTranscript: boolean;
   mediaUrl: string;
-  study: { hasBody: boolean; status: 'draft' | 'published' } | null;
+  study: { hasBody: boolean } | null;
   summary?: string;
 }): TalkGenerationStatus {
   // A saved transcript is enough to generate, whatever the media URL.
@@ -313,11 +283,11 @@ export function getTalkGenerationStatus({
   });
 
   return {
+    details: getDetailsStage(detailSuggestions),
     study: getStudyStage({
       draft: studyDraft,
       hasBody: Boolean(study?.hasBody),
       hasSource,
-      isPublished: study?.status === 'published',
       isSummaryGenerating: summaryDraft.kind === 'generating',
     }),
     summary: getSummaryStage({
@@ -339,12 +309,10 @@ export type TalkNextStep =
  */
 export function getTalkNextStep({
   canRetryTranscript,
-  isPublished,
   isStudyReviewed,
   stages,
 }: {
   canRetryTranscript: boolean;
-  isPublished: boolean;
   isStudyReviewed: boolean;
   stages: TalkGenerationStatus;
 }): TalkNextStep | null {
@@ -362,8 +330,8 @@ export function getTalkNextStep({
     return { action: 'review', step: 'summary' };
   }
 
-  // A live talk's draft study stays a step until it is published from the Study tab.
-  if (study.kind === 'draft' && (isPublished || !isStudyReviewed)) {
+  // A generated study stays a step until someone opens or edits it; it goes live with the talk.
+  if (study.kind === 'saved' && !isStudyReviewed) {
     return { action: 'review', step: 'study' };
   }
 

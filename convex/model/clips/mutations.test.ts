@@ -84,3 +84,46 @@ describe('clip status', () => {
     expect(republished?.publishedAt).toBe(firstPublishedAt);
   });
 });
+
+describe('clip drafts from a media URL', () => {
+  it('creates a draft with only a media URL and refuses to publish it without a title', async () => {
+    const { asAdmin, loadClip } = await seedAdmin();
+    const clipId = await asAdmin.mutation(api.clips.createClip, {
+      mediaUrl: MEDIA_URL,
+    });
+
+    expect(await loadClip(clipId)).toMatchObject({
+      slug: '',
+      status: 'draft',
+      title: '',
+    });
+    await expect(
+      asAdmin.mutation(api.clips.publishClip, { clipId })
+    ).rejects.toThrow('Title is required to publish');
+  });
+
+  it('refuses to create or save a published clip without a media URL', async () => {
+    const { asAdmin } = await seedAdmin();
+
+    await expect(
+      asAdmin.mutation(api.clips.createClip, {
+        mediaUrl: ' ',
+        status: 'published',
+        title: 'No Condemnation',
+      })
+    ).rejects.toThrow('Media URL is required to publish');
+
+    const clipId = await asAdmin.mutation(api.clips.createClip, {
+      mediaUrl: MEDIA_URL,
+      title: 'No Condemnation',
+    });
+
+    await expect(
+      asAdmin.mutation(api.clips.updateClip, {
+        clipId,
+        mediaUrl: '',
+        status: 'published',
+      })
+    ).rejects.toThrow('Media URL is required to publish');
+  });
+});

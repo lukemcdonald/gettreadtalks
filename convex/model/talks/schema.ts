@@ -22,13 +22,15 @@ export const talkFields = {
   draftSummary: v.optional(v.string()),
   featured: v.optional(v.boolean()),
   format: v.optional(talkFormat),
+  /** The generation run allowed to write drafts; canceling clears it so a stale run's saves are dropped. */
+  generationRunId: v.optional(v.string()),
   /** Set when a talkTranscripts row exists, so listings skip reading transcript text. */
   hasTranscript: v.optional(v.boolean()),
   mediaUrl: v.string(),
   publishedAt: v.optional(v.number()),
   scripture: v.optional(v.string()),
   slug: v.string(),
-  speakerId: v.id('speakers'),
+  speakerId: v.optional(v.id('speakers')),
   status: statusType,
   summary: v.optional(v.string()),
   summaryGeneratedAt: v.optional(v.number()),

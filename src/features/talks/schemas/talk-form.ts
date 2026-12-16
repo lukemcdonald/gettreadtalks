@@ -28,11 +28,13 @@ export const talkFormSchema = z.object({
   publishedAt: publishDateSchema,
   scripture: z.string().optional(),
   slug: z.string().trim().optional(),
-  speakerId: z
-    .string({ error: 'Speaker is required' })
-    .min(1, 'Speaker is required')
-    .pipe(zid('speakers')),
-  title: z.string().trim().min(2, 'Title must be at least 2 characters'),
+  speakerId: zid('speakers').optional(),
+  title: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || value.length >= 2, {
+      error: 'Title must be at least 2 characters',
+    }),
   topicIds: z.array(zid('topics')).default([]),
 });
 
@@ -46,7 +48,7 @@ export function getTalkCreateFormValues() {
     collectionId: undefined,
     collectionOrder: undefined,
     featured: false,
-    format: 'sermon' as const,
+    format: '' as const,
     mediaUrl: '',
     publishedAt: '',
     scripture: '',
@@ -56,22 +58,7 @@ export function getTalkCreateFormValues() {
   };
 }
 
-export const createTalkFormSchema = talkFormSchema.extend({
-  prefetchedTranscript: z
-    .object({
-      jobId: z.string().optional(),
-      mediaUrl: z.string(),
-      serviceUrl: z.string().optional(),
-      sourceDescription: z.string().optional(),
-      sourceTitle: z.string().optional(),
-      text: z.string().optional(),
-    })
-    .optional(),
-});
-
-type CreateTalkFormData = z.infer<typeof createTalkFormSchema>;
-
-export function toCreateTalkInput(data: CreateTalkFormData) {
+export function toCreateTalkInput(data: TalkFormData) {
   const { format, publishedAt, ...talk } = data;
 
   return {

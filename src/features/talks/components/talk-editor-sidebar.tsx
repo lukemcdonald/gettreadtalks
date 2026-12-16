@@ -1,7 +1,6 @@
 'use client';
 
 import type { EditorSaveState } from '@/components/editor-shell';
-import type { SuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import type { TalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import type { TalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import type { TalkEditorPart } from '@/features/talks/components/use-talk-editor';
@@ -34,6 +33,7 @@ interface TalkEditorAttention {
   failedPart: TalkEditorPart | null;
   isPublishBlocked: boolean;
   pipeline: TalkPipeline;
+  suggestionCount: number;
 }
 
 /** True when the box shows anything under the main button. */
@@ -42,9 +42,11 @@ export function hasTalkEditorAttention({
   failedPart,
   isPublishBlocked,
   pipeline,
+  suggestionCount,
 }: TalkEditorAttention) {
   return Boolean(
     isPublishBlocked ||
+    suggestionCount ||
     failedPart ||
     actionError ||
     pipeline?.alerts.length ||
@@ -53,29 +55,32 @@ export function hasTalkEditorAttention({
 }
 
 export function TalkEditorActions({
+  generation,
+  isGenerateDisabled,
   isPending,
-  isPublishBlocked,
   mainAction,
   onMainAction,
   onSaveDraft,
   onUnpublish,
   saveState,
-  suggest,
   talk,
   testId,
+  viewUrl,
 }: {
+  generation: NonNullable<TalkPipeline>['generation'] | undefined;
+  isGenerateDisabled: boolean;
   isPending: boolean;
-  isPublishBlocked: boolean;
   mainAction: TalkMainAction;
   onMainAction: () => void;
   onSaveDraft: () => void;
   onUnpublish: () => Promise<unknown>;
   saveState: EditorSaveState;
-  suggest: SuggestTalkDetails;
   talk: Pick<Talk, '_id' | 'status' | 'title'>;
   testId: string;
+  viewUrl?: string;
 }) {
   const isDraft = mainAction === 'publish';
+  const isRunning = generation?.isRunning ?? false;
 
   return (
     <ContentActionsGroup
@@ -87,10 +92,17 @@ export function TalkEditorActions({
           onClick: onSaveDraft,
         },
         {
-          description: suggest.statusText ?? 'Title, topics and scripture',
-          disabled: suggest.isDisabled,
-          label: 'Suggest details',
-          onClick: suggest.handleSuggest,
+          description: 'Transcript, summary, study and details',
+          disabled: isGenerateDisabled || !generation || generation.isPending,
+          hidden: isRunning,
+          label: 'Generate',
+          onClick: () => generation?.start(),
+        },
+        {
+          disabled: generation?.isPending,
+          hidden: !isRunning,
+          label: 'Cancel generation',
+          onClick: () => generation?.cancel(),
         },
       ]}
       className="w-full"
@@ -100,13 +112,13 @@ export function TalkEditorActions({
       onDeleteAction={() => destroyTalkAction(talk._id)}
       onUnpublishAction={onUnpublish}
       primaryAction={{
-        disabled: isPublishBlocked,
         label: TALK_MAIN_ACTION_LABEL[mainAction],
         loading: isPending,
         onClick: onMainAction,
         saveState,
         testId,
       }}
+      viewUrl={viewUrl}
     />
   );
 }
@@ -178,15 +190,16 @@ export function TalkEditorSidebar({
   failedPart,
   isPublished,
   isPublishBlocked,
+  onReviewSuggestions,
   onShowFailedPart,
   pipeline,
-  suggestStatus,
+  suggestionCount,
 }: TalkEditorAttention & {
   actions: ReactNode;
   children: ReactNode;
   isPublished: boolean;
+  onReviewSuggestions: () => void;
   onShowFailedPart: () => void;
-  suggestStatus: string | null;
 }) {
   return (
     <div className="flex w-full flex-col gap-4">
@@ -215,15 +228,6 @@ export function TalkEditorSidebar({
             {actionError}
           </p>
         ) : null}
-        {suggestStatus ? (
-          <p
-            aria-live="polite"
-            className="text-muted-foreground"
-            data-testid="suggest-details-status"
-          >
-            {suggestStatus}
-          </p>
-        ) : null}
         {pipeline?.alerts.map(({ isError, message }) => (
           <p
             className={isError ? 'text-destructive' : 'text-muted-foreground'}
@@ -234,6 +238,18 @@ export function TalkEditorSidebar({
           </p>
         ))}
         {pipeline ? <NextStepButton pipeline={pipeline} /> : null}
+        {suggestionCount > 0 ? (
+          <Button
+            className="self-start"
+            data-testid="talk-review-suggestions"
+            onClick={onReviewSuggestions}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Review suggestions ({suggestionCount})
+          </Button>
+        ) : null}
       </div>
       <div className="border-t pt-4">{children}</div>
     </div>

@@ -1,8 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
-import type { TalkDetailSuggestions } from './validators';
-import type { Infer } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -20,7 +18,7 @@ import { getOrThrow, slugify, talkSlugExistsForSpeaker } from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
-import { clearTalkDraftStep } from './autoDraft';
+import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
 import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
@@ -30,6 +28,7 @@ import {
   TRANSCRIPT_PROCESSING_MESSAGE,
 } from './transcriptFetch';
 import {
+  TALK_DRAFT_PENDING,
   talkDetailSuggestions,
   talkFormat,
   talkTranscriptFetchCost,
@@ -91,32 +90,31 @@ async function setTalkTopics(
   );
 }
 
+/** An empty slug falls back to the title, and a draft with neither has no slug yet. */
 async function applyTalkSlugUpdate(
   ctx: MutationCtx,
   args: {
     rawSlug: string;
-    speakerId: Id<'speakers'>;
+    speakerId?: Id<'speakers'>;
     talk: Doc<'talks'>;
-    talkId: Id<'talks'>;
+    title: string;
     updates: Partial<Doc<'talks'>>;
   }
 ) {
-  const newSlug = slugify(args.rawSlug);
-
-  if (!newSlug) {
-    throwValidationError('Slug cannot be empty', 'slug');
-  }
+  const newSlug = slugify(args.rawSlug) || slugify(args.title);
 
   if (newSlug === args.talk.slug) {
     return;
   }
 
   if (
-    await talkSlugExistsForSpeaker(ctx, {
-      excludeId: args.talkId,
+    newSlug &&
+    args.speakerId &&
+    (await talkSlugExistsForSpeaker(ctx, {
+      excludeId: args.talk._id,
       slug: newSlug,
       speakerId: args.speakerId,
-    })
+    }))
   ) {
     throwDuplicateSlug(
       'A talk with this slug already exists for this speaker',
@@ -125,6 +123,47 @@ async function applyTalkSlugUpdate(
   }
 
   args.updates.slug = newSlug;
+}
+
+/** Drafts may be missing anything but the media URL; a published talk needs all of this. */
+async function assertTalkPublishable(
+  ctx: MutationCtx,
+  {
+    talk,
+  }: {
+    talk: Pick<Doc<'talks'>, 'mediaUrl' | 'slug' | 'speakerId' | 'title'> & {
+      _id?: Id<'talks'>;
+    };
+  }
+) {
+  if (!talk.mediaUrl.trim()) {
+    throwValidationError('Media URL is required to publish', 'mediaUrl');
+  }
+
+  if (!talk.title.trim()) {
+    throwValidationError('Title is required to publish', 'title');
+  }
+
+  if (!talk.speakerId) {
+    throwValidationError('Speaker is required to publish', 'speakerId');
+  }
+
+  if (!talk.slug) {
+    throwValidationError('Slug is required to publish', 'slug');
+  }
+
+  if (
+    await talkSlugExistsForSpeaker(ctx, {
+      excludeId: talk._id,
+      slug: talk.slug,
+      speakerId: talk.speakerId,
+    })
+  ) {
+    throwDuplicateSlug(
+      'A talk with this slug already exists for this speaker',
+      'slug'
+    );
+  }
 }
 
 function publishedAtForTalk({
@@ -152,50 +191,42 @@ function publishedAtForTalk({
   return publishedAt;
 }
 
-const prefetchedTalkTranscript = v.object({
-  jobId: v.optional(v.string()),
-  mediaUrl: v.string(),
-  serviceUrl: v.optional(v.string()),
-  sourceDescription: v.optional(v.string()),
-  sourceTitle: v.optional(v.string()),
-  text: v.optional(v.string()),
-});
-
-/** A transcript fetched for this URL before create is saved, and a still-processing job is resumed, so neither is paid for twice. */
-async function startTalkAutoDraft(
+async function isTalkGenerationPending(
   ctx: MutationCtx,
-  args: {
-    mediaUrl: string;
-    prefetchedTranscript?: Infer<typeof prefetchedTalkTranscript>;
-    talkId: Id<'talks'>;
-  }
+  { talk }: { talk: Doc<'talks'> }
 ) {
-  const { mediaUrl, talkId } = args;
-  const prefetched =
-    args.prefetchedTranscript?.mediaUrl.trim() === mediaUrl.trim()
-      ? args.prefetchedTranscript
-      : undefined;
-  const text = prefetched?.text?.trim();
+  return (
+    talk.draftSummary === TALK_DRAFT_PENDING ||
+    talk.draftStudy === TALK_DRAFT_PENDING ||
+    talk.detailSuggestions?.status === 'pending' ||
+    (await loadPendingTalkTranscriptFetch(ctx, { talkId: talk._id })) !== null
+  );
+}
 
-  // The scheduled fetch skips the service when a transcript is already saved.
-  if (text) {
-    await insertTalkTranscript(ctx, {
-      fields: {
-        fetchedAt: Date.now(),
-        source: 'youtube_captions',
-        sourceDescription: prefetched?.sourceDescription,
-        sourceTitle: prefetched?.sourceTitle,
-        status: 'done',
-        talkId,
-        text,
-      },
-    });
-  }
+/** Saves the new run's id on the talk, so every earlier run's saves are dropped. */
+async function createTalkGenerationRunId(
+  ctx: MutationCtx,
+  { talkId }: { talkId: Id<'talks'> }
+) {
+  const generationRunId = crypto.randomUUID();
 
+  await ctx.db.patch(talkId, { generationRunId });
+
+  return generationRunId;
+}
+
+/** Fetches the transcript, then drafts summary, study and suggestions. A job left by a canceled run is resumed, not paid for twice. */
+async function startTalkGenerationRun(
+  ctx: MutationCtx,
+  { mediaUrl, talkId }: { mediaUrl: string; talkId: Id<'talks'> }
+) {
+  const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+  // A changed media URL deletes canceled fetches, so this job is for the same media.
   const job =
-    !text && prefetched?.jobId && prefetched.serviceUrl
-      ? { jobId: prefetched.jobId, mediaUrl: prefetched.serviceUrl }
+    latest?.status === 'canceled' && latest.jobId
+      ? { jobId: latest.jobId, mediaUrl }
       : undefined;
+  const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
     jobId: job?.jobId,
@@ -204,6 +235,7 @@ async function startTalkAutoDraft(
 
   await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
     continueDraft: true,
+    generationRunId,
     mediaUrl,
     runId,
     talkId,
@@ -226,39 +258,31 @@ export const createTalk = mutation({
         'mediaUrl',
         'publishedAt',
         'scripture',
-        'speakerId',
-        'title'
+        'speakerId'
       ).fields,
-    /** A transcript, or a still-processing job, fetched for `mediaUrl` before the talk existed. */
-    prefetchedTranscript: v.optional(prefetchedTalkTranscript),
+    slug: v.optional(v.string()),
     status: v.optional(statusType),
+    title: v.optional(v.string()),
     topicIds: v.optional(v.array(v.id('topics'))),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    const {
-      prefetchedTranscript,
-      publishedAt: requestedPublishedAt,
-      topicIds,
-      ...talkArgs
-    } = args;
-
-    if (!talkArgs.title.trim()) {
-      throwValidationError('Title cannot be empty', 'title');
-    }
-
-    const slug = slugify(talkArgs.title);
+    const { publishedAt: requestedPublishedAt, topicIds, ...talkArgs } = args;
+    const title = talkArgs.title?.trim() ?? '';
+    const slug = slugify(talkArgs.slug?.trim() || title);
 
     if (
-      await talkSlugExistsForSpeaker(ctx, {
+      slug &&
+      talkArgs.speakerId &&
+      (await talkSlugExistsForSpeaker(ctx, {
         slug,
         speakerId: talkArgs.speakerId,
-      })
+      }))
     ) {
       throwDuplicateSlug(
         'Talk with this title already exists for this speaker',
-        'title'
+        talkArgs.slug?.trim() ? 'slug' : 'title'
       );
     }
 
@@ -268,11 +292,18 @@ export const createTalk = mutation({
       status,
     });
 
+    if (status === 'published') {
+      await assertTalkPublishable(ctx, {
+        talk: { ...talkArgs, slug, title },
+      });
+    }
+
     const talkId = await ctx.db.insert('talks', {
       ...talkArgs,
       publishedAt,
       slug,
       status,
+      title,
     });
 
     if (topicIds !== undefined) {
@@ -284,9 +315,8 @@ export const createTalk = mutation({
 
     // Talks with a media URL draft the transcript, summary, and study in the background.
     if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      await startTalkAutoDraft(ctx, {
+      await startTalkGenerationRun(ctx, {
         mediaUrl: talkArgs.mediaUrl,
-        prefetchedTranscript,
         talkId,
       });
     }
@@ -296,8 +326,8 @@ export const createTalk = mutation({
   returns: v.id('talks'),
 });
 
-/** Failed fetches describe the old media URL, so a new URL starts clean. */
-async function clearFailedTranscriptFetches(
+/** Failed and canceled fetches describe the old media URL, so a new URL starts clean. */
+async function clearEndedTranscriptFetches(
   ctx: MutationCtx,
   { talkId }: { talkId: Id<'talks'> }
 ) {
@@ -308,13 +338,13 @@ async function clearFailedTranscriptFetches(
 
   await Promise.all(
     fetches
-      .filter((row) => row.status === 'failed')
+      .filter((row) => row.status === 'failed' || row.status === 'canceled')
       .map((row) => ctx.db.delete(row._id))
   );
 }
 
 /**
- * Publish a talk. Its study keeps its own status.
+ * Publish a talk once its media URL, title, speaker and slug are set.
  */
 export const publishTalk = mutation({
   args: {
@@ -325,13 +355,7 @@ export const publishTalk = mutation({
 
     const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
 
-    if (!talk.title.trim()) {
-      throwValidationError('Title is required to publish', 'title');
-    }
-
-    if (!talk.mediaUrl.trim()) {
-      throwValidationError('Media URL is required to publish', 'mediaUrl');
-    }
+    await assertTalkPublishable(ctx, { talk });
 
     await ctx.db.patch(talkId, {
       publishedAt: publishedAtForTalk({
@@ -365,6 +389,60 @@ export const unpublishTalk = mutation({
   returns: v.null(),
 });
 
+/** Turns updateTalk arguments into a patch; null clears the speaker, since an undefined field is dropped. */
+function normalizeTalkUpdates({
+  format,
+  rest,
+  speakerId,
+  status,
+}: {
+  format: Doc<'talks'>['format'] | null | undefined;
+  rest: Partial<Doc<'talks'>>;
+  speakerId: Id<'speakers'> | null | undefined;
+  status: Doc<'talks'>['status'] | undefined;
+}) {
+  const updates: Partial<Doc<'talks'>> = { ...rest };
+  if (speakerId !== undefined) {
+    updates.speakerId = speakerId ?? undefined;
+  }
+  if (status !== undefined) {
+    updates.status = status;
+  }
+  if (updates.title !== undefined) {
+    updates.title = updates.title.trim();
+  }
+  assignTalkFormat(updates, format);
+  return updates;
+}
+
+async function applyTalkUpdateFollowUps(
+  ctx: MutationCtx,
+  {
+    summary,
+    talk,
+    topicIds,
+    updates,
+  }: {
+    summary: string | undefined;
+    talk: Doc<'talks'>;
+    topicIds: Id<'topics'>[] | undefined;
+    updates: Partial<Doc<'talks'>>;
+  }
+) {
+  if (summary !== undefined) {
+    await clearTalkDraftStep(ctx, { step: 'summary', talkId: talk._id });
+  }
+  if (topicIds !== undefined) {
+    await setTalkTopics(ctx, { talkId: talk._id, topicIds });
+  }
+  if (
+    updates.mediaUrl !== undefined &&
+    updates.mediaUrl.trim() !== talk.mediaUrl.trim()
+  ) {
+    await clearEndedTranscriptFetches(ctx, { talkId: talk._id });
+  }
+}
+
 /**
  * Update an existing talk.
  */
@@ -378,7 +456,7 @@ export const updateTalk = mutation({
     publishedAt: v.optional(v.union(v.null(), v.number())),
     scripture: v.optional(v.string()),
     slug: v.optional(v.string()),
-    speakerId: v.optional(v.id('speakers')),
+    speakerId: v.optional(v.union(v.null(), v.id('speakers'))),
     status: v.optional(statusType),
     summary: v.optional(v.string()),
     talkId: v.id('talks'),
@@ -390,6 +468,7 @@ export const updateTalk = mutation({
       format,
       publishedAt: requestedPublishedAt,
       slug: rawSlug,
+      speakerId,
       status,
       summary,
       talkId,
@@ -399,31 +478,24 @@ export const updateTalk = mutation({
 
     await requireAdmin(ctx);
 
-    const updates: Partial<Doc<'talks'>> = rest;
-
-    if (status !== undefined) {
-      updates.status = status;
-    }
-
-    assignTalkFormat(updates, format);
+    const updates = normalizeTalkUpdates({ format, rest, speakerId, status });
     const talk = await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
     });
-    const speakerIdToCheck = updates.speakerId || talk.speakerId;
 
-    if (updates.title !== undefined && !updates.title.trim()) {
-      throwValidationError('Title cannot be empty', 'title');
-    }
-
-    if (rawSlug !== undefined) {
+    if (rawSlug !== undefined || !talk.slug) {
       await applyTalkSlugUpdate(ctx, {
-        rawSlug,
-        speakerId: speakerIdToCheck,
+        rawSlug: rawSlug ?? talk.slug,
+        speakerId: speakerId === undefined ? talk.speakerId : updates.speakerId,
         talk,
-        talkId,
+        title: updates.title ?? talk.title,
         updates,
       });
+    }
+
+    if ((updates.status ?? talk.status) === 'published') {
+      await assertTalkPublishable(ctx, { talk: { ...talk, ...updates } });
     }
 
     updates.publishedAt = publishedAtForTalk({
@@ -439,31 +511,84 @@ export const updateTalk = mutation({
     }
 
     await ctx.db.patch(talkId, updates);
-
-    if (summary !== undefined) {
-      await clearTalkDraftStep(ctx, {
-        step: 'summary',
-        talkId,
-      });
-    }
-
-    if (topicIds !== undefined) {
-      await setTalkTopics(ctx, {
-        talkId,
-        topicIds,
-      });
-    }
-
-    if (
-      updates.mediaUrl !== undefined &&
-      updates.mediaUrl.trim() !== talk.mediaUrl.trim()
-    ) {
-      await clearFailedTranscriptFetches(ctx, { talkId });
-    }
+    await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
 
     return talkId;
   },
   returns: v.id('talks'),
+});
+
+/** Runs transcript, summary, study and detail suggestions again; filled content is kept. */
+export const startTalkGeneration = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    const transcript = await getOneFrom(
+      ctx.db,
+      'talkTranscripts',
+      'by_talkId',
+      talkId
+    );
+
+    if (!(transcript?.text?.trim() || hasTalkTranscriptSource(talk.mediaUrl))) {
+      throwValidationError(
+        'Add a media URL with a transcript source to generate.',
+        'mediaUrl'
+      );
+    }
+
+    if (await isTalkGenerationPending(ctx, { talk })) {
+      throwValidationError('Generation is already running.');
+    }
+
+    await startTalkGenerationRun(ctx, { mediaUrl: talk.mediaUrl, talkId });
+
+    return null;
+  },
+  returns: v.null(),
+});
+
+/**
+ * Stops a run. Finished steps keep their output; the step running now has its
+ * result dropped, and a transcript job keeps its id for the next run to resume.
+ */
+export const cancelTalkGeneration = mutation({
+  args: {
+    talkId: v.id('talks'),
+  },
+  handler: async (ctx, { talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    const pendingFetch = await loadPendingTalkTranscriptFetch(ctx, { talkId });
+
+    if (pendingFetch) {
+      await ctx.db.patch(pendingFetch._id, {
+        checkedAt: Date.now(),
+        status: 'canceled',
+      });
+    }
+
+    await ctx.db.patch(talkId, {
+      generationRunId: undefined,
+      ...(talk.draftStudy === TALK_DRAFT_PENDING
+        ? { draftStudy: undefined }
+        : {}),
+      ...(talk.draftSummary === TALK_DRAFT_PENDING
+        ? { draftSummary: undefined }
+        : {}),
+      ...(talk.detailSuggestions?.status === 'pending'
+        ? { detailSuggestions: undefined }
+        : {}),
+    });
+
+    return null;
+  },
+  returns: v.null(),
 });
 
 /**
@@ -538,6 +663,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
  */
 export const updateGeneratedTalkSummary = internalMutation({
   args: {
+    generationRunId: v.optional(v.string()),
     generator: v.string(),
     summary: v.string(),
     talkId: v.id('talks'),
@@ -547,6 +673,10 @@ export const updateGeneratedTalkSummary = internalMutation({
       id: args.talkId,
       table: 'talks',
     });
+
+    if (isStaleGenerationRun(talk, args.generationRunId)) {
+      return args.talkId;
+    }
 
     if (hasManuallyEditedTalkSummary(talk)) {
       throwConvexError(409, 'Summary already edited');
@@ -564,68 +694,28 @@ export const updateGeneratedTalkSummary = internalMutation({
   returns: v.id('talks'),
 });
 
-function withoutSuggestionPart(
-  suggestions: TalkDetailSuggestions,
-  part: 'format' | 'scripture' | 'title' | Id<'topics'>
-): TalkDetailSuggestions {
-  if (part === 'format' || part === 'scripture' || part === 'title') {
-    return { ...suggestions, [part]: undefined };
-  }
-
-  return {
-    ...suggestions,
-    topicIds: suggestions.topicIds?.filter((id) => id !== part),
-  };
-}
-
-/** Remove one suggestion part; the rest stay for the editor. */
-export const dismissTalkDetailSuggestion = mutation({
+/** Returns false, writing nothing, when the run that sent it was canceled or replaced. */
+export const updateTalkDetailSuggestions = internalMutation({
   args: {
-    part: v.union(
-      v.literal('format'),
-      v.literal('scripture'),
-      v.literal('title'),
-      v.id('topics')
-    ),
+    generationRunId: v.optional(v.string()),
     talkId: v.id('talks'),
+    value: talkDetailSuggestions,
   },
-  handler: async (ctx, { part, talkId }) => {
-    await requireAdmin(ctx);
-
+  handler: async (ctx, { generationRunId, talkId, value }) => {
     const talk = await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
     });
-    const suggestions = talk.detailSuggestions;
 
-    if (!suggestions) {
-      return null;
+    if (isStaleGenerationRun(talk, generationRunId)) {
+      return false;
     }
 
-    await ctx.db.patch(talkId, {
-      detailSuggestions: withoutSuggestionPart(suggestions, part),
-    });
-
-    return null;
-  },
-  returns: v.null(),
-});
-
-export const updateTalkDetailSuggestions = internalMutation({
-  args: {
-    talkId: v.id('talks'),
-    value: talkDetailSuggestions,
-  },
-  handler: async (ctx, { talkId, value }) => {
-    await getOrThrow(ctx, {
-      id: talkId,
-      table: 'talks',
-    });
     await ctx.db.patch(talkId, { detailSuggestions: value });
 
-    return null;
+    return true;
   },
-  returns: v.null(),
+  returns: v.boolean(),
 });
 
 export const updateTalkSummary = mutation({
@@ -732,9 +822,15 @@ export const createTalkTranscriptFetch = mutation({
       ctx,
       { talkId }
     );
+    const draftsAfter = confirmCost && continueDraft;
+    const generationRunId = draftsAfter
+      ? (talk.generationRunId ??
+        (await createTalkGenerationRunId(ctx, { talkId })))
+      : undefined;
 
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
       ...(confirmCost ? { confirm: true, continueDraft } : {}),
+      ...(generationRunId ? { generationRunId } : {}),
       mediaUrl: talk.mediaUrl,
       runId,
       talkId,

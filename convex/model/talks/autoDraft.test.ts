@@ -126,6 +126,7 @@ async function withDraftMocks(
     Promise.resolve({
       format: 'sermon',
       scripture: 'Romans 8',
+      speakerName: '',
       title: 'Suggested Title',
       topics: [],
     });
@@ -184,7 +185,6 @@ describe('auto draft', () => {
       expect(audio.talk?.status).toBe('draft');
       expect(audio.study).toMatchObject({
         body: GENERATED_STUDY,
-        status: 'draft',
       });
     });
   });
@@ -209,6 +209,7 @@ describe('auto draft', () => {
         return Promise.resolve({
           format: 'sermon',
           scripture: 'Romans 8',
+          speakerName: '',
           title: 'Suggested Title',
           topics: [],
         });
@@ -266,7 +267,6 @@ describe('auto draft', () => {
           body: 'Hand-written study.',
           generatedAt: Date.now(),
           kind: 'study',
-          status: 'draft',
           talkId,
           updatedAt: Date.now(),
         });
@@ -278,7 +278,6 @@ describe('auto draft', () => {
       expect(saved.transcript?.text).toBe('Hand-written transcript.');
       expect(saved.talk?.summary).toBe('Hand-written summary.');
       expect(saved.study?.body).toBe('Hand-written study.');
-      expect(saved.study?.status).toBe('draft');
     });
   });
 
@@ -347,7 +346,6 @@ describe('auto draft', () => {
       expect(saved.talk?.summary).toBeUndefined();
       expect(saved.study).toMatchObject({
         body: GENERATED_STUDY,
-        status: 'draft',
       });
     });
   });
@@ -369,7 +367,6 @@ describe('auto draft', () => {
         body: 'Kept study.',
         generatedAt: Date.now(),
         kind: 'study',
-        status: 'draft',
         talkId: id,
         updatedAt: Date.now(),
       });
@@ -384,7 +381,6 @@ describe('auto draft', () => {
     await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
       body: 'Saved study.',
       kind: 'study',
-      status: 'draft',
       talkId,
     });
 
@@ -725,116 +721,190 @@ describe('confirmed transcript generation', () => {
   });
 });
 
-describe('transcript fetched before create', () => {
-  async function createWithPrefetched(
-    seed: Awaited<ReturnType<typeof seedAdmin>>,
-    prefetchedTranscript: {
-      jobId?: string;
-      mediaUrl: string;
-      serviceUrl?: string;
-      sourceTitle?: string;
-      text?: string;
-    }
+describe('generation runs', () => {
+  async function insertTalkWithTranscript(
+    t: ConvexTest,
+    speakerId: Id<'speakers'>
   ) {
-    return await seed.asAdmin.mutation(api.talks.createTalk, {
-      mediaUrl: YOUTUBE_URL,
-      prefetchedTranscript,
-      speakerId: seed.speakerId,
-      title: 'Prefetched Talk',
+    return await t.run(async (ctx) => {
+      const talkId = await insertTalk(ctx, {
+        mediaUrl: YOUTUBE_URL,
+        slug: 'has-transcript',
+        speakerId,
+        status: 'draft',
+        title: 'Has Transcript',
+      });
+
+      await ctx.db.insert('talkTranscripts', {
+        source: 'youtube_captions',
+        status: 'done',
+        talkId,
+        text: FETCHED_TRANSCRIPT,
+      });
+
+      return talkId;
     });
   }
 
-  it('keeps the fetched transcript and drafts without fetching again', async () => {
-    await withDraftMocks(async (seed) => {
+  it('drafts from the saved transcript without fetching it again', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
       const fetchMock = replyWith(SUCCESS_REPLY);
-      const talkId = await createWithPrefetched(seed, {
-        mediaUrl: YOUTUBE_URL,
-        sourceTitle: 'Video Title',
-        text: 'Prefetched transcript.',
-      });
+      const talkId = await insertTalkWithTranscript(t, speakerId);
 
-      expect(await loadDraft(seed.t, talkId)).toMatchObject({
-        talk: { hasTranscript: true },
-      });
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
-
-      const saved = await loadDraft(seed.t, talkId);
+      const saved = await loadDraft(t, talkId);
 
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(saved.transcript).toMatchObject({
-        sourceTitle: 'Video Title',
-        text: 'Prefetched transcript.',
-      });
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study?.body).toBe(GENERATED_STUDY);
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
     });
   });
 
-  it('resumes a still-processing job without confirming again', async () => {
-    await withDraftMocks(async (seed) => {
-      const fetchMock = replyWith(SUCCESS_REPLY);
-      const talkId = await createWithPrefetched(seed, {
-        jobId: 'job-1',
+  it('refuses to start while a run is going', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+
+      await expect(
+        asAdmin.mutation(api.talks.startTalkGeneration, { talkId })
+      ).rejects.toMatchObject({
+        data: expect.objectContaining({
+          errorCode: ErrorCodes.VALIDATION_FAILED,
+        }),
+      });
+    });
+  });
+
+  it('keeps the summary and drops the study and details when canceled during the study', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+      const detailsGenerate = vi.fn(talkDetailsGenerator.generate);
+
+      talkDetailsGenerator.generate = detailsGenerate;
+      talkStudyGenerator.generate = async () => {
+        await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+
+        return GENERATED_STUDY;
+      };
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study).toBeNull();
+      expect(saved.talk?.draftStudy).toBeUndefined();
+      expect(saved.talk?.draftSummary).toBeUndefined();
+      expect(saved.talk?.detailSuggestions).toBeUndefined();
+      expect(detailsGenerate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('lets a run started after a cancel finish without the old run writing over it', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+      let calls = 0;
+
+      talkStudyGenerator.generate = async () => {
+        calls += 1;
+
+        if (calls === 1) {
+          await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+          await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+
+          return 'Old study.';
+        }
+
+        return 'New study.';
+      };
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.study?.body).toBe('New study.');
+      expect(saved.talk?.draftStudy).toBeUndefined();
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
+    });
+  });
+
+  it('stores the speaker name the details step suggests', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await insertTalkWithTranscript(t, speakerId);
+
+      talkDetailsGenerator.generate = () =>
+        Promise.resolve({
+          format: '',
+          scripture: '',
+          speakerName: 'John Owen',
+          title: '',
+          topics: [],
+        });
+
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.detailSuggestions?.speakerName).toBe('John Owen');
+    });
+  });
+
+  it('runs the whole chain for a draft with only a media URL', async () => {
+    await withDraftMocks(async ({ asAdmin, t }) => {
+      replyWith({ ...SUCCESS_REPLY, title: 'Video Title' });
+      const talkId = await asAdmin.mutation(api.talks.createTalk, {
         mediaUrl: YOUTUBE_URL,
-        serviceUrl: AUDIO_URL,
       });
 
-      expect(await loadLatestFetch(seed.t, talkId)).toMatchObject({
-        jobId: 'job-1',
-        status: 'pending',
-      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+      const saved = await loadDraft(t, talkId);
 
-      expect(
-        fetchMock.mock.calls.map(([url, , options]) => [url, options])
-      ).toEqual([[AUDIO_URL, { jobId: 'job-1' }]]);
-      expect(await loadDraft(seed.t, talkId)).toMatchObject({
-        transcript: { text: FETCHED_TRANSCRIPT },
-      });
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.study?.body).toBe(GENERATED_STUDY);
+      expect(saved.talk?.detailSuggestions?.status).toBe('ready');
     });
   });
 
-  it('ignores a result fetched for a different media URL', async () => {
-    await withDraftMocks(async (seed) => {
-      const fetchMock = replyWith(SUCCESS_REPLY);
-      const talkId = await createWithPrefetched(seed, {
+  it('resumes the same transcript job after a cancel and a new run', async () => {
+    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+      const fetchMock = replyWith(
+        {
+          jobId: 'job-1',
+          mediaUrl: YOUTUBE_URL,
+          retryAfter: Date.now() + 15_000,
+          status: 'processing',
+        },
+        SUCCESS_REPLY
+      );
+      const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
+
+      vi.runOnlyPendingTimers();
+      await t.finishInProgressScheduledFunctions();
+      await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
         jobId: 'job-1',
-        mediaUrl: AUDIO_URL,
-        serviceUrl: AUDIO_URL,
-        text: 'Transcript for another URL.',
+        status: 'canceled',
       });
 
-      expect(await loadDraft(seed.t, talkId)).toMatchObject({
-        transcript: null,
-      });
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
+      const saved = await loadDraft(t, talkId);
 
-      expect(
-        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
-      ).toEqual([[YOUTUBE_URL, undefined]]);
-      expect(await loadDraft(seed.t, talkId)).toMatchObject({
-        transcript: { text: FETCHED_TRANSCRIPT },
-      });
-    });
-  });
-
-  it('fetches as usual when the result holds neither text nor a job', async () => {
-    await withDraftMocks(async (seed) => {
-      const fetchMock = replyWith(SUCCESS_REPLY);
-      const talkId = await createWithPrefetched(seed, {
-        mediaUrl: YOUTUBE_URL,
-      });
-
-      await seed.t.finishAllScheduledFunctions(vi.runAllTimers);
-
-      expect(
-        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
-      ).toEqual([[YOUTUBE_URL, undefined]]);
-      expect(await loadDraft(seed.t, talkId)).toMatchObject({
-        transcript: { text: FETCHED_TRANSCRIPT },
-      });
+      expect(fetchMock.mock.calls.map((call) => call[2]?.jobId)).toEqual([
+        undefined,
+        'job-1',
+      ]);
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
     });
   });
 });

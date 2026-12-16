@@ -21,10 +21,9 @@ describe('getTalkFeatureProgress', () => {
         title: 'Progress Study',
       });
       await ctx.db.insert('talkFeatures', {
-        body: '## Main points\n\nA published study.',
+        body: '## Main points\n\nA study.',
         generatedAt: Date.now(),
         kind: 'study',
-        status: 'published',
         talkId: id,
         updatedAt: Date.now(),
       });
@@ -37,10 +36,7 @@ describe('getTalkFeatureProgress', () => {
         kind: 'study',
         talkId,
       })
-    ).toEqual({
-      hasBody: true,
-      status: 'published',
-    });
+    ).toEqual({ hasBody: true });
   });
 
   it('returns null when the talk has no study', async () => {

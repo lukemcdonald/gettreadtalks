@@ -8,7 +8,8 @@ export const talkFeatureFields = {
   generatedAt: v.number(),
   kind: talkFeatureKind,
   manuallyEditedAt: v.optional(v.number()),
-  status: talkFeatureStatus,
+  /** Legacy only: a `draft` row stays hidden until saved by hand, which clears it. Drop once no rows carry it. */
+  status: v.optional(talkFeatureStatus),
   talkId: v.id('talks'),
   updatedAt: v.number(),
 };

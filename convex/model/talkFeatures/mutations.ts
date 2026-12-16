@@ -6,25 +6,26 @@ import { internalMutation, mutation } from '../../_generated/server';
 import { throwConvexError } from '../../lib/errors';
 import { getOrThrow } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
-import { clearTalkDraftStep } from '../talks/autoDraft';
-import {
-  hasReviewedTalkFeature,
-  isEligibleStudyDraft,
-  loadTalkFeature,
-} from './helpers';
-import { talkFeatureKind, talkFeatureStatus } from './validators';
+import { clearTalkDraftStep, isStaleGenerationRun } from '../talks/autoDraft';
+import { hasReviewedTalkFeature, loadTalkFeature } from './helpers';
+import { talkFeatureKind } from './validators';
 
 export const saveTalkFeatureDraft = internalMutation({
   args: {
     body: v.string(),
+    generationRunId: v.optional(v.string()),
     kind: talkFeatureKind,
     talkId: v.id('talks'),
   },
   handler: async (ctx, args) => {
-    await getOrThrow(ctx, {
+    const talk = await getOrThrow(ctx, {
       id: args.talkId,
       table: 'talks',
     });
+
+    if (isStaleGenerationRun(talk, args.generationRunId)) {
+      return null;
+    }
 
     const existing = await loadTalkFeature(ctx, {
       kind: args.kind,
@@ -40,7 +41,6 @@ export const saveTalkFeatureDraft = internalMutation({
       body: args.body,
       generatedAt: now,
       kind: args.kind,
-      status: 'draft' as const,
       talkId: args.talkId,
       updatedAt: now,
     };
@@ -61,14 +61,13 @@ export const saveTalkFeatureDraft = internalMutation({
 
     return featureId;
   },
-  returns: v.id('talkFeatures'),
+  returns: v.union(v.id('talkFeatures'), v.null()),
 });
 
 export const updateTalkFeature = mutation({
   args: {
     body: v.string(),
     kind: talkFeatureKind,
-    status: talkFeatureStatus,
     talkId: v.id('talks'),
   },
   handler: async (ctx, args) => {
@@ -89,7 +88,7 @@ export const updateTalkFeature = mutation({
       await ctx.db.patch(existing._id, {
         body: args.body,
         manuallyEditedAt: now,
-        status: args.status,
+        status: undefined,
         updatedAt: now,
       });
       featureId = existing._id;
@@ -99,7 +98,6 @@ export const updateTalkFeature = mutation({
         generatedAt: now,
         kind: args.kind,
         manuallyEditedAt: now,
-        status: args.status,
         talkId: args.talkId,
         updatedAt: now,
       });
@@ -113,46 +111,4 @@ export const updateTalkFeature = mutation({
     return featureId;
   },
   returns: v.id('talkFeatures'),
-});
-
-export const publishStudyDrafts = mutation({
-  args: {
-    featureIds: v.array(v.id('talkFeatures')),
-  },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-
-    const uniqueIds = [...new Set(args.featureIds)];
-    const features = await Promise.all(
-      uniqueIds.map((featureId) => ctx.db.get(featureId))
-    );
-    const now = Date.now();
-    const patches: Promise<void>[] = [];
-    let published = 0;
-    let skipped = 0;
-
-    for (const feature of features) {
-      if (!feature || !isEligibleStudyDraft(feature)) {
-        skipped += 1;
-        continue;
-      }
-
-      patches.push(
-        ctx.db.patch(feature._id, {
-          manuallyEditedAt: now,
-          status: 'published',
-          updatedAt: now,
-        })
-      );
-      published += 1;
-    }
-
-    await Promise.all(patches);
-
-    return { published, skipped };
-  },
-  returns: v.object({
-    published: v.number(),
-    skipped: v.number(),
-  }),
 });

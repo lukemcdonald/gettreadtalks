@@ -154,18 +154,20 @@ describe('generateStudy', () => {
         talkId,
       });
 
-      expect(draft).toEqual(
-        expect.objectContaining({
-          body: GENERATED_STUDY_BODY,
-          status: 'draft',
-        })
-      );
+      expect(draft?.body).toBe(GENERATED_STUDY_BODY);
+      expect(draft?.status).toBeUndefined();
       expect(draft?.manuallyEditedAt).toBeUndefined();
+
+      const refusedFilled = await asAdmin.action(
+        api.talkFeatures.generateStudy,
+        { talkId }
+      );
+
+      expect(refusedFilled.status).toBe('failed');
 
       await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
         body: '## Main points\n\nHand-edited study.',
         kind: 'study',
-        status: 'draft',
         talkId,
       });
 
@@ -184,32 +186,6 @@ describe('generateStudy', () => {
         status: 'failed',
       });
       expect(manual?.body).toBe('## Main points\n\nHand-edited study.');
-
-      await t.run(async (ctx) => {
-        if (!manual) {
-          throw new Error('expected a study');
-        }
-
-        await ctx.db.patch(manual._id, {
-          status: 'published',
-        });
-      });
-
-      const refusedPublished = await asAdmin.action(
-        api.talkFeatures.generateStudy,
-        { talkId }
-      );
-      const published = await asAdmin.query(api.talkFeatures.getTalkFeature, {
-        kind: 'study',
-        talkId,
-      });
-
-      expect(refusedPublished).toEqual({
-        errorCode: 'ALREADY_REVIEWED',
-        message: 'This study has already been reviewed.',
-        status: 'failed',
-      });
-      expect(published?.body).toBe(manual?.body);
     } finally {
       talkStudyGenerator.generate = previousGenerate;
 

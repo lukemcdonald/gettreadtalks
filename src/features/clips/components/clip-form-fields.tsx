@@ -7,6 +7,7 @@ import { Controller } from 'react-hook-form';
 
 import {
   OptionalSelect,
+  PublicPathLink,
   TextField,
   TextareaField,
   UrlField,
@@ -15,12 +16,14 @@ import { getSpeakerName } from '@/features/speakers/utils';
 
 interface ClipFormFieldsProps {
   control: Control<ClipFormData>;
+  publicPath?: string;
   speakers: SpeakerListItem[];
   talks: TalkListItem[];
 }
 
 export function ClipFormFields({
   control,
+  publicPath,
   speakers,
   talks,
 }: ClipFormFieldsProps) {
@@ -34,14 +37,6 @@ export function ClipFormFields({
 
   return (
     <div className="space-y-4">
-      <TextField
-        control={control}
-        label="Title"
-        name="title"
-        placeholder="Grace in Action"
-        required
-      />
-
       <UrlField
         control={control}
         label="Media URL"
@@ -50,9 +45,18 @@ export function ClipFormFields({
         required
       />
 
+      <TextField
+        control={control}
+        description={
+          publicPath ? <PublicPathLink path={publicPath} /> : undefined
+        }
+        label="Title"
+        name="title"
+        placeholder="Grace in Action"
+      />
+
       <TextareaField
         control={control}
-        description="Brief description of this clip"
         label="Description"
         name="description"
         placeholder="A powerful moment from..."

@@ -9,12 +9,9 @@ export {
   suggestTalkDetails,
 } from './model/talks/detailsSuggest';
 export {
-  generateTalkFromMediaUrl,
-  requireAdminAccess,
-} from './model/talks/mediaDetails';
-export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,
+  isTalkTranscriptFetchPending,
   saveTalkTranscriptFetchJob,
 } from './model/talks/transcriptFetch';
 export {
@@ -43,12 +40,13 @@ export const {
 
 // Mutations
 export const {
+  cancelTalkGeneration,
   completeTalkTranscriptFetch,
   createTalk,
   createTalkTranscriptFetch,
   destroyTalk,
-  dismissTalkDetailSuggestion,
   publishTalk,
+  startTalkGeneration,
   unpublishTalk,
   updateGeneratedTalkSummary,
   updateTalk,

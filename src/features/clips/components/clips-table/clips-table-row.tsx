@@ -21,7 +21,7 @@ export function ClipsTableRow({ clip }: ClipsTableRowProps) {
       editHref={editPath}
       status={clip.status}
       subtitle={clip.talkTitle || getSpeakerName(clip.speaker) || undefined}
-      title={clip.title}
+      title={clip.title || 'Untitled clip'}
     />
   );
 }

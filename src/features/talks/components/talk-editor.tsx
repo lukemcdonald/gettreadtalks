@@ -25,7 +25,6 @@ import {
   EditTalkTranscriptPanel,
   TalkTranscriptSection,
 } from '@/features/talks/components/edit-talk-transcript-panel';
-import { useSuggestTalkDetails } from '@/features/talks/components/suggest-talk-details-button';
 import { TalkEditorMobileBar } from '@/features/talks/components/talk-editor-mobile-bar';
 import {
   TalkEditorActions,
@@ -33,9 +32,16 @@ import {
   TalkProgressSection,
   hasTalkEditorAttention,
 } from '@/features/talks/components/talk-editor-sidebar';
-import { getTalkMainAction } from '@/features/talks/components/talk-editor-utils';
+import {
+  getTalkMainAction,
+  resolveTalkPublicPath,
+} from '@/features/talks/components/talk-editor-utils';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
 import { useTalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
+import {
+  TalkSuggestionsDrawer,
+  useTalkSuggestionRows,
+} from '@/features/talks/components/talk-suggestions-drawer';
 import { TalkSummaryFields } from '@/features/talks/components/talk-summary-fields';
 import { UrlChangeDialog } from '@/features/talks/components/url-change-dialog';
 import {
@@ -76,11 +82,15 @@ export function TalkEditor({
     name: 'mediaUrl',
   });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
   // Generation reads the saved talk, so an unsaved URL does not count.
-  const canGenerate = hasTalkTranscriptSource(talk.mediaUrl);
+  const isGenerateDisabled =
+    mediaUrl.trim() !== talk.mediaUrl.trim() ||
+    !(summary.hasTranscript || hasTalkTranscriptSource(talk.mediaUrl));
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
   const isPublished = talk.status === 'published';
+  const publicPath = resolveTalkPublicPath(talk, speakers);
   const mainAction = getTalkMainAction(talk.status);
   const isPublishBlocked = mainAction === 'publish' && hasDetailsErrors;
   const saveState = getEditorSaveState({
@@ -99,10 +109,11 @@ export function TalkEditor({
     onShowTab: showTab,
     talkId: talk._id,
   });
-  const suggest = useSuggestTalkDetails({
+  const suggestionRows = useTalkSuggestionRows({
     form: details.form,
-    hasTranscript: summary.hasTranscript,
-    talkId: talk._id,
+    speakers,
+    suggestions: pipeline?.detailSuggestions,
+    topics,
   });
 
   function handleMainAction() {
@@ -119,21 +130,23 @@ export function TalkEditor({
     failedPart,
     isPublishBlocked,
     pipeline,
+    suggestionCount: suggestionRows.length,
   };
 
   function renderActions(testId: string) {
     return (
       <TalkEditorActions
+        generation={pipeline?.generation}
+        isGenerateDisabled={isGenerateDisabled}
         isPending={isMainActionPending}
-        isPublishBlocked={isPublishBlocked}
         mainAction={mainAction}
         onMainAction={handleMainAction}
         onSaveDraft={editor.handleSave}
         onUnpublish={editor.handleUnpublish}
         saveState={saveState}
-        suggest={suggest}
         talk={talk}
         testId={testId}
+        viewUrl={publicPath}
       />
     );
   }
@@ -143,7 +156,10 @@ export function TalkEditor({
       {...attention}
       actions={renderActions('editor-save')}
       isPublished={isPublished}
-      suggestStatus={suggest.statusText ?? null}
+      onReviewSuggestions={() => {
+        setIsDrawerOpen(false);
+        setIsSuggestionsOpen(true);
+      }}
       onShowFailedPart={() => {
         if (failedPart) {
           showTab(TALK_EDITOR_PART_TAB[failedPart]);
@@ -155,14 +171,8 @@ export function TalkEditor({
       ) : null}
       {tabs.tab === 'study' ? (
         <TalkStudySection
-          canGenerate={canGenerate}
-          hasTranscript={summary.hasTranscript}
+          hasStudy={hasLiveStudy(study.feature)}
           isTalkPublished={isPublished}
-          isSaving={isMainActionPending}
-          isUpdatingStatus={editor.isUpdatingStudyStatus}
-          onStatusChange={editor.handleStudyStatus}
-          study={study}
-          talkId={talk._id}
         />
       ) : null}
       {tabs.tab === 'transcript' ? (
@@ -196,14 +206,10 @@ export function TalkEditor({
         }
         status={talk.status}
         testId="talk-editor"
-        title={talk.title}
+        title={talk.title || 'Untitled talk'}
       >
         <div className="flex flex-col gap-6">
-          <EditTalkTabs
-            onValueChange={tabs.handleTabChange}
-            studyStatus={studyFeature?.status}
-            value={tabs.tab}
-          />
+          <EditTalkTabs onValueChange={tabs.handleTabChange} value={tabs.tab} />
           {tabs.tab === 'content' ? (
             <form
               className="space-y-4"
@@ -218,18 +224,11 @@ export function TalkEditor({
               <TalkFormFields
                 collections={collections}
                 form={details.form}
+                publicPath={publicPath}
                 speakers={speakers}
-                talkId={talk._id}
                 topics={topics}
               />
-              <TalkSummaryFields
-                canGenerate={canGenerate}
-                form={summary.form}
-                hasTranscript={summary.hasTranscript}
-                onFlagsChange={summary.handleFlagsChange}
-                summaryFlags={summary.summaryFlags}
-                talkId={talk._id}
-              />
+              <TalkSummaryFields form={summary.form} />
             </form>
           ) : null}
           {tabs.tab === 'study' ? <EditTalkStudyPanel study={study} /> : null}
@@ -245,8 +244,19 @@ export function TalkEditor({
           ) : null}
         </div>
       </EditorShell>
+      <TalkSuggestionsDrawer
+        form={details.form}
+        onOpenChange={setIsSuggestionsOpen}
+        open={isSuggestionsOpen}
+        rows={suggestionRows}
+      />
       <UrlChangeDialog {...editor.urlChangeDialog} />
       <UnsavedChangesDialog {...editor.guard} />
     </>
   );
+}
+
+/** Legacy `draft` rows stay off the site until saved by hand. */
+function hasLiveStudy(feature: TalkFeature | null | undefined) {
+  return feature?.status !== 'draft' && Boolean(feature?.body.trim());
 }

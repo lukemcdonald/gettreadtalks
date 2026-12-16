@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type {
   Control,
   FieldPath,
@@ -13,7 +13,7 @@ import { FormField } from './form-field';
 
 type TextFieldProps<T extends FieldValues> = ComponentProps<typeof Input> & {
   control: Control<T>;
-  description?: string;
+  description?: ReactNode;
   label: string;
   name: FieldPath<T>;
   required?: boolean;

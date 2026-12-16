@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const talkFeatureFormSchema = z.object({
   body: z.string(),
-  status: z.enum(['draft', 'published']),
 });
 
 export const talkSummaryFormSchema = z.object({

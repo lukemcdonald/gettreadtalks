@@ -10,6 +10,16 @@ import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from './helpers';
 
+function assertClipPublishable(clip: { mediaUrl: string; title: string }) {
+  if (!clip.title.trim()) {
+    throwValidationError('Title is required to publish', 'title');
+  }
+
+  if (!clip.mediaUrl.trim()) {
+    throwValidationError('Media URL is required to publish', 'mediaUrl');
+  }
+}
+
 /**
  * Publish a clip. The first publish sets its publish date; later ones keep it.
  */
@@ -22,13 +32,7 @@ export const publishClip = mutation({
 
     const clip = await getOrThrow(ctx, { id: clipId, table: 'clips' });
 
-    if (!clip.title.trim()) {
-      throwValidationError('Title is required to publish', 'title');
-    }
-
-    if (!clip.mediaUrl.trim()) {
-      throwValidationError('Media URL is required to publish', 'mediaUrl');
-    }
+    assertClipPublishable(clip);
 
     await ctx.db.patch(clipId, {
       publishedAt: getPublishedAt({
@@ -96,27 +100,29 @@ export const createClip = mutation({
     speakerId: v.optional(v.id('speakers')),
     status: v.optional(statusType),
     talkId: v.optional(v.id('talks')),
-    title: v.string(),
+    title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    if (!args.title.trim()) {
-      throwValidationError('Title cannot be empty', 'title');
+    const title = args.title?.trim() ?? '';
+    const status = args.status ?? 'draft';
+
+    if (status === 'published') {
+      assertClipPublishable({ mediaUrl: args.mediaUrl, title });
     }
 
-    const slug = await generateSlug(ctx, {
-      baseText: args.title,
-      table: 'clips',
-    });
-
-    const status = args.status ?? 'draft';
+    // A draft with no title has no slug, so no public URL, until it gets one.
+    const slug = title
+      ? await generateSlug(ctx, { baseText: title, table: 'clips' })
+      : '';
 
     return await ctx.db.insert('clips', {
       ...args,
       publishedAt: getPublishedAt({ status }),
       slug,
       status,
+      title,
     });
   },
   returns: v.id('clips'),
@@ -146,12 +152,16 @@ export const updateClip = mutation({
       table: 'clips',
     });
 
-    // If title changed, update slug
     if (updates.title !== undefined) {
-      if (!updates.title.trim()) {
-        throwValidationError('Title cannot be empty', 'title');
-      }
+      updates.title = updates.title.trim();
+    }
 
+    if ((status ?? clip.status) === 'published') {
+      assertClipPublishable({ ...clip, ...updates });
+    }
+
+    // A new title moves the slug; clearing a draft's title keeps the old one.
+    if (updates.title) {
       const newSlug = await generateSlug(ctx, {
         baseText: updates.title,
         excludeId: clipId,

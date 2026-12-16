@@ -44,7 +44,7 @@ export function buildTalkSummaryPrompt({
 }: TalkSummaryPromptInput) {
   return [
     `title: ${title}`,
-    `speaker: ${speaker}`,
+    `speaker: ${speaker.trim() || '(unknown, call them "the speaker")'}`,
     `scripture: ${scripture.trim() || '(empty)'}`,
     'transcript:',
     transcript,

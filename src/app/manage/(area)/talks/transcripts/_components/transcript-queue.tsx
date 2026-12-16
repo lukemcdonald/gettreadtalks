@@ -22,7 +22,7 @@ export async function TranscriptQueue() {
           <TableCell className="whitespace-normal">
             <ManageTitleLink
               href={buildTalkEditPath(talk._id, 'transcript')}
-              title={talk.title}
+              title={talk.title || 'Untitled talk'}
             />
           </TableCell>
           <TableCell className="text-muted-foreground whitespace-normal">

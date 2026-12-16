@@ -3,12 +3,8 @@ import { v } from 'convex/values';
 import { query } from '../../_generated/server';
 import { doc } from '../../lib/validators/schema';
 import { requireAdmin } from '../auth/helpers';
-import {
-  loadTalkFeature,
-  toEligibleStudyDraftIds,
-  toTalkFeatureProgress,
-} from './helpers';
-import { talkFeatureKind, talkFeatureStatus } from './validators';
+import { loadTalkFeature, toTalkFeatureProgress } from './helpers';
+import { talkFeatureKind } from './validators';
 
 export const getTalkFeature = query({
   args: {
@@ -44,32 +40,5 @@ export const getTalkFeatureProgress = query({
       })
     );
   },
-  returns: v.union(
-    v.null(),
-    v.object({
-      hasBody: v.boolean(),
-      status: talkFeatureStatus,
-    })
-  ),
-});
-
-export const listEligibleStudyDrafts = query({
-  args: {},
-  handler: async (ctx) => {
-    await requireAdmin(ctx);
-
-    const drafts = await ctx.db
-      .query('talkFeatures')
-      .withIndex('by_kind_and_status', (q) =>
-        q.eq('kind', 'study').eq('status', 'draft')
-      )
-      .collect();
-
-    return {
-      featureIds: toEligibleStudyDraftIds(drafts),
-    };
-  },
-  returns: v.object({
-    featureIds: v.array(v.id('talkFeatures')),
-  }),
+  returns: v.union(v.null(), v.object({ hasBody: v.boolean() })),
 });

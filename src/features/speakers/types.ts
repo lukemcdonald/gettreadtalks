@@ -7,4 +7,5 @@ export type SpeakerId = Id<'speakers'>;
 export type SpeakerListItem = Pick<
   Speaker,
   '_id' | 'firstName' | 'lastName' | 'role'
->;
+> &
+  Partial<Pick<Speaker, 'slug'>>;

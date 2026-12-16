@@ -46,6 +46,7 @@ vi.mock('@/features/clips/actions/unpublish-clip', () => ({
 const clip = {
   _id: 'clips:grace' as ClipId,
   mediaUrl: 'https://example.com/clip.mp4',
+  slug: 'grace',
   title: 'Grace',
 };
 
@@ -121,6 +122,25 @@ describe('EditClipForm', () => {
     await click(screen.getByRole('menuitem', { name: 'Unpublish' }));
 
     expect(unpublishClipAction).toHaveBeenCalledWith(clip._id);
+  });
+
+  it('links a published clip to its public page', async () => {
+    const { click } = renderForm('published');
+
+    expect(screen.getByTestId('public-path-link')).toHaveAttribute(
+      'href',
+      '/clips/grace'
+    );
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'View' })).toBeVisible();
+  });
+
+  it('has no public link on a draft clip', () => {
+    renderForm('draft');
+
+    expect(screen.queryByTestId('public-path-link')).toBeNull();
   });
 
   it('has no Status field', () => {

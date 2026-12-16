@@ -10,7 +10,6 @@ interface LoadAllTalksProps {
   limit?: number;
   search?: string;
   status?: StatusFilterType;
-  studyStatus?: 'draft' | 'none' | 'published';
 }
 
 /**
@@ -23,13 +22,12 @@ export async function loadAllTalks(args: LoadAllTalksProps = {}) {
     cursor: args.cursor ?? null,
     numItems: args.limit ?? 50,
   };
-  const { search, status = 'published', studyStatus } = args;
+  const { search, status = 'published' } = args;
 
   const result = await fetchAuthQuery(api.talks.listAllTalks, {
     paginationOpts,
     search,
     status,
-    studyStatus,
   });
 
   return {

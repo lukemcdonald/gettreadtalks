@@ -21,7 +21,7 @@ interface FormFieldProps<T extends FieldValues> {
     fieldState: ControllerFieldState
   ) => ReactNode;
   control: Control<T>;
-  description?: string;
+  description?: ReactNode;
   label: string;
   name: FieldPath<T>;
   required?: boolean;

@@ -140,7 +140,7 @@ function toDraftSummary(talk: Doc<'talks'>) {
 }
 
 function toTalkSummarySource(
-  speaker: Doc<'speakers'>,
+  speaker: Doc<'speakers'> | null,
   talk: Doc<'talks'>,
   transcript: Doc<'talkTranscripts'> | null
 ): TalkSummarySource {
@@ -149,10 +149,11 @@ function toTalkSummarySource(
     scripture: talk.scripture ?? '',
     sourceDescription: transcript?.sourceDescription ?? '',
     sourceTitle: transcript?.sourceTitle ?? '',
-    speaker: `${speaker.firstName} ${speaker.lastName}`.trim(),
+    speaker: speaker ? `${speaker.firstName} ${speaker.lastName}`.trim() : '',
     summary: talk.summary?.trim() ? talk.summary : toDraftSummary(talk),
     summaryManuallyEdited: talk.summaryManuallyEditedAt !== undefined,
-    title: talk.title,
+    // A draft started from a URL alone takes the video's title until it has one.
+    title: talk.title || transcript?.sourceTitle || '',
     transcript: transcript?.text?.trim() || null,
   };
 }
@@ -165,10 +166,9 @@ async function readTalkSummarySource(
     id: args.talkId,
     table: 'talks',
   });
-  const speaker = await getOrThrow(ctx, {
-    id: talk.speakerId,
-    table: 'speakers',
-  });
+  const speaker = talk.speakerId
+    ? await getOrThrow(ctx, { id: talk.speakerId, table: 'speakers' })
+    : null;
   const transcript = await getOneFrom(
     ctx.db,
     'talkTranscripts',
@@ -256,6 +256,7 @@ export const talkSummaryGenerator = {
 export async function saveGeneratedTalkSummary(
   ctx: ActionCtx,
   args: {
+    generationRunId?: string;
     source: TalkSummaryWithTranscript;
     talkId: Id<'talks'>;
   }
@@ -275,6 +276,7 @@ export async function saveGeneratedTalkSummary(
 
   try {
     await ctx.runMutation(internal.talks.updateGeneratedTalkSummary, {
+      generationRunId: args.generationRunId,
       generator: TALK_SUMMARY_MODEL,
       summary: generated.summary,
       talkId: args.talkId,

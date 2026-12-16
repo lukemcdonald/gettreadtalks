@@ -20,6 +20,7 @@ import { destroyClipAction } from '@/features/clips/actions/destroy-clip';
 import { publishClipAction } from '@/features/clips/actions/publish-clip';
 import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
 import { updateClipAction } from '@/features/clips/actions/update-clip';
+import { buildClipPath } from '@/features/clips/utils';
 import { buildAdminListPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 import { reportUnexpectedError } from '@/services/errors';
@@ -32,6 +33,7 @@ interface EditClipFormProps {
     _id: ClipId;
     description?: string;
     mediaUrl: string;
+    slug: string;
     speakerId?: SpeakerId;
     status?: StatusType;
     talkId?: TalkId;
@@ -43,6 +45,7 @@ interface EditClipFormProps {
 
 export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
   const isPublished = clip.status === 'published';
+  const publicPath = isPublished ? buildClipPath(clip) : undefined;
   const form = useForm<ClipFormData>({
     mode: 'onBlur',
     // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
@@ -69,6 +72,15 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
 
   // Edits save as a draft first, so a failed save never puts half of them live.
   const handlePublish = form.handleSubmit(async (values) => {
+    if (!values.title) {
+      form.setError(
+        'title',
+        { message: 'Title is required to publish', type: 'required' },
+        { shouldFocus: true }
+      );
+      return;
+    }
+
     if (form.formState.isDirty && !(await submitValues(values))) {
       return;
     }
@@ -132,6 +144,7 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
             }),
             testId: 'editor-save',
           }}
+          viewUrl={publicPath}
         />
       }
       backLabel="Clips"
@@ -142,10 +155,11 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
       onSubmit={handleSave}
       status={clip.status}
       testId="clip-editor"
-      title={clip.title}
+      title={clip.title || 'Untitled clip'}
     >
       <ClipFormFields
         control={form.control}
+        publicPath={publicPath}
         speakers={speakers}
         talks={talks}
       />

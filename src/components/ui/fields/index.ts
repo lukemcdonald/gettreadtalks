@@ -9,6 +9,7 @@ export { NumberField } from './number-field';
 export { OptionalSelect } from './optional-select';
 export { PasswordField } from './password-field';
 export { PasswordInput } from './password-input';
+export { PublicPathLink } from './public-path-link';
 export { SelectField } from './select-field';
 export { TextField } from './text-field';
 export { TextareaField } from './textarea-field';

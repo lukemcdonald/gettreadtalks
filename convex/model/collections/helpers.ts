@@ -49,7 +49,9 @@ export async function loadSpeakersForTalks(
   ctx: QueryCtx,
   args: { talks: Doc<'talks'>[] }
 ) {
-  const speakerIds = [...new Set(args.talks.map((talk) => talk.speakerId))];
+  const speakerIds = [
+    ...new Set(args.talks.flatMap((talk) => talk.speakerId ?? [])),
+  ];
   const speakers = await getAll(ctx.db, speakerIds);
 
   return speakers.filter((speaker) => speaker !== null);

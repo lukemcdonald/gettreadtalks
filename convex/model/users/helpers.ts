@@ -21,7 +21,7 @@ async function loadTalkWithSpeakerSummary(
     return null;
   }
 
-  const speaker = await ctx.db.get(talk.speakerId);
+  const speaker = talk.speakerId ? await ctx.db.get(talk.speakerId) : null;
 
   return { speaker: speaker ? toSpeakerSummary(speaker) : null, talk };
 }

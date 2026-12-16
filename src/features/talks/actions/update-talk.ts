@@ -21,13 +21,14 @@ function toUpdateTalkInput(
   talkId: TalkId,
   summary?: string
 ) {
-  const { format, publishedAt, ...talk } = data;
+  const { format, publishedAt, speakerId, ...talk } = data;
 
   return {
     ...talk,
     ...(publishedAt ? { publishedAt: parseUtcDate(publishedAt) } : {}),
     ...(summary === undefined ? {} : { summary }),
     format: format === '' ? null : format,
+    speakerId: speakerId ?? null,
     talkId,
   };
 }

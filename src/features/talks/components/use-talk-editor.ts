@@ -2,7 +2,6 @@
 
 import type { TalkUrlChange } from '@/features/talks/components/talk-editor-utils';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
-import type { TalkFeatureFormData } from '@/features/talks/schemas/talk-study-form';
 import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
@@ -21,6 +20,7 @@ import { updateTalkAction } from '@/features/talks/actions/update-talk';
 import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
 import {
+  getMissingPublishFields,
   getTalkFormValues,
   getUrlChangeForTalk,
 } from '@/features/talks/components/talk-editor-utils';
@@ -154,7 +154,6 @@ export function useTalkEditor({
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [isUpdatingStudyStatus, setIsUpdatingStudyStatus] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({
     form: details.form,
@@ -281,6 +280,21 @@ export function useTalkEditor({
       return;
     }
 
+    const missing = getMissingPublishFields(details.form.getValues());
+
+    if (missing.length > 0) {
+      for (const { message, name } of missing) {
+        details.form.setError(name, { message, type: 'required' });
+      }
+
+      // The Content fields mount after the tab switch, so focus waits a frame.
+      tabs.handleTabChange('content');
+      requestAnimationFrame(() => {
+        details.form.setFocus(missing[0].name);
+      });
+      return;
+    }
+
     setIsPublishing(true);
 
     const result = await save()
@@ -318,45 +332,6 @@ export function useTalkEditor({
     return result;
   }
 
-  /** Publishes or unpublishes the study now, with its unsaved body, apart from the shared Save. */
-  async function handleStudyStatus(status: TalkFeatureFormData['status']) {
-    const previousStatus = study.form.getValues('status');
-
-    // The form's saved baseline must carry the new status, or a later Save
-    // sends the old one back.
-    study.form.setValue('status', status);
-
-    const values = await getValidValues(study.form);
-
-    if (!values) {
-      study.form.setValue('status', previousStatus);
-      return;
-    }
-
-    setIsUpdatingStudyStatus(true);
-
-    let saved = false;
-
-    try {
-      saved = await studySubmit.submitValues(values);
-    } catch (error) {
-      setActionError(reportUnexpectedError(error));
-    }
-
-    setIsUpdatingStudyStatus(false);
-
-    if (!saved) {
-      study.form.setValue('status', previousStatus);
-    }
-
-    if (saved) {
-      toastManager.add({
-        title: status === 'published' ? 'Study published' : 'Study unpublished',
-        type: 'success',
-      });
-    }
-  }
-
   async function saveParts() {
     const steps = [
       ['details', saveDetails],
@@ -388,10 +363,8 @@ export function useTalkEditor({
     isDirty,
     isPublishing,
     isSaving,
-    isUpdatingStudyStatus,
     handlePublish,
     handleSave,
-    handleStudyStatus,
     handleUnpublish,
     actionError,
     study,

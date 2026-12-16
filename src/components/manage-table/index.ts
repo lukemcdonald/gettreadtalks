@@ -1,4 +1,4 @@
-export { ManageFilters, manageFilterSelectClassName } from './manage-filters';
+export { ManageFilters } from './manage-filters';
 export { getHoverItems } from './manage-hover-details';
 export { ManageCountCell, ManageRow } from './manage-row';
 export type { ManageListSearchParams } from './manage-search-input';

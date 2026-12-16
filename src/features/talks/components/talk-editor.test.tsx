@@ -88,6 +88,15 @@ vi.mock('@/features/speakers/actions/create-speaker', () => ({
 }));
 
 const speakerId = 'speakers:example' as Talk['speakerId'];
+const SPEAKERS = [
+  {
+    _id: speakerId as NonNullable<Talk['speakerId']>,
+    firstName: 'John',
+    lastName: 'Owen',
+    slug: 'john-owen',
+  },
+];
+const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 
 const talk = {
   _creationTime: 0,
@@ -106,7 +115,7 @@ function loadPipeline({
   study = null,
 }: {
   fetch?: Record<string, unknown> | null;
-  study?: { hasBody: boolean; status: 'draft' | 'published' } | null;
+  study?: { hasBody: boolean } | null;
 } = {}) {
   queryResults.set(
     'talks:getTalkTranscript',
@@ -121,13 +130,17 @@ function renderEditor({
   draftStudy,
   draftSummary,
   status = 'draft',
+  ...overrides
 }: {
   detailSuggestions?: Talk['detailSuggestions'];
   draftStudy?: string;
   draftSummary?: string;
+  mediaUrl?: string;
+  speakerId?: Talk['speakerId'];
   status?: Talk['status'];
+  title?: string;
 } = {}) {
-  const editorTalk = { ...talk, status };
+  const editorTalk = { ...talk, ...overrides, status };
 
   queryResults.set('talks:getTalk', {
     ...editorTalk,
@@ -185,7 +198,7 @@ function saveSucceeds() {
   });
 }
 
-function setStudy(feature: { body: string; status: 'draft' | 'published' }) {
+function setStudy(feature: { body: string }) {
   queryResults.set('talkFeatures:getTalkFeature', {
     ...feature,
     kind: 'study',
@@ -207,38 +220,6 @@ describe('TalkEditor', () => {
     updateTalkFeatureAction.mockReset();
     updateTalkTranscript.mockReset();
     vi.spyOn(toastManager, 'add');
-  });
-
-  it('fills suggested details as unsaved edits and explains a disabled Suggest details', async () => {
-    const { click } = renderEditor({
-      detailSuggestions: {
-        scripture: 'Romans 8',
-        status: 'ready',
-        title: 'No Condemnation',
-      },
-    });
-
-    await openMenu(click);
-
-    const suggest = screen.getByRole('menuitem', { name: /^Suggest details/u });
-
-    expect(suggest).toHaveAttribute('data-disabled');
-    expect(suggest).toHaveTextContent('Suggest details needs a transcript.');
-
-    await click(screen.getByRole('button', { name: 'Use suggested title' }));
-    await click(
-      screen.getByRole('button', { name: 'Use suggested scripture' })
-    );
-
-    expect(screen.getByLabelText(/^Title/u)).toHaveValue('No Condemnation');
-    expect(screen.getByRole('textbox', { name: /Scripture/u })).toHaveValue(
-      'Romans 8'
-    );
-    expect(mainButton()).toHaveAttribute('data-save-state', 'dirty');
-    expect(updateTalkAction).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('button', { name: 'Use suggested title' })
-    ).toBeNull();
   });
 
   it('saves a published talk once, shows Saved and returns to idle', async () => {
@@ -481,7 +462,7 @@ describe('TalkEditor', () => {
   it('saves a draft, then publishes it and reads Save once published', async () => {
     saveSucceeds();
     publishTalkAction.mockResolvedValue({ data: null, success: true });
-    loadPipeline({ study: { hasBody: true, status: 'draft' } });
+    loadPipeline({ study: { hasBody: true } });
     const { click, rerenderEditor, type } = renderEditor();
 
     await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
@@ -568,17 +549,130 @@ describe('TalkEditor', () => {
     expect(mainButton()).toHaveTextContent('Publish');
   });
 
-  it('holds Publish and says why under the button while the details are invalid', async () => {
-    const { clear, click } = renderEditor();
+  it('offers Generate, not Cancel, when no run is going', async () => {
+    loadPipeline();
+    const { click } = renderEditor({ mediaUrl: YOUTUBE_URL });
 
-    await clear(screen.getByRole('textbox', { name: /Title/u }));
-    await click(screen.getByRole('textbox', { name: /Scripture/u }));
+    await openMenu(click);
 
-    expect(mainButton()).toHaveTextContent('Publish');
-    expect(mainButton()).toBeDisabled();
-    expect(screen.getByTestId('editor-publish-reason')).toHaveTextContent(
-      'Fix the highlighted details to publish.'
+    expect(screen.getByRole('menuitem', { name: /^Generate/u })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /^Cancel/u })).toBeNull();
+  });
+
+  it('offers Cancel, not Generate, while a stage is running', async () => {
+    loadPipeline({ fetch: { status: 'pending' } });
+    const { click } = renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    await openMenu(click);
+
+    expect(
+      screen.getByRole('menuitem', { name: /^Cancel generation/u })
+    ).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /^Generate/u })).toBeNull();
+  });
+
+  it('holds Generate while a new media URL is unsaved', async () => {
+    loadPipeline();
+    const { clear, click, type } = renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    await clear(screen.getByRole('textbox', { name: /Media URL/u }));
+    await type(
+      screen.getByRole('textbox', { name: /Media URL/u }),
+      'https://www.youtube.com/watch?v=other'
     );
+    await openMenu(click);
+
+    expect(
+      screen.getByRole('menuitem', { name: /^Generate/u })
+    ).toHaveAttribute('data-disabled');
+  });
+
+  it('has no Generate summary button on the content tab', () => {
+    loadPipeline();
+    renderEditor({ mediaUrl: YOUTUBE_URL });
+
+    expect(screen.queryByTestId('generate-summary')).toBeNull();
+  });
+
+  it('links a published talk to its public page and offers View', async () => {
+    queryResults.set('talks:getTalk', { ...talk, status: 'published' });
+    const { click } = render(
+      <TalkEditor
+        collections={[]}
+        speakers={SPEAKERS}
+        talk={{ ...talk, status: 'published' }}
+        topics={[]}
+      />
+    );
+
+    expect(screen.getByTestId('public-path-link')).toHaveAttribute(
+      'href',
+      '/talks/john-owen/the-cross'
+    );
+
+    await openMenu(click);
+
+    expect(screen.getByRole('menuitem', { name: 'View' })).toBeVisible();
+  });
+
+  it('has no public link or View on a draft talk', async () => {
+    queryResults.set('talks:getTalk', talk);
+    // The speaker resolves, so draft status is the only reason the link is hidden.
+    const { click } = render(
+      <TalkEditor
+        collections={[]}
+        speakers={SPEAKERS}
+        talk={{ ...talk, status: 'draft' }}
+        topics={[]}
+      />
+    );
+
+    expect(screen.queryByTestId('public-path-link')).toBeNull();
+
+    await openMenu(click);
+
+    expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
+  });
+
+  it('labels an untitled draft in its heading', () => {
+    renderEditor({ title: '' });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Untitled talk' })
+    ).toBeVisible();
+  });
+
+  it('hides Review suggestions when no suggestion fits an empty field', () => {
+    loadPipeline();
+    renderEditor({ detailSuggestions: { status: 'ready', title: 'Other' } });
+
+    expect(screen.queryByTestId('talk-review-suggestions')).toBeNull();
+  });
+
+  it('opens the suggestions drawer with its count', async () => {
+    loadPipeline();
+    const { click } = renderEditor({
+      detailSuggestions: { scripture: 'Romans 8', status: 'ready' },
+    });
+
+    await click(screen.getByTestId('talk-review-suggestions'));
+
+    expect(screen.getByTestId('talk-suggestions-drawer')).toBeVisible();
+    expect(screen.getByTestId('talk-suggestion-scripture')).toBeVisible();
+  });
+
+  it('keeps a draft with no speaker unpublished, flags Speaker and focuses it', async () => {
+    saveSucceeds();
+    const { click } = renderEditor({ speakerId: undefined });
+
+    await click(mainButton());
+
+    expect(publishTalkAction).not.toHaveBeenCalled();
+    expect(mainButton()).toHaveTextContent('Publish');
+    expect(
+      await screen.findByText('Speaker is required to publish')
+    ).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Speaker/u })).toHaveFocus();
   });
 
   it('unpublishes first, then saves unsaved edits as a draft', async () => {
@@ -607,7 +701,7 @@ describe('TalkEditor', () => {
   it('unpublishes while the details are invalid and keeps the edits unsaved', async () => {
     const { clear, click } = renderEditor({ status: 'published' });
 
-    await clear(screen.getByRole('textbox', { name: /Title/u }));
+    await clear(screen.getByRole('textbox', { name: /Media URL/u }));
     await click(screen.getByRole('textbox', { name: /Scripture/u }));
     await openMenu(click);
     await click(screen.getByRole('menuitem', { name: 'Unpublish' }));
@@ -631,9 +725,9 @@ describe('TalkEditor', () => {
     expect(mainButton()).not.toHaveAttribute('data-loading');
   });
 
-  it('asks to review the draft study of a published talk on the Study tab', async () => {
-    setStudy({ body: '## Study', status: 'draft' });
-    loadPipeline({ study: { hasBody: true, status: 'draft' } });
+  it('asks to review a generated study on the Study tab', async () => {
+    setStudy({ body: '## Study' });
+    loadPipeline({ study: { hasBody: true } });
     const { click } = renderEditor({ status: 'published' });
 
     const review = screen.getByTestId('talk-pipeline-action');
@@ -685,158 +779,6 @@ describe('TalkEditor', () => {
         { name: 'Fetch again' }
       )
     ).toBeNull();
-  });
-
-  it('publishes the study on its own with its edited body', async () => {
-    saveSucceeds();
-    setStudy({ body: '## Study', status: 'draft' });
-    const { click, rerenderEditor, type } = renderEditor();
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-    await click(screen.getByRole('button', { name: 'Write' }));
-    await type(screen.getByTestId('talk-study-field'), ' more');
-    await click(screen.getByTestId('study-publish'));
-
-    await waitFor(() => {
-      expect(updateTalkFeatureAction).toHaveBeenCalledTimes(1);
-    });
-    expect(updateTalkFeatureAction).toHaveBeenCalledWith(
-      { body: '## Study more', status: 'published' },
-      talk._id
-    );
-    expect(publishTalkAction).not.toHaveBeenCalled();
-    expect(updateTalkAction).not.toHaveBeenCalled();
-
-    setStudy({ body: '## Study more', status: 'published' });
-    rerenderEditor();
-
-    expect(screen.getByTestId('study-live-note')).toHaveTextContent(
-      'Goes live when the talk is published.'
-    );
-    expect(mainButton()).toHaveTextContent('Publish');
-  });
-
-  it('keeps a just-published study published on the next Save', async () => {
-    saveSucceeds();
-    setStudy({ body: '## Study', status: 'draft' });
-    const { click, type } = renderEditor({ status: 'published' });
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-    await click(screen.getByTestId('study-publish'));
-
-    await waitFor(() => {
-      expect(updateTalkFeatureAction).toHaveBeenCalledTimes(1);
-    });
-
-    await click(screen.getByRole('button', { name: 'Write' }));
-    await type(screen.getByTestId('talk-study-field'), ' more');
-    await click(mainButton());
-
-    await waitFor(() => {
-      expect(updateTalkFeatureAction).toHaveBeenCalledTimes(2);
-    });
-    expect(updateTalkFeatureAction).toHaveBeenLastCalledWith(
-      { body: '## Study more', status: 'published' },
-      talk._id
-    );
-  });
-
-  it('shows the Suggest details outcome under the actions', () => {
-    renderEditor();
-
-    expect(screen.getByTestId('suggest-details-status')).toHaveTextContent(
-      'Suggest details needs a transcript.'
-    );
-  });
-
-  it('unpublishes the study of a published talk', async () => {
-    saveSucceeds();
-    setStudy({ body: '## Study', status: 'published' });
-    const { click, rerenderEditor } = renderEditor({ status: 'published' });
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-
-    expect(screen.getByTestId('study-live-note')).toHaveTextContent(
-      'Live on the talk page.'
-    );
-
-    await click(screen.getByTestId('study-publish'));
-
-    await waitFor(() => {
-      expect(updateTalkFeatureAction).toHaveBeenCalledWith(
-        { body: '## Study', status: 'draft' },
-        talk._id
-      );
-    });
-
-    setStudy({ body: '## Study', status: 'draft' });
-    rerenderEditor();
-
-    expect(screen.getByTestId('study-live-note')).toHaveTextContent(
-      'Not shown on the site.'
-    );
-  });
-
-  it('holds Publish study while the study is empty', async () => {
-    const { click } = renderEditor();
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-
-    expect(screen.getByTestId('study-publish')).toBeDisabled();
-  });
-
-  it('generates the study again after confirming', async () => {
-    setStudy({ body: '## Study', status: 'draft' });
-    queryResults.set('talks:getTalk', {
-      ...talk,
-      mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-    });
-    const { click } = render(
-      <TalkEditor
-        collections={[]}
-        hasTranscript
-        speakers={[]}
-        talk={{
-          ...talk,
-          mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-        }}
-        topics={[]}
-      />
-    );
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-    await openMenu(
-      click,
-      within(sidebar()).getByRole('region', { name: 'Study' })
-    );
-    await click(screen.getByRole('menuitem', { name: /Generate again/u }));
-
-    expect(generateStudy).not.toHaveBeenCalled();
-
-    const dialog = await screen.findByRole('alertdialog', {
-      name: 'Generate the study again?',
-    });
-
-    await click(within(dialog).getByRole('button', { name: 'Generate again' }));
-
-    await waitFor(() => {
-      expect(generateStudy).toHaveBeenCalledWith({ talkId: talk._id });
-    });
-  });
-
-  it('reads Off for a missing summary service and keeps Generate to retry', () => {
-    loadPipeline();
-    renderEditor({ draftSummary: 'Summary service is not configured.' });
-
-    expect(screen.getByTestId('talk-pipeline-summary')).toHaveTextContent(
-      'SummaryOff'
-    );
-    expect(
-      screen.getByRole('button', { name: 'Why is Summary off?' })
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByTestId('talk-pipeline-action')).toBeNull();
-    expect(screen.getByTestId('generate-summary')).toBeEnabled();
   });
 
   it('retries a failed transcript fetch from the next step', async () => {
@@ -932,7 +874,7 @@ describe('TalkEditor', () => {
   });
 
   it('closes the drawer when Review switches tabs', async () => {
-    loadPipeline({ study: { hasBody: true, status: 'draft' } });
+    loadPipeline({ study: { hasBody: true } });
     const { click } = renderEditor();
 
     await click(screen.getByTestId('editor-bar-trigger'));

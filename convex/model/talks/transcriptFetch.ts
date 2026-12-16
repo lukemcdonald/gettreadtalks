@@ -9,7 +9,11 @@ import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { internal } from '../../_generated/api';
-import { internalAction, internalMutation } from '../../_generated/server';
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+} from '../../_generated/server';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 import {
@@ -45,7 +49,7 @@ async function isTalkAutoDrafting(
 
   const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
 
-  return latest?.continueDraft === true;
+  return latest?.status !== 'canceled' && latest?.continueDraft === true;
 }
 
 export async function createPendingTalkTranscriptFetch(
@@ -366,6 +370,7 @@ export async function fetchAndCompleteTalkTranscript(
   args: {
     confirm?: boolean;
     continueDraft?: boolean;
+    generationRunId?: string;
     jobId?: string;
     mediaUrl: string;
     runId: Id<'talkTranscriptFetches'>;
@@ -391,6 +396,9 @@ export async function fetchAndCompleteTalkTranscript(
       internal.talks.fetchTalkTranscript,
       {
         ...(args.continueDraft ? { continueDraft: true } : {}),
+        ...(args.generationRunId
+          ? { generationRunId: args.generationRunId }
+          : {}),
         jobId: result.jobId,
         mediaUrl: result.mediaUrl,
         runId: args.runId,
@@ -439,16 +447,40 @@ export const insertPendingTalkTranscriptFetch = internalMutation({
   returns: v.union(v.id('talkTranscriptFetches'), v.null()),
 });
 
+export const isTalkTranscriptFetchPending = internalQuery({
+  args: { runId: v.id('talkTranscriptFetches') },
+  handler: async (ctx, { runId }) => {
+    const run = await ctx.db.get(runId);
+
+    return run?.status === 'pending';
+  },
+  returns: v.boolean(),
+});
+
 export const fetchTalkTranscript = internalAction({
   args: {
     confirm: v.optional(v.boolean()),
     continueDraft: v.optional(v.boolean()),
+    generationRunId: v.optional(v.string()),
     jobId: v.optional(v.string()),
     mediaUrl: v.string(),
     runId: v.id('talkTranscriptFetches'),
     talkId: v.id('talks'),
   },
   handler: async (ctx, args) => {
+    if (
+      !(await ctx.runQuery(internal.talks.isTalkTranscriptFetchPending, {
+        runId: args.runId,
+      }))
+    ) {
+      return null;
+    }
+
+    const draftArgs = {
+      generationRunId: args.generationRunId,
+      talkId: args.talkId,
+    };
+
     if (args.continueDraft) {
       const source: { transcript: string | null } = await ctx.runQuery(
         internal.talks.loadTalkDraftSource,
@@ -464,7 +496,7 @@ export const fetchTalkTranscript = internalAction({
         await ctx.scheduler.runAfter(
           0,
           internal.talks.draftTalkFromTranscript,
-          { talkId: args.talkId }
+          draftArgs
         );
 
         return null;
@@ -474,9 +506,11 @@ export const fetchTalkTranscript = internalAction({
     const result = await fetchAndCompleteTalkTranscript(ctx, args);
 
     if (args.continueDraft && result.status === 'success') {
-      await ctx.scheduler.runAfter(0, internal.talks.draftTalkFromTranscript, {
-        talkId: args.talkId,
-      });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.talks.draftTalkFromTranscript,
+        draftArgs
+      );
     }
 
     return null;

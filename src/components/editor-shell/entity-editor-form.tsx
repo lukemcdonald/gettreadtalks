@@ -23,8 +23,6 @@ interface EntityEditorFormProps {
   error?: FieldErrors<FieldValues>['root'];
   isDirty: boolean;
   isPending: boolean;
-  /** Blocks Save without showing it as saving, such as while the form is locked. */
-  isSaveDisabled?: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
   saveLabel?: string;
   saveState?: EditorSaveState;
@@ -42,7 +40,6 @@ export function EntityEditorForm({
   error,
   isDirty,
   isPending,
-  isSaveDisabled,
   onSubmit,
   saveLabel = 'Save',
   saveState,
@@ -66,7 +63,6 @@ export function EntityEditorForm({
           {actions ?? (
             <Button
               data-testid="editor-save"
-              disabled={isSaveDisabled}
               form={formId}
               loading={isPending}
               type="submit"
