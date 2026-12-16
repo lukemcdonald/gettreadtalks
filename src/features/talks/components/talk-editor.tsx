@@ -171,7 +171,7 @@ export function TalkEditor({
       ) : null}
       {tabs.tab === 'study' ? (
         <TalkStudySection
-          hasStudy={Boolean(study.feature?.body.trim())}
+          hasStudy={hasLiveStudy(study.feature)}
           isTalkPublished={isPublished}
         />
       ) : null}
@@ -254,4 +254,9 @@ export function TalkEditor({
       <UnsavedChangesDialog {...editor.guard} />
     </>
   );
+}
+
+/** Legacy `draft` rows stay off the site until saved by hand. */
+function hasLiveStudy(feature: TalkFeature | null | undefined) {
+  return feature?.status !== 'draft' && Boolean(feature?.body.trim());
 }

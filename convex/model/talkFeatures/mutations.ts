@@ -88,6 +88,7 @@ export const updateTalkFeature = mutation({
       await ctx.db.patch(existing._id, {
         body: args.body,
         manuallyEditedAt: now,
+        status: undefined,
         updatedAt: now,
       });
       featureId = existing._id;

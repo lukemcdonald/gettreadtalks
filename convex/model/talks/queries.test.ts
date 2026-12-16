@@ -143,6 +143,33 @@ describe('getTalkBySlug', () => {
 
     expect(live?.studyBody).toBe('## Main points\n\nNever reviewed.');
 
+    await t.run(async (ctx) => {
+      const feature = await ctx.db
+        .query('talkFeatures')
+        .withIndex('by_talkId_and_kind', (q) =>
+          q.eq('talkId', published.talk._id).eq('kind', 'study')
+        )
+        .unique();
+
+      if (feature) {
+        await ctx.db.patch(feature._id, { status: 'draft' });
+      }
+    });
+
+    const hiddenDraft = await t.query(api.talks.getTalkBySlug, slugs);
+
+    expect(hiddenDraft?.studyBody).toBeNull();
+
+    await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
+      body: '## Main points\n\nReviewed.',
+      kind: 'study',
+      talkId: published.talk._id,
+    });
+
+    const reviewed = await t.query(api.talks.getTalkBySlug, slugs);
+
+    expect(reviewed?.studyBody).toBe('## Main points\n\nReviewed.');
+
     await asAdmin.mutation(api.talks.unpublishTalk, {
       talkId: published.talk._id,
     });

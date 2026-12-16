@@ -218,8 +218,11 @@ export const getTalkBySlug = query({
     ]);
 
     const validTopics = topics.filter((topic) => topic !== null);
-    // The study has no status of its own; whoever can view the talk sees it.
-    const studyBody = studyFeature?.body.trim() ? studyFeature.body : null;
+    // Studies follow their talk; legacy `draft` rows stay hidden until saved by hand.
+    const studyBody =
+      studyFeature?.status !== 'draft' && studyFeature?.body.trim()
+        ? studyFeature.body
+        : null;
     const summary = talk.summary?.trim() ? talk.summary : null;
 
     return {
