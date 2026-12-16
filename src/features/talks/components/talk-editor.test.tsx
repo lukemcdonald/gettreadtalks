@@ -130,6 +130,7 @@ function renderEditor({
   mediaUrl?: string;
   speakerId?: Talk['speakerId'];
   status?: Talk['status'];
+  title?: string;
 } = {}) {
   const editorTalk = { ...talk, ...overrides, status };
 
@@ -621,6 +622,14 @@ describe('TalkEditor', () => {
     await openMenu(click);
 
     expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
+  });
+
+  it('labels an untitled draft in its heading', () => {
+    renderEditor({ title: '' });
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Untitled talk' })
+    ).toBeVisible();
   });
 
   it('hides Review suggestions when no suggestion fits an empty field', () => {

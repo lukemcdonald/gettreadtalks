@@ -155,7 +155,7 @@ export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
       onSubmit={handleSave}
       status={clip.status}
       testId="clip-editor"
-      title={clip.title}
+      title={clip.title || 'Untitled clip'}
     >
       <ClipFormFields
         control={form.control}

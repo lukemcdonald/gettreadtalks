@@ -595,4 +595,59 @@ describe('talk drafts from a media URL', () => {
       data: expect.objectContaining({ field: 'slug' }),
     });
   });
+
+  it('refuses to create a published talk with only a media URL', async () => {
+    const { asAdmin } = await seedAdminTalk();
+
+    await expect(
+      asAdmin.mutation(api.talks.createTalk, {
+        mediaUrl: MEDIA_URL,
+        status: 'published',
+      })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({ field: 'title' }),
+    });
+  });
+
+  it('refuses to save a draft as published while it has no speaker', async () => {
+    const { asAdmin, talkId } = await createUrlOnlyDraft();
+
+    await expect(
+      asAdmin.mutation(api.talks.updateTalk, {
+        status: 'published',
+        talkId,
+        title: 'Grace Alone',
+      })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({ field: 'speakerId' }),
+    });
+  });
+
+  it('refuses to clear the title of a published talk', async () => {
+    const { asAdmin, speakerId, talkId } = await createUrlOnlyDraft();
+
+    await asAdmin.mutation(api.talks.updateTalk, {
+      speakerId,
+      talkId,
+      title: 'Grace Alone',
+    });
+    await asAdmin.mutation(api.talks.publishTalk, { talkId });
+
+    await expect(
+      asAdmin.mutation(api.talks.updateTalk, { talkId, title: '' })
+    ).rejects.toMatchObject({
+      data: expect.objectContaining({ field: 'title' }),
+    });
+  });
+
+  it('clears the speaker of a draft when sent null', async () => {
+    const { asAdmin, load, speakerId, talkId } = await createUrlOnlyDraft();
+
+    await asAdmin.mutation(api.talks.updateTalk, { speakerId, talkId });
+    await asAdmin.mutation(api.talks.updateTalk, { speakerId: null, talkId });
+
+    const talk = await load();
+
+    expect(talk?.speakerId).toBeUndefined();
+  });
 });

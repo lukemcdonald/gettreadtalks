@@ -32,7 +32,10 @@ import {
   TalkProgressSection,
   hasTalkEditorAttention,
 } from '@/features/talks/components/talk-editor-sidebar';
-import { getTalkMainAction } from '@/features/talks/components/talk-editor-utils';
+import {
+  getTalkMainAction,
+  resolveTalkPublicPath,
+} from '@/features/talks/components/talk-editor-utils';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
 import { useTalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import {
@@ -45,7 +48,7 @@ import {
   TALK_EDITOR_PART_TAB,
   useTalkEditor,
 } from '@/features/talks/components/use-talk-editor';
-import { buildTalkPath, hasTalkTranscriptSource } from '@/features/talks/utils';
+import { hasTalkTranscriptSource } from '@/features/talks/utils';
 
 const FORM_ID = 'talk-editor-form';
 
@@ -87,13 +90,7 @@ export function TalkEditor({
   const hasDetailsErrors =
     Object.keys(details.form.formState.errors).length > 0;
   const isPublished = talk.status === 'published';
-  const speakerSlug = speakers.find(
-    (speaker) => speaker._id === talk.speakerId
-  )?.slug;
-  const publicPath =
-    isPublished && speakerSlug
-      ? buildTalkPath({ slug: talk.slug, speaker: { slug: speakerSlug } })
-      : undefined;
+  const publicPath = resolveTalkPublicPath(talk, speakers);
   const mainAction = getTalkMainAction(talk.status);
   const isPublishBlocked = mainAction === 'publish' && hasDetailsErrors;
   const saveState = getEditorSaveState({
@@ -206,7 +203,7 @@ export function TalkEditor({
         }
         status={talk.status}
         testId="talk-editor"
-        title={talk.title}
+        title={talk.title || 'Untitled talk'}
       >
         <div className="flex flex-col gap-6">
           <EditTalkTabs onValueChange={tabs.handleTabChange} value={tabs.tab} />

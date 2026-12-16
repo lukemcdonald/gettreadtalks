@@ -149,7 +149,7 @@ async function draftStep(
 
 export const draftTalkFromTranscript = internalAction({
   args: {
-    /** Omitted only by runs scheduled before run ids existed. */
+    /** Omitted by saves made outside a run, which are never stale. */
     generationRunId: v.optional(v.string()),
     talkId: v.id('talks'),
   },

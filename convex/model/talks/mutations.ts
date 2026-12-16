@@ -134,8 +134,12 @@ async function applyTalkSlugUpdate(
 /** Drafts may be missing anything but the media URL; a published talk needs all of this. */
 async function assertTalkPublishable(
   ctx: MutationCtx,
-  talk: Pick<Doc<'talks'>, 'mediaUrl' | 'slug' | 'speakerId' | 'title'> & {
-    _id?: Id<'talks'>;
+  {
+    talk,
+  }: {
+    talk: Pick<Doc<'talks'>, 'mediaUrl' | 'slug' | 'speakerId' | 'title'> & {
+      _id?: Id<'talks'>;
+    };
   }
 ) {
   if (!talk.mediaUrl.trim()) {
@@ -193,7 +197,10 @@ function publishedAtForTalk({
   return publishedAt;
 }
 
-async function isTalkGenerationPending(ctx: MutationCtx, talk: Doc<'talks'>) {
+async function isTalkGenerationPending(
+  ctx: MutationCtx,
+  { talk }: { talk: Doc<'talks'> }
+) {
   return (
     talk.draftSummary === TALK_DRAFT_PENDING ||
     talk.draftStudy === TALK_DRAFT_PENDING ||
@@ -214,11 +221,7 @@ async function createTalkGenerationRunId(
   return generationRunId;
 }
 
-/**
- * Fetches the transcript, then drafts the summary, study and detail
- * suggestions. A still-processing job left by a canceled run is resumed, so it
- * is not paid for twice.
- */
+/** Fetches the transcript, then drafts summary, study and suggestions. A job left by a canceled run is resumed, not paid for twice. */
 async function startTalkGenerationRun(
   ctx: MutationCtx,
   { mediaUrl, talkId }: { mediaUrl: string; talkId: Id<'talks'> }
@@ -298,7 +301,9 @@ export const createTalk = mutation({
     });
 
     if (status === 'published') {
-      await assertTalkPublishable(ctx, { ...talkArgs, slug, title });
+      await assertTalkPublishable(ctx, {
+        talk: { ...talkArgs, slug, title },
+      });
     }
 
     const talkId = await ctx.db.insert('talks', {
@@ -358,7 +363,7 @@ export const publishTalk = mutation({
 
     const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
 
-    await assertTalkPublishable(ctx, talk);
+    await assertTalkPublishable(ctx, { talk });
 
     await ctx.db.patch(talkId, {
       publishedAt: publishedAtForTalk({
@@ -405,7 +410,7 @@ export const updateTalk = mutation({
     publishedAt: v.optional(v.union(v.null(), v.number())),
     scripture: v.optional(v.string()),
     slug: v.optional(v.string()),
-    speakerId: v.optional(v.id('speakers')),
+    speakerId: v.optional(v.union(v.null(), v.id('speakers'))),
     status: v.optional(statusType),
     summary: v.optional(v.string()),
     talkId: v.id('talks'),
@@ -417,6 +422,7 @@ export const updateTalk = mutation({
       format,
       publishedAt: requestedPublishedAt,
       slug: rawSlug,
+      speakerId,
       status,
       summary,
       talkId,
@@ -427,6 +433,11 @@ export const updateTalk = mutation({
     await requireAdmin(ctx);
 
     const updates: Partial<Doc<'talks'>> = rest;
+
+    // Null clears the speaker; a patch with an undefined field removes it.
+    if (speakerId !== undefined) {
+      updates.speakerId = speakerId ?? undefined;
+    }
 
     if (status !== undefined) {
       updates.status = toWritableStatus(status);
@@ -444,7 +455,7 @@ export const updateTalk = mutation({
     if (rawSlug !== undefined || !talk.slug) {
       await applyTalkSlugUpdate(ctx, {
         rawSlug: rawSlug ?? talk.slug,
-        speakerId: updates.speakerId ?? talk.speakerId,
+        speakerId: speakerId === undefined ? talk.speakerId : updates.speakerId,
         talk,
         title: updates.title ?? talk.title,
         updates,
@@ -452,7 +463,7 @@ export const updateTalk = mutation({
     }
 
     if ((updates.status ?? talk.status) === 'published') {
-      await assertTalkPublishable(ctx, { ...talk, ...updates });
+      await assertTalkPublishable(ctx, { talk: { ...talk, ...updates } });
     }
 
     updates.publishedAt = publishedAtForTalk({
@@ -518,7 +529,7 @@ export const startTalkGeneration = mutation({
       );
     }
 
-    if (await isTalkGenerationPending(ctx, talk)) {
+    if (await isTalkGenerationPending(ctx, { talk })) {
       throwValidationError('Generation is already running.');
     }
 

@@ -44,7 +44,7 @@ export function TalksTableRow({
       ])}
       status={status ?? talk.status}
       subtitle={talk.speaker ? getSpeakerName(talk.speaker) : undefined}
-      title={talk.title}
+      title={talk.title || 'Untitled talk'}
     />
   );
 }

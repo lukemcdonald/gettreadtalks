@@ -1,3 +1,4 @@
+import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
@@ -74,4 +75,18 @@ export function getUrlChangeForTalk(
       speaker: { slug: '<speaker>' },
     }),
   };
+}
+
+/** The live page of a published talk; none for a draft or a speaker without a slug yet. */
+export function resolveTalkPublicPath(
+  talk: Pick<Talk, 'slug' | 'speakerId' | 'status'>,
+  speakers: SpeakerListItem[]
+) {
+  const speakerSlug = speakers.find(
+    (speaker) => speaker._id === talk.speakerId
+  )?.slug;
+
+  return talk.status === 'published' && speakerSlug
+    ? buildTalkPath({ slug: talk.slug, speaker: { slug: speakerSlug } })
+    : undefined;
 }
