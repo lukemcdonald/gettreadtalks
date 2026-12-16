@@ -397,6 +397,60 @@ export const unpublishTalk = mutation({
   returns: v.null(),
 });
 
+/** Turns updateTalk arguments into a patch; null clears the speaker, since an undefined field is dropped. */
+function normalizeTalkUpdates({
+  format,
+  rest,
+  speakerId,
+  status,
+}: {
+  format: Doc<'talks'>['format'] | null | undefined;
+  rest: Partial<Doc<'talks'>>;
+  speakerId: Id<'speakers'> | null | undefined;
+  status: Parameters<typeof toWritableStatus>[0] | undefined;
+}) {
+  const updates: Partial<Doc<'talks'>> = { ...rest };
+  if (speakerId !== undefined) {
+    updates.speakerId = speakerId ?? undefined;
+  }
+  if (status !== undefined) {
+    updates.status = toWritableStatus(status);
+  }
+  if (updates.title !== undefined) {
+    updates.title = updates.title.trim();
+  }
+  assignTalkFormat(updates, format);
+  return updates;
+}
+
+async function applyTalkUpdateFollowUps(
+  ctx: MutationCtx,
+  {
+    summary,
+    talk,
+    topicIds,
+    updates,
+  }: {
+    summary: string | undefined;
+    talk: Doc<'talks'>;
+    topicIds: Id<'topics'>[] | undefined;
+    updates: Partial<Doc<'talks'>>;
+  }
+) {
+  if (summary !== undefined) {
+    await clearTalkDraftStep(ctx, { step: 'summary', talkId: talk._id });
+  }
+  if (topicIds !== undefined) {
+    await setTalkTopics(ctx, { talkId: talk._id, topicIds });
+  }
+  if (
+    updates.mediaUrl !== undefined &&
+    updates.mediaUrl.trim() !== talk.mediaUrl.trim()
+  ) {
+    await clearEndedTranscriptFetches(ctx, { talkId: talk._id });
+  }
+}
+
 /**
  * Update an existing talk.
  */
@@ -432,25 +486,11 @@ export const updateTalk = mutation({
 
     await requireAdmin(ctx);
 
-    const updates: Partial<Doc<'talks'>> = rest;
-
-    // Null clears the speaker; a patch with an undefined field removes it.
-    if (speakerId !== undefined) {
-      updates.speakerId = speakerId ?? undefined;
-    }
-
-    if (status !== undefined) {
-      updates.status = toWritableStatus(status);
-    }
-
-    assignTalkFormat(updates, format);
+    const updates = normalizeTalkUpdates({ format, rest, speakerId, status });
     const talk = await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
     });
-    if (updates.title !== undefined) {
-      updates.title = updates.title.trim();
-    }
 
     if (rawSlug !== undefined || !talk.slug) {
       await applyTalkSlugUpdate(ctx, {
@@ -479,27 +519,7 @@ export const updateTalk = mutation({
     }
 
     await ctx.db.patch(talkId, updates);
-
-    if (summary !== undefined) {
-      await clearTalkDraftStep(ctx, {
-        step: 'summary',
-        talkId,
-      });
-    }
-
-    if (topicIds !== undefined) {
-      await setTalkTopics(ctx, {
-        talkId,
-        topicIds,
-      });
-    }
-
-    if (
-      updates.mediaUrl !== undefined &&
-      updates.mediaUrl.trim() !== talk.mediaUrl.trim()
-    ) {
-      await clearEndedTranscriptFetches(ctx, { talkId });
-    }
+    await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
 
     return talkId;
   },
