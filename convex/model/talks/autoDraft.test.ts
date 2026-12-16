@@ -355,7 +355,7 @@ describe('auto draft', () => {
     const talkId = await t.run(async (ctx) => {
       const id = await insertTalk(ctx, {
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         summary: 'Kept summary.',
       });
 
@@ -466,7 +466,7 @@ describe('confirmed transcript generation', () => {
   it('starts no drafts for a talk that was not auto-drafting', async () => {
     await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
       const talkId = await t.run(async (ctx) => {
-        const id = await insertTalk(ctx, { speakerId, status: 'backlog' });
+        const id = await insertTalk(ctx, { speakerId, status: 'draft' });
 
         await ctx.db.insert('talkTranscriptFetches', {
           checkedAt: Date.now(),

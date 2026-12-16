@@ -1,6 +1,5 @@
 import type { Doc, Id, TableNames } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import type { StatusType } from './types';
 import type { PaginationOptions, PaginationResult } from 'convex/server';
 
 import { asyncMap } from 'convex-helpers';
@@ -172,11 +171,6 @@ export async function getOrThrow<T extends TableNames>(
   }
 
   return entity;
-}
-
-/** Legacy statuses from an editor opened before the two-state model save as draft. */
-export function toWritableStatus(status: StatusType): 'draft' | 'published' {
-  return status === 'published' ? 'published' : 'draft';
 }
 
 // Keep each read inside a normal Convex page, and stop a scan that never fills.

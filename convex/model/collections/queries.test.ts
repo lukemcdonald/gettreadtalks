@@ -73,10 +73,10 @@ describe('listAllCollections', () => {
       });
       await insertTalk(ctx, {
         collectionId,
-        slug: 'zebedee-backlog-talk',
+        slug: 'zebedee-unpublished-talk',
         speakerId,
-        status: 'backlog',
-        title: 'Backlog in Zebedee',
+        status: 'draft',
+        title: 'Unpublished in Zebedee',
       });
     });
 

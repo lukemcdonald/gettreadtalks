@@ -5,7 +5,7 @@ import { parsePublishStatus } from './manage-status';
 describe('parsePublishStatus', () => {
   it('defaults missing and unknown values to published', () => {
     expect(parsePublishStatus()).toBe('published');
-    expect(parsePublishStatus('archived')).toBe('published');
+    expect(parsePublishStatus('unknown')).toBe('published');
   });
 
   it('keeps draft and all', () => {

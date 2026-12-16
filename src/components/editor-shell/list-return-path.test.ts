@@ -11,15 +11,15 @@ describe('list return path', () => {
   });
 
   it('returns the list path with the query the admin left', () => {
-    saveListQuery('/manage/talks?cursor=x&status=backlog');
+    saveListQuery('/manage/talks?cursor=x&status=draft');
 
     expect(resolveListReturnPath('talks')).toBe(
-      '/manage/talks?cursor=x&status=backlog'
+      '/manage/talks?cursor=x&status=draft'
     );
   });
 
   it('returns the talk sub-list that wrote last', () => {
-    saveListQuery('/manage/talks?status=backlog');
+    saveListQuery('/manage/talks?status=draft');
     saveListQuery('/manage/talks/transcripts?cursor=y');
 
     expect(resolveListReturnPath('talks')).toBe(

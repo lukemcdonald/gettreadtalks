@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { api, internal } from '../../_generated/api';
+import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
 import { createConvexTest, signInAs } from '../../test.setup';
-import { insertClip } from '../clips/test.factory';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
@@ -251,7 +250,7 @@ describe('talk format', () => {
 });
 
 describe('publishTalk', () => {
-  async function seedBacklogTalk(study?: {
+  async function seedDraftTalk(study?: {
     body: string;
     status: 'draft' | 'published';
   }) {
@@ -261,7 +260,7 @@ describe('publishTalk', () => {
         mediaUrl: 'https://example.com/talk.mp3',
         slug: 'publish-me',
         speakerId: seed.speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Publish Me',
       });
 
@@ -294,7 +293,7 @@ describe('publishTalk', () => {
   }
 
   it('publishes the talk and leaves its study draft as a draft', async () => {
-    const { asAdmin, load, talkId } = await seedBacklogTalk({
+    const { asAdmin, load, talkId } = await seedDraftTalk({
       body: '## Study',
       status: 'draft',
     });
@@ -309,7 +308,7 @@ describe('publishTalk', () => {
   });
 
   it('publishes a talk with no study and creates none', async () => {
-    const { asAdmin, load, talkId } = await seedBacklogTalk();
+    const { asAdmin, load, talkId } = await seedDraftTalk();
 
     await asAdmin.mutation(api.talks.publishTalk, { talkId });
     const { study, talk } = await load();
@@ -319,7 +318,7 @@ describe('publishTalk', () => {
   });
 
   it('keeps an existing publish date', async () => {
-    const { asAdmin, load, t, talkId } = await seedBacklogTalk();
+    const { asAdmin, load, t, talkId } = await seedDraftTalk();
 
     await t.run(async (ctx) => {
       await ctx.db.patch(talkId, {
@@ -334,7 +333,7 @@ describe('publishTalk', () => {
   });
 
   it('rejects a talk missing its required details', async () => {
-    const { asAdmin, t, talkId } = await seedBacklogTalk();
+    const { asAdmin, t, talkId } = await seedDraftTalk();
 
     await t.run(async (ctx) => {
       await ctx.db.patch(talkId, { title: ' ' });
@@ -382,117 +381,6 @@ describe('talk status writes', () => {
 
     expect(talk?.status).toBe('draft');
     expect(talk?.publishedAt).toBeUndefined();
-  });
-
-  it('stores a legacy status from an old editor as draft', async () => {
-    const { asAdmin, speakerId, t } = await seedAdminTalk();
-    const talkId = await t.run(
-      async (ctx) => await insertTalk(ctx, { speakerId, status: 'draft' })
-    );
-
-    await asAdmin.mutation(api.talks.updateTalk, {
-      status: 'backlog',
-      talkId,
-    });
-    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
-
-    expect(talk?.status).toBe('draft');
-  });
-});
-
-describe('migrateLegacyContentStatus', () => {
-  it('deletes archived talks and clips, drafts backlog and approved ones, and keeps published ones', async () => {
-    const { speakerId, t } = await seedAdminTalk();
-    const ids = await t.run(async (ctx) => {
-      const archivedTalkId = await insertTalk(ctx, {
-        publishedAt: Date.parse('2024-03-01T00:00:00.000Z'),
-        slug: 'archived',
-        speakerId,
-        status: 'archived',
-      });
-
-      await ctx.db.insert('talkFeatures', {
-        body: '## Study',
-        generatedAt: 1,
-        kind: 'study',
-        status: 'draft',
-        talkId: archivedTalkId,
-        updatedAt: 1,
-      });
-
-      return {
-        approvedClipId: await insertClip(ctx, { status: 'approved' }),
-        approvedTalkId: await insertTalk(ctx, {
-          slug: 'approved',
-          speakerId,
-          status: 'approved',
-        }),
-        archivedClipId: await insertClip(ctx, { status: 'archived' }),
-        archivedTalkId,
-        backlogClipId: await insertClip(ctx, { status: 'backlog' }),
-        backlogTalkId: await insertTalk(ctx, {
-          publishedAt: Date.parse('2024-04-01T00:00:00.000Z'),
-          slug: 'backlog',
-          speakerId,
-          status: 'backlog',
-        }),
-        publishedTalkId: await insertTalk(ctx, {
-          slug: 'published',
-          speakerId,
-          status: 'published',
-        }),
-      };
-    });
-
-    const result = await t.mutation(
-      internal.talks.migrateLegacyContentStatus,
-      {}
-    );
-
-    expect(result).toEqual({
-      clips: { deleted: 1, drafted: 2 },
-      hasMore: false,
-      talks: { deleted: 1, drafted: 2 },
-    });
-
-    const rows = await t.run(async (ctx) => ({
-      approvedClip: await ctx.db.get('clips', ids.approvedClipId),
-      approvedTalk: await ctx.db.get('talks', ids.approvedTalkId),
-      archivedClip: await ctx.db.get('clips', ids.archivedClipId),
-      archivedTalk: await ctx.db.get('talks', ids.archivedTalkId),
-      archivedTalkFeatures: await ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) =>
-          q.eq('talkId', ids.archivedTalkId)
-        )
-        .collect(),
-      backlogClip: await ctx.db.get('clips', ids.backlogClipId),
-      backlogTalk: await ctx.db.get('talks', ids.backlogTalkId),
-      publishedTalk: await ctx.db.get('talks', ids.publishedTalkId),
-    }));
-
-    expect(rows.archivedTalk).toBeNull();
-    expect(rows.archivedTalkFeatures).toEqual([]);
-    expect(rows.archivedClip).toBeNull();
-    expect(rows.approvedTalk?.status).toBe('draft');
-    expect(rows.backlogTalk).toMatchObject({
-      publishedAt: Date.parse('2024-04-01T00:00:00.000Z'),
-      status: 'draft',
-    });
-    expect(rows.approvedClip?.status).toBe('draft');
-    expect(rows.backlogClip?.status).toBe('draft');
-    expect(rows.publishedTalk?.status).toBe('published');
-
-    const secondRun = await t.mutation(
-      internal.talks.migrateLegacyContentStatus,
-      {}
-    );
-
-    expect(secondRun).toEqual({
-      clips: { deleted: 0, drafted: 0 },
-      hasMore: false,
-      talks: { deleted: 0, drafted: 0 },
-    });
   });
 });
 

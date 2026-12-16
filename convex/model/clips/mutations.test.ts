@@ -5,7 +5,6 @@ import { createConvexTest, signInAs } from '../../test.setup';
 import { insertClip } from './test.factory';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
-const PUBLISHED_AT = Date.parse('2024-03-01T00:00:00.000Z');
 
 async function seedAdmin() {
   const t = createConvexTest();
@@ -83,22 +82,6 @@ describe('clip status', () => {
     const republished = await loadClip(clipId);
 
     expect(republished?.publishedAt).toBe(firstPublishedAt);
-  });
-
-  it('stores a legacy status from an old editor as draft', async () => {
-    const { asAdmin, loadClip, t } = await seedAdmin();
-    const clipId = await t.run(
-      async (ctx) => await insertClip(ctx, { publishedAt: PUBLISHED_AT })
-    );
-
-    await asAdmin.mutation(api.clips.updateClip, {
-      clipId,
-      status: 'archived',
-    });
-    const clip = await loadClip(clipId);
-
-    expect(clip?.status).toBe('draft');
-    expect(clip?.publishedAt).toBe(PUBLISHED_AT);
   });
 });
 

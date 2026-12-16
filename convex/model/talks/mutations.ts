@@ -14,16 +14,10 @@ import {
   throwValidationError,
 } from '../../lib/errors';
 import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
-import {
-  getOrThrow,
-  slugify,
-  talkSlugExistsForSpeaker,
-  toWritableStatus,
-} from '../../lib/utils';
+import { getOrThrow, slugify, talkSlugExistsForSpeaker } from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
-import { deleteClipWithRelations } from '../clips/helpers';
 import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
 import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
 import { talkFields, talkTranscriptFields } from './schema';
@@ -292,9 +286,7 @@ export const createTalk = mutation({
       );
     }
 
-    const status = talkArgs.status
-      ? toWritableStatus(talkArgs.status)
-      : 'draft';
+    const status = talkArgs.status ?? 'draft';
     const publishedAt = publishedAtForTalk({
       requestedPublishedAt,
       status,
@@ -407,14 +399,14 @@ function normalizeTalkUpdates({
   format: Doc<'talks'>['format'] | null | undefined;
   rest: Partial<Doc<'talks'>>;
   speakerId: Id<'speakers'> | null | undefined;
-  status: Parameters<typeof toWritableStatus>[0] | undefined;
+  status: Doc<'talks'>['status'] | undefined;
 }) {
   const updates: Partial<Doc<'talks'>> = { ...rest };
   if (speakerId !== undefined) {
     updates.speakerId = speakerId ?? undefined;
   }
   if (status !== undefined) {
-    updates.status = toWritableStatus(status);
+    updates.status = status;
   }
   if (updates.title !== undefined) {
     updates.title = updates.title.trim();
@@ -926,79 +918,4 @@ export const completeTalkTranscriptFetch = internalMutation({
     return null;
   },
   returns: v.null(),
-});
-
-const LEGACY_STATUS_BATCH_SIZE = 50;
-
-const migrationCounts = v.object({
-  deleted: v.number(),
-  drafted: v.number(),
-});
-
-async function migrateLegacyStatusBatch(
-  ctx: MutationCtx,
-  { table }: { table: 'clips' | 'talks' }
-) {
-  const archived = await ctx.db
-    .query(table)
-    .withIndex('by_status_and_publishedAt', (q) => q.eq('status', 'archived'))
-    .take(LEGACY_STATUS_BATCH_SIZE);
-
-  for (const row of archived) {
-    // oxlint-disable-next-line no-await-in-loop -- each delete cleans up its own related rows
-    await (table === 'talks'
-      ? deleteTalkWithRelations(ctx, row._id as Id<'talks'>)
-      : deleteClipWithRelations(ctx, row._id as Id<'clips'>));
-  }
-
-  const [backlog, approved] = await Promise.all(
-    (['backlog', 'approved'] as const).map((status) =>
-      ctx.db
-        .query(table)
-        .withIndex('by_status_and_publishedAt', (q) => q.eq('status', status))
-        .take(LEGACY_STATUS_BATCH_SIZE)
-    )
-  );
-  const drafts = [...(backlog ?? []), ...(approved ?? [])];
-
-  await Promise.all(
-    drafts.map((row) => ctx.db.patch(row._id, { status: 'draft' }))
-  );
-
-  return {
-    counts: { deleted: archived.length, drafted: drafts.length },
-    hasMore:
-      archived.length === LEGACY_STATUS_BATCH_SIZE ||
-      backlog?.length === LEGACY_STATUS_BATCH_SIZE ||
-      approved?.length === LEGACY_STATUS_BATCH_SIZE,
-  };
-}
-
-/**
- * One-off: delete archived talks and clips and turn backlog and approved ones
- * into drafts, in batches that reschedule until none are left. Run on
- * production before the schema drops the legacy statuses.
- */
-export const migrateLegacyContentStatus = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const clips = await migrateLegacyStatusBatch(ctx, { table: 'clips' });
-    const talks = await migrateLegacyStatusBatch(ctx, { table: 'talks' });
-    const hasMore = clips.hasMore || talks.hasMore;
-
-    if (hasMore) {
-      await ctx.scheduler.runAfter(
-        0,
-        internal.talks.migrateLegacyContentStatus,
-        {}
-      );
-    }
-
-    return { clips: clips.counts, hasMore, talks: talks.counts };
-  },
-  returns: v.object({
-    clips: migrationCounts,
-    hasMore: v.boolean(),
-    talks: migrationCounts,
-  }),
 });

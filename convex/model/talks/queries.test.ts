@@ -260,7 +260,7 @@ describe('listTalksByTopics', () => {
       const draftTalkId = await insertTalk(ctx, {
         slug: 'draft-same-topic',
         speakerId: otherSpeakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Same Topic',
       });
       await insertTalkOnTopic(ctx, {
@@ -376,8 +376,8 @@ describe('listAllTalks', () => {
     ]);
     expect(published.page.map((talk) => talk.status)).toEqual(['published']);
     expect(all.page.map((talk) => talk.status).toSorted()).toEqual([
-      'backlog',
-      'backlog',
+      'draft',
+      'draft',
       'published',
     ]);
     expect(all.page).toHaveLength(published.page.length + 2);
@@ -407,10 +407,10 @@ describe('listFeaturedTalksWithSpeakers', () => {
 
       await insertTalk(ctx, {
         featured: true,
-        slug: 'backlog-featured-talk',
+        slug: 'unpublished-featured-talk',
         speakerId,
-        status: 'backlog',
-        title: 'Backlog Featured Talk',
+        status: 'draft',
+        title: 'Unpublished Featured Talk',
       });
     });
 
@@ -489,7 +489,7 @@ describe('listTalks format', () => {
         format: 'debate',
         slug: 'draft-debate',
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Debate',
       });
     });
@@ -718,7 +718,7 @@ describe('getTalkFormatFilter', () => {
         format: 'lecture',
         slug: 'draft-lecture',
         speakerId,
-        status: 'backlog',
+        status: 'draft',
         title: 'Draft Lecture',
       });
     });
