@@ -23,19 +23,20 @@ import {
   getStudyGuideSides,
 } from '@/features/talks/utils';
 
-// PDFs can't read theme tokens. Pure neutral grays; the logo carries the only color.
 const BLACK = '#0a0a0a';
 const GRAY = '#525252';
 const RULE = '#d4d4d4';
 
 const FONT_SIZE = 10;
-/** Blank writing space: about three handwritten lines per question, six for notes. */
-const ANSWER_SPACE = 66;
-const MIN_NOTES_SPACE = 132;
+const HANDWRITTEN_LINE = 22;
+const ANSWER_SPACE = HANDWRITTEN_LINE * 3;
+const MIN_NOTES_SPACE = HANDWRITTEN_LINE * 6;
 const SECTION_GAP = 24;
+const HEADING_PRESENCE_AHEAD = 40;
+const FRONT_AND_BACK_PAGES = 2;
+const LOGO_ASPECT_RATIO = 831 / 113;
 const LOGO_WIDTH = 120;
-// public/logo.png is 831 x 113.
-const LOGO_HEIGHT = (LOGO_WIDTH * 113) / 831;
+const LOGO_HEIGHT = LOGO_WIDTH / LOGO_ASPECT_RATIO;
 const LOGO_PATH = path.join(process.cwd(), 'public/logo.png');
 
 const fontPath = (file: string) =>
@@ -54,6 +55,20 @@ Font.registerHyphenationCallback((word) => [word]);
 const styles = StyleSheet.create({
   answerSpace: { height: ANSWER_SPACE },
   block: { marginTop: 4 },
+  header: {
+    alignItems: 'center',
+    borderBottomColor: RULE,
+    borderBottomWidth: 0.5,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+  },
+  intro: { marginTop: SECTION_GAP },
+  itemHeading: { fontWeight: 600, marginTop: 8 },
+  listItem: { flexDirection: 'row', marginTop: 4 },
+  listItemBody: { flex: 1 },
+  listMarker: { color: GRAY, marginTop: 4, width: 14 },
+  logo: { height: LOGO_HEIGHT, width: LOGO_WIDTH },
   logoLabel: {
     color: GRAY,
     fontSize: 8,
@@ -62,21 +77,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     textTransform: 'uppercase',
   },
-  header: {
-    borderBottomColor: RULE,
-    borderBottomWidth: 0.5,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingBottom: 12,
-  },
-  itemHeading: { fontWeight: 600, marginTop: 8 },
-  listItem: { flexDirection: 'row', marginTop: 4 },
-  listItemBody: { flex: 1 },
-  listMarker: { color: GRAY, marginTop: 4, width: 14 },
   meta: { color: GRAY, marginTop: 4 },
-  intro: { marginTop: SECTION_GAP },
-  logo: { height: LOGO_HEIGHT, width: LOGO_WIDTH },
   notes: { flexGrow: 1 },
   notesSpace: { flexGrow: 1, minHeight: MIN_NOTES_SPACE },
   page: {
@@ -102,8 +103,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  titleBlock: { marginTop: SECTION_GAP },
   title: { fontSize: 20, fontWeight: 600, lineHeight: 1.2 },
+  titleBlock: { marginTop: SECTION_GAP },
 });
 
 interface ListItemProps {
@@ -121,9 +122,6 @@ function ListItem({ children, node }: ListItemProps) {
     </View>
   );
 }
-
-/** Keeps a heading off the bottom of a page when its first line would not follow. */
-const HEADING_PRESENCE_AHEAD = 40;
 
 function ItemHeading({ children }: { children?: ReactNode }) {
   return (
@@ -228,9 +226,7 @@ function StudyGuideDocument({
   title,
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
-  // Same speaker and scripture line as the talk card.
   const byline = [speakerName, scripture].filter(Boolean).join(' · ');
-  // The summary's first paragraph is its setting and thesis, a short intro for one page.
   const intro = summary?.split(/\n+/u).find((paragraph) => paragraph.trim());
 
   return (
@@ -264,8 +260,6 @@ function StudyGuideDocument({
   );
 }
 
-const FRONT_AND_BACK_PAGES = 2;
-
 /** pdfkit writes each page object uncompressed, so its dictionaries can be counted. */
 function countPdfPages(pdf: Buffer) {
   return pdf.toString('latin1').match(/\/Type \/Page\b/gu)?.length ?? 0;
@@ -295,7 +289,6 @@ export async function buildStudyGuidePdf(
     return withNotes;
   }
 
-  // Never print a page that only holds Notes.
   const withoutNotes = await render(false);
 
   return countPdfPages(withoutNotes) < pages ? withoutNotes : withNotes;
