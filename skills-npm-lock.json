@@ -3,17 +3,17 @@
   "skills": {
     "ai-sdk": {
       "package": "ai",
-      "version": "7.0.187",
+      "version": "7.1.2",
       "skillPath": "skills/ai-sdk/SKILL.md"
     },
     "fallow": {
       "package": "fallow",
-      "version": "3.54.0",
+      "version": "3.56.0",
       "skillPath": "skills/fallow/SKILL.md"
     },
     "fallow-setup": {
       "package": "fallow",
-      "version": "3.54.0",
+      "version": "3.56.0",
       "skillPath": "skills/fallow-setup/SKILL.md"
     },
     "ultracite": {
