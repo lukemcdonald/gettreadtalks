@@ -208,6 +208,7 @@ function NotesSpace() {
 
 interface StudyGuideDocumentProps {
   qrCodeDataUrl: string;
+  showNotes: boolean;
   scripture?: string;
   speakerName: string;
   studyBody: string;
@@ -219,6 +220,7 @@ interface StudyGuideDocumentProps {
 function StudyGuideDocument({
   qrCodeDataUrl,
   scripture,
+  showNotes,
   speakerName,
   studyBody,
   summary,
@@ -226,9 +228,9 @@ function StudyGuideDocument({
   title,
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
-  // The summary's first paragraph is its setting and thesis, a short intro for one page.
   // Same speaker and scripture line as the talk card.
   const byline = [speakerName, scripture].filter(Boolean).join(' · ');
+  // The summary's first paragraph is its setting and thesis, a short intro for one page.
   const intro = summary?.split(/\n+/u).find((paragraph) => paragraph.trim());
 
   return (
@@ -256,14 +258,21 @@ function StudyGuideDocument({
         {back.map((part, index) => (
           <StudyGuidePart key={`${index}:${part.label}`} part={part} />
         ))}
-        <NotesSpace />
+        {showNotes ? <NotesSpace /> : null}
       </Page>
     </Document>
   );
 }
 
+const FRONT_AND_BACK_PAGES = 2;
+
+/** pdfkit writes each page object uncompressed, so its dictionaries can be counted. */
+function countPdfPages(pdf: Buffer) {
+  return pdf.toString('latin1').match(/\/Type \/Page\b/gu)?.length ?? 0;
+}
+
 export async function buildStudyGuidePdf(
-  props: Omit<StudyGuideDocumentProps, 'qrCodeDataUrl'>
+  props: Omit<StudyGuideDocumentProps, 'qrCodeDataUrl' | 'showNotes'>
 ) {
   const qrCodeDataUrl = await QRCode.toDataURL(props.talkUrl, {
     color: { dark: BLACK, light: '#ffffff' },
@@ -271,7 +280,23 @@ export async function buildStudyGuidePdf(
     width: 256,
   });
 
-  return await renderToBuffer(
-    <StudyGuideDocument qrCodeDataUrl={qrCodeDataUrl} {...props} />
-  );
+  const render = (showNotes: boolean) =>
+    renderToBuffer(
+      <StudyGuideDocument
+        qrCodeDataUrl={qrCodeDataUrl}
+        showNotes={showNotes}
+        {...props}
+      />
+    );
+  const withNotes = await render(true);
+  const pages = countPdfPages(withNotes);
+
+  if (pages <= FRONT_AND_BACK_PAGES) {
+    return withNotes;
+  }
+
+  // Never print a page that only holds Notes.
+  const withoutNotes = await render(false);
+
+  return countPdfPages(withoutNotes) < pages ? withoutNotes : withNotes;
 }
