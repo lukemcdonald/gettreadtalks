@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 
 import {
-  Canvas,
   Document,
   Font,
   Image,
@@ -24,16 +23,20 @@ import {
   getStudyGuideSides,
 } from '@/features/talks/utils';
 
-// PDFs can't read theme tokens. Pure neutral grays; RED is `--primary` in src/assets/theme.css.
+// PDFs can't read theme tokens. Pure neutral grays; the logo carries the only color.
 const BLACK = '#0a0a0a';
 const GRAY = '#525252';
 const RULE = '#d4d4d4';
-const RED = '#c10007';
 
 const FONT_SIZE = 10;
-const LINE_GAP = 22;
-const QUESTION_LINES = 3;
-const MIN_NOTES_LINES = 6;
+/** Blank writing space: about three handwritten lines per question, six for notes. */
+const ANSWER_SPACE = 66;
+const MIN_NOTES_SPACE = 132;
+const SECTION_GAP = 24;
+const LOGO_WIDTH = 120;
+// public/logo.png is 831 x 113.
+const LOGO_HEIGHT = (LOGO_WIDTH * 113) / 831;
+const LOGO_PATH = path.join(process.cwd(), 'public/logo.png');
 
 const fontPath = (file: string) =>
   path.join(process.cwd(), 'src/assets/fonts', file);
@@ -49,10 +52,10 @@ Font.register({
 Font.registerHyphenationCallback((word) => [word]);
 
 const styles = StyleSheet.create({
-  about: { marginBottom: 4 },
+  answerSpace: { height: ANSWER_SPACE },
   block: { marginTop: 4 },
   eyebrow: {
-    color: RED,
+    color: GRAY,
     fontSize: 8,
     fontWeight: 600,
     letterSpacing: 1.2,
@@ -64,8 +67,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0.5,
     flexDirection: 'row',
     gap: 24,
-    marginBottom: 14,
-    paddingBottom: 14,
+    paddingBottom: 16,
   },
   headerText: { flex: 1 },
   itemHeading: { fontWeight: 600, marginTop: 8 },
@@ -73,8 +75,10 @@ const styles = StyleSheet.create({
   listItemBody: { flex: 1 },
   listMarker: { color: GRAY, marginTop: 4, width: 14 },
   meta: { color: GRAY, marginTop: 2 },
+  intro: { marginTop: SECTION_GAP },
+  logo: { height: LOGO_HEIGHT, marginBottom: 18, width: LOGO_WIDTH },
   notes: { flexGrow: 1 },
-  notesLines: { flexGrow: 1, minHeight: MIN_NOTES_LINES * LINE_GAP },
+  notesSpace: { flexGrow: 1, minHeight: MIN_NOTES_SPACE },
   page: {
     color: BLACK,
     fontFamily: 'Inter',
@@ -84,8 +88,13 @@ const styles = StyleSheet.create({
     paddingVertical: 50,
   },
   qr: { height: 64, width: 64 },
-  rule: { borderBottomColor: RULE, borderBottomWidth: 0.5, height: LINE_GAP },
-  section: { marginTop: 14 },
+  rule: {
+    borderBottomColor: RULE,
+    borderBottomWidth: 0.5,
+    height: 8,
+    marginBottom: 8,
+  },
+  section: { marginTop: SECTION_GAP },
   sectionHeading: {
     color: GRAY,
     fontSize: 8,
@@ -95,16 +104,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 20, fontWeight: 600, lineHeight: 1.2 },
 });
-
-function RuledLines({ count }: { count: number }) {
-  return (
-    <View>
-      {Array.from({ length: count }, (_, index) => (
-        <View key={index} style={styles.rule} />
-      ))}
-    </View>
-  );
-}
 
 interface ListItemProps {
   children?: ReactNode;
@@ -153,7 +152,7 @@ const pdfMarkdownComponents: Components = {
   h4: ItemHeading,
   h5: ItemHeading,
   h6: ItemHeading,
-  hr: () => <View style={[styles.rule, { height: 8, marginBottom: 8 }]} />,
+  hr: () => <View style={styles.rule} />,
   li: ListItem,
   ol: ({ children }) => <View style={styles.block}>{children}</View>,
   p: ({ children }) => <Text style={styles.block}>{children}</Text>,
@@ -167,7 +166,7 @@ const questionMarkdownComponents: Components = {
     <View wrap={false}>
       <ListItem node={node}>{children}</ListItem>
       {node?.properties.dataDepth === 0 ? (
-        <RuledLines count={QUESTION_LINES} />
+        <View style={styles.answerSpace} />
       ) : null}
     </View>
   ),
@@ -197,24 +196,11 @@ function StudyGuidePart({ part }: { part: StudyPart }) {
   );
 }
 
-function NotesLines() {
+function NotesSpace() {
   return (
     <View style={[styles.section, styles.notes]} wrap={false}>
       <Text style={styles.sectionHeading}>Notes</Text>
-      <Canvas
-        paint={(painter, width, height) => {
-          painter.strokeColor(RULE).lineWidth(0.5);
-
-          for (let y = LINE_GAP; y <= height; y += LINE_GAP) {
-            painter.moveTo(0, y).lineTo(width, y);
-          }
-
-          painter.stroke();
-
-          return null;
-        }}
-        style={styles.notesLines}
-      />
+      <View style={styles.notesSpace} />
     </View>
   );
 }
@@ -239,10 +225,13 @@ function StudyGuideDocument({
   title,
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
+  // The summary's first paragraph is its setting and thesis, a short intro for one page.
+  const intro = summary?.split(/\n+/u).find((paragraph) => paragraph.trim());
 
   return (
     <Document author={speakerName} title={`${title} study guide`}>
       <Page size="LETTER" style={styles.page}>
+        <Image src={LOGO_PATH} style={styles.logo} />
         <View style={styles.header}>
           <View style={styles.headerText}>
             <Text style={styles.eyebrow}>Study guide</Text>
@@ -256,19 +245,7 @@ function StudyGuideDocument({
             <Image src={qrCodeDataUrl} style={styles.qr} />
           </Link>
         </View>
-        {summary ? (
-          <View style={styles.about}>
-            <Text style={styles.sectionHeading}>About</Text>
-            {summary
-              .split(/\n+/u)
-              .filter(Boolean)
-              .map((paragraph) => (
-                <Text key={paragraph} style={styles.block}>
-                  {paragraph}
-                </Text>
-              ))}
-          </View>
-        ) : null}
+        {intro ? <Text style={styles.intro}>{intro.trim()}</Text> : null}
         {front.map((part, index) => (
           <StudyGuidePart key={`${index}:${part.label}`} part={part} />
         ))}
@@ -277,7 +254,7 @@ function StudyGuideDocument({
         {back.map((part, index) => (
           <StudyGuidePart key={`${index}:${part.label}`} part={part} />
         ))}
-        <NotesLines />
+        <NotesSpace />
       </Page>
     </Document>
   );
