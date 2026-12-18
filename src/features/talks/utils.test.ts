@@ -3,6 +3,7 @@ import type { TalkId } from '@/features/talks/types';
 import { describe, expect, it } from '@/test';
 
 import {
+  buildStudyGuideFilename,
   buildTalkEditPath,
   buildTalkListItemsJsonLd,
   buildTalkPath,
@@ -314,5 +315,17 @@ describe('getStudyGuideSides', () => {
     );
 
     expect(labelsOf(back)).toEqual(['Next step']);
+  });
+});
+
+describe('buildStudyGuideFilename', () => {
+  it('names the file after the talk title', () => {
+    expect(buildStudyGuideFilename('Grace & Truth: Part 1')).toBe(
+      'grace-truth-part-1-study-guide.pdf'
+    );
+  });
+
+  it('falls back to a plain name when the title has no usable characters', () => {
+    expect(buildStudyGuideFilename('?!')).toBe('study-guide.pdf');
   });
 });

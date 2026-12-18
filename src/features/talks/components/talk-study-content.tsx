@@ -7,26 +7,9 @@ import Markdown from 'react-markdown';
 
 import { Link } from '@/components/ui/link';
 import { slugify } from '@/convex/lib/utils';
-import { getStudyParts } from '@/features/talks/utils';
+import { STUDY_MARKDOWN_ELEMENTS, getStudyParts } from '@/features/talks/utils';
 import { buildEsvPassageUrl } from '@/lib/scripture';
 import { cn } from '@/utils';
-
-const STUDY_MARKDOWN_ELEMENTS = [
-  'br',
-  'em',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'hr',
-  'li',
-  'ol',
-  'p',
-  'strong',
-  'ul',
-];
 
 function getText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') {
