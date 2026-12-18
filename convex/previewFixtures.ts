@@ -120,10 +120,10 @@ export const PREVIEW_TALK_FEATURES = {
     body: `## Main points
 
 ### God works in all things
-God is not merely present in trouble. He is at work through it for those who love him. Romans 8:28
+God is not merely present in trouble. He is at work through it for those who love him. (Romans 8:28)
 
 ### The good is the Son
-The good he is after is not comfort first. It is being shaped like the Son. Romans 8:29
+The good he is after is not comfort first. It is being shaped like the Son. (Romans 8:29)
 
 ## Key passages
 

@@ -34,6 +34,7 @@ import {
 } from '@/features/talks/components/talk-editor-sidebar';
 import {
   getTalkMainAction,
+  resolveStudyGuidePath,
   resolveTalkPublicPath,
 } from '@/features/talks/components/talk-editor-utils';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
@@ -172,7 +173,9 @@ export function TalkEditor({
       {tabs.tab === 'study' ? (
         <TalkStudySection
           hasStudy={hasLiveStudy(study.feature)}
+          hasUnsavedChanges={editor.isDirty}
           isTalkPublished={isPublished}
+          studyGuidePath={resolveStudyGuidePath(talk, speakers)}
         />
       ) : null}
       {tabs.tab === 'transcript' ? (

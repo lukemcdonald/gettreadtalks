@@ -6,14 +6,21 @@ import type { Talk } from '@/features/talks/types';
 import type { Topic } from '@/features/topics/types';
 import type { ReactNode } from 'react';
 
+import { DownloadIcon } from 'lucide-react';
+
 import { TalkMetadataSidebar } from '@/app/talks/[speakerSlug]/[talkSlug]/_components/talk-metadata-sidebar';
 import { FeaturedGrid } from '@/components/featured-grid';
 import { ProseParagraphs } from '@/components/prose-paragraphs';
-import { Separator } from '@/components/ui';
+import { Button, Separator } from '@/components/ui';
+import { Link } from '@/components/ui/link';
 import { ClipCard } from '@/features/clips/components/clip-card';
 import { CollectionMediaCard } from '@/features/collections/components/collection-media-card';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
-import { formatTalkFormat, getStudyJumpLinks } from '@/features/talks/utils';
+import {
+  buildStudyGuidePath,
+  formatTalkFormat,
+  getStudyJumpLinks,
+} from '@/features/talks/utils';
 
 interface TalkContentSectionsProps {
   clips: Clip[];
@@ -35,14 +42,30 @@ function TalkFormatMeta({ format }: { format: TalkFormat }) {
   );
 }
 
+function StudyGuideDownloadButton({ href }: { href: string }) {
+  return (
+    // No prefetch: it would render the whole PDF.
+    <Button
+      render={<Link download href={href} prefetch={false} />}
+      size="sm"
+      variant="outline"
+    >
+      <DownloadIcon />
+      Download study guide
+    </Button>
+  );
+}
+
 function TalkReadingSections({
   about,
   format,
   study,
+  studyGuidePath,
 }: {
   about?: string;
   format: Talk['format'];
   study?: string;
+  studyGuidePath: string;
 }) {
   return (
     <div className="order-2 space-y-12 lg:order-1 lg:space-y-16">
@@ -62,6 +85,7 @@ function TalkReadingSections({
       {study && (
         <FeaturedGrid
           columns={{ default: 1 }}
+          description={<StudyGuideDownloadButton href={studyGuidePath} />}
           quickLinks={getStudyJumpLinks(study)}
           sticky
           title="Study"
@@ -133,6 +157,7 @@ export function TalkContentSections({
             about={about}
             format={talk.format}
             study={study}
+            studyGuidePath={buildStudyGuidePath({ slug: talk.slug, speaker })}
           />
 
           <aside className="order-1 lg:sticky lg:top-20 lg:order-2 lg:h-fit">

@@ -29,6 +29,14 @@ export function buildTalkPath(
   return `/talks/${talk.speaker.slug}/${talk.slug}`;
 }
 
+export function buildStudyGuidePath(talk: Parameters<typeof buildTalkPath>[0]) {
+  return `${buildTalkPath(talk)}/study-guide`;
+}
+
+export function buildStudyGuideFilename(title: string) {
+  return [slugify(title), 'study-guide.pdf'].filter(Boolean).join('-');
+}
+
 export type EditTalkTab = 'content' | 'study' | 'transcript';
 
 export function buildTalkEditPath(
@@ -244,6 +252,24 @@ export function buildTalkListItemsJsonLd(
   });
 }
 
+/** Markdown the study renders on the page and in the PDF; anything else is unwrapped. */
+export const STUDY_MARKDOWN_ELEMENTS = [
+  'br',
+  'em',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'li',
+  'ol',
+  'p',
+  'strong',
+  'ul',
+];
+
 const STUDY_TOP_HEADING_PATTERN = /^ {0,3}##[ \t]+(?<label>.+?)[ \t#]*$/gmu;
 const MARKDOWN_LINK_PATTERN = /\[(?<text>[^\]]*)\]\([^)]*\)/gu;
 const MARKDOWN_EMPHASIS_PATTERN = /[*_`~]/gu;
@@ -263,4 +289,55 @@ export function getStudyJumpLinks(markdown: string | null | undefined) {
       return { href: `#${slugify(label)}`, label };
     }
   );
+}
+
+const STUDY_PART_START = /^(?= {0,3}##[ \t])/mu;
+const STUDY_PART_HEADING = new RegExp(STUDY_TOP_HEADING_PATTERN.source, 'mu');
+const STUDY_GUIDE_BACK_LABELS = new Set(['next step', 'questions']);
+
+export interface StudyPart {
+  label: string | null;
+  markdown: string;
+}
+
+export function getStudyParts(markdown: string | null | undefined) {
+  const body = markdown?.trim();
+
+  if (!body) {
+    return [];
+  }
+
+  return body.split(STUDY_PART_START).map((part): StudyPart => {
+    const label = part.match(STUDY_PART_HEADING)?.groups?.label;
+
+    return { label: label ? toPlainHeadingText(label) : null, markdown: part };
+  });
+}
+
+export function getStudyGuideSides(markdown: string | null | undefined) {
+  const back: StudyPart[] = [];
+  const front: StudyPart[] = [];
+
+  for (const part of getStudyParts(markdown)) {
+    const side = STUDY_GUIDE_BACK_LABELS.has(part.label?.toLowerCase() ?? '')
+      ? back
+      : front;
+    side.push(part);
+  }
+
+  return { back, front };
+}
+
+/** The summary's first paragraph, which carries its setting and thesis. */
+export function getSummaryLead(summary: string | null | undefined) {
+  return (
+    summary
+      ?.split(/\n+/u)
+      .map((paragraph) => paragraph.trim())
+      .find(Boolean) ?? null
+  );
+}
+
+export function formatTalkByline(speakerName: string, scripture?: string) {
+  return [speakerName, scripture].filter(Boolean).join(' · ');
 }

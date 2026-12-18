@@ -7,25 +7,9 @@ import Markdown from 'react-markdown';
 
 import { Link } from '@/components/ui/link';
 import { slugify } from '@/convex/lib/utils';
+import { STUDY_MARKDOWN_ELEMENTS, getStudyParts } from '@/features/talks/utils';
 import { buildEsvPassageUrl } from '@/lib/scripture';
 import { cn } from '@/utils';
-
-const STUDY_MARKDOWN_ELEMENTS = [
-  'br',
-  'em',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'hr',
-  'li',
-  'ol',
-  'p',
-  'strong',
-  'ul',
-];
 
 function getText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') {
@@ -101,14 +85,10 @@ const passageMarkdownComponents: Components = {
   h3: PassageHeading,
 };
 
-// Same `##` heading grammar as getStudyJumpLinks: up to 3 leading spaces, optional closing #s.
-const PART_HEADING_START = /^(?= {0,3}##[ \t])/mu;
-const KEY_PASSAGES_HEADING = /^ {0,3}##[ \t]+Key passages[ \t#]*$/imu;
-
 export function TalkStudyContent({ body }: { body?: string | null }) {
-  const markdown = body?.trim();
+  const parts = getStudyParts(body);
 
-  if (!markdown) {
+  if (parts.length === 0) {
     return null;
   }
 
@@ -118,19 +98,19 @@ export function TalkStudyContent({ body }: { body?: string | null }) {
       data-testid="talk-study-content"
     >
       {/* Split at part headings so only Key passages items become links. */}
-      {markdown.split(PART_HEADING_START).map((part, index) => (
+      {parts.map((part, index) => (
         <Markdown
           allowedElements={STUDY_MARKDOWN_ELEMENTS}
           components={
-            KEY_PASSAGES_HEADING.test(part)
+            part.label?.toLowerCase() === 'key passages'
               ? passageMarkdownComponents
               : studyMarkdownComponents
           }
-          key={`${index}:${part}`}
+          key={`${index}:${part.markdown}`}
           skipHtml
           unwrapDisallowed
         >
-          {part}
+          {part.markdown}
         </Markdown>
       ))}
     </div>

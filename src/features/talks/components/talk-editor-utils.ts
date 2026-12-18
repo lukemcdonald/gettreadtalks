@@ -4,7 +4,7 @@ import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
 import { formatUtcDate } from '@/convex/lib/publishedAt';
 import { slugify } from '@/convex/lib/utils';
-import { buildTalkPath } from '@/features/talks/utils';
+import { buildStudyGuidePath, buildTalkPath } from '@/features/talks/utils';
 
 export interface TalkUrlChange {
   newUrl: string;
@@ -77,16 +77,32 @@ export function getUrlChangeForTalk(
   };
 }
 
+function findSpeakerSlug(
+  talk: Pick<Talk, 'speakerId'>,
+  speakers: SpeakerListItem[]
+) {
+  return speakers.find((speaker) => speaker._id === talk.speakerId)?.slug;
+}
+
 /** The live page of a published talk; none for a draft or a speaker without a slug yet. */
 export function resolveTalkPublicPath(
   talk: Pick<Talk, 'slug' | 'speakerId' | 'status'>,
   speakers: SpeakerListItem[]
 ) {
-  const speakerSlug = speakers.find(
-    (speaker) => speaker._id === talk.speakerId
-  )?.slug;
+  const speakerSlug = findSpeakerSlug(talk, speakers);
 
   return talk.status === 'published' && speakerSlug
     ? buildTalkPath({ slug: talk.slug, speaker: { slug: speakerSlug } })
+    : undefined;
+}
+
+export function resolveStudyGuidePath(
+  talk: Pick<Talk, 'slug' | 'speakerId'>,
+  speakers: SpeakerListItem[]
+) {
+  const speakerSlug = findSpeakerSlug(talk, speakers);
+
+  return speakerSlug
+    ? buildStudyGuidePath({ slug: talk.slug, speaker: { slug: speakerSlug } })
     : undefined;
 }

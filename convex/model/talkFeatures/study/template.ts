@@ -8,7 +8,7 @@ export const STUDY_TEMPLATE_HEADINGS = [
 export const STUDY_TEMPLATE = `## Main points
 
 ### Point title
-One or two sentences. Include plain-text references like Romans 8:28.
+One or two sentences, ending with the references in parentheses (Romans 8:28).
 
 ## Key passages
 
