@@ -173,6 +173,7 @@ export function TalkEditor({
       {tabs.tab === 'study' ? (
         <TalkStudySection
           hasStudy={hasLiveStudy(study.feature)}
+          hasUnsavedChanges={editor.isDirty}
           isTalkPublished={isPublished}
           studyGuidePath={resolveStudyGuidePath(talk, speakers)}
         />

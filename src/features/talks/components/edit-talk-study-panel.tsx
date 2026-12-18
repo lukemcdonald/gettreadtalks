@@ -238,10 +238,12 @@ function getStudyLiveNote({
 
 export function TalkStudySection({
   hasStudy,
+  hasUnsavedChanges = false,
   isTalkPublished,
   studyGuidePath,
 }: {
   hasStudy: boolean;
+  hasUnsavedChanges?: boolean;
   isTalkPublished: boolean;
   studyGuidePath?: string;
 }) {
@@ -255,11 +257,14 @@ export function TalkStudySection({
         {getStudyLiveNote({ hasStudy, isTalkPublished })}
       </p>
       {hasStudy && studyGuidePath ? (
-        // No prefetch: it would render the whole PDF.
+        // The PDF reads the saved talk, so unsaved edits disable it. No prefetch: it would render the whole PDF.
         <Button
           className="self-start"
+          disabled={hasUnsavedChanges}
           render={
-            <Link href={studyGuidePath} prefetch={false} target="_blank" />
+            hasUnsavedChanges ? undefined : (
+              <Link href={studyGuidePath} prefetch={false} target="_blank" />
+            )
           }
           size="sm"
           variant="outline"
