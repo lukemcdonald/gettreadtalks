@@ -11,7 +11,9 @@ import {
   formatTalkMetaDescription,
   formatTranscriptFetchFailure,
   getEditTalkTab,
+  getStudyGuideSides,
   getStudyJumpLinks,
+  getStudyParts,
   isTranscriptFetchCoolingDown,
 } from './utils';
 
@@ -227,5 +229,90 @@ describe('getStudyJumpLinks', () => {
   it('returns no links for empty or missing Markdown', () => {
     expect(getStudyJumpLinks('')).toEqual([]);
     expect(getStudyJumpLinks(null)).toEqual([]);
+  });
+});
+
+const FULL_STUDY = [
+  '## Main points',
+  '### A father who runs',
+  'Body.',
+  '## Key passages',
+  '### Luke 15:20',
+  'Note.',
+  '## Questions',
+  '- One?',
+  '## Next step',
+  'Go.',
+].join('\n');
+
+describe('getStudyParts', () => {
+  it('splits a full study into labeled parts in order', () => {
+    expect(getStudyParts(FULL_STUDY)).toEqual([
+      {
+        label: 'Main points',
+        markdown: '## Main points\n### A father who runs\nBody.\n',
+      },
+      {
+        label: 'Key passages',
+        markdown: '## Key passages\n### Luke 15:20\nNote.\n',
+      },
+      { label: 'Questions', markdown: '## Questions\n- One?\n' },
+      { label: 'Next step', markdown: '## Next step\nGo.' },
+    ]);
+  });
+
+  it('keeps text before the first heading as an unlabeled part', () => {
+    expect(getStudyParts('Intro.\n## Questions\n- One?')).toEqual([
+      { label: null, markdown: 'Intro.\n' },
+      { label: 'Questions', markdown: '## Questions\n- One?' },
+    ]);
+  });
+
+  it('splits indented headings and headings with closing hashes', () => {
+    expect(
+      getStudyParts('   ## Main points ##\nA.\n## Questions #\n- B?').map(
+        (part) => part.label
+      )
+    ).toEqual(['Main points', 'Questions']);
+  });
+
+  it('returns no parts for empty or missing Markdown', () => {
+    expect(getStudyParts('  ')).toEqual([]);
+    expect(getStudyParts(null)).toEqual([]);
+  });
+});
+
+describe('getStudyGuideSides', () => {
+  const labelsOf = (parts: { label: string | null }[]) =>
+    parts.map((part) => part.label);
+
+  it('puts questions and next step on the back and the rest on the front', () => {
+    const { back, front } = getStudyGuideSides(FULL_STUDY);
+
+    expect(labelsOf(front)).toEqual(['Main points', 'Key passages']);
+    expect(labelsOf(back)).toEqual(['Questions', 'Next step']);
+  });
+
+  it('matches back headings regardless of case', () => {
+    const { back } = getStudyGuideSides(
+      '## QUESTIONS\n- A?\n## next step\nGo.'
+    );
+
+    expect(labelsOf(back)).toEqual(['QUESTIONS', 'next step']);
+  });
+
+  it('puts a study with no headings on the front', () => {
+    expect(getStudyGuideSides('Just text.')).toEqual({
+      back: [],
+      front: [{ label: null, markdown: 'Just text.' }],
+    });
+  });
+
+  it('puts only next step on the back when questions are missing', () => {
+    const { back } = getStudyGuideSides(
+      '## Main points\nA.\n## Next step\nGo.'
+    );
+
+    expect(labelsOf(back)).toEqual(['Next step']);
   });
 });

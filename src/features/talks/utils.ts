@@ -264,3 +264,43 @@ export function getStudyJumpLinks(markdown: string | null | undefined) {
     }
   );
 }
+
+// Splits before each `##` heading, using the same grammar as the jump links.
+const STUDY_PART_START = /^(?= {0,3}##[ \t])/mu;
+const STUDY_PART_HEADING = /^ {0,3}##[ \t]+(?<label>.+?)[ \t#]*$/mu;
+const STUDY_GUIDE_BACK_LABELS = new Set(['next step', 'questions']);
+
+export interface StudyPart {
+  label: string | null;
+  markdown: string;
+}
+
+/** The study's `##` sections in order; text before the first heading has no label. */
+export function getStudyParts(markdown: string | null | undefined) {
+  const body = markdown?.trim();
+
+  if (!body) {
+    return [];
+  }
+
+  return body.split(STUDY_PART_START).map((part): StudyPart => {
+    const label = part.match(STUDY_PART_HEADING)?.groups?.label;
+
+    return { label: label ? toPlainHeadingText(label) : null, markdown: part };
+  });
+}
+
+/** Questions and Next step print on the back of the study guide; everything else on the front. */
+export function getStudyGuideSides(markdown: string | null | undefined) {
+  const back: StudyPart[] = [];
+  const front: StudyPart[] = [];
+
+  for (const part of getStudyParts(markdown)) {
+    const side = STUDY_GUIDE_BACK_LABELS.has(part.label?.toLowerCase() ?? '')
+      ? back
+      : front;
+    side.push(part);
+  }
+
+  return { back, front };
+}
