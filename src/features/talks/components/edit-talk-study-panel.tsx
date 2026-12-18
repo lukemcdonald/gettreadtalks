@@ -17,6 +17,7 @@ import {
   Group,
   Textarea,
 } from '@/components/ui';
+import { Link } from '@/components/ui/link';
 import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
@@ -238,9 +239,11 @@ function getStudyLiveNote({
 export function TalkStudySection({
   hasStudy,
   isTalkPublished,
+  studyGuidePath,
 }: {
   hasStudy: boolean;
   isTalkPublished: boolean;
+  studyGuidePath?: string;
 }) {
   return (
     <section aria-label="Study" className="flex flex-col gap-3">
@@ -251,6 +254,19 @@ export function TalkStudySection({
       >
         {getStudyLiveNote({ hasStudy, isTalkPublished })}
       </p>
+      {hasStudy && studyGuidePath ? (
+        // No prefetch: it would render the whole PDF.
+        <Button
+          className="self-start"
+          render={
+            <Link href={studyGuidePath} prefetch={false} target="_blank" />
+          }
+          size="sm"
+          variant="outline"
+        >
+          Preview PDF
+        </Button>
+      ) : null}
     </section>
   );
 }

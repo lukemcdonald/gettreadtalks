@@ -36,6 +36,7 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 - Pass `match` on every `FieldError` used with React Hook Form, or RHF messages never render. Outside a field, wrap `FieldError` in `<Field className="contents">`.
 - Never show env var names, stack traces, raw `error.message`, or config in UI. Report with `reportUnexpectedError` and show a plain message.
 - Stock COSS first. Use theme utilities and tokens from `src/assets/theme.css`; never paste hex, `oklch` or arbitrary values. Email is the exception: hex in `convex/emails/components/styles.ts`, and no React Email `Tailwind` (it emits oklch).
+- PDFs and OG images can't read tokens either: hex constants at the top of their file (`study-guide-document.tsx`, `src/lib/og/share-image.tsx`).
 - Reuse the shared component instead of copying its classes: `VideoFrame` (never restyled per route), `FeaturedVideoCard`, `SectionHeading`, `MetadataGroup`, `ManageTable`, `ArchiveBackLink`.
 - Only video and hero frames are lifted; everything else is flat `background` or `card`. One font, Inter; hierarchy comes from size and weight.
 - One `h1` per page, section titles `h2`, card titles one level below their container. Never skip levels; metadata labels are not headings.
