@@ -54,12 +54,12 @@ Font.registerHyphenationCallback((word) => [word]);
 const styles = StyleSheet.create({
   answerSpace: { height: ANSWER_SPACE },
   block: { marginTop: 4 },
-  eyebrow: {
+  logoLabel: {
     color: GRAY,
     fontSize: 8,
     fontWeight: 600,
     letterSpacing: 1.2,
-    marginBottom: 6,
+    marginTop: 6,
     textTransform: 'uppercase',
   },
   header: {
@@ -235,13 +235,15 @@ function StudyGuideDocument({
     <Document author={speakerName} title={`${title} study guide`}>
       <Page size="LETTER" style={styles.page}>
         <View style={styles.header}>
-          <Image src={LOGO_PATH} style={styles.logo} />
+          <View>
+            <Image src={LOGO_PATH} style={styles.logo} />
+            <Text style={styles.logoLabel}>Study guide</Text>
+          </View>
           <Link src={talkUrl}>
             <Image src={qrCodeDataUrl} style={styles.qr} />
           </Link>
         </View>
         <View style={styles.titleBlock}>
-          <Text style={styles.eyebrow}>Study guide</Text>
           <Text style={styles.title}>{title}</Text>
           {byline ? <Text style={styles.meta}>{byline}</Text> : null}
         </View>
