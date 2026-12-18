@@ -7,6 +7,7 @@ import {
   Document,
   Font,
   Image,
+  Link,
   Page,
   renderToBuffer,
   StyleSheet,
@@ -72,7 +73,8 @@ const styles = StyleSheet.create({
   listItemBody: { flex: 1 },
   listMarker: { color: GRAY, marginTop: 4, width: 14 },
   meta: { color: GRAY, marginTop: 2 },
-  notes: { flexGrow: 1, minHeight: MIN_NOTES_LINES * LINE_GAP },
+  notes: { flexGrow: 1 },
+  notesLines: { flexGrow: 1, minHeight: MIN_NOTES_LINES * LINE_GAP },
   page: {
     color: BLACK,
     fontFamily: 'Inter',
@@ -120,15 +122,33 @@ function ListItem({ children, node }: ListItemProps) {
   );
 }
 
+/** Keeps a heading off the bottom of a page when its first line would not follow. */
+const HEADING_PRESENCE_AHEAD = 40;
+
 function ItemHeading({ children }: { children?: ReactNode }) {
-  return <Text style={styles.itemHeading}>{children}</Text>;
+  return (
+    <Text minPresenceAhead={HEADING_PRESENCE_AHEAD} style={styles.itemHeading}>
+      {children}
+    </Text>
+  );
+}
+
+function SectionHeading({ children }: { children?: ReactNode }) {
+  return (
+    <Text
+      minPresenceAhead={HEADING_PRESENCE_AHEAD}
+      style={styles.sectionHeading}
+    >
+      {children}
+    </Text>
+  );
 }
 
 const pdfMarkdownComponents: Components = {
   br: () => <Text>{'\n'}</Text>,
   em: ({ children }) => <Text style={{ fontStyle: 'italic' }}>{children}</Text>,
-  h1: ({ children }) => <Text style={styles.sectionHeading}>{children}</Text>,
-  h2: ({ children }) => <Text style={styles.sectionHeading}>{children}</Text>,
+  h1: SectionHeading,
+  h2: SectionHeading,
   h3: ItemHeading,
   h4: ItemHeading,
   h5: ItemHeading,
@@ -155,9 +175,11 @@ const questionMarkdownComponents: Components = {
 
 const REHYPE_PLUGINS = [rehypePreparePdf];
 
+/** No wrapper View: headings need earlier siblings for `minPresenceAhead` to move them off a page bottom. */
 function StudyGuidePart({ part }: { part: StudyPart }) {
   return (
-    <View style={styles.section}>
+    <>
+      <View style={styles.section} />
       <Markdown
         allowedElements={STUDY_MARKDOWN_ELEMENTS}
         components={
@@ -171,7 +193,7 @@ function StudyGuidePart({ part }: { part: StudyPart }) {
       >
         {part.markdown}
       </Markdown>
-    </View>
+    </>
   );
 }
 
@@ -191,7 +213,7 @@ function NotesLines() {
 
           return null;
         }}
-        style={{ flexGrow: 1 }}
+        style={styles.notesLines}
       />
     </View>
   );
@@ -203,6 +225,7 @@ interface StudyGuideDocumentProps {
   speakerName: string;
   studyBody: string;
   summary: string | null;
+  talkUrl: string;
   title: string;
 }
 
@@ -212,6 +235,7 @@ function StudyGuideDocument({
   speakerName,
   studyBody,
   summary,
+  talkUrl,
   title,
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
@@ -228,7 +252,9 @@ function StudyGuideDocument({
             ) : null}
             {scripture ? <Text style={styles.meta}>{scripture}</Text> : null}
           </View>
-          <Image src={qrCodeDataUrl} style={styles.qr} />
+          <Link src={talkUrl}>
+            <Image src={qrCodeDataUrl} style={styles.qr} />
+          </Link>
         </View>
         {summary ? (
           <View style={styles.about}>
@@ -257,17 +283,16 @@ function StudyGuideDocument({
   );
 }
 
-export async function buildStudyGuidePdf({
-  talkUrl,
-  ...delegated
-}: Omit<StudyGuideDocumentProps, 'qrCodeDataUrl'> & { talkUrl: string }) {
-  const qrCodeDataUrl = await QRCode.toDataURL(talkUrl, {
+export async function buildStudyGuidePdf(
+  props: Omit<StudyGuideDocumentProps, 'qrCodeDataUrl'>
+) {
+  const qrCodeDataUrl = await QRCode.toDataURL(props.talkUrl, {
     color: { dark: BLACK, light: '#ffffff' },
     margin: 0,
     width: 256,
   });
 
   return await renderToBuffer(
-    <StudyGuideDocument qrCodeDataUrl={qrCodeDataUrl} {...delegated} />
+    <StudyGuideDocument qrCodeDataUrl={qrCodeDataUrl} {...props} />
   );
 }
