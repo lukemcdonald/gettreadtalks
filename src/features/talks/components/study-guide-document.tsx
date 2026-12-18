@@ -65,18 +65,18 @@ const styles = StyleSheet.create({
   header: {
     borderBottomColor: RULE,
     borderBottomWidth: 0.5,
+    alignItems: 'center',
     flexDirection: 'row',
-    gap: 24,
-    paddingBottom: 16,
+    justifyContent: 'space-between',
+    paddingBottom: 12,
   },
-  headerText: { flex: 1 },
   itemHeading: { fontWeight: 600, marginTop: 8 },
   listItem: { flexDirection: 'row', marginTop: 4 },
   listItemBody: { flex: 1 },
   listMarker: { color: GRAY, marginTop: 4, width: 14 },
-  meta: { color: GRAY, marginTop: 2 },
+  meta: { color: GRAY, marginTop: 4 },
   intro: { marginTop: SECTION_GAP },
-  logo: { height: LOGO_HEIGHT, marginBottom: 18, width: LOGO_WIDTH },
+  logo: { height: LOGO_HEIGHT, width: LOGO_WIDTH },
   notes: { flexGrow: 1 },
   notesSpace: { flexGrow: 1, minHeight: MIN_NOTES_SPACE },
   page: {
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 54,
     paddingVertical: 50,
   },
-  qr: { height: 64, width: 64 },
+  qr: { height: 44, width: 44 },
   rule: {
     borderBottomColor: RULE,
     borderBottomWidth: 0.5,
@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
+  titleBlock: { marginTop: SECTION_GAP },
   title: { fontSize: 20, fontWeight: 600, lineHeight: 1.2 },
 });
 
@@ -226,24 +227,23 @@ function StudyGuideDocument({
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
   // The summary's first paragraph is its setting and thesis, a short intro for one page.
+  // Same speaker and scripture line as the talk card.
+  const byline = [speakerName, scripture].filter(Boolean).join(' · ');
   const intro = summary?.split(/\n+/u).find((paragraph) => paragraph.trim());
 
   return (
     <Document author={speakerName} title={`${title} study guide`}>
       <Page size="LETTER" style={styles.page}>
-        <Image src={LOGO_PATH} style={styles.logo} />
         <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>Study guide</Text>
-            <Text style={styles.title}>{title}</Text>
-            {speakerName ? (
-              <Text style={styles.meta}>{speakerName}</Text>
-            ) : null}
-            {scripture ? <Text style={styles.meta}>{scripture}</Text> : null}
-          </View>
+          <Image src={LOGO_PATH} style={styles.logo} />
           <Link src={talkUrl}>
             <Image src={qrCodeDataUrl} style={styles.qr} />
           </Link>
+        </View>
+        <View style={styles.titleBlock}>
+          <Text style={styles.eyebrow}>Study guide</Text>
+          <Text style={styles.title}>{title}</Text>
+          {byline ? <Text style={styles.meta}>{byline}</Text> : null}
         </View>
         {intro ? <Text style={styles.intro}>{intro.trim()}</Text> : null}
         {front.map((part, index) => (
