@@ -327,3 +327,17 @@ export function getStudyGuideSides(markdown: string | null | undefined) {
 
   return { back, front };
 }
+
+/** The summary's first paragraph, which carries its setting and thesis. */
+export function getSummaryLead(summary: string | null | undefined) {
+  return (
+    summary
+      ?.split(/\n+/u)
+      .map((paragraph) => paragraph.trim())
+      .find(Boolean) ?? null
+  );
+}
+
+export function formatTalkByline(speakerName: string, scripture?: string) {
+  return [speakerName, scripture].filter(Boolean).join(' · ');
+}

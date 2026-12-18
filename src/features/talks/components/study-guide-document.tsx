@@ -13,15 +13,21 @@ import {
   Text,
   View,
 } from '@react-pdf/renderer';
-import path from 'node:path';
 import QRCode from 'qrcode';
 import Markdown from 'react-markdown';
 
 import { rehypePreparePdf } from '@/features/talks/study-guide-markdown';
 import {
   STUDY_MARKDOWN_ELEMENTS,
+  formatTalkByline,
   getStudyGuideSides,
+  getSummaryLead,
 } from '@/features/talks/utils';
+import {
+  LOGO_ASPECT_RATIO,
+  LOGO_PNG_PATH,
+  resolveFontPath,
+} from '@/lib/brand-assets';
 
 const BLACK = '#0a0a0a';
 const GRAY = '#525252';
@@ -34,20 +40,15 @@ const MIN_NOTES_SPACE = HANDWRITTEN_LINE * 6;
 const SECTION_GAP = 24;
 const HEADING_PRESENCE_AHEAD = 40;
 const FRONT_AND_BACK_PAGES = 2;
-const LOGO_ASPECT_RATIO = 831 / 113;
 const LOGO_WIDTH = 120;
 const LOGO_HEIGHT = LOGO_WIDTH / LOGO_ASPECT_RATIO;
-const LOGO_PATH = path.join(process.cwd(), 'public/logo.png');
-
-const fontPath = (file: string) =>
-  path.join(process.cwd(), 'src/assets/fonts', file);
 
 Font.register({
   family: 'Inter',
   fonts: [
-    { src: fontPath('inter-latin-400.ttf') },
-    { fontStyle: 'italic', src: fontPath('inter-latin-400-italic.ttf') },
-    { fontWeight: 600, src: fontPath('inter-latin-600.ttf') },
+    { src: resolveFontPath('inter-latin-400.ttf') },
+    { fontStyle: 'italic', src: resolveFontPath('inter-latin-400-italic.ttf') },
+    { fontWeight: 600, src: resolveFontPath('inter-latin-600.ttf') },
   ],
 });
 Font.registerHyphenationCallback((word) => [word]);
@@ -226,15 +227,15 @@ function StudyGuideDocument({
   title,
 }: StudyGuideDocumentProps) {
   const { back, front } = getStudyGuideSides(studyBody);
-  const byline = [speakerName, scripture].filter(Boolean).join(' · ');
-  const intro = summary?.split(/\n+/u).find((paragraph) => paragraph.trim());
+  const byline = formatTalkByline(speakerName, scripture);
+  const intro = getSummaryLead(summary);
 
   return (
     <Document author={speakerName} title={`${title} study guide`}>
       <Page size="LETTER" style={styles.page}>
         <View style={styles.header}>
           <View>
-            <Image src={LOGO_PATH} style={styles.logo} />
+            <Image src={LOGO_PNG_PATH} style={styles.logo} />
             <Text style={styles.logoLabel}>Study guide</Text>
           </View>
           <Link src={talkUrl}>
@@ -245,7 +246,7 @@ function StudyGuideDocument({
           <Text style={styles.title}>{title}</Text>
           {byline ? <Text style={styles.meta}>{byline}</Text> : null}
         </View>
-        {intro ? <Text style={styles.intro}>{intro.trim()}</Text> : null}
+        {intro ? <Text style={styles.intro}>{intro}</Text> : null}
         {front.map((part, index) => (
           <StudyGuidePart key={`${index}:${part.label}`} part={part} />
         ))}

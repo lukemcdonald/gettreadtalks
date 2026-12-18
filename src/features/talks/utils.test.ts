@@ -8,6 +8,7 @@ import {
   buildTalkListItemsJsonLd,
   buildTalkPath,
   buildTalksPath,
+  formatTalkByline,
   formatTalkFormat,
   formatTalkMetaDescription,
   formatTranscriptFetchFailure,
@@ -15,6 +16,7 @@ import {
   getStudyGuideSides,
   getStudyJumpLinks,
   getStudyParts,
+  getSummaryLead,
   isTranscriptFetchCoolingDown,
 } from './utils';
 
@@ -327,5 +329,32 @@ describe('buildStudyGuideFilename', () => {
 
   it('falls back to a plain name when the title has no usable characters', () => {
     expect(buildStudyGuideFilename('?!')).toBe('study-guide.pdf');
+  });
+});
+
+describe('getSummaryLead', () => {
+  it('returns the first paragraph with surrounding blank lines removed', () => {
+    expect(
+      getSummaryLead(
+        '\n  \nSetting and thesis.  \n\nThe argument.\n\nThe close.'
+      )
+    ).toBe('Setting and thesis.');
+  });
+
+  it('returns null when there is no summary text', () => {
+    expect(getSummaryLead(null)).toBeNull();
+    expect(getSummaryLead(' \n ')).toBeNull();
+  });
+});
+
+describe('formatTalkByline', () => {
+  it('joins the speaker and scripture like the talk card', () => {
+    expect(formatTalkByline('Mary Smith', 'Luke 15:11-32')).toBe(
+      'Mary Smith · Luke 15:11-32'
+    );
+  });
+
+  it('shows only the speaker when there is no scripture', () => {
+    expect(formatTalkByline('Mary Smith')).toBe('Mary Smith');
   });
 });

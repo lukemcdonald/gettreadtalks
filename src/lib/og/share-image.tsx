@@ -5,6 +5,11 @@ import path from 'node:path';
 
 import { site } from '@/configs/site';
 import { getSpeakerAvatarUrl } from '@/features/speakers/get-speaker-avatar-url';
+import {
+  LOGO_ASPECT_RATIO,
+  LOGO_PNG_PATH,
+  resolveFontPath,
+} from '@/lib/brand-assets';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { pluralize } from '@/utils';
 
@@ -20,13 +25,13 @@ const AVATAR_SM = 80;
 const BACKGROUND = '#f4f4f5';
 const FOREGROUND = '#27272a';
 const LOGO_HEIGHT = 56;
-const LOGO_WIDTH = 412;
+const LOGO_WIDTH = Math.round(LOGO_HEIGHT * LOGO_ASPECT_RATIO);
 const MUTED = '#52525b';
 const PADDING = 80;
 
 const assets = Promise.all([
-  readFile(path.join(process.cwd(), 'src/assets/fonts/inter-latin-600.ttf')),
-  readFile(path.join(process.cwd(), 'public/logo.png')),
+  readFile(resolveFontPath('inter-latin-600.ttf')),
+  readFile(LOGO_PNG_PATH),
 ]);
 
 interface ShareSpeaker {
