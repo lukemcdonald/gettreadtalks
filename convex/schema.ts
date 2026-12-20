@@ -8,6 +8,7 @@ import { speakerTables } from './model/speakers/schema';
 import { talkFeatureTables } from './model/talkFeatures/schema';
 import { talkTables } from './model/talks/schema';
 import { topicTables } from './model/topics/schema';
+import { userTables } from './model/users/schema';
 
 export default defineSchema({
   ...affiliateLinkTables,
@@ -17,6 +18,7 @@ export default defineSchema({
   ...talkFeatureTables,
   ...talkTables,
   ...topicTables,
+  ...userTables,
 
   // Join tables
   talksOnTopics: defineTable({
@@ -29,28 +31,29 @@ export default defineSchema({
 
   userFavoriteClips: defineTable({
     clipId: v.id('clips'),
-    userId: v.string(),
+    // Legacy Better Auth ids until each deployment remaps its users.
+    userId: v.union(v.id('users'), v.string()),
   })
     .index('by_clipId', ['clipId'])
     .index('by_userId_and_clipId', ['userId', 'clipId']),
 
   userFavoriteSpeakers: defineTable({
     speakerId: v.id('speakers'),
-    userId: v.string(),
+    userId: v.union(v.id('users'), v.string()),
   })
     .index('by_speakerId', ['speakerId'])
     .index('by_userId_and_speakerId', ['userId', 'speakerId']),
 
   userFavoriteTalks: defineTable({
     talkId: v.id('talks'),
-    userId: v.string(),
+    userId: v.union(v.id('users'), v.string()),
   })
     .index('by_talkId', ['talkId'])
     .index('by_userId_and_talkId', ['userId', 'talkId']),
 
   userFinishedTalks: defineTable({
     talkId: v.id('talks'),
-    userId: v.string(),
+    userId: v.union(v.id('users'), v.string()),
   })
     .index('by_talkId', ['talkId'])
     .index('by_userId', ['userId'])

@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { api, components } from '../../_generated/api';
+import { api, components, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAsPasswordUser } from '../../test.setup';
+import { createConvexTest, signInAs, TEST_PASSWORD } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from '../talks/test.factory';
 import { insertUserFavoriteTalk } from './test.factory';
 
-const PASSWORD = 'correct-horse-battery';
-
 describe('users.deleteUser', () => {
-  it('deletes a password user and owned rows', async () => {
+  it('deletes the account, its sign-in, and owned rows', async () => {
     const t = createConvexTest();
-    const { asUser, userId } = await signInAsPasswordUser(t, {
+    const { asUser, userId } = await signInAs(t, {
       email: 'luke@example.test',
-      name: 'Luke',
-      password: PASSWORD,
       role: 'user',
     });
     const talkId = await t.run(async (ctx) => {
@@ -25,51 +21,51 @@ describe('users.deleteUser', () => {
         talkId: createdTalkId,
         userId,
       });
+      await ctx.db.insert('userFinishedTalks', {
+        talkId: createdTalkId,
+        userId,
+      });
 
       return createdTalkId;
     });
 
-    await asUser.mutation(api.users.deleteUser, { password: PASSWORD });
+    await asUser.mutation(api.users.deleteUser, { password: TEST_PASSWORD });
 
-    const leftover = await t.run(async (ctx) => {
-      const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
-        model: 'user',
-        where: [{ field: '_id', value: userId }],
-      });
-      const account = await ctx.runQuery(
-        components.betterAuth.adapter.findOne,
-        {
-          model: 'account',
-          where: [{ field: 'userId', value: userId }],
-        }
-      );
-      const favorite = await ctx.db
+    const leftover = await t.run(async (ctx) => ({
+      email: await ctx.runQuery(
+        components.authEmail.verifiedEmails.getPrimaryEmail,
+        { userId }
+      ),
+      favorite: await ctx.db
         .query('userFavoriteTalks')
-        .withIndex('by_userId_and_talkId', (q) =>
-          q.eq('userId', userId).eq('talkId', talkId)
-        )
-        .first();
-      const talk = await ctx.db.get('talks', talkId);
-      const speaker = talk?.speakerId
-        ? await ctx.db.get('speakers', talk.speakerId)
-        : null;
+        .withIndex('by_userId_and_talkId', (q) => q.eq('userId', userId))
+        .first(),
+      finished: await ctx.db
+        .query('userFinishedTalks')
+        .withIndex('by_userId', (q) => q.eq('userId', userId))
+        .first(),
+      sessions: await ctx.runQuery(components.auth.public.listSessions, {
+        userId,
+      }),
+      talk: await ctx.db.get('talks', talkId),
+      user: await ctx.db.get('users', userId),
+    }));
 
-      return { account, favorite, speaker, talk, user };
+    expect(leftover).toMatchObject({
+      email: null,
+      favorite: null,
+      finished: null,
+      sessions: [],
+      user: null,
     });
-
-    expect(leftover.user).toBe(null);
-    expect(leftover.account).toBe(null);
-    expect(leftover.favorite).toBe(null);
     expect(leftover.talk).not.toBe(null);
-    expect(leftover.speaker).not.toBe(null);
+    expect(await asUser.query(api.users.getCurrentUser, {})).toBe(null);
   });
 
   it('rejects the wrong password without deleting the user', async () => {
     const t = createConvexTest();
-    const { asUser, userId } = await signInAsPasswordUser(t, {
+    const { asUser, userId } = await signInAs(t, {
       email: 'luke@example.test',
-      name: 'Luke',
-      password: PASSWORD,
       role: 'user',
     });
 
@@ -83,25 +79,90 @@ describe('users.deleteUser', () => {
       },
     });
 
-    const user = await t.run(
-      async (ctx) =>
-        await ctx.runQuery(components.betterAuth.adapter.findOne, {
-          model: 'user',
-          where: [{ field: '_id', value: userId }],
-        })
-    );
+    const user = await t.run(async (ctx) => await ctx.db.get('users', userId));
 
     expect(user).not.toBe(null);
+  });
+});
+
+describe('users.getCurrentUser', () => {
+  it('returns the primary email and role, or null when signed out', async () => {
+    const t = createConvexTest();
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      name: 'Luke',
+      role: 'user',
+    });
+
+    expect(await asUser.query(api.users.getCurrentUser, {})).toEqual({
+      _id: userId,
+      email: 'luke@example.test',
+      image: undefined,
+      name: 'Luke',
+      role: 'user',
+    });
+    expect(await t.query(api.users.getCurrentUser, {})).toBe(null);
+  });
+});
+
+describe('users.setUserRoleInternal', () => {
+  it('promotes a user to admin', async () => {
+    const t = createConvexTest();
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+
+    await expect(
+      asUser.query(api.topics.listAllTopics, {
+        paginationOpts: { cursor: null, numItems: 10 },
+      })
+    ).rejects.toMatchObject({ data: { errorCode: ErrorCodes.FORBIDDEN } });
+
+    await t.mutation(internal.model.users.mutations.setUserRoleInternal, {
+      role: 'admin',
+      userId,
+    });
+
+    await expect(
+      asUser.query(api.topics.listAllTopics, {
+        paginationOpts: { cursor: null, numItems: 10 },
+      })
+    ).resolves.toMatchObject({
+      page: [],
+    });
+  });
+});
+
+describe('users.favoriteTalk', () => {
+  it('stores the favorite under the signed-in user', async () => {
+    const t = createConvexTest();
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const talkId = await t.run(async (ctx) =>
+      insertTalk(ctx, { speakerId: await insertSpeaker(ctx) })
+    );
+
+    const favoriteId = await asUser.mutation(api.users.favoriteTalk, {
+      talkId,
+    });
+    const favorite = await t.run(
+      async (ctx) => await ctx.db.get('userFavoriteTalks', favoriteId)
+    );
+    const favorites = await asUser.query(api.users.listUserFavorites, {});
+
+    expect(favorite?.userId).toBe(userId);
+    expect(favorites.talks).toMatchObject([{ _id: talkId }]);
   });
 });
 
 describe('published favorites', () => {
   it('rejects an unpublished talk', async () => {
     const t = createConvexTest();
-    const { asUser } = await signInAsPasswordUser(t, {
+    const { asUser } = await signInAs(t, {
       email: 'luke@example.test',
-      name: 'Luke',
-      password: PASSWORD,
       role: 'user',
     });
     const ids = await t.run(async (ctx) => {

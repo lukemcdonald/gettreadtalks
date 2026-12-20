@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as clips from "../clips.js";
 import type * as collections from "../collections.js";
+import type * as debugTimingNode from "../debugTimingNode.js";
 import type * as emails from "../emails.js";
 import type * as emails_components_layout from "../emails/components/layout.js";
 import type * as emails_components_styles from "../emails/components/styles.js";
@@ -23,14 +24,12 @@ import type * as lib_errors_index from "../lib/errors/index.js";
 import type * as lib_errors_types from "../lib/errors/types.js";
 import type * as lib_filters from "../lib/filters.js";
 import type * as lib_mcpToken from "../lib/mcpToken.js";
-import type * as lib_plugins from "../lib/plugins.js";
 import type * as lib_publishedAt from "../lib/publishedAt.js";
 import type * as lib_rateLimiter from "../lib/rateLimiter.js";
 import type * as lib_rotateContent from "../lib/rotateContent.js";
 import type * as lib_sentry from "../lib/sentry.js";
 import type * as lib_siteUrl from "../lib/siteUrl.js";
 import type * as lib_sort from "../lib/sort.js";
-import type * as lib_turnstile from "../lib/turnstile.js";
 import type * as lib_types from "../lib/types.js";
 import type * as lib_utils from "../lib/utils.js";
 import type * as lib_validators_index from "../lib/validators/index.js";
@@ -72,8 +71,6 @@ import type * as model_talks_details_prompt from "../model/talks/details/prompt.
 import type * as model_talks_detailsSuggest from "../model/talks/detailsSuggest.js";
 import type * as model_talks_helpers from "../model/talks/helpers.js";
 import type * as model_talks_index from "../model/talks/index.js";
-import type * as model_talks_mediaDetails from "../model/talks/mediaDetails.js";
-import type * as model_talks_mediaDetails_prompt from "../model/talks/mediaDetails/prompt.js";
 import type * as model_talks_mutations from "../model/talks/mutations.js";
 import type * as model_talks_queries from "../model/talks/queries.js";
 import type * as model_talks_summary_prompt from "../model/talks/summary/prompt.js";
@@ -85,6 +82,7 @@ import type * as model_topics_helpers from "../model/topics/helpers.js";
 import type * as model_topics_index from "../model/topics/index.js";
 import type * as model_topics_mutations from "../model/topics/mutations.js";
 import type * as model_topics_queries from "../model/topics/queries.js";
+import type * as model_users_callbacks from "../model/users/callbacks.js";
 import type * as model_users_helpers from "../model/users/helpers.js";
 import type * as model_users_index from "../model/users/index.js";
 import type * as model_users_mutations from "../model/users/mutations.js";
@@ -109,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   clips: typeof clips;
   collections: typeof collections;
+  debugTimingNode: typeof debugTimingNode;
   emails: typeof emails;
   "emails/components/layout": typeof emails_components_layout;
   "emails/components/styles": typeof emails_components_styles;
@@ -121,14 +120,12 @@ declare const fullApi: ApiFromModules<{
   "lib/errors/types": typeof lib_errors_types;
   "lib/filters": typeof lib_filters;
   "lib/mcpToken": typeof lib_mcpToken;
-  "lib/plugins": typeof lib_plugins;
   "lib/publishedAt": typeof lib_publishedAt;
   "lib/rateLimiter": typeof lib_rateLimiter;
   "lib/rotateContent": typeof lib_rotateContent;
   "lib/sentry": typeof lib_sentry;
   "lib/siteUrl": typeof lib_siteUrl;
   "lib/sort": typeof lib_sort;
-  "lib/turnstile": typeof lib_turnstile;
   "lib/types": typeof lib_types;
   "lib/utils": typeof lib_utils;
   "lib/validators/index": typeof lib_validators_index;
@@ -170,8 +167,6 @@ declare const fullApi: ApiFromModules<{
   "model/talks/detailsSuggest": typeof model_talks_detailsSuggest;
   "model/talks/helpers": typeof model_talks_helpers;
   "model/talks/index": typeof model_talks_index;
-  "model/talks/mediaDetails": typeof model_talks_mediaDetails;
-  "model/talks/mediaDetails/prompt": typeof model_talks_mediaDetails_prompt;
   "model/talks/mutations": typeof model_talks_mutations;
   "model/talks/queries": typeof model_talks_queries;
   "model/talks/summary/prompt": typeof model_talks_summary_prompt;
@@ -183,6 +178,7 @@ declare const fullApi: ApiFromModules<{
   "model/topics/index": typeof model_topics_index;
   "model/topics/mutations": typeof model_topics_mutations;
   "model/topics/queries": typeof model_topics_queries;
+  "model/users/callbacks": typeof model_users_callbacks;
   "model/users/helpers": typeof model_users_helpers;
   "model/users/index": typeof model_users_index;
   "model/users/mutations": typeof model_users_mutations;
@@ -225,6 +221,9 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authEmail: import("@convex-dev/auth/components/email/_generated/component.js").ComponentApi<"authEmail">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
   betterAuth: import("../betterAuth/_generated/component.js").ComponentApi<"betterAuth">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
   resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
