@@ -7,6 +7,7 @@ import type {
 } from 'convex/server';
 import type { Route } from 'next';
 
+import { isTokenExpiring } from '@convex-dev/auth/ssr';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -28,8 +29,7 @@ const hasSessionCookie = cache(async () => {
 /**
  * The signed-in user's Convex access token, or undefined when signed out.
  * Reads the cookie directly because the package's reader calls `connection()`,
- * which `'use cache: private'` queries forbid. The proxy refreshes the token
- * before render and Convex verifies it.
+ * which `'use cache: private'` queries forbid. Convex verifies the signature.
  */
 const getAuthToken = cache(async () => {
   if (!(await hasSessionCookie())) {
@@ -37,8 +37,10 @@ const getAuthToken = cache(async () => {
   }
 
   const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_JWT_COOKIE)?.value;
 
-  return cookieStore.get(AUTH_JWT_COOKIE)?.value;
+  // An expired token (a refresh the proxy could not complete) reads as signed out.
+  return token && !isTokenExpiring(token, 0) ? token : undefined;
 });
 
 async function fetchAuthQuery<Query extends FunctionReference<'query'>>(
