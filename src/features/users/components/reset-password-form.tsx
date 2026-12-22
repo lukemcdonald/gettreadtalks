@@ -16,12 +16,13 @@ import {
   NewPasswordFields,
 } from '@/features/users/components/auth-form';
 import { EmailLinkStatus } from '@/features/users/components/email-link-status';
+import { newPasswordSchema } from '@/features/users/schemas/password-form';
 import { formatAuthError } from '@/services/auth/config';
 
 const resetPasswordSchema = z
   .object({
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
-    newPassword: z.string().min(10, 'Must be at least 10 characters long.'),
+    newPassword: newPasswordSchema,
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Passwords must match.',
@@ -88,11 +89,9 @@ export function ResetPasswordForm({ emailCode }: { emailCode: string }) {
 
   return (
     <EmailLinkStatus
-      error={
-        state.status === 'error' ? formatAuthError(state.userError) : undefined
-      }
       restartHref="/forgot-password"
       restartLabel="Request a new reset link"
+      userError={state.status === 'error' ? state.userError : undefined}
     />
   );
 }

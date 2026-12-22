@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 import { api } from '@/convex/_generated/api';
 import { EmailLinkStatus } from '@/features/users/components/email-link-status';
 import { track, waitForAnalytics } from '@/services/analytics';
-import { formatAuthError } from '@/services/auth/config';
 
 export function CompleteSignUp({ emailCode }: { emailCode: string }) {
   const state = useCompleteSignUpWithEmailPassword(api.auth, { emailCode });
@@ -25,11 +24,9 @@ export function CompleteSignUp({ emailCode }: { emailCode: string }) {
 
   return (
     <EmailLinkStatus
-      error={
-        state.status === 'error' ? formatAuthError(state.userError) : undefined
-      }
       restartHref="/register"
       restartLabel="Sign up again"
+      userError={state.status === 'error' ? state.userError : undefined}
     />
   );
 }

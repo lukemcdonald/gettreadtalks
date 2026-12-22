@@ -12,7 +12,7 @@ import authSchema from './schema';
  * deployment has moved its users to Convex Auth. No routes, plugins, or
  * email hooks: nobody signs in through Better Auth anymore.
  */
-export const legacyAuthComponent = createClient<DataModel, typeof authSchema>(
+const legacyAuthComponent = createClient<DataModel, typeof authSchema>(
   components.betterAuth,
   { local: { schema: authSchema } }
 );

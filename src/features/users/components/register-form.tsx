@@ -20,11 +20,12 @@ import {
   AuthPasswordField,
 } from '@/features/users/components/auth-form';
 import { EmailLinkSent } from '@/features/users/components/email-link-sent';
+import { newPasswordSchema } from '@/features/users/schemas/password-form';
 import { formatAuthError } from '@/services/auth/config';
 
 const registerFormSchema = z.object({
   email: z.email('Please enter a valid email.'),
-  password: z.string().min(10, 'Must be at least 10 characters long.'),
+  password: newPasswordSchema,
 });
 
 type RegisterFormData = z.infer<typeof registerFormSchema>;

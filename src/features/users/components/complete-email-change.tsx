@@ -6,7 +6,6 @@ import { useEffect } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { EmailLinkStatus } from '@/features/users/components/email-link-status';
-import { formatAuthError } from '@/services/auth/config';
 
 export function CompleteEmailChange({ emailCode }: { emailCode: string }) {
   const router = useRouter();
@@ -20,11 +19,9 @@ export function CompleteEmailChange({ emailCode }: { emailCode: string }) {
 
   return (
     <EmailLinkStatus
-      error={
-        state.status === 'error' ? formatAuthError(state.userError) : undefined
-      }
       restartHref="/account"
       restartLabel="Back to your account"
+      userError={state.status === 'error' ? state.userError : undefined}
     />
   );
 }

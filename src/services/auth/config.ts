@@ -38,7 +38,7 @@ export const AUTH_ERRORS = {
 type ErrorOf<T> = T extends { userError: infer UserError } ? UserError : never;
 
 /** Every user error the email and password hooks can return. */
-type AuthUserError =
+export type AuthUserError =
   | ErrorOf<ChangePasswordResult>
   | ErrorOf<CompleteChangeEmailState>
   | ErrorOf<CompletePasswordRecoveryResult>
