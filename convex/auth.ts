@@ -4,8 +4,13 @@ import { setupConvexAuth } from '@convex-dev/auth/server';
 import { site } from '../src/configs/site';
 import { components, internal } from './_generated/api';
 import { env } from './_generated/server';
+import { getSiteUrl } from './lib/siteUrl';
 
-const SITE_URL = (env.SITE_URL || site.url).replace(/\/$/u, '');
+const SITE_URL = getSiteUrl();
+
+// Falls back to the welcome email's From so one setting covers both.
+const SENDER_EMAIL =
+  env.SENDER_EMAIL || process.env.RESEND_FROM_EMAIL || 'delivered@resend.dev';
 
 const auth = setupConvexAuth({
   // The 1 minute default makes every browser refresh almost every page load,
@@ -31,7 +36,7 @@ export const {
   component: components.authEmail,
   emailSender: {
     apiKey: env.RESEND_API_KEY ?? '',
-    from: `${site.name} <${env.SENDER_EMAIL ?? 'delivered@resend.dev'}>`,
+    from: `${site.name} <${SENDER_EMAIL}>`,
     kind: 'resend',
     sendEmail: components.resend.lib.sendEmail,
   },
