@@ -36,6 +36,6 @@ export const {
     signUp: `${SITE_URL}/validate-email`,
   },
 }).attachUserCallbacks({
-  createUser: internal.model.users.callbacks.createUser,
-  onSignIn: internal.model.users.callbacks.onSignIn,
+  createUser: internal.model.users.mutations.createUser,
+  onSignIn: internal.model.users.mutations.onSignIn,
 });

@@ -81,7 +81,6 @@ import type * as model_topics_helpers from "../model/topics/helpers.js";
 import type * as model_topics_index from "../model/topics/index.js";
 import type * as model_topics_mutations from "../model/topics/mutations.js";
 import type * as model_topics_queries from "../model/topics/queries.js";
-import type * as model_users_callbacks from "../model/users/callbacks.js";
 import type * as model_users_helpers from "../model/users/helpers.js";
 import type * as model_users_index from "../model/users/index.js";
 import type * as model_users_mutations from "../model/users/mutations.js";
@@ -176,7 +175,6 @@ declare const fullApi: ApiFromModules<{
   "model/topics/index": typeof model_topics_index;
   "model/topics/mutations": typeof model_topics_mutations;
   "model/topics/queries": typeof model_topics_queries;
-  "model/users/callbacks": typeof model_users_callbacks;
   "model/users/helpers": typeof model_users_helpers;
   "model/users/index": typeof model_users_index;
   "model/users/mutations": typeof model_users_mutations;

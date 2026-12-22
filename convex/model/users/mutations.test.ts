@@ -69,19 +69,35 @@ describe('users.deleteUser', () => {
       role: 'user',
     });
 
-    await expect(
-      asUser.mutation(api.users.deleteUser, { password: 'wrong-password' })
-    ).rejects.toMatchObject({
-      data: {
-        errorCode: ErrorCodes.VALIDATION_FAILED,
-        field: 'password',
-        message: 'Check your password and try again.',
-      },
-    });
+    expect(
+      await asUser.mutation(api.users.deleteUser, {
+        password: 'wrong-password',
+      })
+    ).toEqual({ error: 'INVALID_PASSWORD' });
 
     const user = await t.run(async (ctx) => await ctx.db.get('users', userId));
 
     expect(user).not.toBe(null);
+  });
+
+  it('rate limits repeated wrong passwords', async () => {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+
+    const results: unknown[] = [];
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      // Sequential on purpose: each attempt must see the previous count.
+      // eslint-disable-next-line no-await-in-loop
+      const result = await asUser.mutation(api.users.deleteUser, {
+        password: 'wrong-password',
+      });
+      results.push(result);
+    }
+
+    expect(results).toContainEqual({ error: 'RATE_LIMITED' });
   });
 });
 
