@@ -1,31 +1,32 @@
 'use client';
 
-import type { AuthClient } from '@convex-dev/better-auth/react';
 import type { ReactNode } from 'react';
 
-import { ConvexBetterAuthProvider } from '@convex-dev/better-auth/react';
+import { ConvexAuthNextjsProvider } from '@convex-dev/auth/ssr/nextjs/client';
 import { ConvexReactClient } from 'convex/react';
+import { getFunctionName } from 'convex/server';
 
-import { authClient } from '@/services/auth/client';
+import { api } from '@/convex/_generated/api';
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
 if (!convexUrl) {
   throw new Error('NEXT_PUBLIC_CONVEX_URL is not set');
 }
 
-const convex = new ConvexReactClient(convexUrl, {
-  // Global provider wraps both public and authenticated routes - keep false to avoid
-  // auth errors on public pages. Authenticated routes handle their own auth requirements.
-  expectAuth: false,
-});
+const convex = new ConvexReactClient(convexUrl);
+const isAuthenticatedFunctionName = getFunctionName(api.auth.isAuthenticated);
 
+/**
+ * Client-only on purpose: the package's server provider reads cookies, which would turn
+ * every page into a dynamic hole. The access token loads in the browser instead.
+ */
 export function AuthProvider({ children }: { children: ReactNode }) {
   return (
-    <ConvexBetterAuthProvider
-      authClient={authClient as unknown as AuthClient}
+    <ConvexAuthNextjsProvider
       client={convex}
+      isAuthenticatedFunctionName={isAuthenticatedFunctionName}
     >
       {children}
-    </ConvexBetterAuthProvider>
+    </ConvexAuthNextjsProvider>
   );
 }

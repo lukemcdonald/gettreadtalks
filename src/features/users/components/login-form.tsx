@@ -3,12 +3,14 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
+import { useSignInWithEmailPassword } from '@convex-dev/auth/methods/email-password/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Link } from '@/components/ui/link';
+import { api } from '@/convex/_generated/api';
 import {
   AuthCardForm,
   AuthEmailField,
@@ -16,9 +18,7 @@ import {
   AuthPasswordField,
 } from '@/features/users/components/auth-form';
 import { track, waitForAnalytics } from '@/services/analytics';
-import { signIn } from '@/services/auth/client';
-import { AUTH_ERRORS } from '@/services/auth/config';
-import { captureException, toUserErrorMessage } from '@/services/errors';
+import { formatAuthError } from '@/services/auth/config';
 import { getSafeRedirect } from '@/utils';
 
 const loginFormSchema = z.object({
@@ -31,27 +31,19 @@ type LoginFormData = z.infer<typeof loginFormSchema>;
 async function submitLogin(
   form: UseFormReturn<LoginFormData>,
   redirectTo: string,
+  signIn: ReturnType<typeof useSignInWithEmailPassword>['signIn'],
   { email, password }: LoginFormData
 ) {
-  try {
-    const { data, error: signInError } = await signIn({ email, password });
+  const result = await signIn({ email, password });
 
-    if (data) {
-      await waitForAnalytics(track('signed_in'));
-      // Use window.location.href to force full page reload and set JWT cookie
-      window.location.assign(redirectTo);
-    } else {
-      form.setError('root', {
-        message: toUserErrorMessage(
-          signInError?.message,
-          AUTH_ERRORS.INVALID_CREDENTIALS
-        ),
-      });
-    }
-  } catch (error) {
-    captureException(error, { fingerprint: ['auth', 'signIn'] });
-    form.setError('root', { message: AUTH_ERRORS.NETWORK_ERROR });
+  if (result.status === 'complete') {
+    await waitForAnalytics(track('signed_in'));
+    // Full reload so server components read the new auth cookies.
+    window.location.assign(redirectTo);
+    return;
   }
+
+  form.setError('root', { message: formatAuthError(result.userError) });
 }
 
 export function LoginForm({ ...delegated }: ComponentPropsWithoutRef<'form'>) {
@@ -64,6 +56,7 @@ export function LoginForm({ ...delegated }: ComponentPropsWithoutRef<'form'>) {
     },
     resolver: zodResolver(loginFormSchema),
   });
+  const { signIn } = useSignInWithEmailPassword(api.auth);
   const { errors, isSubmitting } = form.formState;
 
   return (
@@ -71,7 +64,7 @@ export function LoginForm({ ...delegated }: ComponentPropsWithoutRef<'form'>) {
       error={errors.root}
       isSubmitting={isSubmitting}
       onSubmit={form.handleSubmit((values) =>
-        submitLogin(form, redirectTo, values)
+        submitLogin(form, redirectTo, signIn, values)
       )}
       {...delegated}
     >

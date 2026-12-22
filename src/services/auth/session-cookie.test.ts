@@ -11,19 +11,18 @@ describe('hasSessionCookieHeader', () => {
 
   it('is false when only unrelated cookies are present', () => {
     expect(hasSessionCookieHeader('theme=dark; sidebar=open')).toBe(false);
+    expect(hasSessionCookieHeader('my__convexAuthJWT=nope')).toBe(false);
   });
 
-  it('is true when the Better Auth session cookie is present', () => {
-    expect(
-      hasSessionCookieHeader('better-auth.session_token=user-session')
-    ).toBe(true);
+  it('is true when the access token cookie is present', () => {
+    expect(hasSessionCookieHeader('theme=dark; __convexAuthJWT=token')).toBe(
+      true
+    );
   });
 
-  it('is true when the secure Better Auth session cookie is present', () => {
-    expect(
-      hasSessionCookieHeader(
-        'theme=dark; __Secure-better-auth.session_token=user-session'
-      )
-    ).toBe(true);
+  it('is true when only the refresh token cookie is present', () => {
+    expect(hasSessionCookieHeader('__convexAuthRefreshToken=refresh')).toBe(
+      true
+    );
   });
 });

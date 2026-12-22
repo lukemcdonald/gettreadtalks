@@ -1,0 +1,15 @@
+diff --git a/package.json b/package.json
+index 66d00c8a1a7a2385e9c3dd200a5fef836c6a237b..b2f1a80da2a5f91a5c213c7e322161b0e69848eb 100644
+--- a/package.json
++++ b/package.json
+@@ -71,6 +71,10 @@
+       "types": "./dist/ssr/nextjs/index.d.ts",
+       "default": "./dist/ssr/nextjs/index.js"
+     },
++    "./ssr/nextjs/client": {
++      "types": "./dist/ssr/nextjs/client.d.ts",
++      "default": "./dist/ssr/nextjs/client.js"
++    },
+     "./convex.config.js": {
+       "convex-auth-internal-types": {
+         "types": "./dist/internal-types/component/convex.config.d.ts"

@@ -2,7 +2,6 @@ import { v } from 'convex/values';
 
 import { components, internal } from '../../_generated/api';
 import { internalMutation } from '../../_generated/server';
-import { formatErrorMessage } from '../../lib/utils';
 
 const vEmailPasswordMethod = v.object({
   name: v.literal('emailPassword'),
@@ -43,19 +42,12 @@ export const onSignIn = internalMutation({
       return null;
     }
 
-    // Queue the send so a failure cannot roll back the sign-in.
-    try {
-      await ctx.scheduler.runAfter(0, internal.emails.sendWelcomeEmail, {
-        email,
-        name: user.name ?? email.split('@')[0] ?? email,
-        userId: args.userId,
-      });
-    } catch (error) {
-      console.error(
-        'Failed to schedule welcome email:',
-        formatErrorMessage(error)
-      );
-    }
+    // Queued, so a failed send cannot roll back the sign-in.
+    await ctx.scheduler.runAfter(0, internal.emails.sendWelcomeEmail, {
+      email,
+      name: user.name ?? email.split('@')[0] ?? email,
+      userId: args.userId,
+    });
 
     return null;
   },

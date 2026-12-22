@@ -19,21 +19,3 @@ export type AuthUser = NonNullable<User>;
 export type AdminUser = AuthUser & {
   role: 'admin';
 };
-
-/**
- * Sign up parameters
- */
-export interface SignUpParams {
-  captchaToken?: string;
-  email: string;
-  name?: string;
-  password: string;
-}
-
-/**
- * Sign in parameters
- */
-export interface SignInParams {
-  email: string;
-  password: string;
-}

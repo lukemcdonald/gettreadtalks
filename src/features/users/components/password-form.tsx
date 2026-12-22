@@ -4,14 +4,16 @@ import type { PasswordFormData } from '@/features/users/schemas/password-form';
 import type { Control, UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from 'convex/react';
 import { useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Button, Fieldset, PasswordField } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
-import { updateUserPassword } from '@/features/users/actions/update-password';
+import { api } from '@/convex/_generated/api';
 import { NewPasswordFields } from '@/features/users/components/auth-form';
 import { passwordFormSchema } from '@/features/users/schemas/password-form';
+import { formatAuthError } from '@/services/auth/config';
 
 function usePasswordsMatch(control: Control<PasswordFormData>) {
   const confirmPassword = useWatch({ control, name: 'confirmPassword' });
@@ -20,28 +22,38 @@ function usePasswordsMatch(control: Control<PasswordFormData>) {
   return newPassword.length > 0 && newPassword === confirmPassword;
 }
 
+type ChangePassword = ReturnType<
+  typeof useMutation<typeof api.auth.changePassword>
+>;
+
 async function submitPasswordUpdate(
+  changePassword: ChangePassword,
   form: UseFormReturn<PasswordFormData>,
   values: PasswordFormData
 ) {
-  try {
-    await updateUserPassword({
-      currentPassword: values.currentPassword,
-      newPassword: values.newPassword,
-    });
+  const result = await changePassword({
+    currentPassword: values.currentPassword,
+    newPassword: values.newPassword,
+  }).catch((error: unknown) => ({
+    success: false as const,
+    userError: { cause: error, error: 'OTHER_ERROR' as const },
+  }));
+
+  if (result.success) {
     toastManager.add({
       description: 'Your password has been changed. You are still logged in.',
       title: 'Password updated',
       type: 'success',
     });
     form.reset();
-  } catch {
-    toastManager.add({
-      description: 'Check that your current password is correct and try again.',
-      title: 'Failed to update password',
-      type: 'error',
-    });
+    return;
   }
+
+  toastManager.add({
+    description: formatAuthError(result.userError),
+    title: 'Failed to update password',
+    type: 'error',
+  });
 }
 
 export function PasswordForm() {
@@ -55,13 +67,14 @@ export function PasswordForm() {
     mode: 'onTouched',
     resolver: zodResolver(passwordFormSchema),
   });
+  const changePassword = useMutation(api.auth.changePassword);
   const passwordsMatch = usePasswordsMatch(form.control);
 
   return (
     <form
       onSubmit={form.handleSubmit((values) => {
         startTransition(async () => {
-          await submitPasswordUpdate(form, values);
+          await submitPasswordUpdate(changePassword, form, values);
         });
       })}
     >

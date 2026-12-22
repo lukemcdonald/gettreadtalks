@@ -166,6 +166,9 @@ overrides:
   brace-expansion: 5.0.6
   postcss: 8.5.10
 
+patchedDependencies:
+  '@convex-dev/auth@2.1.0': 1db586d9779ead6feadcc2cd07d94fe8728825ed8069101aa793e2d5125ebc7a
+
 importers:
 
   .:
@@ -175,7 +178,7 @@ importers:
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@convex-dev/auth':
         specifier: 2.1.0
-        version: 2.1.0(@convex-dev/resend@0.2.10(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(react@19.3.1))(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(next@16.5.1(@babel/core@7.29.7(supports-color@5.5.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)
+        version: 2.1.0(patch_hash=1db586d9779ead6feadcc2cd07d94fe8728825ed8069101aa793e2d5125ebc7a)(@convex-dev/resend@0.2.10(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(react@19.3.1))(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(next@16.5.1(@babel/core@7.29.7(supports-color@5.5.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)
       '@convex-dev/better-auth':
         specifier: 0.13.1
         version: 0.13.1(@standard-schema/spec@1.1.0)(better-auth@1.7.30(@opentelemetry/api@1.9.1)(mongodb@7.1.0)(next@16.5.1(@babel/core@7.29.7(supports-color@5.5.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@edge-runtime/vm@5.0.0)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))))(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)
@@ -5817,7 +5820,7 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 1.0.5
 
-  '@convex-dev/auth@2.1.0(@convex-dev/resend@0.2.10(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(react@19.3.1))(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(next@16.5.1(@babel/core@7.29.7(supports-color@5.5.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)':
+  '@convex-dev/auth@2.1.0(patch_hash=1db586d9779ead6feadcc2cd07d94fe8728825ed8069101aa793e2d5125ebc7a)(@convex-dev/resend@0.2.10(@react-email/render@2.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(react@19.3.1))(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(next@16.5.1(@babel/core@7.29.7(supports-color@5.5.0))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)':
     dependencies:
       '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.3.1))(prettier@3.9.9)(react@19.3.1)(typescript@7.0.2)(zod@4.6.7)
       '@convex-dev/rate-limiter': 0.3.2(convex@1.51.1(react@19.3.1))(react@19.3.1)
