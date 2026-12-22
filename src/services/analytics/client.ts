@@ -42,6 +42,18 @@ async function loadClient(key: string) {
     const { AnalyticsBrowser } = await import('@segment/analytics-next');
     const [client] = await AnalyticsBrowser.load({ writeKey: key });
 
+    // Segment adds `context.page` from the live URL to every event, including
+    // identify and track, so strip link secrets there too.
+    await client.addSourceMiddleware(({ next, payload }) => {
+      const { context } = payload.obj;
+
+      if (context?.page) {
+        context.page = sanitizePageProperties(context.page);
+      }
+
+      next(payload);
+    });
+
     return client;
   } catch (error: unknown) {
     clientPromise = undefined;

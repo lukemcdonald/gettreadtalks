@@ -24,7 +24,9 @@ describe('analytics client', () => {
     vi.useFakeTimers();
     segmentLoad.mockReset();
     segmentTrack.mockReset();
-    segmentLoad.mockResolvedValue([{ track: segmentTrack }]);
+    segmentLoad.mockResolvedValue([
+      { addSourceMiddleware: vi.fn(), track: segmentTrack },
+    ]);
     vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
     vi.stubEnv('NEXT_PUBLIC_SEGMENT_WRITE_KEY', MOCK_WRITE_KEY);
     await loadClientModule();
