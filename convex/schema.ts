@@ -20,6 +20,12 @@ export default defineSchema({
   ...topicTables,
   ...userTables,
 
+  // Codes the preview seed emails to itself. Empty outside previews.
+  previewSeedCodes: defineTable({
+    code: v.string(),
+    email: v.string(),
+  }).index('by_email', ['email']),
+
   // Join tables
   talksOnTopics: defineTable({
     talkId: v.id('talks'),

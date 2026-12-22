@@ -24,27 +24,21 @@ test('User can sign in and log out', async ({ authPage, homePage }) => {
   await expect(authPage.signIn).toBeVisible();
 });
 
-test('New user can sign up, sign out, and sign back in', async ({
+test('New user can sign up and is asked to open the emailed link', async ({
   authPage,
   baseURL,
 }) => {
-  // Creates a real account, so only run on PR previews: captcha is off there
-  // and each preview has its own throwaway database.
+  // Creates a real account, so only run on PR previews, where each preview
+  // has its own throwaway database. E2E cannot open the emailed link, so the
+  // rest of sign-up is checked by hand.
   test.skip(
     !baseURL || !new URL(baseURL).hostname.endsWith('.vercel.app'),
     'Sign up runs only against a Vercel PR preview'
   );
 
-  const email = `e2e+${Date.now()}@example.com`;
-  const password = 'e2e-sign-up-password';
+  // Resend accepts this test address without delivering anything.
+  const email = `delivered+e2e${Date.now()}@resend.dev`;
 
-  await authPage.signUp(email, password);
-  await expect(authPage.page).toHaveURL(/\/account\/?$/u);
-
-  await authPage.logOut();
-  await expect(authPage.signIn).toBeVisible();
-
-  await authPage.signIn.click();
-  await authPage.submit(email, password);
-  await expect(authPage.page).toHaveURL(/\/account\/?$/u);
+  await authPage.signUp(email, 'e2e-sign-up-password');
+  await expect(authPage.emailLinkSent).toBeVisible();
 });

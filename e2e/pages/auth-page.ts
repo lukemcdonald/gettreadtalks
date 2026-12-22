@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 export class AuthPage {
   readonly accountMenu: Locator;
   readonly email: Locator;
+  readonly emailLinkSent: Locator;
   readonly page: Page;
   readonly password: Locator;
   readonly signIn: Locator;
@@ -18,6 +19,7 @@ export class AuthPage {
     this.email = page
       .getByRole('textbox', { name: /email address/iu })
       .filter({ visible: true });
+    this.emailLinkSent = page.getByTestId('email-link-sent');
     this.password = page.getByLabel(/^password/iu).filter({ visible: true });
     this.signIn = page.getByTestId('sign-in').filter({ visible: true });
     this.signInSubmit = page

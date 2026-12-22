@@ -1,12 +1,12 @@
 import type { Id, TableNames } from './_generated/dataModel';
 import type { MutationCtx } from './_generated/server';
 
-import { hashPassword } from 'better-auth/crypto';
 import { getOneFrom } from 'convex-helpers/server/relationships';
+import { createFunctionHandle } from 'convex/server';
 import { v } from 'convex/values';
 
 import { components, internal } from './_generated/api';
-import { internalAction, internalMutation } from './_generated/server';
+import { internalMutation } from './_generated/server';
 import { throwForbidden, throwValidationError } from './lib/errors';
 import {
   PREVIEW_CLIPS,
@@ -43,22 +43,6 @@ function assertPreviewHost() {
   }
 }
 
-function adapterRecordId(record: unknown): string | undefined {
-  if (!record || typeof record !== 'object') {
-    return undefined;
-  }
-
-  if ('id' in record && typeof record.id === 'string') {
-    return record.id;
-  }
-
-  if ('_id' in record && typeof record._id === 'string') {
-    return record._id;
-  }
-
-  return undefined;
-}
-
 function requireSeedId<Table extends TableNames>(
   idsBySlug: Map<string, Id<Table>>,
   kind: string,
@@ -71,69 +55,6 @@ function requireSeedId<Table extends TableNames>(
   }
 
   return id;
-}
-
-async function upsertCredentialAccount(
-  ctx: MutationCtx,
-  args: {
-    passwordHash: string;
-    userId: string;
-  }
-) {
-  const now = Date.now();
-  const existingAccount: unknown = await ctx.runQuery(
-    components.betterAuth.adapter.findOne,
-    {
-      model: 'account',
-      where: [
-        {
-          field: 'providerId',
-          value: 'credential',
-        },
-        {
-          connector: 'AND',
-          field: 'userId',
-          value: args.userId,
-        },
-      ],
-    }
-  );
-
-  const existingAccountId = adapterRecordId(existingAccount);
-
-  if (existingAccountId) {
-    await ctx.runMutation(components.betterAuth.adapter.updateOne, {
-      input: {
-        model: 'account',
-        update: {
-          password: args.passwordHash,
-          updatedAt: now,
-        },
-        where: [
-          {
-            field: '_id',
-            value: existingAccountId,
-          },
-        ],
-      },
-    });
-
-    return;
-  }
-
-  await ctx.runMutation(components.betterAuth.adapter.create, {
-    input: {
-      data: {
-        accountId: args.userId,
-        createdAt: now,
-        password: args.passwordHash,
-        providerId: 'credential',
-        updatedAt: now,
-        userId: args.userId,
-      },
-      model: 'account',
-    },
-  });
 }
 
 async function upsertSpeaker(
@@ -463,124 +384,157 @@ export const seedContent = internalMutation({
   returns: seedContentResultValidator,
 });
 
-export const seedPreviewUser = internalMutation({
+const SEED_PURPOSE = 'treadTalks/previewSeed';
+
+/** Stands in for the Resend sender: keeps the emailed code so the seed can complete its own challenge. */
+export const recordSeedEmail = internalMutation({
   args: {
-    email: v.string(),
-    name: v.string(),
-    passwordHash: v.string(),
+    from: v.string(),
+    options: v.any(),
+    subject: v.string(),
+    text: v.string(),
+    to: v.array(v.string()),
   },
   handler: async (ctx, args) => {
     assertPreviewHost();
 
-    const now = Date.now();
-    const existingUser: unknown = await ctx.runQuery(
-      components.betterAuth.adapter.findOne,
-      {
-        model: 'user',
-        where: [
-          {
-            field: 'email',
-            value: args.email,
-          },
-        ],
-      }
-    );
-    const existingUserId = adapterRecordId(existingUser);
+    const code = /[?&]code=(?<code>[^\s&]+)/u.exec(args.text)?.groups?.code;
 
-    if (existingUserId) {
-      return 'updated';
+    if (!code) {
+      throwValidationError('Preview seed email had no code');
     }
 
-    const createdUser: unknown = await ctx.runMutation(
-      components.betterAuth.adapter.create,
-      {
-        input: {
-          data: {
-            createdAt: now,
-            email: args.email,
-            emailVerified: true,
-            name: args.name,
-            role: 'admin',
-            updatedAt: now,
-          },
-          model: 'user',
-        },
-      }
-    );
-    const userId = adapterRecordId(createdUser);
+    await ctx.db.insert('previewSeedCodes', { code, email: args.to[0] ?? '' });
 
-    if (!userId) {
-      throwValidationError('Preview user seed did not return a user id');
-    }
-
-    await upsertCredentialAccount(ctx, {
-      passwordHash: args.passwordHash,
-      userId,
-    });
-
-    return 'created';
+    return null;
   },
-  returns: v.union(v.literal('created'), v.literal('updated')),
+  returns: v.null(),
 });
 
-export const seedPreview = internalAction({
+async function setPreviewPassword(
+  ctx: MutationCtx,
+  args: { password: string; userId: string }
+) {
+  const result = await ctx.runMutation(
+    components.authPassword.public._internal_dangerous_setPassword,
+    { minimumLength: 10, password: args.password, userId: args.userId }
+  );
+
+  if (!result.success) {
+    throwValidationError(
+      `Preview password rejected: ${result.userError.error}`
+    );
+  }
+}
+
+/**
+ * Create or refresh the preview admin without sending email. Runs the v2 email
+ * challenge with this module as the sender, then completes it for the new user.
+ * Relies on the `_internal_dangerous_` component APIs, which v2 does not
+ * support for app code. Call it directly from the CLI: the email component
+ * needs the request's client IP, which an action does not pass on.
+ */
+export const seedPreviewUser = internalMutation({
   args: {},
-  handler: async (
-    ctx
-  ): Promise<{
-    clipCount: number;
-    collectionCount: number;
-    speakerCount: number;
-    talkCount: number;
-    topicCount: number;
-    userSeed: 'created' | 'skipped' | 'updated';
-  }> => {
+  handler: async (ctx) => {
     assertPreviewHost();
 
-    const content: {
-      clipCount: number;
-      collectionCount: number;
-      speakerCount: number;
-      talkCount: number;
-      topicCount: number;
-    } = await ctx.runMutation(internal.preview.seedContent, {});
     const email = process.env.PREVIEW_USER_EMAIL?.trim().toLowerCase() ?? '';
     const password = process.env.PREVIEW_USER_PASSWORD ?? '';
 
     if (!email.includes('@') || password.length === 0) {
-      return {
-        clipCount: content.clipCount,
-        collectionCount: content.collectionCount,
-        speakerCount: content.speakerCount,
-        talkCount: content.talkCount,
-        topicCount: content.topicCount,
-        userSeed: 'skipped' as const,
-      };
+      return 'skipped';
     }
 
-    const userSeed: 'created' | 'updated' = await ctx.runMutation(
-      internal.preview.seedPreviewUser,
+    const lookup = await ctx.runMutation(
+      components.authEmail.verifiedEmails.lookupEmail,
+      { email }
+    );
+
+    if (lookup.success) {
+      const userId = ctx.db.normalizeId('users', lookup.userId);
+
+      if (!userId) {
+        throwValidationError('Preview user is not an app user');
+      }
+
+      await ctx.db.patch('users', userId, { role: 'admin' });
+      await setPreviewPassword(ctx, { password, userId });
+
+      return 'updated';
+    }
+
+    const userId = await ctx.db.insert('users', {
+      name: 'Preview User',
+      role: 'admin',
+    });
+
+    await ctx.runMutation(components.auth.public.markUserIdCreated, { userId });
+
+    const start = await ctx.runMutation(
+      components.authEmail.challenge.custom.start,
       {
         email,
-        name: 'Preview User',
-        passwordHash: await hashPassword(password),
+        emailSender: {
+          apiKey: '',
+          from: 'Preview <preview@example.com>',
+          initialBackoffMs: 1000,
+          kind: 'resend',
+          retryAttempts: 0,
+          sendEmailHandle: await createFunctionHandle(
+            internal.preview.recordSeedEmail
+          ),
+        },
+        expectedUserId: null,
+        intro: 'Preview seed',
+        purpose: SEED_PURPOSE,
+        subject: 'Preview seed',
+        url: `${process.env.SITE_URL}/validate-email`,
       }
     );
 
-    return {
-      clipCount: content.clipCount,
-      collectionCount: content.collectionCount,
-      speakerCount: content.speakerCount,
-      talkCount: content.talkCount,
-      topicCount: content.topicCount,
-      userSeed,
-    };
+    if (!start.success) {
+      throwValidationError(
+        `Preview seed could not start: ${start.userError.error}`
+      );
+    }
+
+    const recorded = await ctx.db
+      .query('previewSeedCodes')
+      .withIndex('by_email', (q) => q.eq('email', email))
+      .order('desc')
+      .first();
+
+    if (!recorded) {
+      throwValidationError('Preview seed did not record a code');
+    }
+
+    await ctx.db.delete('previewSeedCodes', recorded._id);
+
+    const completed = await ctx.runMutation(
+      components.authEmail.challenge.custom
+        ._internal_dangerous_completeForNewUser,
+      {
+        browserSecret: start.browserSecret,
+        emailCode: recorded.code,
+        purpose: SEED_PURPOSE,
+        userId,
+      }
+    );
+
+    if (!completed.success) {
+      throwValidationError(
+        `Preview seed could not verify the email: ${completed.userError.error}`
+      );
+    }
+
+    await setPreviewPassword(ctx, { password, userId });
+
+    return 'created';
   },
-  returns: seedContentResultValidator.extend({
-    userSeed: v.union(
-      v.literal('created'),
-      v.literal('skipped'),
-      v.literal('updated')
-    ),
-  }),
+  returns: v.union(
+    v.literal('created'),
+    v.literal('skipped'),
+    v.literal('updated')
+  ),
 });

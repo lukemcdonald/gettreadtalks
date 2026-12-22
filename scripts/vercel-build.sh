@@ -18,16 +18,17 @@
 #    Vercel CONVEX_DEPLOY_KEY, Preview only. Same variable name, different
 #    values per Vercel environment — do not reuse one key for both.
 # 3. Convex: `npx convex env default set --type preview NAME value` for
-#    BETTER_AUTH_SECRET, RESEND_*, SENTRY_DSN, TURNSTILE_SECRET_KEY
+#    MCP_LIMITER_SECRET, RESEND_API_KEY, SENDER_EMAIL, SENTRY_DSN
 #    (same names as other deploys).
-#    Optional: PREVIEW_USER_EMAIL and PREVIEW_USER_PASSWORD seed an admin user.
+#    Optional: PREVIEW_USER_EMAIL and PREVIEW_USER_PASSWORD (10+ characters)
+#    seed an admin user.
 #    Do not default SITE_URL; this script sets it per preview host.
 # 4. Vercel Deployment Protection: testers use Vercel SSO, or a shareable link.
 #
 # Preview backends start empty. After deploy this script seeds fixture
 # speakers, talks, topics, and collections (and the preview user if those
 # env vars are set) before `pnpm build` so homepage prerender is not empty.
-# Preview user seed creates that Better Auth user as admin.
+# The user seed verifies the email without sending one and makes the user admin.
 
 set -euo pipefail
 
@@ -94,6 +95,7 @@ echo "Preview Convex ${deployment_name} at ${NEXT_PUBLIC_CONVEX_URL}"
 
 npx convex env set SITE_URL "${preview_site_url}" --deployment "${deployment_name}"
 
-npx convex run --deployment "${deployment_name}" internal.preview.seedPreview
+npx convex run --deployment "${deployment_name}" internal.preview.seedContent
+npx convex run --deployment "${deployment_name}" internal.preview.seedPreviewUser
 
 pnpm build
