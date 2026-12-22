@@ -34,6 +34,7 @@ async function submitPasswordUpdate(
   const result = await changePassword({
     currentPassword: values.currentPassword,
     newPassword: values.newPassword,
+    signOutOtherSessions: true,
   }).catch((error: unknown) => ({
     success: false as const,
     userError: { cause: error, error: 'OTHER_ERROR' as const },
@@ -41,7 +42,8 @@ async function submitPasswordUpdate(
 
   if (result.success) {
     toastManager.add({
-      description: 'Your password has been changed. You are still logged in.',
+      description:
+        'Your password has been changed. Other devices were signed out.',
       title: 'Password updated',
       type: 'success',
     });

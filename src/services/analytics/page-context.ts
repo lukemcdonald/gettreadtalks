@@ -1,11 +1,13 @@
-/** `/reset-password` puts the reset secret in `?token=`. Do not send that to Segment. */
-function stripResetToken(search: string) {
+/** Emailed auth links carry a one-time secret in `?code=`. Do not send that to Segment. */
+const SECRET_PARAMS = new Set(['code', 'token']);
+
+function stripSecretParams(search: string) {
   const params = new URLSearchParams(search);
 
   const keysToDelete: string[] = [];
 
   for (const key of params.keys()) {
-    if (key.toLowerCase() === 'token') {
+    if (SECRET_PARAMS.has(key.toLowerCase())) {
       keysToDelete.push(key);
     }
   }
@@ -29,7 +31,7 @@ function sanitizeUrl(value: string) {
 
     url.hash = '';
     url.password = '';
-    url.search = stripResetToken(url.search);
+    url.search = stripSecretParams(url.search);
     url.username = '';
 
     return url.href;
@@ -41,7 +43,7 @@ function sanitizeUrl(value: string) {
 const PAGE_PROPERTY_FILTERS = {
   path: (value: string) => value.split(/[?#]/u).shift(),
   referrer: sanitizeUrl,
-  search: stripResetToken,
+  search: stripSecretParams,
   url: sanitizeUrl,
 };
 
@@ -63,7 +65,7 @@ export function getPageContext() {
   return {
     path: window.location.pathname,
     referrer: sanitizeUrl(document.referrer),
-    search: stripResetToken(window.location.search),
+    search: stripSecretParams(window.location.search),
     title: document.title,
     url: sanitizeUrl(window.location.href),
   };
