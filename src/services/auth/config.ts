@@ -27,7 +27,7 @@ export const AUTH_ERRORS = {
   PASSWORD_TOO_COMMON:
     'That password is too common. Please choose a different one.',
   PASSWORD_TOO_LONG: 'Your password must be 100 characters or fewer.',
-  PASSWORD_TOO_SHORT: 'Your password must be at least eight characters long.',
+  PASSWORD_TOO_SHORT: 'Your password must be at least 10 characters long.',
   RATE_LIMITED: 'Too many attempts. Please wait a minute and try again.',
   USER_NOT_FOUND:
     'Invalid email or password. If you just signed up, confirm your email first.',

@@ -21,7 +21,7 @@ import { formatAuthError } from '@/services/auth/config';
 const resetPasswordSchema = z
   .object({
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
-    newPassword: z.string().min(8, 'Must be at least eight characters long.'),
+    newPassword: z.string().min(10, 'Must be at least 10 characters long.'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Passwords must match.',

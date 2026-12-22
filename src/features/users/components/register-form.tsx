@@ -24,7 +24,7 @@ import { formatAuthError } from '@/services/auth/config';
 
 const registerFormSchema = z.object({
   email: z.email('Please enter a valid email.'),
-  password: z.string().min(8, 'Must be at least eight characters long.'),
+  password: z.string().min(10, 'Must be at least 10 characters long.'),
 });
 
 type RegisterFormData = z.infer<typeof registerFormSchema>;
