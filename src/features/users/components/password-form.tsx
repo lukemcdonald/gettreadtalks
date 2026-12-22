@@ -1,6 +1,7 @@
 'use client';
 
 import type { PasswordFormData } from '@/features/users/schemas/password-form';
+import type { ReactMutation } from 'convex/react';
 import type { Control, UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,9 +23,7 @@ function usePasswordsMatch(control: Control<PasswordFormData>) {
   return newPassword.length > 0 && newPassword === confirmPassword;
 }
 
-type ChangePassword = ReturnType<
-  typeof useMutation<typeof api.auth.changePassword>
->;
+type ChangePassword = ReactMutation<typeof api.auth.changePassword>;
 
 async function submitPasswordUpdate(
   changePassword: ChangePassword,

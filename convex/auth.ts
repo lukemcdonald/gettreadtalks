@@ -7,7 +7,13 @@ import { env } from './_generated/server';
 
 const SITE_URL = (env.SITE_URL || site.url).replace(/\/$/u, '');
 
-const auth = setupConvexAuth({ component: components.auth });
+const auth = setupConvexAuth({
+  // The 1 minute default makes every browser refresh almost every page load,
+  // and a saved session reused across browsers (the E2E user) gets revoked for
+  // refresh token reuse. Revocation stays immediate: the token names the session.
+  accessTokenTtlSeconds: 15 * 60,
+  component: components.auth,
+});
 
 export const { isAuthenticated, refreshSession, signOut } = auth;
 

@@ -15,7 +15,6 @@ interface EmailLinkStatusProps {
   userError?: AuthUserError;
 }
 
-/** The checking and failed states of a page opened from an emailed link. */
 export function EmailLinkStatus({
   restartHref,
   restartLabel,

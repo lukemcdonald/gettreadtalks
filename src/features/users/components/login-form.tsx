@@ -28,10 +28,12 @@ const loginFormSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginFormSchema>;
 
+type SignIn = ReturnType<typeof useSignInWithEmailPassword>['signIn'];
+
 async function submitLogin(
   form: UseFormReturn<LoginFormData>,
   redirectTo: string,
-  signIn: ReturnType<typeof useSignInWithEmailPassword>['signIn'],
+  signIn: SignIn,
   { email, password }: LoginFormData
 ) {
   const result = await signIn({ email, password });
