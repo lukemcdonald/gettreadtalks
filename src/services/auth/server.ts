@@ -8,18 +8,18 @@ import type {
 import type { Route } from 'next';
 
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 import { cache } from 'react';
 
 import { api } from '@/convex/_generated/api';
-import { convexAuthNextjsAccessToken } from '@/services/auth/convex-auth';
-import { hasSessionCookieHeader } from '@/services/auth/session-cookie';
+import {
+  AUTH_JWT_COOKIE,
+  hasSessionCookieHeader,
+} from '@/services/auth/session-cookie';
 import { isAdmin } from '@/services/auth/utils';
 
 const hasSessionCookie = cache(async () => {
-  await connection();
   const headerList = await headers();
 
   return hasSessionCookieHeader(headerList.get('cookie'));
@@ -27,14 +27,18 @@ const hasSessionCookie = cache(async () => {
 
 /**
  * The signed-in user's Convex access token, or undefined when signed out.
- * Skips cookie parsing entirely for visitors without an auth cookie.
+ * Reads the cookie directly because the package's reader calls `connection()`,
+ * which `'use cache: private'` queries forbid. The proxy refreshes the token
+ * before render and Convex verifies it.
  */
 const getAuthToken = cache(async () => {
   if (!(await hasSessionCookie())) {
     return;
   }
 
-  return (await convexAuthNextjsAccessToken()) ?? undefined;
+  const cookieStore = await cookies();
+
+  return cookieStore.get(AUTH_JWT_COOKIE)?.value;
 });
 
 async function fetchAuthQuery<Query extends FunctionReference<'query'>>(

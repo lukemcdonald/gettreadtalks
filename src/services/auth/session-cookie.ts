@@ -1,5 +1,7 @@
+export const AUTH_JWT_COOKIE = '__convexAuthJWT';
+
 const AUTH_COOKIE_NAMES = new Set([
-  '__convexAuthJWT',
+  AUTH_JWT_COOKIE,
   '__convexAuthRefreshToken',
 ]);
 

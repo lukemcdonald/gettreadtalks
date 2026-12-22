@@ -12,12 +12,11 @@ if (!convexUrl) {
   );
 }
 
-export const { convexAuthNextjsAccessToken, convexAuthNextjsProxy } =
-  setupConvexAuthNextjs({
-    convexUrl,
-    isAuthenticated: api.auth.isAuthenticated,
-    refreshSession: api.auth.refreshSession,
-  });
+export const { convexAuthNextjsProxy } = setupConvexAuthNextjs({
+  convexUrl,
+  isAuthenticated: api.auth.isAuthenticated,
+  refreshSession: api.auth.refreshSession,
+});
 
 export const convexAuthServer = setupConvexAuthServer({
   convexUrl,
