@@ -1,55 +1,77 @@
 import 'server-only';
 import type { AdminUser } from '@/services/auth/types';
+import type {
+  FunctionArgs,
+  FunctionReference,
+  FunctionReturnType,
+} from 'convex/server';
 import type { Route } from 'next';
 
-import { convexBetterAuthNextJs } from '@convex-dev/better-auth/nextjs';
-import { headers } from 'next/headers';
+import { isTokenExpiring } from '@convex-dev/auth/ssr';
+import { fetchMutation, fetchQuery } from 'convex/nextjs';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { connection } from 'next/server';
 import { cache } from 'react';
 
 import { api } from '@/convex/_generated/api';
-import { hasSessionCookieHeader } from '@/services/auth/session-cookie';
+import {
+  AUTH_JWT_COOKIE,
+  hasSessionCookieHeader,
+} from '@/services/auth/session-cookie';
 import { isAdmin } from '@/services/auth/utils';
 
-// Framework-specific utilities from Convex + Better Auth
-const convexSiteUrl = process.env.NEXT_PUBLIC_CONVEX_SITE_URL;
-const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-
-if (!(convexSiteUrl && convexUrl)) {
-  throw new Error(
-    'Missing required environment variables: NEXT_PUBLIC_CONVEX_SITE_URL and NEXT_PUBLIC_CONVEX_URL'
-  );
-}
-
-const { fetchAuthMutation, fetchAuthQuery, getToken, handler } =
-  convexBetterAuthNextJs({
-    convexSiteUrl,
-    convexUrl,
-  });
-
 const hasSessionCookie = cache(async () => {
-  await connection();
   const headerList = await headers();
 
   return hasSessionCookieHeader(headerList.get('cookie'));
 });
 
+/**
+ * The signed-in user's Convex access token, or undefined when signed out.
+ * Reads the cookie directly because the package's reader calls `connection()`,
+ * which `'use cache: private'` queries forbid. Convex verifies the signature.
+ */
 const getAuthToken = cache(async () => {
   if (!(await hasSessionCookie())) {
     return;
   }
 
-  return await getToken();
+  const cookieStore = await cookies();
+  const token = cookieStore.get(AUTH_JWT_COOKIE)?.value;
+
+  // An expired token (a refresh the proxy could not complete) reads as signed out.
+  return token && !isTokenExpiring(token, 0) ? token : undefined;
 });
 
+async function fetchAuthQuery<Query extends FunctionReference<'query'>>(
+  query: Query,
+  args: FunctionArgs<Query>
+): Promise<FunctionReturnType<Query>> {
+  return await fetchQuery(query, args, { token: await getAuthToken() });
+}
+
+async function fetchAuthMutation<
+  Mutation extends FunctionReference<'mutation'>,
+>(
+  mutation: Mutation,
+  args: FunctionArgs<Mutation>
+): Promise<FunctionReturnType<Mutation>> {
+  return await fetchMutation(mutation, args, { token: await getAuthToken() });
+}
+
+/**
+ * The signed-in user, or null. Convex verifies the token and the session
+ * before it returns a user, so a forged or revoked cookie reads as signed out.
+ */
 const getCurrentUser = cache(async () => {
-  if (!(await hasSessionCookie())) {
+  const token = await getAuthToken();
+
+  if (!token) {
     return null;
   }
 
   try {
-    return await fetchAuthQuery(api.users.getCurrentUser, {});
+    return await fetchQuery(api.users.getCurrentUser, {}, { token });
   } catch {
     return null;
   }
@@ -100,7 +122,6 @@ export {
   fetchAuthQuery,
   getAuthToken,
   getCurrentUser,
-  handler,
   requireAdminUser,
   requireCurrentUser,
 };

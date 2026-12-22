@@ -1,13 +1,6 @@
-import { authComponent } from '../../auth';
+import type { Doc } from '../../_generated/dataModel';
 
-const _getAuthUser = authComponent.safeGetAuthUser;
-type BaseAuthUser = Awaited<ReturnType<typeof _getAuthUser>>;
-
-/**
- * Authenticated user type. Includes admin plugin fields (role, banned, etc.)
- * from the Better Auth component schema.
- */
-export type User = Exclude<BaseAuthUser, null>;
+export type User = Doc<'users'>;
 
 /**
  * Admin user type with guaranteed admin role.

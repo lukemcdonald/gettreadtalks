@@ -22,11 +22,25 @@ export async function deleteAccount({
   const authToken = await getAuthToken();
 
   try {
-    await fetchMutation(
+    const result = await fetchMutation(
       api.users.deleteUser,
       { password },
       { token: authToken }
     );
+
+    if (result?.error === 'RATE_LIMITED') {
+      return {
+        errors: { _form: 'Too many attempts. Please try again later.' },
+        success: false,
+      };
+    }
+
+    if (result?.error === 'INVALID_PASSWORD') {
+      return {
+        errors: { password: 'Check your password and try again.' },
+        success: false,
+      };
+    }
 
     return { data: null, success: true };
   } catch (error) {

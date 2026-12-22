@@ -1,8 +1,17 @@
 /// <reference types="vite/client" />
 
+import type { Id } from './_generated/dataModel';
+
+import {
+  registerEmail,
+  registerResendStub,
+  sentEmails,
+} from '@convex-dev/auth/components/email/test';
+import { registerPassword } from '@convex-dev/auth/components/password/test';
+import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
 import { convexTest } from 'convex-test';
 
-import { components } from './_generated/api';
+import { api } from './_generated/api';
 import betterAuthSchema from './betterAuth/schema';
 import { insertClip } from './model/clips/test.factory';
 import { insertCollection } from './model/collections/test.factory';
@@ -24,8 +33,14 @@ const betterAuthModules = import.meta.glob([
   '!./betterAuth/**/*.d.ts',
 ]);
 
+export const TEST_PASSWORD = 'correct-horse-battery';
+
 export function createConvexTest() {
   const t = convexTest(schema, modules);
+  registerCore(t);
+  registerEmail(t);
+  registerPassword(t);
+  registerResendStub(t);
   t.registerComponent('betterAuth', betterAuthSchema, betterAuthModules);
 
   return t;
@@ -33,100 +48,65 @@ export function createConvexTest() {
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
 
+/** The `code` of the newest emailed link sent to an address. */
+export async function readEmailedCode(t: ConvexTest, email: string) {
+  const emails = await sentEmails(t);
+  const sent = emails.findLast((row) => row.to.includes(email));
+  const code = sent?.text?.match(/[?&]code=(?<code>[^\s&]+)/u)?.groups?.code;
+
+  if (!code) {
+    throw new Error(`No emailed link was sent to ${email}.`);
+  }
+
+  return decodeURIComponent(code);
+}
+
+/**
+ * Sign up through Convex Auth, open the emailed link, and return a client
+ * that calls as the new session.
+ */
 export async function signInAs(
   t: ConvexTest,
   params: {
     email: string;
-    name: string;
+    name?: string;
+    password?: string;
     role: 'admin' | 'user';
   }
 ) {
-  const now = Date.now();
-  const { email, name, role } = params;
+  const { email, name, password = TEST_PASSWORD, role } = params;
+  // The email component rate limits by client IP, which a test call lacks.
+  const client = t.withRequestMetadata({ ip: '203.0.113.1' });
+  const signUp = await client.mutation(api.auth.signUpWithEmailPassword, {
+    email,
+    password,
+  });
 
-  const ids = await t.run(async (ctx) => {
-    const createdUser = await ctx.runMutation(
-      components.betterAuth.adapter.create,
-      {
-        input: {
-          data: {
-            createdAt: now,
-            email,
-            emailVerified: true,
-            name,
-            role,
-            updatedAt: now,
-          },
-          model: 'user',
-        },
-      }
-    );
-    const userId = createdUser._id;
-    const createdSession = await ctx.runMutation(
-      components.betterAuth.adapter.create,
-      {
-        input: {
-          data: {
-            createdAt: now,
-            expiresAt: now + 60 * 60 * 1000,
-            token: `test-token-${userId}`,
-            updatedAt: now,
-            userId,
-          },
-          model: 'session',
-        },
-      }
-    );
+  if (!signUp.success) {
+    throw new Error(`Sign-up failed: ${signUp.userError.error}`);
+  }
 
-    return {
-      sessionId: createdSession._id,
-      userId,
-    };
+  const completed = await client.mutation(
+    api.auth.completeSignUpWithEmailPassword,
+    {
+      browserSecret: signUp.browserSecret,
+      emailCode: await readEmailedCode(t, email),
+    }
+  );
+
+  if (completed.status !== 'complete') {
+    throw new Error(`Sign-up completion failed: ${completed.userError.error}`);
+  }
+
+  const userId = completed.tokens.userId as Id<'users'>;
+  await t.run(async (ctx) => {
+    await ctx.db.patch('users', userId, { name, role });
   });
 
   return {
-    asUser: t.withIdentity({
-      sessionId: ids.sessionId,
-      subject: ids.userId,
-    }),
-    userId: ids.userId,
+    asUser: t.withIdentity(sessionIdentity(completed.tokens)),
+    userId,
   };
-}
-
-export async function signInAsPasswordUser(
-  t: ConvexTest,
-  params: {
-    email: string;
-    name: string;
-    password: string;
-    role: 'admin' | 'user';
-  }
-) {
-  const { hashPassword } = await import('better-auth/crypto');
-  const passwordHash = await hashPassword(params.password);
-  const signedIn = await signInAs(t, {
-    email: params.email,
-    name: params.name,
-    role: params.role,
-  });
-
-  await t.run(async (ctx) => {
-    await ctx.runMutation(components.betterAuth.adapter.create, {
-      input: {
-        data: {
-          accountId: signedIn.userId,
-          createdAt: Date.now(),
-          password: passwordHash,
-          providerId: 'credential',
-          updatedAt: Date.now(),
-          userId: signedIn.userId,
-        },
-        model: 'account',
-      },
-    });
-  });
-
-  return signedIn;
 }
 
 export const visibilitySlugs = {

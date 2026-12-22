@@ -1,16 +1,23 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useStartChangeEmail } from '@convex-dev/auth/methods/email-password/react';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { Button, Fieldset, FormError, TextField } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
-import { updateEmail } from '@/features/users/actions/update-email';
+import {
+  Button,
+  Fieldset,
+  FormError,
+  PasswordField,
+  TextField,
+} from '@/components/ui';
+import { api } from '@/convex/_generated/api';
+import { formatAuthError } from '@/services/auth/config';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 interface EmailFormValues {
+  currentPassword: string;
   email: string;
 }
 
@@ -19,33 +26,41 @@ interface EmailFormProps {
 }
 
 export function EmailForm({ currentEmail }: EmailFormProps) {
-  const [isPending, startTransition] = useTransition();
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<EmailFormValues>({
-    defaultValues: { email: currentEmail },
+    defaultValues: { currentPassword: '', email: currentEmail },
   });
-  const router = useRouter();
+  const { pending, startChangeEmail } = useStartChangeEmail(api.auth);
 
   const watchedEmail = useWatch({ control: form.control, name: 'email' });
   const hasChanged = watchedEmail !== currentEmail;
 
-  function onSubmit(values: EmailFormValues) {
-    startTransition(async () => {
-      try {
-        await updateEmail({ newEmail: values.email });
-        toastManager.add({ title: 'Email updated', type: 'success' });
-        router.refresh();
-      } catch {
-        form.setError('root', {
-          message: 'Failed to update email. Please try again.',
-        });
-      }
+  async function onSubmit(values: EmailFormValues) {
+    const result = await startChangeEmail({
+      currentPassword: values.currentPassword,
+      newEmail: values.email,
     });
+
+    if (result.success) {
+      setSentTo(values.email);
+      form.reset({ currentPassword: '', email: currentEmail });
+      return;
+    }
+
+    form.setError('root', { message: formatAuthError(result.userError) });
   }
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)}>
-      <Fieldset disabled={isPending}>
+      <Fieldset disabled={pending}>
         <FormError error={form.formState.errors.root} />
+        {sentTo && (
+          <output className="block text-sm">
+            Check <strong>{sentTo}</strong> for a link to confirm your new
+            address. Open it in this browser. Until then, your email stays{' '}
+            {currentEmail}.
+          </output>
+        )}
         <TextField
           control={form.control}
           label="Email address"
@@ -59,10 +74,19 @@ export function EmailForm({ currentEmail }: EmailFormProps) {
           }}
           type="email"
         />
+        {hasChanged && (
+          <PasswordField
+            control={form.control}
+            label="Current password"
+            name="currentPassword"
+            required
+            rules={{ required: 'Current password is required.' }}
+          />
+        )}
       </Fieldset>
       {hasChanged && (
         <div className="mt-4">
-          <Button loading={isPending} size="sm" type="submit">
+          <Button loading={pending} size="sm" type="submit">
             Update email
           </Button>
         </div>

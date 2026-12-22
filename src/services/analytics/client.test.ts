@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from '@/test';
 describe('analytics client', () => {
   const MOCK_IDLE_TIMEOUT_MS = 2000;
   const MOCK_WRITE_KEY = 'test-write-key';
+  const segmentAddSourceMiddleware = vi.fn();
   const segmentLoad = vi.fn();
   const segmentTrack = vi.fn();
 
@@ -22,9 +23,12 @@ describe('analytics client', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    segmentAddSourceMiddleware.mockReset();
     segmentLoad.mockReset();
     segmentTrack.mockReset();
-    segmentLoad.mockResolvedValue([{ track: segmentTrack }]);
+    segmentLoad.mockResolvedValue([
+      { addSourceMiddleware: segmentAddSourceMiddleware, track: segmentTrack },
+    ]);
     vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
     vi.stubEnv('NEXT_PUBLIC_SEGMENT_WRITE_KEY', MOCK_WRITE_KEY);
     await loadClientModule();
@@ -77,6 +81,29 @@ describe('analytics client', () => {
       talk_id: 'talks:romans-8',
       talk_slug: 'romans-8',
     });
+  });
+
+  it('strips emailed link codes from the page context on every event', async () => {
+    analytics.loadAnalytics();
+    await vi.advanceTimersByTimeAsync(MOCK_IDLE_TIMEOUT_MS);
+
+    const [middleware] = segmentAddSourceMiddleware.mock.calls[0] ?? [];
+    const next = vi.fn();
+    const payload = {
+      obj: {
+        context: {
+          page: {
+            search: '?code=secret-code',
+            url: 'https://example.test/reset-password?code=secret-code',
+          },
+        },
+      },
+    };
+
+    middleware({ next, payload });
+
+    expect(next).toHaveBeenCalledWith(payload);
+    expect(JSON.stringify(payload)).not.toContain('secret-code');
   });
 
   it('does not load Segment when the kill switch is off', async () => {

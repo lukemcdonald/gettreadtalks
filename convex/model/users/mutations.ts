@@ -1,34 +1,17 @@
-import type { Id } from '../../_generated/dataModel';
-import type { MutationCtx } from '../../_generated/server';
-
 import { v } from 'convex/values';
 
+import { components, internal } from '../../_generated/api';
 import { internalMutation, mutation } from '../../_generated/server';
-import { authComponent, createAuth } from '../../auth';
-import {
-  throwAuthRequired,
-  throwConvexError,
-  throwNotFound,
-  throwValidationError,
-} from '../../lib/errors';
+import { throwNotFound, throwValidationError } from '../../lib/errors';
 import { loadUserId } from '../auth/helpers';
+import {
+  destroyUserOwnedRows,
+  favoriteTalkForUser,
+  finishTalkForUser,
+  unfavoriteTalkForUser,
+  unfinishTalkForUser,
+} from './helpers';
 import { userRole } from './validators';
-
-async function requirePublishedTalk(
-  ctx: MutationCtx,
-  args: { talkId: Id<'talks'> }
-) {
-  const talk = await ctx.db.get('talks', args.talkId);
-
-  if (!talk || talk.status !== 'published') {
-    throwNotFound('Talk not found', {
-      resource: 'talks',
-      resourceId: args.talkId,
-    });
-  }
-
-  return talk;
-}
 
 /**
  * Add a speaker to user favorites.
@@ -66,27 +49,11 @@ export const favoriteTalk = mutation({
   args: {
     talkId: v.id('talks'),
   },
-  handler: async (ctx, args) => {
-    const userId = await loadUserId(ctx);
-
-    await requirePublishedTalk(ctx, { talkId: args.talkId });
-
-    const existing = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', userId).eq('talkId', args.talkId)
-      )
-      .first();
-
-    if (existing) {
-      throwValidationError('Talk already favorited');
-    }
-
-    return await ctx.db.insert('userFavoriteTalks', {
+  handler: async (ctx, args) =>
+    await favoriteTalkForUser(ctx, {
       talkId: args.talkId,
-      userId,
-    });
-  },
+      userId: await loadUserId(ctx),
+    }),
   returns: v.id('userFavoriteTalks'),
 });
 
@@ -97,27 +64,11 @@ export const finishTalk = mutation({
   args: {
     talkId: v.id('talks'),
   },
-  handler: async (ctx, args) => {
-    const userId = await loadUserId(ctx);
-
-    await requirePublishedTalk(ctx, { talkId: args.talkId });
-
-    const existing = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', userId).eq('talkId', args.talkId)
-      )
-      .first();
-
-    if (existing) {
-      throwValidationError('Talk already marked as finished');
-    }
-
-    return await ctx.db.insert('userFinishedTalks', {
+  handler: async (ctx, args) =>
+    await finishTalkForUser(ctx, {
       talkId: args.talkId,
-      userId,
-    });
-  },
+      userId: await loadUserId(ctx),
+    }),
   returns: v.id('userFinishedTalks'),
 });
 
@@ -184,24 +135,11 @@ export const unfavoriteTalk = mutation({
   args: {
     talkId: v.id('talks'),
   },
-  handler: async (ctx, args) => {
-    const userId = await loadUserId(ctx);
-
-    const favorite = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', userId).eq('talkId', args.talkId)
-      )
-      .first();
-
-    if (!favorite) {
-      throwNotFound('Favorite not found', { resource: 'userFavoriteTalks' });
-    }
-
-    await ctx.db.delete(favorite._id);
-
-    return null;
-  },
+  handler: async (ctx, args) =>
+    await unfavoriteTalkForUser(ctx, {
+      talkId: args.talkId,
+      userId: await loadUserId(ctx),
+    }),
   returns: v.null(),
 });
 
@@ -212,46 +150,11 @@ export const unfinishTalk = mutation({
   args: {
     talkId: v.id('talks'),
   },
-  handler: async (ctx, args) => {
-    const userId = await loadUserId(ctx);
-
-    const finished = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', userId).eq('talkId', args.talkId)
-      )
-      .first();
-
-    if (!finished) {
-      throwNotFound('Finished talk not found', {
-        resource: 'userFinishedTalks',
-      });
-    }
-
-    await ctx.db.delete(finished._id);
-
-    return null;
-  },
-  returns: v.null(),
-});
-
-/**
- * Update the user's email address.
- */
-export const updateUserEmail = mutation({
-  args: {
-    newEmail: v.string(),
-  },
-  handler: async (ctx, args) => {
-    await createAuth(ctx).api.changeEmail({
-      body: {
-        newEmail: args.newEmail,
-      },
-      headers: await authComponent.getHeaders(ctx),
-    });
-
-    return null;
-  },
+  handler: async (ctx, args) =>
+    await unfinishTalkForUser(ctx, {
+      talkId: args.talkId,
+      userId: await loadUserId(ctx),
+    }),
   returns: v.null(),
 });
 
@@ -263,12 +166,9 @@ export const updateUserProfile = mutation({
     name: v.string(),
   },
   handler: async (ctx, args) => {
-    await createAuth(ctx).api.updateUser({
-      body: {
-        name: args.name,
-      },
-      headers: await authComponent.getHeaders(ctx),
-    });
+    const userId = await loadUserId(ctx);
+
+    await ctx.db.patch('users', userId, { name: args.name.trim() });
 
     return null;
   },
@@ -276,50 +176,52 @@ export const updateUserProfile = mutation({
 });
 
 /**
- * Delete the user's account.
+ * Delete the user's account after confirming their password: their email
+ * addresses, sessions, favorites, finished talks, and user record.
  */
 export const deleteUser = mutation({
   args: {
     password: v.string(),
   },
   handler: async (ctx, args) => {
-    try {
-      await createAuth(ctx).api.deleteUser({
-        body: {
-          callbackURL: '/',
-          password: args.password,
-        },
-        headers: await authComponent.getHeaders(ctx),
-      });
-    } catch (error) {
-      throwMappedDeleteUserError(error);
+    const userId = await loadUserId(ctx);
+    const verified = await ctx.runMutation(
+      components.authPassword.public.verifyPassword,
+      { password: args.password, userId }
+    );
+
+    // Return instead of throwing: a throw rolls back the attempt the rate limiter just counted.
+    if (!verified.success) {
+      return {
+        error:
+          verified.userError.error === 'RATE_LIMITED'
+            ? ('RATE_LIMITED' as const)
+            : ('INVALID_PASSWORD' as const),
+      };
     }
 
-    return null;
-  },
-  returns: v.null(),
-});
-
-/**
- * Update the user's password.
- */
-export const updateUserPassword = mutation({
-  args: {
-    currentPassword: v.string(),
-    newPassword: v.string(),
-  },
-  handler: async (ctx, args) => {
-    await createAuth(ctx).api.changePassword({
-      body: {
-        currentPassword: args.currentPassword,
-        newPassword: args.newPassword,
-      },
-      headers: await authComponent.getHeaders(ctx),
+    await ctx.runMutation(components.authEmail.verifiedEmails.deleteUser, {
+      userId,
     });
 
+    const sessions = await ctx.runQuery(components.auth.public.listSessions, {
+      userId,
+    });
+    await ctx.runMutation(components.auth.public.revokeSessions, {
+      sessionIds: sessions.map((session) => session.sessionId),
+    });
+
+    await destroyUserOwnedRows(ctx, { userId });
+    await ctx.db.delete('users', userId);
+
     return null;
   },
-  returns: v.null(),
+  returns: v.union(
+    v.null(),
+    v.object({
+      error: v.union(v.literal('INVALID_PASSWORD'), v.literal('RATE_LIMITED')),
+    })
+  ),
 });
 
 /**
@@ -333,53 +235,63 @@ export const updateUserPassword = mutation({
 export const setUserRoleInternal = internalMutation({
   args: {
     role: userRole,
-    userId: v.string(),
+    userId: v.id('users'),
   },
   handler: async (ctx, args) => {
-    await createAuth(ctx).api.setRole({
-      body: {
-        role: args.role,
-        userId: args.userId,
-      },
-      headers: {},
-    });
+    await ctx.db.patch('users', args.userId, { role: args.role });
 
     return args.userId;
   },
-  returns: v.string(),
+  returns: v.id('users'),
 });
 
-const SESSION_DELETE_CODES = new Set([
-  'SESSION_EXPIRED',
-  'SESSION_NOT_FRESH',
-  'UNAUTHORIZED',
-]);
+const vEmailPasswordMethod = v.object({
+  name: v.literal('emailPassword'),
+  profile: v.object({}),
+});
 
-function throwMappedDeleteUserError(error: unknown): never {
-  const code = getBetterAuthErrorCode(error);
+/**
+ * Create the app-owned user record for a new Convex Auth account. Email
+ * lives in the auth email component, so the record starts with only a role.
+ */
+export const createUser = internalMutation({
+  args: { method: vEmailPasswordMethod },
+  handler: async (ctx) => await ctx.db.insert('users', { role: 'user' }),
+  returns: v.id('users'),
+});
 
-  if (code === 'INVALID_PASSWORD') {
-    throwValidationError('Check your password and try again.', 'password');
-  }
+/**
+ * Send the welcome email on the first sign-in. Sign-up has no session or
+ * verified email yet, so this is the first point where both exist.
+ */
+export const onSignIn = internalMutation({
+  args: { method: vEmailPasswordMethod, userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get('users', args.userId);
 
-  if (code === 'CREDENTIAL_ACCOUNT_NOT_FOUND') {
-    throwValidationError(
-      'This account has no password to confirm.',
-      'password'
+    if (!user || user.welcomedAt !== undefined) {
+      return null;
+    }
+
+    await ctx.db.patch('users', args.userId, { welcomedAt: Date.now() });
+
+    const email = await ctx.runQuery(
+      components.authEmail.verifiedEmails.getPrimaryEmail,
+      { userId: args.userId }
     );
-  }
 
-  if (SESSION_DELETE_CODES.has(String(code))) {
-    throwAuthRequired(
-      'Your session expired. Sign in again to delete your account.'
-    );
-  }
+    if (!email) {
+      return null;
+    }
 
-  throwConvexError(500, 'Something went wrong. Please try again.');
-}
+    // Queued, so a failed send cannot roll back the sign-in.
+    await ctx.scheduler.runAfter(0, internal.emails.sendWelcomeEmail, {
+      email,
+      name: user.name ?? email.split('@')[0] ?? email,
+      userId: args.userId,
+    });
 
-function getBetterAuthErrorCode(error: unknown) {
-  const code = (error as { body?: { code?: unknown } } | null)?.body?.code;
-
-  return typeof code === 'string' ? code : undefined;
-}
+    return null;
+  },
+  returns: v.null(),
+});

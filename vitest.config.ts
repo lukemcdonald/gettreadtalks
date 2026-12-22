@@ -1,9 +1,36 @@
+import type { Plugin } from 'vite';
+
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 const root = import.meta.dirname;
 
+/**
+ * Convex Auth hashes passwords with wasm modules it imports as
+ * `WebAssembly.Module`, the way the Convex runtime loads them. Vite has no
+ * such loader, so compile the bytes inline.
+ */
+function wasmModulePlugin(): Plugin {
+  return {
+    async load(id) {
+      if (!id.endsWith('.wasm')) {
+        return null;
+      }
+
+      const file = await readFile(id);
+      const bytes = file.toString('base64');
+
+      return `const bytes = Uint8Array.from(atob(${JSON.stringify(bytes)}), (char) => char.charCodeAt(0));
+export default new WebAssembly.Module(bytes);`;
+    },
+    enforce: 'pre',
+    name: 'wasm-module',
+  };
+}
+
 export default defineConfig({
+  plugins: [wasmModulePlugin()],
   resolve: {
     alias: [
       {
@@ -25,7 +52,9 @@ export default defineConfig({
     projects: [
       {
         test: {
+          env: { CONVEX_CLOUD_URL: 'https://test-deployment.convex.cloud' },
           environment: 'edge-runtime',
+          server: { deps: { inline: ['password-hash-wasm'] } },
           include: ['convex/**/*.test.ts'],
           name: 'convex',
         },

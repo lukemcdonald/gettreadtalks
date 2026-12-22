@@ -1,6 +1,7 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
+import { throwNotFound, throwValidationError } from '../../lib/errors';
 import { deleteAll } from '../../lib/utils';
 
 function toSpeakerSummary(speaker: Doc<'speakers'>) {
@@ -156,8 +157,7 @@ export async function listUserFinishedTalks(
 }
 
 /**
- * Remove app-owned rows keyed by Better Auth user id. Auth tables are
- * deleted by Better Auth itself.
+ * Remove the rows a user owns: favorites and finished talks.
  */
 export async function destroyUserOwnedRows(
   ctx: MutationCtx,
@@ -185,4 +185,109 @@ export async function destroyUserOwnedRows(
   await deleteAll(ctx, {
     items: [...clips, ...speakers, ...talks, ...finished],
   });
+}
+
+async function requirePublishedTalk(
+  ctx: MutationCtx,
+  args: { talkId: Id<'talks'> }
+) {
+  const talk = await ctx.db.get('talks', args.talkId);
+
+  if (!talk || talk.status !== 'published') {
+    throwNotFound('Talk not found', {
+      resource: 'talks',
+      resourceId: args.talkId,
+    });
+  }
+
+  return talk;
+}
+
+function userTalkQuery(
+  ctx: QueryCtx,
+  args: {
+    table: 'userFavoriteTalks' | 'userFinishedTalks';
+    talkId: Id<'talks'>;
+    userId: Id<'users'>;
+  }
+) {
+  return ctx.db
+    .query(args.table)
+    .withIndex('by_userId_and_talkId', (q) =>
+      q.eq('userId', args.userId).eq('talkId', args.talkId)
+    );
+}
+
+export async function favoriteTalkForUser(
+  ctx: MutationCtx,
+  args: { talkId: Id<'talks'>; userId: Id<'users'> }
+) {
+  await requirePublishedTalk(ctx, { talkId: args.talkId });
+
+  const existing = await userTalkQuery(ctx, {
+    ...args,
+    table: 'userFavoriteTalks',
+  }).first();
+
+  if (existing) {
+    throwValidationError('Talk already favorited');
+  }
+
+  return await ctx.db.insert('userFavoriteTalks', args);
+}
+
+export async function finishTalkForUser(
+  ctx: MutationCtx,
+  args: { talkId: Id<'talks'>; userId: Id<'users'> }
+) {
+  await requirePublishedTalk(ctx, { talkId: args.talkId });
+
+  const existing = await userTalkQuery(ctx, {
+    ...args,
+    table: 'userFinishedTalks',
+  }).first();
+
+  if (existing) {
+    throwValidationError('Talk already marked as finished');
+  }
+
+  return await ctx.db.insert('userFinishedTalks', args);
+}
+
+export async function unfavoriteTalkForUser(
+  ctx: MutationCtx,
+  args: { talkId: Id<'talks'>; userId: Id<'users'> }
+) {
+  const favorite = await userTalkQuery(ctx, {
+    ...args,
+    table: 'userFavoriteTalks',
+  }).first();
+
+  if (!favorite) {
+    throwNotFound('Favorite not found', { resource: 'userFavoriteTalks' });
+  }
+
+  await ctx.db.delete(favorite._id);
+
+  return null;
+}
+
+export async function unfinishTalkForUser(
+  ctx: MutationCtx,
+  args: { talkId: Id<'talks'>; userId: Id<'users'> }
+) {
+  const finished = await userTalkQuery(ctx, {
+    ...args,
+    table: 'userFinishedTalks',
+  }).first();
+
+  if (!finished) {
+    throwNotFound('Finished talk not found', {
+      resource: 'userFinishedTalks',
+    });
+  }
+
+  await ctx.db.delete(finished._id);
+
+  return null;
 }

@@ -10,7 +10,7 @@ Faith-based talks platform. Next.js app with a Convex backend.
 - **UI:** [Coss UI](https://coss.com/ui) ([Base UI](https://base-ui.com/))
 - **Backend:** [Convex](https://docs.convex.dev/)
 - **Transcripts:** [transcripts.lukemcdonald.com](https://transcripts.lukemcdonald.com)
-- **Auth:** [Better Auth](https://better-auth.com/) (+ [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/))
+- **Auth:** [Convex Auth](https://labs.convex.dev/auth) (email and password)
 - **Forms:** [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)
 - **Email:** [Resend](https://resend.com/docs) + [React Email](https://react.email/)
 - **Analytics:** [Vercel Analytics](https://vercel.com/docs/analytics) + [Segment](https://segment.com/docs/connections/sources/catalog/libraries/website/javascript/)
@@ -28,7 +28,7 @@ Faith-based talks platform. Next.js app with a Convex backend.
  pnpm install
 ```
 
-2. Copy `.env.example` to `.env.local` and fill in values. Convex, auth, email, Turnstile, Segment, and Sentry keys are documented there.
+2. Copy `.env.example` to `.env.local` and fill in values. Convex, auth, email, Segment, and Sentry keys are documented there.
 3. Start local development:
 
 ```bash

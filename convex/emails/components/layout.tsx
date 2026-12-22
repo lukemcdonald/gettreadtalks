@@ -20,8 +20,6 @@ import {
   emailButton,
   emailButtonContainer,
   emailColors,
-  emailFallbackLabel,
-  emailFallbackLink,
   emailFontFamily,
   emailHeading,
   emailParagraph,
@@ -34,10 +32,6 @@ const LOGO_WIDTH = 240;
 interface EmailButtonProps {
   href: string;
   label: string;
-}
-
-interface EmailFallbackLinkProps {
-  href: string;
 }
 
 interface EmailLayoutProps {
@@ -53,17 +47,6 @@ export function EmailButton({ href, label }: EmailButtonProps) {
         {label}
       </Button>
     </Section>
-  );
-}
-
-export function EmailFallbackLink({ href }: EmailFallbackLinkProps) {
-  return (
-    <Text style={emailFallbackLabel}>
-      Button not working? Paste this link:
-      <Link href={href} style={emailFallbackLink}>
-        {href}
-      </Link>
-    </Text>
   );
 }
 

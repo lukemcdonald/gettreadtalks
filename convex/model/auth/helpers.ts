@@ -2,7 +2,8 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
 import type { AdminUser, User } from './types';
 
-import { authComponent } from '../../auth';
+import { getAuthUserId } from '@convex-dev/auth/server';
+
 import { throwAuthRequired, throwForbidden } from '../../lib/errors';
 
 export type UserRole = 'admin' | 'user';
@@ -10,8 +11,16 @@ export type UserRole = 'admin' | 'user';
 /**
  * Load the current authenticated user. Returns null if not authenticated.
  */
-export async function loadCurrentUser(ctx: QueryCtx | MutationCtx) {
-  return await authComponent.safeGetAuthUser(ctx);
+export async function loadCurrentUser(
+  ctx: QueryCtx | MutationCtx
+): Promise<User | null> {
+  const userId = await getAuthUserId(ctx);
+
+  if (!userId) {
+    return null;
+  }
+
+  return await ctx.db.get('users', userId);
 }
 
 /**
@@ -37,7 +46,6 @@ export async function requireAuth(ctx: QueryCtx | MutationCtx) {
 
 /**
  * Check if a user has admin role.
- * The role field is added by Better Auth admin plugin at runtime.
  */
 export function isAdmin(user: User | null): boolean {
   return user?.role === 'admin';

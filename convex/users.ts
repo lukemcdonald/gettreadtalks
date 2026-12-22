@@ -20,7 +20,5 @@ export const {
   unfavoriteSpeaker,
   unfavoriteTalk,
   unfinishTalk,
-  updateUserEmail,
-  updateUserPassword,
   updateUserProfile,
 } = mutations;

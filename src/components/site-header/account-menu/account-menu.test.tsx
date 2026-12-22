@@ -19,11 +19,12 @@ vi.mock('next/navigation', () => ({
 describe('AccountMenu', () => {
   function createUser(role: AuthUser['role']): AuthUser {
     return {
+      _id: 'user-id' as AuthUser['_id'],
       email: 'user@example.com',
-      image: null,
+      image: undefined,
       name: 'Test User',
       role,
-    } as AuthUser;
+    };
   }
 
   function setup(user: AuthUser | null, options?: RenderOptions) {

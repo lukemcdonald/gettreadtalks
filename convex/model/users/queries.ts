@@ -1,5 +1,6 @@
 import { v } from 'convex/values';
 
+import { components } from '../../_generated/api';
 import { query } from '../../_generated/server';
 import { loadCurrentUser } from '../auth/helpers';
 import {
@@ -8,14 +9,42 @@ import {
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
 } from './helpers';
+import { userRole } from './validators';
 
 /**
  * Get the current authenticated user. Returns null if not authenticated.
  */
 export const getCurrentUser = query({
   args: {},
-  handler: async (ctx) => await loadCurrentUser(ctx),
-  returns: v.nullable(v.any()),
+  handler: async (ctx) => {
+    const user = await loadCurrentUser(ctx);
+
+    if (!user) {
+      return null;
+    }
+
+    const email = await ctx.runQuery(
+      components.authEmail.verifiedEmails.getPrimaryEmail,
+      { userId: user._id }
+    );
+
+    return {
+      _id: user._id,
+      email: email ?? '',
+      image: user.image,
+      name: user.name ?? '',
+      role: user.role,
+    };
+  },
+  returns: v.nullable(
+    v.object({
+      _id: v.id('users'),
+      email: v.string(),
+      image: v.optional(v.string()),
+      name: v.string(),
+      role: userRole,
+    })
+  ),
 });
 
 /**

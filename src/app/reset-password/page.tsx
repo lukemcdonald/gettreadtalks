@@ -1,28 +1,31 @@
-import { redirect } from 'next/navigation';
+import type { Metadata } from 'next';
 
+import { Suspense } from 'react';
+
+import { ResetPasswordContent } from '@/app/reset-password/_components/reset-password-content';
 import { SidebarsLayout } from '@/components/layouts';
 import { PageHeader } from '@/components/page-header';
 import { Card } from '@/components/ui';
-import { ResetPasswordForm } from '@/features/users/components/reset-password-form';
+import { PRIVATE_ROBOTS } from '@/lib/metadata';
+
+export const metadata: Metadata = {
+  robots: PRIVATE_ROBOTS,
+};
 
 interface ResetPasswordPageProps {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ code?: string }>;
 }
 
-export default async function ResetPasswordPage({
+export default function ResetPasswordPage({
   searchParams,
 }: ResetPasswordPageProps) {
-  const { token } = await searchParams;
-
-  if (!token) {
-    redirect('/forgot-password');
-  }
-
   return (
     <SidebarsLayout
       content={
         <Card className="m-auto w-full max-w-lg p-8">
-          <ResetPasswordForm token={token} />
+          <Suspense>
+            <ResetPasswordContent searchParams={searchParams} />
+          </Suspense>
         </Card>
       }
       leftSidebar={

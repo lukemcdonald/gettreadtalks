@@ -19,9 +19,9 @@ describe('sanitizePageProperties', () => {
     expect(result.search).toBe('?search=bible&sort=recent&speakers=jonny');
   });
 
-  it('drops url credentials, hash, and token', () => {
+  it('drops url credentials, hash, and link secrets', () => {
     const result = sanitizePageProperties({
-      url: 'https://user:pass@example.com/reset-password?token=abc#hash',
+      url: 'https://user:pass@example.com/reset-password?code=abc#hash',
     });
 
     expect(result.url).toBe('https://example.com/reset-password');

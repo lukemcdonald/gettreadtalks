@@ -10,6 +10,7 @@ import { SearchPage } from '../pages/search-page.ts';
 import { SpeakersPage } from '../pages/speakers-page.ts';
 import { TalksPage } from '../pages/talks-page.ts';
 import { TopicsPage } from '../pages/topics-page.ts';
+import { USER_STORAGE_STATE } from './user-credentials.ts';
 
 export { expect } from '@playwright/test';
 
@@ -40,7 +41,7 @@ export const test = base.extend<Fixtures>({
   collectionsPage: async ({ page }, provide) => {
     await provide(new CollectionsPage(page));
   },
-  context: async ({ baseURL, context }, provide) => {
+  context: async ({ baseURL, context }, provide, testInfo) => {
     const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
     if (bypassSecret && baseURL) {
@@ -61,6 +62,13 @@ export const test = base.extend<Fixtures>({
     }
 
     await provide(context);
+
+    // Convex Auth rotates the refresh token and revokes a session whose old
+    // token keeps coming back, so hand the rotated cookies to the next test
+    // instead of replaying the ones saved at setup. Safe because CI runs one worker.
+    if (testInfo.project.use.storageState === USER_STORAGE_STATE) {
+      await context.storageState({ path: USER_STORAGE_STATE });
+    }
   },
   favoritesPage: async ({ page }, provide) => {
     await provide(new FavoritesPage(page));

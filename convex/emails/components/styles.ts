@@ -34,23 +34,6 @@ export const emailButtonContainer = {
   textAlign: 'left' as const,
 };
 
-export const emailFallbackLabel = {
-  color: emailColors.mutedSoft,
-  fontSize: '13px',
-  lineHeight: '20px',
-  margin: '0 0 24px',
-};
-
-export const emailFallbackLink = {
-  color: emailColors.mutedFaint,
-  display: 'block',
-  fontSize: '13px',
-  lineHeight: '20px',
-  margin: '4px 0 0',
-  textDecoration: 'underline',
-  wordBreak: 'break-all' as const,
-};
-
 export const emailHeading = {
   color: emailColors.foreground,
   fontSize: '22px',

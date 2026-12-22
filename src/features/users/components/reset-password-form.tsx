@@ -1,24 +1,28 @@
 'use client';
 
+import type { CompletePasswordRecoveryState } from '@convex-dev/auth/methods/email-password/react';
 import type { UseFormReturn } from 'react-hook-form';
 
+import { useCompletePasswordRecovery } from '@convex-dev/auth/methods/email-password/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
 import {
   AuthPageForm,
   NewPasswordFields,
 } from '@/features/users/components/auth-form';
-import { resetPassword } from '@/services/auth/client';
-import { AUTH_ERRORS } from '@/services/auth/config';
-import { toUserErrorMessage } from '@/services/errors';
+import { EmailLinkStatus } from '@/features/users/components/email-link-status';
+import { newPasswordSchema } from '@/features/users/schemas/password-form';
+import { formatAuthError } from '@/services/auth/config';
 
 const resetPasswordSchema = z
   .object({
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
-    newPassword: z.string().min(8, 'Must be at least eight characters long.'),
+    newPassword: newPasswordSchema,
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Passwords must match.',
@@ -27,33 +31,23 @@ const resetPasswordSchema = z
 
 type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
 
-interface ResetPasswordFormProps {
-  token: string;
-}
+type ReadyState = Extract<CompletePasswordRecoveryState, { status: 'ready' }>;
 
 async function submitResetPassword(
+  completePasswordRecovery: ReadyState['completePasswordRecovery'],
   form: UseFormReturn<ResetPasswordData>,
-  token: string,
   values: ResetPasswordData
 ) {
-  const { error: submitError } = await resetPassword({
+  const result = await completePasswordRecovery({
     newPassword: values.newPassword,
-    token,
   });
 
-  if (submitError) {
-    form.setError('root', {
-      message: toUserErrorMessage(
-        submitError.message,
-        AUTH_ERRORS.RESET_TOKEN_INVALID
-      ),
-    });
-  } else {
-    window.location.assign('/login');
+  if (result.status === 'error') {
+    form.setError('root', { message: formatAuthError(result.userError) });
   }
 }
 
-export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
+function NewPasswordForm({ state }: { state: ReadyState }) {
   const form = useForm<ResetPasswordData>({
     defaultValues: { confirmPassword: '', newPassword: '' },
     mode: 'onTouched',
@@ -71,10 +65,33 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       }
       isSubmitting={isSubmitting}
       onSubmit={form.handleSubmit((values) =>
-        submitResetPassword(form, token, values)
+        submitResetPassword(state.completePasswordRecovery, form, values)
       )}
     >
       <NewPasswordFields control={form.control} />
     </AuthPageForm>
+  );
+}
+
+export function ResetPasswordForm({ emailCode }: { emailCode: string }) {
+  const state = useCompletePasswordRecovery(api.auth, { emailCode });
+
+  useEffect(() => {
+    if (state.status === 'complete') {
+      // Full reload so server components read the new auth cookies.
+      window.location.assign('/account');
+    }
+  }, [state.status]);
+
+  if (state.status === 'ready') {
+    return <NewPasswordForm state={state} />;
+  }
+
+  return (
+    <EmailLinkStatus
+      restartHref="/forgot-password"
+      restartLabel="Request a new reset link"
+      userError={state.status === 'error' ? state.userError : undefined}
+    />
   );
 }

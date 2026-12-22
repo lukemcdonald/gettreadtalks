@@ -2,17 +2,18 @@
 
 import type { Route } from 'next';
 
+import { useAuthActions } from '@convex-dev/auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 
 import { track, waitForAnalytics } from '@/services/analytics';
-import { signOut } from '@/services/auth/client';
 import { captureException } from '@/services/errors';
 import { getSafeRedirect } from '@/utils';
 
 export function LogoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signOut } = useAuthActions();
 
   const redirectTo = getSafeRedirect(searchParams.get('redirect'), '/');
 
@@ -31,7 +32,7 @@ export function LogoutContent() {
     };
 
     handleLogout();
-  }, [redirectTo, router]);
+  }, [redirectTo, router, signOut]);
 
   return null;
 }
