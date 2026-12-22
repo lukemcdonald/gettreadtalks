@@ -11,7 +11,6 @@
 import type * as auth from "../auth.js";
 import type * as clips from "../clips.js";
 import type * as collections from "../collections.js";
-import type * as debugTimingNode from "../debugTimingNode.js";
 import type * as emails from "../emails.js";
 import type * as emails_components_layout from "../emails/components/layout.js";
 import type * as emails_components_styles from "../emails/components/styles.js";
@@ -107,7 +106,6 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   clips: typeof clips;
   collections: typeof collections;
-  debugTimingNode: typeof debugTimingNode;
   emails: typeof emails;
   "emails/components/layout": typeof emails_components_layout;
   "emails/components/styles": typeof emails_components_styles;
