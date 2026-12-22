@@ -35,6 +35,7 @@ import type * as lib_validators_index from "../lib/validators/index.js";
 import type * as lib_validators_query from "../lib/validators/query.js";
 import type * as lib_validators_shared from "../lib/validators/shared.js";
 import type * as lib_videoUrl from "../lib/videoUrl.js";
+import type * as migrations_remapLegacyUser from "../migrations/remapLegacyUser.js";
 import type * as model_affiliateLinks_validators from "../model/affiliateLinks/validators.js";
 import type * as model_auth_helpers from "../model/auth/helpers.js";
 import type * as model_auth_index from "../model/auth/index.js";
@@ -130,6 +131,7 @@ declare const fullApi: ApiFromModules<{
   "lib/validators/query": typeof lib_validators_query;
   "lib/validators/shared": typeof lib_validators_shared;
   "lib/videoUrl": typeof lib_videoUrl;
+  "migrations/remapLegacyUser": typeof migrations_remapLegacyUser;
   "model/affiliateLinks/validators": typeof model_affiliateLinks_validators;
   "model/auth/helpers": typeof model_auth_helpers;
   "model/auth/index": typeof model_auth_index;
