@@ -398,13 +398,17 @@ export const recordSeedEmail = internalMutation({
   handler: async (ctx, args) => {
     assertPreviewHost();
 
-    const code = /[?&]code=(?<code>[^\s&]+)/u.exec(args.text)?.groups?.code;
+    const encodedCode = /[?&]code=(?<code>[^\s&]+)/u.exec(args.text)?.groups
+      ?.code;
 
-    if (!code) {
+    if (!encodedCode) {
       throwValidationError('Preview seed email had no code');
     }
 
-    await ctx.db.insert('previewSeedCodes', { code, email: args.to[0] ?? '' });
+    await ctx.db.insert('previewSeedCodes', {
+      code: decodeURIComponent(encodedCode),
+      email: args.to[0] ?? '',
+    });
 
     return null;
   },

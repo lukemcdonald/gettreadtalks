@@ -109,3 +109,43 @@ describe('email and password sign-up', () => {
     expect(await asUser.query(api.users.getCurrentUser, {})).toBe(null);
   });
 });
+
+describe('password recovery', () => {
+  it('sets the new password from the emailed link and signs in', async () => {
+    const { client, t } = createClient();
+    const signUpSecret = await signUp(t, client);
+    await client.mutation(api.auth.completeSignUpWithEmailPassword, {
+      browserSecret: signUpSecret,
+      emailCode: await readEmailedCode(t, EMAIL),
+    });
+
+    const started = await client.mutation(api.auth.startPasswordRecovery, {
+      email: EMAIL,
+    });
+
+    if (!started.success) {
+      throw new Error(started.userError.error);
+    }
+
+    const newPassword = 'a-brand-new-password';
+    const completed = await client.mutation(api.auth.completePasswordRecovery, {
+      browserSecret: started.browserSecret,
+      emailCode: await readEmailedCode(t, EMAIL),
+      newPassword,
+    });
+
+    expect(completed.status).toBe('complete');
+
+    const oldPassword = await client.mutation(
+      api.auth.signInWithEmailPassword,
+      { email: EMAIL, password: TEST_PASSWORD }
+    );
+    const signedIn = await client.mutation(api.auth.signInWithEmailPassword, {
+      email: EMAIL,
+      password: newPassword,
+    });
+
+    expect(oldPassword.status).toBe('error');
+    expect(signedIn.status).toBe('complete');
+  });
+});

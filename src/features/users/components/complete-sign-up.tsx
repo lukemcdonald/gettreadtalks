@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { EmailLinkStatus } from '@/features/users/components/email-link-status';
+import { takeSignUpRedirect } from '@/features/users/utils';
 import { track, waitForAnalytics } from '@/services/analytics';
 
 export function CompleteSignUp({ emailCode }: { emailCode: string }) {
@@ -18,7 +19,7 @@ export function CompleteSignUp({ emailCode }: { emailCode: string }) {
     void (async () => {
       await waitForAnalytics(track('signed_up'));
       // Full reload so server components read the new auth cookies.
-      window.location.assign('/account');
+      window.location.assign(takeSignUpRedirect());
     })();
   }, [state.status]);
 

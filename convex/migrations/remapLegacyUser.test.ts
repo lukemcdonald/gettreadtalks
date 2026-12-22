@@ -47,6 +47,10 @@ async function setup() {
       talkId: sharedTalkId,
       userId: legacyUserId,
     });
+    await ctx.db.insert('userFinishedTalks', {
+      talkId: sharedTalkId,
+      userId: legacyUserId,
+    });
     await ctx.db.insert('userFavoriteSpeakers', {
       speakerId,
       userId: legacyUserId,
@@ -93,10 +97,16 @@ describe('migrations.remapLegacyUser', () => {
       { dryRun: true, email: EMAIL }
     );
 
-    expect(report.favoriteTalks).toEqual({ moved: 1, skippedDuplicates: 1 });
-    expect(report.legacyIsAdmin).toBe(true);
+    expect(report).toEqual({
+      dryRun: true,
+      favoriteClips: { moved: 0, skippedDuplicates: 1 },
+      favoriteSpeakers: { moved: 1, skippedDuplicates: 0 },
+      favoriteTalks: { moved: 1, skippedDuplicates: 1 },
+      finishedTalks: { moved: 1, skippedDuplicates: 1 },
+      legacyIsAdmin: true,
+    });
     expect(await loadRows()).toEqual(before);
-    expect(before.finishedTalks).toEqual([legacyUserId]);
+    expect(before.finishedTalks).toEqual([legacyUserId, legacyUserId]);
   });
 
   it('moves every row and the admin role once, without duplicates', async () => {

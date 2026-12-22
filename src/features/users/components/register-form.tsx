@@ -5,6 +5,7 @@ import type { UseFormReturn } from 'react-hook-form';
 
 import { useSignUpWithEmailPassword } from '@convex-dev/auth/methods/email-password/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -21,7 +22,9 @@ import {
 } from '@/features/users/components/auth-form';
 import { EmailLinkSent } from '@/features/users/components/email-link-sent';
 import { newPasswordSchema } from '@/features/users/schemas/password-form';
+import { saveSignUpRedirect } from '@/features/users/utils';
 import { formatAuthError } from '@/services/auth/config';
+import { getSafeRedirect } from '@/utils';
 
 const registerFormSchema = z.object({
   email: z.email('Please enter a valid email.'),
@@ -34,6 +37,7 @@ type SignUp = ReturnType<typeof useSignUpWithEmailPassword>['signUp'];
 
 async function submitRegister(
   form: UseFormReturn<RegisterFormData>,
+  redirectTo: string,
   setSentTo: (email: string) => void,
   signUp: SignUp,
   values: RegisterFormData
@@ -41,6 +45,7 @@ async function submitRegister(
   const result = await signUp(values);
 
   if (result.success) {
+    saveSignUpRedirect(redirectTo);
     setSentTo(values.email);
     return;
   }
@@ -52,6 +57,8 @@ export function RegisterForm({
   ...delegated
 }: ComponentPropsWithoutRef<'form'>) {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const redirectTo = getSafeRedirect(searchParams.get('redirect'));
   const form = useForm<RegisterFormData>({
     defaultValues: {
       email: '',
@@ -62,7 +69,7 @@ export function RegisterForm({
   const { pending, signUp } = useSignUpWithEmailPassword(api.auth);
   const { errors, isSubmitting } = form.formState;
   const submit = form.handleSubmit((values) =>
-    submitRegister(form, setSentTo, signUp, values)
+    submitRegister(form, redirectTo, setSentTo, signUp, values)
   );
 
   if (sentTo) {

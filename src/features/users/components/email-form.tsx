@@ -55,11 +55,11 @@ export function EmailForm({ currentEmail }: EmailFormProps) {
       <Fieldset disabled={pending}>
         <FormError error={form.formState.errors.root} />
         {sentTo && (
-          <p className="text-sm">
+          <output className="block text-sm">
             Check <strong>{sentTo}</strong> for a link to confirm your new
             address. Open it in this browser. Until then, your email stays{' '}
             {currentEmail}.
-          </p>
+          </output>
         )}
         <TextField
           control={form.control}

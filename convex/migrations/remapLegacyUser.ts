@@ -52,20 +52,29 @@ type RemapTable =
 
 /**
  * Move one table's rows from the legacy id to the new id. A row the new user
- * already has is deleted instead, so the move never makes a duplicate.
+ * already has, or a repeat within the legacy rows, is deleted instead, so the
+ * move never makes a duplicate.
  */
 async function remapRows<Row extends { _id: Id<RemapTable> }>(
   ctx: MutationCtx,
   args: {
     dryRun: boolean;
     findExisting: (row: Row) => Promise<unknown>;
+    keyOf: (row: Row) => string;
     rows: Row[];
     userId: Id<'users'>;
   }
 ): Promise<TableCounts> {
-  const duplicates = await Promise.all(
+  const existing = await Promise.all(
     args.rows.map(async (row) => Boolean(await args.findExisting(row)))
   );
+  const seen = new Set<string>();
+  const duplicates = args.rows.map((row, index) => {
+    const key = args.keyOf(row);
+    const duplicate = existing[index] || seen.has(key);
+    seen.add(key);
+    return duplicate;
+  });
 
   if (!args.dryRun) {
     await Promise.all(
@@ -105,6 +114,7 @@ export const remapLegacyUser = internalMutation({
             q.eq('userId', userId).eq('clipId', row.clipId)
           )
           .first(),
+      keyOf: (row) => row.clipId,
       rows: await ctx.db
         .query('userFavoriteClips')
         .withIndex('by_userId_and_clipId', (q) => q.eq('userId', legacyUserId))
@@ -120,6 +130,7 @@ export const remapLegacyUser = internalMutation({
             q.eq('userId', userId).eq('speakerId', row.speakerId)
           )
           .first(),
+      keyOf: (row) => row.speakerId,
       rows: await ctx.db
         .query('userFavoriteSpeakers')
         .withIndex('by_userId_and_speakerId', (q) =>
@@ -137,6 +148,7 @@ export const remapLegacyUser = internalMutation({
             q.eq('userId', userId).eq('talkId', row.talkId)
           )
           .first(),
+      keyOf: (row) => row.talkId,
       rows: await ctx.db
         .query('userFavoriteTalks')
         .withIndex('by_userId_and_talkId', (q) => q.eq('userId', legacyUserId))
@@ -152,6 +164,7 @@ export const remapLegacyUser = internalMutation({
             q.eq('userId', userId).eq('talkId', row.talkId)
           )
           .first(),
+      keyOf: (row) => row.talkId,
       rows: await ctx.db
         .query('userFinishedTalks')
         .withIndex('by_userId', (q) => q.eq('userId', legacyUserId))

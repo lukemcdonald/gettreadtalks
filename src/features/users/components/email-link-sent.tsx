@@ -8,10 +8,10 @@ interface EmailLinkSentProps {
 export function EmailLinkSent({ children, email }: EmailLinkSentProps) {
   return (
     <div className="space-y-4" data-testid="email-link-sent">
-      <p className="text-sm">
+      <output className="block text-sm">
         We sent a link to <strong>{email}</strong>. Open it in this browser to
         continue.
-      </p>
+      </output>
       {children}
     </div>
   );
