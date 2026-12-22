@@ -9,7 +9,6 @@ import { render } from 'react-email';
 import { site } from '../src/configs/site';
 import { components, internal } from './_generated/api';
 import { internalAction } from './_generated/server';
-import { ResetPasswordTemplate } from './emails/resetPassword';
 import { WelcomeEmail } from './emails/welcome';
 import { throwConvexError } from './lib/errors';
 import { reportSentryException } from './lib/sentry';
@@ -26,7 +25,7 @@ const CHECK_SEND_RESULT_DELAY_MS = 45_000;
 // Resend's own retry ladder can take up to ~15 minutes to exhaust.
 const CHECK_SEND_RESULT_MAX_BUDGET_MS = 20 * 60 * 1000;
 
-const EMAIL_KINDS = ['passwordReset', 'welcome'] as const;
+const EMAIL_KINDS = ['welcome'] as const;
 type EmailKind = (typeof EMAIL_KINDS)[number];
 const vEmailKind = v.union(...EMAIL_KINDS.map((kind) => v.literal(kind)));
 
@@ -98,49 +97,6 @@ export const checkSendResult = internalAction({
 
     return null;
   },
-});
-
-export const sendPasswordResetEmail = internalAction({
-  args: {
-    email: v.string(),
-    resetUrl: v.string(),
-    token: v.string(),
-  },
-  handler: async (ctx, args) => {
-    if (shouldSkipTestModeSend(args.email)) {
-      console.log('Skipping passwordReset email in Resend test mode');
-      return null;
-    }
-
-    try {
-      const template = ResetPasswordTemplate({
-        email: args.email,
-        resetUrl: args.resetUrl,
-        token: args.token,
-      });
-      const { html, text } = await renderEmail(template);
-
-      await sendTrackedEmail(ctx, {
-        emailParams: {
-          from: getFromAddress(),
-          html,
-          replyTo: [getReplyToAddress()],
-          subject: 'Reset your password',
-          text,
-          to: args.email,
-        },
-        kind: 'passwordReset',
-      });
-    } catch (error) {
-      await reportEmailSendFailure('passwordReset', error);
-      throwConvexError(500, 'Failed to send password reset email', {
-        cause: formatErrorMessage(error),
-        resource: 'email',
-        resourceId: 'passwordReset',
-      });
-    }
-  },
-  returns: v.null(),
 });
 
 export const sendWelcomeEmail = internalAction({

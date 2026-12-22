@@ -83,7 +83,6 @@ if [ -z "${NEXT_PUBLIC_CONVEX_URL}" ]; then
   exit 1
 fi
 
-export NEXT_PUBLIC_CONVEX_SITE_URL="${NEXT_PUBLIC_CONVEX_URL%.convex.cloud}.convex.site"
 export NEXT_PUBLIC_CONVEX_URL
 
 # Claimed preview name can differ from --preview-name (Convex may suffix it).

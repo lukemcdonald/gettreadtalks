@@ -14,7 +14,6 @@ import type * as collections from "../collections.js";
 import type * as emails from "../emails.js";
 import type * as emails_components_layout from "../emails/components/layout.js";
 import type * as emails_components_styles from "../emails/components/styles.js";
-import type * as emails_resetPassword from "../emails/resetPassword.js";
 import type * as emails_welcome from "../emails/welcome.js";
 import type * as http from "../http.js";
 import type * as lib_clientIp from "../lib/clientIp.js";
@@ -110,7 +109,6 @@ declare const fullApi: ApiFromModules<{
   emails: typeof emails;
   "emails/components/layout": typeof emails_components_layout;
   "emails/components/styles": typeof emails_components_styles;
-  "emails/resetPassword": typeof emails_resetPassword;
   "emails/welcome": typeof emails_welcome;
   http: typeof http;
   "lib/clientIp": typeof lib_clientIp;
