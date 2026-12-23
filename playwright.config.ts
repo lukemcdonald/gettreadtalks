@@ -59,11 +59,10 @@ export default defineConfig({
         ['json', { outputFile: 'test-results/results.json' }],
       ]
     : 'list',
-  retries: process.env.CI ? 1 : 0,
   testDir: './e2e',
   use: {
     baseURL,
-    trace: tracesOff ? 'off' : 'on-first-retry',
+    trace: tracesOff ? 'off' : 'retain-on-failure',
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined

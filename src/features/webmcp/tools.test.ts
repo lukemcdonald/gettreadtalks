@@ -143,24 +143,27 @@ describe('registerWebMcpTools', () => {
   it.each([
     {
       expected: { href: '/talks/john-doe/sample-sermon-on-romans-8' },
-      navigates: true,
+      navigations: ['/talks/john-doe/sample-sermon-on-romans-8'],
       origin: 'http://localhost:3000',
       talk: 'https://www.gettreadtalks.com/talks/john-doe/sample-sermon-on-romans-8',
     },
     {
       expected: expect.objectContaining({ code: 'CROSS_ORIGIN' }),
-      navigates: false,
+      navigations: [],
       talk: 'https://evil.example/talks/john-doe/x',
     },
     {
       expected: expect.objectContaining({ code: 'INVALID_TALK' }),
-      navigates: false,
+      navigations: [],
       talk: '/manage/talks',
     },
   ])(
     'open_talk handles $talk',
-    async ({ expected, navigates, origin: pageOrigin = origin, talk }) => {
-      const navigate = vi.fn();
+    async ({ expected, navigations, origin: pageOrigin = origin, talk }) => {
+      const visited: string[] = [];
+      const navigate = (href: string) => {
+        visited.push(href);
+      };
       const registerTool = vi.fn(async () => {});
 
       await registerWebMcpTools({
@@ -177,15 +180,7 @@ describe('registerWebMcpTools', () => {
       );
 
       expect(result).toEqual(expected);
-
-      if (navigates) {
-        expect(navigate).toHaveBeenCalledWith(
-          '/talks/john-doe/sample-sermon-on-romans-8'
-        );
-        return;
-      }
-
-      expect(navigate).not.toHaveBeenCalled();
+      expect(visited).toEqual(navigations);
     }
   );
 });

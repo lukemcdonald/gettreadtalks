@@ -38,6 +38,15 @@ export class TalksPage {
     this.talkHeading = page.getByRole('heading', { level: 1 });
   }
 
+  /** Starts from an unfavorited talk, whatever an earlier run left behind. */
+  async clearFavorite() {
+    if ((await this.favorite.getAttribute('aria-pressed')) === 'true') {
+      await this.toggleFavorite();
+    }
+
+    await expect(this.favorite).toHaveAttribute('aria-pressed', 'false');
+  }
+
   async filterByFormat(label: string) {
     await this.page.getByLabel('Format').filter({ visible: true }).click();
     await this.page.getByRole('option', { exact: true, name: label }).click();

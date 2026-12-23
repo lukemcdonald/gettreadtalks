@@ -1,17 +1,6 @@
 import { expect, test } from './fixtures/index.ts';
-import {
-  E2E_USER_SKIP_REASON,
-  getE2eUser,
-} from './fixtures/user-credentials.ts';
 
-const user = getE2eUser();
-
-test('User can sign in and log out', async ({ authPage, homePage }) => {
-  test.skip(!user, E2E_USER_SKIP_REASON);
-  if (!user) {
-    return;
-  }
-
+test('User can sign in and log out', async ({ authPage, homePage, user }) => {
   await homePage.goto();
   await authPage.signIn.click();
   await authPage.submit(user.email, user.password);

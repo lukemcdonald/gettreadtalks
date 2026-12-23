@@ -126,19 +126,16 @@ describe('FormSheet', () => {
     ).toHaveAttribute('data-swipe-direction', side);
   });
 
-  it.each([
-    { hasBar: true, label: 'on mobile', matchesLg: false },
-    { hasBar: false, label: 'on desktop', matchesLg: true },
-  ] as const)('shows the drag bar only $label', ({ hasBar, matchesLg }) => {
-    setup({}, undefined, matchesLg);
+  it('shows the drag bar on mobile', () => {
+    setup({}, undefined, false);
 
-    const bar = document.querySelector('[data-slot="drawer-bar"]');
+    expect(screen.getByTestId('drawer-bar')).toBeInTheDocument();
+  });
 
-    if (hasBar) {
-      expect(bar).toBeInTheDocument();
-    } else {
-      expect(bar).not.toBeInTheDocument();
-    }
+  it('hides the drag bar on desktop', () => {
+    setup({}, undefined, true);
+
+    expect(screen.queryByTestId('drawer-bar')).not.toBeInTheDocument();
   });
 
   it.each([
