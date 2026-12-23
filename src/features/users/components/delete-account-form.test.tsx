@@ -12,12 +12,6 @@ vi.mock('@/features/users/actions/delete-account', () => ({
   deleteAccount,
 }));
 
-vi.mock('@/components/ui/primitives/toast', () => ({
-  toastManager: {
-    add: vi.fn(),
-  },
-}));
-
 describe('DeleteAccountForm', () => {
   async function openDialog() {
     const view = render(<DeleteAccountForm />);

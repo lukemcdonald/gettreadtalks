@@ -2,7 +2,6 @@
 
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
-import { toastManager } from '@/components/ui/primitives/toast';
 import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
 import { describe, expect, it, render, screen } from '@/test';
 
@@ -36,12 +35,6 @@ vi.mock('@/features/talks/hooks/use-destroy-talk', () => ({
   useDestroyTalk: () => ({
     destroyTalk: vi.fn(),
   }),
-}));
-
-vi.mock('@/components/ui/primitives/toast', () => ({
-  toastManager: {
-    add: vi.fn(),
-  },
 }));
 
 describe('TalkActionsMenu', () => {
@@ -123,11 +116,8 @@ describe('TalkActionsMenu', () => {
     await click(screen.getByRole('menuitem', { name: 'Publish' }));
 
     expect(refresh).not.toHaveBeenCalled();
-    expect(toastManager.add).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Failed to publish talk',
-        type: 'error',
-      })
-    );
+    expect(
+      await screen.findByText('Failed to publish talk')
+    ).toBeInTheDocument();
   });
 });

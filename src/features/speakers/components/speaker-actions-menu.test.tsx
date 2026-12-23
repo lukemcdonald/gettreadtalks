@@ -18,12 +18,6 @@ vi.mock('@/features/speakers/actions/delete-speaker', () => ({
   deleteSpeakerAction: vi.fn(),
 }));
 
-vi.mock('@/components/ui/primitives/toast', () => ({
-  toastManager: {
-    add: vi.fn(),
-  },
-}));
-
 describe('SpeakerActionsMenu', () => {
   const speaker = {
     _id: 'speakers:john-piper' as Speaker['_id'],

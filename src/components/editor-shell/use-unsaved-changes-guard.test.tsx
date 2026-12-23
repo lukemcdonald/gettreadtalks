@@ -6,12 +6,6 @@ import { afterEach, describe, expect, it, render, screen } from '@/test';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
-}));
-
 function Editor({ isDirty }: { isDirty: boolean }) {
   const guard = useUnsavedChangesGuard(isDirty);
 
@@ -47,7 +41,6 @@ describe('useUnsavedChangesGuard', () => {
   afterEach(() => {
     document.removeEventListener('click', recordNavigation);
     navigated.mockReset();
-    push.mockReset();
   });
 
   it('asks before leaving with unsaved changes', async () => {
@@ -62,21 +55,21 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('stays on the page when the admin chooses Stay', async () => {
-    const { click } = setup(true);
+    const { click, router } = setup(true);
 
     await click(screen.getByRole('link', { name: 'Back' }));
     await click(await screen.findByRole('button', { name: 'Stay' }));
 
-    expect(push).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('navigates when the admin chooses Leave', async () => {
-    const { click } = setup(true);
+    const { click, router } = setup(true);
 
     await click(screen.getByRole('link', { name: 'Back' }));
     await click(await screen.findByRole('button', { name: 'Leave' }));
 
-    expect(push).toHaveBeenCalledWith('/manage/talks?status=draft');
+    expect(router.push).toHaveBeenCalledWith('/manage/talks?status=draft');
   });
 
   it('lets links through when nothing is unsaved', async () => {
@@ -85,6 +78,17 @@ describe('useUnsavedChangesGuard', () => {
     await click(screen.getByRole('link', { name: 'Back' }));
 
     expect(navigated).toHaveBeenCalledWith('/manage/talks?status=draft');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('lets links through once the changes are saved', async () => {
+    const { click, rerender, router } = setup(true);
+
+    rerender(<Editor isDirty={false} />);
+    await click(screen.getByRole('link', { name: 'Back' }));
+
+    expect(navigated).toHaveBeenCalledWith('/manage/talks?status=draft');
+    expect(router.push).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 

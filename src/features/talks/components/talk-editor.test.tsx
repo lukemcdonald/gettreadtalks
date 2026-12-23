@@ -870,7 +870,9 @@ describe('TalkEditor', () => {
     await waitFor(() => {
       expect(publishTalkAction).toHaveBeenCalledWith(talk._id);
     });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Status and progress' })
+    ).toBeNull();
   });
 
   it('closes the drawer when Review switches tabs', async () => {
