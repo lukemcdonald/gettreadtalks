@@ -5,7 +5,7 @@ export async function insertUserFavoriteTalk(
   ctx: MutationCtx,
   args: {
     talkId: Id<'talks'>;
-    userId: string;
+    userId: Id<'users'>;
   }
 ) {
   return await ctx.db.insert('userFavoriteTalks', {

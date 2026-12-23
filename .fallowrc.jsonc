@@ -30,8 +30,6 @@
     "**/*.factory.ts",
     // CLI-only preview seed. Called from scripts/vercel-build.sh, not app imports.
     "convex/preview.ts",
-    // Better Auth CLI output. Do not edit; regenerate with the Better Auth schema command.
-    "convex/betterAuth/schema.ts",
     // Coss vendor primitives. Restored by `pnpm update:ui`.
     "src/components/ui/primitives/**",
     // Only imported from ignored Coss primitives.

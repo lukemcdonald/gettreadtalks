@@ -6,8 +6,6 @@ import resend from '@convex-dev/resend/convex.config';
 import { defineApp } from 'convex/server';
 import { v } from 'convex/values';
 
-import betterAuth from './betterAuth/convex.config';
-
 const app = defineApp({
   env: {
     RESEND_API_KEY: v.optional(v.string()),
@@ -19,7 +17,6 @@ const app = defineApp({
 app.use(auth);
 app.use(authEmail);
 app.use(authPassword);
-app.use(betterAuth);
 app.use(rateLimiter);
 app.use(resend);
 

@@ -37,29 +37,28 @@ export default defineSchema({
 
   userFavoriteClips: defineTable({
     clipId: v.id('clips'),
-    // Legacy Better Auth ids until each deployment remaps its users.
-    userId: v.union(v.id('users'), v.string()),
+    userId: v.id('users'),
   })
     .index('by_clipId', ['clipId'])
     .index('by_userId_and_clipId', ['userId', 'clipId']),
 
   userFavoriteSpeakers: defineTable({
     speakerId: v.id('speakers'),
-    userId: v.union(v.id('users'), v.string()),
+    userId: v.id('users'),
   })
     .index('by_speakerId', ['speakerId'])
     .index('by_userId_and_speakerId', ['userId', 'speakerId']),
 
   userFavoriteTalks: defineTable({
     talkId: v.id('talks'),
-    userId: v.union(v.id('users'), v.string()),
+    userId: v.id('users'),
   })
     .index('by_talkId', ['talkId'])
     .index('by_userId_and_talkId', ['userId', 'talkId']),
 
   userFinishedTalks: defineTable({
     talkId: v.id('talks'),
-    userId: v.union(v.id('users'), v.string()),
+    userId: v.id('users'),
   })
     .index('by_talkId', ['talkId'])
     .index('by_userId', ['userId'])

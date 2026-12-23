@@ -33,7 +33,6 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@convex-dev/auth": "2.1.0",
-    "@convex-dev/better-auth": "0.13.1",
     "@convex-dev/rate-limiter": "^0.4.3",
     "@convex-dev/resend": "^0.2.10",
     "@daypicker/react": "^10.0.2",
@@ -44,7 +43,6 @@
     "@sentry/nextjs": "^11.24.0",
     "@vercel/analytics": "^2.0.1",
     "ai": "^7.1.2",
-    "better-auth": "1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.51.1",

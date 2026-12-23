@@ -14,7 +14,7 @@ Loaded when working under `convex/`. Project-wide rules (including Naming and th
 
 Convex only allows alphanumeric characters, underscores, and periods in file/folder names. Kebab-case is not supported and will cause deployment errors.
 
-- Multi-word files/folders: **camelCase** (e.g., `affiliateLinks.ts`, `betterAuth/`, `rotateContent.ts`)
+- Multi-word files/folders: **camelCase** (e.g., `affiliateLinks.ts`, `rotateContent.ts`)
 - Single-word files: lowercase (e.g., `filters.ts`, `sort.ts`, `utils.ts`)
 
 ## Naming Conventions
