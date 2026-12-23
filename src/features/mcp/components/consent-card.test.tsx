@@ -59,7 +59,7 @@ describe('ConsentCard', () => {
       screen.getByText('Add and remove your favorite talks')
     ).toBeVisible();
     expect(screen.getByTestId('consent-client-name')).toHaveTextContent(
-      /Claude.*not verified/iu
+      /Claude.*agent name not verified/iu
     );
     expect(screen.getByText('claude.ai')).toBeVisible();
   });

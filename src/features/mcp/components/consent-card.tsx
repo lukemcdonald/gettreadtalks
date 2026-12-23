@@ -165,7 +165,7 @@ function ConsentForm({
         <CardDescription className="flex flex-wrap items-center gap-2">
           to your {request.serverName}
           <Badge size="sm" variant="outline">
-            Name not verified
+            Agent name not verified
           </Badge>
         </CardDescription>
       </CardHeader>
