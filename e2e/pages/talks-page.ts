@@ -16,6 +16,7 @@ export class TalksPage {
   readonly studyTab: Locator;
   readonly talkCards: Locator;
   readonly talkHeading: Locator;
+  readonly transcript: Locator;
   readonly transcriptTab: Locator;
 
   constructor(page: Page) {
@@ -34,6 +35,7 @@ export class TalksPage {
     this.studyTab = this.editor.getByTestId('edit-talk-tab-study');
     this.talkCards = page.getByRole('link').and(page.getByTestId('talk-card'));
     this.firstTalk = this.talkCards.first();
+    this.transcript = this.editor.getByTestId('talk-transcript');
     this.transcriptTab = this.editor.getByTestId('edit-talk-tab-transcript');
     this.talkHeading = page.getByRole('heading', { level: 1 });
   }

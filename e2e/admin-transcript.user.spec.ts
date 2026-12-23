@@ -14,7 +14,7 @@ test('Admin can save a talk transcript', async ({ talksPage }) => {
 
   await talksPage.openTranscriptTab();
 
-  const transcript = talksPage.page.getByTestId('talk-transcript');
+  const { transcript } = talksPage;
   const savedText = `E2E transcript ${Date.now()}`;
 
   await transcript.fill(savedText);
