@@ -9,7 +9,8 @@ export class SpeakersPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.adminEdit = page.getByTestId('admin-edit');
+    // Streamed SSR can briefly leave a hidden copy outside #main.
+    this.adminEdit = page.getByTestId('admin-edit').filter({ visible: true });
     this.firstSpeaker = page
       .getByRole('link')
       .and(page.getByTestId('speaker-card'))

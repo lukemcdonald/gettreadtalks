@@ -20,9 +20,12 @@ export class TalksPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.adminEdit = page.getByTestId('admin-edit');
-    this.createEditor = page.getByTestId('create-talk-editor');
-    this.editor = page.getByTestId('talk-editor');
+    // Streamed SSR can briefly leave hidden copies outside #main.
+    this.adminEdit = page.getByTestId('admin-edit').filter({ visible: true });
+    this.createEditor = page
+      .getByTestId('create-talk-editor')
+      .filter({ visible: true });
+    this.editor = page.getByTestId('talk-editor').filter({ visible: true });
     this.favorite = page.getByTestId('favorite-talk');
     this.newTalk = page.getByTestId('new-talk');
     this.publishDate = this.editor.getByTestId('publish-date');
