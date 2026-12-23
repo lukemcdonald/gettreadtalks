@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
@@ -343,7 +343,13 @@ describe('admin-gated content functions', () => {
   // Generation actions stop at the missing key, so the admin call never
   // reaches the AI gateway. This suite only checks who may call them.
   beforeEach(() => {
+    // Talk writes schedule transcript fetches; fake timers keep them from running.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     vi.stubEnv('AI_GATEWAY_API_KEY', '');
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it.each(gatedFunctions)(

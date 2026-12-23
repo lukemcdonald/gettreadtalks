@@ -1,23 +1,33 @@
 import type { FormSheetProps } from './form-sheet';
 import type { RenderOptions } from '@/test';
+import type { DetachedWindowAPI } from 'happy-dom';
 import type { FormEvent } from 'react';
 
 import { useState } from 'react';
 
-import { describe, expect, it, render, screen, vi, within } from '@/test';
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  render,
+  screen,
+  vi,
+  within,
+} from '@/test';
 
 import { FormSheet } from './form-sheet';
 
+const { happyDOM } = window as unknown as { happyDOM: DetachedWindowAPI };
+const DEFAULT_WIDTH = window.innerWidth;
+
 describe('FormSheet', () => {
-  function stubLgMediaQuery(matches: boolean) {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      addEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      matches,
-      media: query,
-      onchange: null,
-      removeEventListener: vi.fn(),
-    }));
+  afterEach(() => {
+    happyDOM.setViewport({ width: DEFAULT_WIDTH });
+  });
+
+  function setViewportForLg(matchesLg: boolean) {
+    happyDOM.setViewport({ width: matchesLg ? 1280 : 600 });
   }
 
   function setup(
@@ -25,7 +35,7 @@ describe('FormSheet', () => {
     options?: RenderOptions,
     matchesLg = false
   ) {
-    stubLgMediaQuery(matchesLg);
+    setViewportForLg(matchesLg);
 
     const {
       children = <p>Talk fields</p>,
@@ -55,7 +65,7 @@ describe('FormSheet', () => {
   }
 
   function setupNested(matchesLg = false) {
-    stubLgMediaQuery(matchesLg);
+    setViewportForLg(matchesLg);
 
     function NestedForms() {
       const [innerOpen, setInnerOpen] = useState(true);

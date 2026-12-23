@@ -82,7 +82,12 @@ export default defineConfig({
           environment: 'happy-dom',
           environmentOptions: {
             happyDOM: {
-              settings: { fetch: { disableSameOriginPolicy: true } },
+              settings: {
+                fetch: { disableSameOriginPolicy: true },
+                // A click on a target="_blank" link would load that page over
+                // the network; tests only check the link, never the page.
+                navigation: { disableChildPageNavigation: true },
+              },
             },
           },
           include: ['src/**/*.test.tsx'],

@@ -39,6 +39,9 @@ export class TalksPage {
   }
 
   async clearFavorite() {
+    // The button reads unpressed while its state loads, so wait for it first.
+    await expect(this.favorite).toBeEnabled();
+
     if ((await this.favorite.getAttribute('aria-pressed')) === 'true') {
       await this.toggleFavorite();
     }

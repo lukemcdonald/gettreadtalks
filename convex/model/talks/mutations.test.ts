@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
@@ -6,6 +6,16 @@ import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
+
+// Creating a talk from a media URL schedules a transcript fetch. Fake timers
+// keep that scheduled action from running and calling the transcripts API.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 const PAST_PUBLISHED_AT = Date.parse('2020-01-15T00:00:00.000Z');
