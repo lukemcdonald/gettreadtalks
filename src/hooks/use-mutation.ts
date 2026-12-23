@@ -6,7 +6,7 @@ import type { FunctionReference } from 'convex/server';
 import { useMutation as useConvexMutation } from 'convex/react';
 import { useState } from 'react';
 
-import { captureException } from '@/services/errors';
+import { captureException, reportUnexpectedError } from '@/services/errors';
 import { getSentryConfig } from '@/services/errors/convex';
 
 function toError(error: unknown): Error {
@@ -85,7 +85,17 @@ export function useMutation<Mutation extends FunctionReference<'mutation'>>(
 
   /** Fire and forget: failures land in `error`, Sentry, and `onError`. */
   function mutate(...args: Parameters<typeof convexMutation>) {
-    void run(...args);
+    void runAndReport(...args);
+  }
+
+  // `run` reports mutation failures itself; this only catches an error
+  // thrown by `onError` or the reporter, so none goes unhandled.
+  async function runAndReport(...args: Parameters<typeof convexMutation>) {
+    try {
+      await run(...args);
+    } catch (callbackError) {
+      reportUnexpectedError(callbackError);
+    }
   }
 
   return {

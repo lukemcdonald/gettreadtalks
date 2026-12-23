@@ -106,10 +106,12 @@ describe('analytics client', () => {
     analytics.loadAnalytics();
     const first = analytics.trackEvent('talk_played', {
       media_type: 'audio',
+      talk_id: 'talks:romans-8',
       talk_slug: 'romans-8',
     });
     const second = analytics.trackEvent('talk_paused', {
       progress_pct: 40,
+      talk_id: 'talks:romans-8',
       talk_slug: 'romans-8',
     });
 
@@ -120,8 +122,18 @@ describe('analytics client', () => {
 
     expect(recorder.loads).toEqual([WRITE_KEY]);
     expect(recorder.tracks).toEqual([
-      ['talk_played', { media_type: 'audio', talk_slug: 'romans-8' }],
-      ['talk_paused', { progress_pct: 40, talk_slug: 'romans-8' }],
+      [
+        'talk_played',
+        {
+          media_type: 'audio',
+          talk_id: 'talks:romans-8',
+          talk_slug: 'romans-8',
+        },
+      ],
+      [
+        'talk_paused',
+        { progress_pct: 40, talk_id: 'talks:romans-8', talk_slug: 'romans-8' },
+      ],
     ]);
   });
 

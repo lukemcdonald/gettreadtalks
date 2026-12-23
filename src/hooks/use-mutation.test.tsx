@@ -6,7 +6,7 @@ import { ConvexError } from 'convex/values';
 import { vi } from 'vitest';
 
 import { api } from '@/convex/_generated/api';
-import { captureException } from '@/services/errors';
+import { captureException, reportUnexpectedError } from '@/services/errors';
 import { act, describe, expect, it, renderHook, waitFor } from '@/test';
 
 import { useMutation } from './use-mutation';
@@ -52,6 +52,27 @@ describe('useMutation', () => {
         tags: expect.objectContaining({ errorType: 'mutation' }),
       })
     );
+  });
+
+  it('mutate reports an error thrown by onError instead of leaving it unhandled', async () => {
+    const thrown = new Error('onError broke');
+    const { result } = renderHook(
+      () =>
+        useMutation(api.users.favoriteTalk, {
+          onError: () => {
+            throw thrown;
+          },
+        }),
+      { wrapper }
+    );
+
+    act(() => {
+      result.current.mutate({ talkId: 'talks:1' as never });
+    });
+
+    await waitFor(() => {
+      expect(reportUnexpectedError).toHaveBeenCalledWith(thrown);
+    });
   });
 
   it('mutateAsync rejects with the error', async () => {
