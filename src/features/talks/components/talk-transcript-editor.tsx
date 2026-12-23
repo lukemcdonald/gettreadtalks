@@ -3,18 +3,22 @@
 import { Textarea } from '@/components/ui';
 import { formatErrorMessage } from '@/services/errors';
 
-/** Transcript text with the unsaved draft held by the editor; the editor's Save writes it. */
+/** The unsaved transcript draft, held by the editor; the editor's Save writes it. */
+export interface TalkTranscriptDraft {
+  draft: string | undefined;
+  error: Error | null;
+  isSaving: boolean;
+  onDraftChange: (draft: string) => void;
+}
+
+/** Transcript text with the editor's unsaved draft. */
 export function TalkTranscriptEditor({
   draft,
   error,
   isSaving,
   onDraftChange,
   transcript,
-}: {
-  draft: string | undefined;
-  error: Error | null;
-  isSaving: boolean;
-  onDraftChange: (draft: string) => void;
+}: TalkTranscriptDraft & {
   /** The saved transcript text, `undefined` while it loads. */
   transcript: { text: string } | null | undefined;
 }) {

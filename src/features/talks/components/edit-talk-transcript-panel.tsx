@@ -5,42 +5,26 @@ import type { FunctionReturnType } from 'convex/server';
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui';
-import { TalkTranscriptEditor } from '@/features/talks/components/talk-transcript-editor';
 import { hasTalkTranscriptSource } from '@/features/talks/utils';
 
 export function EditTalkTranscriptPanel({
-  draft,
-  error,
-  isSaving,
-  onDraftChange,
+  editor,
   savedMediaUrl,
   transcript,
-  transcriptText,
 }: {
-  draft: string | undefined;
-  error: Error | null;
-  isSaving: boolean;
-  onDraftChange: (draft: string) => void;
+  /** The transcript editor, mounted only when there is a transcript or a source to fetch one from. */
+  editor: ReactNode;
   savedMediaUrl: string;
   transcript:
     | FunctionReturnType<typeof api.talks.getTalkTranscript>
     | undefined;
-  transcriptText: { text: string } | null | undefined;
 }) {
   return (
     <div
       className="flex flex-col gap-4"
       data-testid="edit-talk-transcript-panel"
     >
-      {transcript || hasTalkTranscriptSource(savedMediaUrl) ? (
-        <TalkTranscriptEditor
-          draft={draft}
-          error={error}
-          isSaving={isSaving}
-          onDraftChange={onDraftChange}
-          transcript={transcriptText}
-        />
-      ) : null}
+      {transcript || hasTalkTranscriptSource(savedMediaUrl) ? editor : null}
     </div>
   );
 }

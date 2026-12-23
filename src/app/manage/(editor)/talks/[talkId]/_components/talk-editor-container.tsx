@@ -1,31 +1,28 @@
 'use client';
 
 import type { TalkEditorProps } from '@/features/talks/components/talk-editor';
+import type { TalkTranscriptDraft } from '@/features/talks/components/talk-transcript-editor';
+import type { TalkId } from '@/features/talks/types';
 
 import { useQuery } from 'convex/react';
-import { useSearchParams } from 'next/navigation';
 
 import { api } from '@/convex/_generated/api';
 import { TalkEditor } from '@/features/talks/components/talk-editor';
+import { TalkTranscriptEditor } from '@/features/talks/components/talk-transcript-editor';
 import { TalkTranscriptFetch } from '@/features/talks/components/talk-transcript-fetch';
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
-import { getEditTalkTab } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
 export function TalkEditorContainer({
   talk,
   ...delegated
-}: Omit<TalkEditorProps, 'live' | 'transcriptFetchControls'>) {
+}: Omit<
+  TalkEditorProps,
+  'live' | 'renderTranscriptEditor' | 'transcriptFetchControls'
+>) {
   const talkId = talk._id;
-  // The transcript text is large, so it loads only on the Transcript tab.
-  const isTranscriptTab =
-    getEditTalkTab(useSearchParams().get('tab')) === 'transcript';
   const liveTalk = useQuery(api.talks.getTalk, { id: talkId });
   const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
-  const transcriptText = useQuery(
-    api.talks.getTalkTranscriptText,
-    isTranscriptTab ? { talkId } : 'skip'
-  );
   const study = useQuery(api.talkFeatures.getTalkFeature, {
     kind: 'study',
     talkId,
@@ -59,12 +56,14 @@ export function TalkEditorContainer({
         talk: liveTalk,
         transcript,
         transcriptFetch,
-        transcriptText,
         updateTranscript: {
           error: updateTranscript.error,
           save: updateTranscript.mutateAsync,
         },
       }}
+      renderTranscriptEditor={(draft) => (
+        <TalkTranscriptTextEditor {...draft} talkId={talkId} />
+      )}
       talk={talk}
       transcriptFetchControls={
         <TalkTranscriptFetch
@@ -76,4 +75,14 @@ export function TalkEditorContainer({
       }
     />
   );
+}
+
+/** The transcript text is large, so it loads only while the editor is mounted on the Transcript tab. */
+function TalkTranscriptTextEditor({
+  talkId,
+  ...delegated
+}: TalkTranscriptDraft & { talkId: TalkId }) {
+  const transcript = useQuery(api.talks.getTalkTranscriptText, { talkId });
+
+  return <TalkTranscriptEditor {...delegated} transcript={transcript} />;
 }

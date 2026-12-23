@@ -2,6 +2,7 @@
 
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerListItem } from '@/features/speakers/types';
+import type { TalkTranscriptDraft } from '@/features/talks/components/talk-transcript-editor';
 import type {
   TalkEditorLive,
   TalkEditorServerActions,
@@ -62,6 +63,8 @@ export interface TalkEditorProps extends TalkEditorServerActions {
   collections: CollectionListItem[];
   hasTranscript?: boolean;
   live: TalkEditorLive;
+  /** Renders the transcript editor, which loads the saved text when it mounts. */
+  renderTranscriptEditor: (draft: TalkTranscriptDraft) => ReactNode;
   speakers: SpeakerListItem[];
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
@@ -76,6 +79,7 @@ export function TalkEditor({
   hasTranscript = false,
   live,
   publishTalkAction,
+  renderTranscriptEditor,
   speakers,
   studyFeature,
   talk,
@@ -263,13 +267,14 @@ export function TalkEditor({
           {tabs.tab === 'study' ? <EditTalkStudyPanel study={study} /> : null}
           {tabs.tab === 'transcript' ? (
             <EditTalkTranscriptPanel
-              draft={editor.transcript.draft}
-              error={editor.transcript.error}
-              isSaving={isSaving}
-              onDraftChange={editor.transcript.handleDraftChange}
+              editor={renderTranscriptEditor({
+                draft: editor.transcript.draft,
+                error: editor.transcript.error,
+                isSaving,
+                onDraftChange: editor.transcript.handleDraftChange,
+              })}
               savedMediaUrl={talk.mediaUrl}
               transcript={live.transcript}
-              transcriptText={live.transcriptText}
             />
           ) : null}
         </div>

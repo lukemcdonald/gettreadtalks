@@ -7,6 +7,7 @@ import type { ActionResult } from '@/lib/forms/types';
 import { describe, expect, it, render, screen, waitFor, within } from '@/test';
 
 import { TalkEditor } from './talk-editor';
+import { TalkTranscriptEditor } from './talk-transcript-editor';
 
 const speakerId = 'speakers:example' as Talk['speakerId'];
 const SPEAKERS = [
@@ -148,7 +149,6 @@ function renderEditor({
         startFetch: record('startFetch', () => Promise.resolve(null)),
         startRefetch: record('startRefetch', () => Promise.resolve(null)),
       },
-      transcriptText: liveData.transcriptText,
       updateTranscript: {
         error: null,
         save: record(
@@ -165,6 +165,12 @@ function renderEditor({
         {...actions}
         collections={[]}
         live={buildLive(editorTalk)}
+        renderTranscriptEditor={(draft) => (
+          <TalkTranscriptEditor
+            {...draft}
+            transcript={liveData.transcriptText}
+          />
+        )}
         speakers={speakers}
         talk={editorTalk}
         topics={[]}

@@ -73,9 +73,6 @@ export interface TalkEditorLive {
     | FunctionReturnType<typeof api.talks.getTalkTranscript>
     | undefined;
   transcriptFetch: TalkTranscriptFetchActions;
-  transcriptText:
-    | FunctionReturnType<typeof api.talks.getTalkTranscriptText>
-    | undefined;
   updateTranscript: {
     error: Error | null;
     save: (args: { talkId: TalkId; text: string }) => Promise<unknown>;
