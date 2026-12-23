@@ -8,7 +8,12 @@ import { v } from 'convex/values';
 
 import { components, internal } from './_generated/api';
 import { getSiteUrl } from './lib/siteUrl';
-import { mcpTalk } from './model/users/validators';
+import {
+  mcpFavorites,
+  mcpFinishedTalks,
+  mcpTalkFavorited,
+  mcpTalkFinished,
+} from './model/users/validators';
 
 const tool = createTool<Id<'users'>>();
 
@@ -16,19 +21,6 @@ const talkArgs = {
   speakerSlug: v.string(),
   talkSlug: v.string(),
 };
-
-const favoritedResult = v.object({ favorited: v.boolean(), talk: mcpTalk });
-const finishedResult = v.object({ finished: v.boolean(), talk: mcpTalk });
-const favoritesResult = v.object({
-  clips: v.array(
-    v.object({ slug: v.string(), title: v.string(), url: v.string() })
-  ),
-  speakers: v.array(
-    v.object({ name: v.string(), slug: v.string(), url: v.string() })
-  ),
-  talks: v.array(mcpTalk),
-});
-const finishedTalksResult = v.object({ talks: v.array(mcpTalk) });
 
 const talkArgsDescription =
   'Takes the speaker and talk slugs from search_talks, get_talk, or a list tool.';
@@ -55,24 +47,28 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         ctx,
         args,
         user
-      ): Promise<Infer<typeof favoritedResult>> =>
+      ): Promise<Infer<typeof mcpTalkFavorited>> =>
         await ctx.runMutation(
           internal.model.users.mutations.setTalkFavoritedForMcp,
           { ...args, favorited: true, userId: user.userId }
         ),
-      returns: favoritedResult,
+      returns: mcpTalkFavorited,
       scope: 'favorites:write',
     }),
     finish_talk: tool({
       annotations: { destructiveHint: false, idempotentHint: true },
       args: talkArgs,
       description: `Mark a published talk as finished for the user. ${talkArgsDescription}`,
-      handler: async (ctx, args, user): Promise<Infer<typeof finishedResult>> =>
+      handler: async (
+        ctx,
+        args,
+        user
+      ): Promise<Infer<typeof mcpTalkFinished>> =>
         await ctx.runMutation(
           internal.model.users.mutations.setTalkFinishedForMcp,
           { ...args, finished: true, userId: user.userId }
         ),
-      returns: finishedResult,
+      returns: mcpTalkFinished,
       scope: 'finished:write',
     }),
     list_my_favorites: tool({
@@ -80,16 +76,12 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
       args: {},
       description:
         "List the user's favorite talks, speakers, and clips (up to 100 of each) with slugs and gettreadtalks.com URLs.",
-      handler: async (
-        ctx,
-        _args,
-        user
-      ): Promise<Infer<typeof favoritesResult>> =>
+      handler: async (ctx, _args, user): Promise<Infer<typeof mcpFavorites>> =>
         await ctx.runQuery(
           internal.model.users.queries.listUserFavoritesForMcp,
           { userId: user.userId }
         ),
-      returns: favoritesResult,
+      returns: mcpFavorites,
       scope: 'favorites:read',
     }),
     list_my_finished_talks: tool({
@@ -101,12 +93,12 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         ctx,
         _args,
         user
-      ): Promise<Infer<typeof finishedTalksResult>> =>
+      ): Promise<Infer<typeof mcpFinishedTalks>> =>
         await ctx.runQuery(
           internal.model.users.queries.listUserFinishedTalksForMcp,
           { userId: user.userId }
         ),
-      returns: finishedTalksResult,
+      returns: mcpFinishedTalks,
       scope: 'finished:read',
     }),
     unfavorite_talk: tool({
@@ -117,24 +109,28 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         ctx,
         args,
         user
-      ): Promise<Infer<typeof favoritedResult>> =>
+      ): Promise<Infer<typeof mcpTalkFavorited>> =>
         await ctx.runMutation(
           internal.model.users.mutations.setTalkFavoritedForMcp,
           { ...args, favorited: false, userId: user.userId }
         ),
-      returns: favoritedResult,
+      returns: mcpTalkFavorited,
       scope: 'favorites:write',
     }),
     unfinish_talk: tool({
       annotations: { destructiveHint: true, idempotentHint: true },
       args: talkArgs,
       description: `Mark a talk as not finished for the user. ${talkArgsDescription}`,
-      handler: async (ctx, args, user): Promise<Infer<typeof finishedResult>> =>
+      handler: async (
+        ctx,
+        args,
+        user
+      ): Promise<Infer<typeof mcpTalkFinished>> =>
         await ctx.runMutation(
           internal.model.users.mutations.setTalkFinishedForMcp,
           { ...args, finished: false, userId: user.userId }
         ),
-      returns: finishedResult,
+      returns: mcpTalkFinished,
       scope: 'finished:write',
     }),
   },

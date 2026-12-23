@@ -16,7 +16,7 @@ import {
   unfavoriteTalkForUser,
   unfinishTalkForUser,
 } from './helpers';
-import { mcpTalk, userRole } from './validators';
+import { mcpTalkFavorited, mcpTalkFinished, userRole } from './validators';
 
 /**
  * Add a speaker to user favorites.
@@ -328,7 +328,7 @@ export const setTalkFavoritedForMcp = internalMutation({
 
     return { favorited: args.favorited, talk: toMcpTalk({ speaker, talk }) };
   },
-  returns: v.object({ favorited: v.boolean(), talk: mcpTalk }),
+  returns: mcpTalkFavorited,
 });
 
 /**
@@ -349,5 +349,5 @@ export const setTalkFinishedForMcp = internalMutation({
 
     return { finished: args.finished, talk: toMcpTalk({ speaker, talk }) };
   },
-  returns: v.object({ finished: v.boolean(), talk: mcpTalk }),
+  returns: mcpTalkFinished,
 });

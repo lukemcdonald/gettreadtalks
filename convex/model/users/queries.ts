@@ -12,7 +12,7 @@ import {
   requireUserForMcp,
   toMcpTalk,
 } from './helpers';
-import { mcpTalk, userRole } from './validators';
+import { mcpFavorites, mcpFinishedTalks, userRole } from './validators';
 
 /**
  * Get the current authenticated user. Returns null if not authenticated.
@@ -232,15 +232,7 @@ export const listUserFavoritesForMcp = internalQuery({
       talks: talks.map((row) => toMcpTalk({ speaker: row.speaker, talk: row })),
     };
   },
-  returns: v.object({
-    clips: v.array(
-      v.object({ slug: v.string(), title: v.string(), url: v.string() })
-    ),
-    speakers: v.array(
-      v.object({ name: v.string(), slug: v.string(), url: v.string() })
-    ),
-    talks: v.array(mcpTalk),
-  }),
+  returns: mcpFavorites,
 });
 
 /**
@@ -259,5 +251,5 @@ export const listUserFinishedTalksForMcp = internalQuery({
       talks: rows.map((row) => toMcpTalk({ speaker: row.speaker, talk: row })),
     };
   },
-  returns: v.object({ talks: v.array(mcpTalk) }),
+  returns: mcpFinishedTalks,
 });
