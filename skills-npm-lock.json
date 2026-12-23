@@ -6,6 +6,16 @@
       "version": "7.1.2",
       "skillPath": "skills/ai-sdk/SKILL.md"
     },
+    "convex-mcp": {
+      "package": "@convex-dev/mcp",
+      "version": "0.1.0",
+      "skillPath": "skills/convex-mcp/SKILL.md"
+    },
+    "convex-mcp-security": {
+      "package": "@convex-dev/mcp",
+      "version": "0.1.0",
+      "skillPath": "skills/convex-mcp-security/SKILL.md"
+    },
     "fallow": {
       "package": "fallow",
       "version": "3.56.0",
