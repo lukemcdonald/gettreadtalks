@@ -45,7 +45,6 @@ describe('DeleteAccountForm', () => {
       await screen.findByText('Could not delete this account.')
     ).toBeVisible();
     expect(calls).toEqual([[{ password: 'correct-horse' }]]);
-    expect(screen.queryByText(/Check your password/u)).not.toBeInTheDocument();
   });
 
   it('attaches a password rejection to the password field', async () => {

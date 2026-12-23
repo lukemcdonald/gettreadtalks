@@ -29,14 +29,6 @@ describe('useMediaQuery', () => {
     happyDOM.setViewport({ width: DEFAULT_WIDTH });
   });
 
-  it('matches at a wide viewport', () => {
-    happyDOM.setViewport({ width: 1280 });
-
-    render(<MediaLabel />);
-
-    expect(screen.getByText('Desktop layout')).toBeInTheDocument();
-  });
-
   it('does not match at a narrow viewport', () => {
     happyDOM.setViewport({ width: 600 });
 

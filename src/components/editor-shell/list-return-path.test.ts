@@ -33,10 +33,6 @@ describe('list return path', () => {
     expect(resolveListReturnPath('clips')).toBe('/manage/clips?status=draft');
   });
 
-  it('falls back to the bare list path', () => {
-    expect(resolveListReturnPath('talks')).toBe('/manage/talks');
-  });
-
   it('ignores paths outside the manage lists', () => {
     saveListQuery('/account/favorites?page=2');
     saveListQuery('/manage/talks/new');

@@ -107,6 +107,10 @@ describe('ConsentCardView', () => {
       requestId: 'request-1',
     });
     expect(navigate).toHaveBeenCalledWith(redirectUrl);
+    // The browser is leaving, so the decision cannot be made twice.
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toBeDisabled();
+    }
   });
 
   it('denies and follows the returned redirect', async () => {

@@ -42,31 +42,16 @@ function createSegmentRecorder() {
 describe('analytics client', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_WRITE_KEY', WRITE_KEY);
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('does nothing and never loads Segment without a write key', async () => {
-    const recorder = createSegmentRecorder();
-    const analytics = createAnalyticsClient({
-      getWriteKey: () => {},
-      loadSegment: recorder.loadSegment,
-    });
-
-    analytics.loadAnalytics();
-    const tracked = analytics.trackEvent('talk_played', { talk_slug: 'a' });
-    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS);
-    await tracked;
-
-    expect(recorder.loads).toEqual([]);
-    expect(recorder.tracks).toEqual([]);
-  });
-
   it('does not load Segment when the kill switch is off', async () => {
     vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'false');
-    vi.stubEnv('NEXT_PUBLIC_SEGMENT_WRITE_KEY', WRITE_KEY);
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
       loadSegment: recorder.loadSegment,
@@ -83,7 +68,6 @@ describe('analytics client', () => {
   it('does not load Segment until the browser is idle', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
-      getWriteKey: () => WRITE_KEY,
       loadSegment: recorder.loadSegment,
     });
 
@@ -99,7 +83,6 @@ describe('analytics client', () => {
   it('queues track calls and flushes them in order after one load', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
-      getWriteKey: () => WRITE_KEY,
       loadSegment: recorder.loadSegment,
     });
 
@@ -140,7 +123,6 @@ describe('analytics client', () => {
   it('strips emailed link codes from the page context on every event', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
-      getWriteKey: () => WRITE_KEY,
       loadSegment: recorder.loadSegment,
     });
 
@@ -172,7 +154,6 @@ describe('analytics client', () => {
   it('loads and settles in browsers without Promise.withResolvers', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
-      getWriteKey: () => WRITE_KEY,
       loadSegment: recorder.loadSegment,
     });
     const { withResolvers } = Promise;

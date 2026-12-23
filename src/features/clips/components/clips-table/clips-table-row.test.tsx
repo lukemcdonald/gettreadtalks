@@ -3,6 +3,7 @@
 import type { AdminClip } from '@/features/clips/types';
 
 import { Table, TableBody } from '@/components/ui';
+import { buildClipPath } from '@/features/clips/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { describe, expect, it, render, screen } from '@/test';
 
@@ -63,6 +64,17 @@ describe('ClipsTableRow', () => {
       'href',
       buildEntityEditPath('clips', clip._id)
     );
-    expect(screen.getByRole('menuitem', { name: 'Unpublish' })).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveAttribute(
+      'href',
+      buildClipPath(clip)
+    );
+  });
+
+  it('offers no View in the row menu for a draft clip', async () => {
+    const { click } = setup(createClip({ status: 'draft' }));
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
   });
 });

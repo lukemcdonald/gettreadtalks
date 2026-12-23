@@ -9,7 +9,6 @@ import { getPageContext, sanitizePageProperties } from './page-context';
 const IDLE_LOAD_TIMEOUT_MS = 2000;
 
 interface AnalyticsClientOptions {
-  getWriteKey?: () => string | undefined;
   loadSegment: (writeKey: string) => Promise<Analytics>;
 }
 
@@ -50,10 +49,7 @@ async function resetUser(client: Analytics, nextUserId: string | null = null) {
   }
 }
 
-export function createAnalyticsClient({
-  getWriteKey = getSegmentWriteKey,
-  loadSegment,
-}: AnalyticsClientOptions) {
+export function createAnalyticsClient({ loadSegment }: AnalyticsClientOptions) {
   let clientPromise: Promise<Analytics | undefined> | undefined;
   let dispatchQueue: Promise<void> = Promise.resolve();
   let idleLoad: Promise<null> | undefined;
@@ -83,7 +79,7 @@ export function createAnalyticsClient({
   }
 
   function getClient() {
-    const writeKey = getWriteKey();
+    const writeKey = getSegmentWriteKey();
 
     if (!writeKey) {
       return Promise.resolve();

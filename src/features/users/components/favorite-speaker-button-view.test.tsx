@@ -22,29 +22,23 @@ describe('FavoriteSpeakerButtonView', () => {
     );
   }
 
-  it('favorites a speaker that is not saved yet', async () => {
-    const onToggle = vi.fn();
-    const { click } = setup({ onToggle });
-    const button = screen.getByTestId('favorite-speaker');
+  it.each([
+    { isFavorited: false, pressed: 'false' },
+    { isFavorited: true, pressed: 'true' },
+  ])(
+    'shows pressed=$pressed and toggles on click when isFavorited is $isFavorited',
+    async ({ isFavorited, pressed }) => {
+      const onToggle = vi.fn();
+      const { click } = setup({ isFavorited, onToggle });
+      const button = screen.getByTestId('favorite-speaker');
 
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(button).toHaveAttribute('aria-pressed', pressed);
 
-    await click(button);
+      await click(button);
 
-    expect(onToggle).toHaveBeenCalledTimes(1);
-  });
-
-  it('unfavorites a saved speaker', async () => {
-    const onToggle = vi.fn();
-    const { click } = setup({ isFavorited: true, onToggle });
-    const button = screen.getByTestId('favorite-speaker');
-
-    expect(button).toHaveAttribute('aria-pressed', 'true');
-
-    await click(button);
-
-    expect(onToggle).toHaveBeenCalledTimes(1);
-  });
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('disables while the change is saving', () => {
     setup({ isFavorited: true, isLoading: true });

@@ -1,8 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs } from '../../test.setup';
+import {
+  createConvexTest,
+  holdScheduledFunctions,
+  signInAs,
+} from '../../test.setup';
 import { insertClip } from '../clips/test.factory';
 import { insertCollection } from '../collections/test.factory';
 import { insertSpeaker } from '../speakers/test.factory';
@@ -342,14 +346,10 @@ const gatedFunctions: {
 describe('admin-gated content functions', () => {
   // Generation actions stop at the missing key, so the admin call never
   // reaches the AI gateway. This suite only checks who may call them.
-  beforeEach(() => {
-    // Talk writes schedule transcript fetches; fake timers keep them from running.
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    vi.stubEnv('AI_GATEWAY_API_KEY', '');
-  });
+  holdScheduledFunctions();
 
-  afterEach(() => {
-    vi.useRealTimers();
+  beforeEach(() => {
+    vi.stubEnv('AI_GATEWAY_API_KEY', '');
   });
 
   it.each(gatedFunctions)(

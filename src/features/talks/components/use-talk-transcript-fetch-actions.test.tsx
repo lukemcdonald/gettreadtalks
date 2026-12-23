@@ -11,7 +11,6 @@ import { useTalkTranscriptFetchActions } from './use-talk-transcript-fetch-actio
 
 const TALK_ID = 'talks:1' as TalkId;
 
-/** A Convex client whose every query returns `fetchRun`. */
 function createClient(fetchRun: unknown) {
   return {
     mutation: () => Promise.resolve(null),
@@ -46,16 +45,7 @@ describe('useTalkTranscriptFetchActions', () => {
     expect(result.current.isLoaded).toBe(true);
   });
 
-  it('blocks a fetch while a failed run is over budget', () => {
-    const { result } = renderActions({
-      retryAfter: Date.now() + 60_000,
-      status: 'failed',
-    });
-
-    expect(result.current.canFetch).toBe(false);
-  });
-
-  it('allows a fetch again once the retry time passes', () => {
+  it('blocks a fetch while over budget and allows it once the retry time passes', () => {
     vi.useFakeTimers();
 
     const { result } = renderActions({

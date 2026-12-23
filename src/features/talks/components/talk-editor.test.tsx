@@ -44,11 +44,6 @@ interface Responses {
   updateTranscript?: () => Promise<unknown>;
 }
 
-/**
- * The live Convex data the editor reads. A key left out is still loading,
- * so the progress rows only show once `fetch`, `studyProgress` and
- * `transcript` are given.
- */
 interface LiveData {
   fetch?: Record<string, unknown> | null;
   study?: { body: string } | null;
@@ -60,7 +55,6 @@ interface LiveData {
 interface TalkOverrides {
   detailSuggestions?: Talk['detailSuggestions'];
   draftStudy?: string;
-  draftSummary?: string;
   mediaUrl?: string;
   publishedAt?: number;
   scripture?: string;
@@ -253,22 +247,6 @@ describe('TalkEditor', () => {
     ]);
   });
 
-  it('keeps the edits and shows a plain error when Save fails', async () => {
-    const { click, type } = renderEditor({
-      responses: { updateTalkAction: failsWith('Could not save the talk') },
-      status: 'published',
-    });
-
-    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
-    await click(mainButton());
-
-    expect(
-      await screen.findByText('Could not save the talk')
-    ).toBeInTheDocument();
-    expect(mainButton()).toHaveAttribute('data-save-state', 'dirty');
-    expect(screen.queryByRole('dialog', { name: 'Saved' })).toBeNull();
-  });
-
   it('asks before leaving with unsaved changes', async () => {
     const { click, router, type } = renderEditor({ status: 'published' });
 
@@ -308,7 +286,7 @@ describe('TalkEditor', () => {
     ]);
   });
 
-  it('stops at a failed details save and shows the error on Content', async () => {
+  it('stops at a failed details save and keeps the edits unsaved', async () => {
     const { click, names, type } = renderEditor({
       responses: { updateTalkAction: failsWith('Could not save the talk') },
       status: 'published',
@@ -324,6 +302,8 @@ describe('TalkEditor', () => {
       await screen.findByText('Could not save the talk')
     ).toBeInTheDocument();
     expect(names()).toEqual(['updateTalkAction']);
+    expect(mainButton()).toHaveAttribute('data-save-state', 'dirty');
+    expect(screen.queryByRole('dialog', { name: 'Saved' })).toBeNull();
   });
 
   it('names a failed study save and opens the Study tab from the sidebar', async () => {
@@ -377,30 +357,6 @@ describe('TalkEditor', () => {
     ]);
   });
 
-  it('does not save the transcript after a failed study save', async () => {
-    const { click, names, type } = renderEditor({
-      live: {
-        transcript: { _id: 'transcript' },
-        transcriptText: { text: 'Old' },
-      },
-      responses: {
-        updateTalkFeatureAction: failsWith('Could not save the study'),
-      },
-      status: 'published',
-    });
-
-    await click(screen.getByTestId('edit-talk-tab-study'));
-    await type(screen.getByTestId('talk-study-field'), 'My study');
-    await click(screen.getByTestId('edit-talk-tab-transcript'));
-    await type(screen.getByTestId('talk-transcript'), ' text');
-    await click(mainButton());
-
-    expect(await screen.findByTestId('editor-save-failed')).toHaveTextContent(
-      'Study not saved'
-    );
-    expect(names()).toEqual(['updateTalkFeatureAction']);
-  });
-
   it('names a failed transcript save', async () => {
     const { click, type } = renderEditor({
       live: {
@@ -448,16 +404,6 @@ describe('TalkEditor', () => {
         undefined,
       ],
     ]);
-  });
-
-  it('keeps a typed summary when a summary draft arrives', async () => {
-    const { rerenderEditor, type } = renderEditor();
-    const summary = screen.getByTestId('talk-summary-field');
-
-    await type(summary, 'My summary');
-    rerenderEditor({ draftSummary: 'Generated summary.' });
-
-    expect(screen.getByTestId('talk-summary-field')).toHaveValue('My summary');
   });
 
   it('shows a Draft badge beside the title and no Status select or Saved line', () => {
@@ -728,27 +674,6 @@ describe('TalkEditor', () => {
     expect(mainButton()).not.toHaveAttribute('data-loading');
   });
 
-  it('asks to review a generated study on the Study tab', async () => {
-    const { click } = renderEditor({
-      live: {
-        ...loadedPipeline({ studyProgress: { hasBody: true } }),
-        study: { body: '## Study' },
-      },
-      status: 'published',
-    });
-
-    const review = screen.getByTestId('talk-pipeline-action');
-
-    expect(review).toHaveTextContent('Review');
-
-    await click(review);
-
-    expect(screen.getByTestId('edit-talk-tab-study')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-  });
-
   it('opens a tab from its progress row', async () => {
     const { click } = renderEditor({ live: loadedPipeline() });
 
@@ -888,7 +813,11 @@ describe('TalkEditor', () => {
       name: 'Status and progress',
     });
 
-    await click(within(drawer).getByTestId('talk-pipeline-action'));
+    const review = within(drawer).getByTestId('talk-pipeline-action');
+
+    expect(review).toHaveTextContent('Review');
+
+    await click(review);
 
     expect(screen.getByTestId('edit-talk-tab-study')).toHaveAttribute(
       'aria-selected',

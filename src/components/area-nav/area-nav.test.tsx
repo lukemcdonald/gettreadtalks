@@ -48,18 +48,6 @@ describe('AreaNav', () => {
         screen.getByRole('link', { name: 'Settings' })
       ).not.toHaveAttribute('aria-current');
     });
-
-    it('does not treat a parent path as active on a nested route', () => {
-      setup('/account/favorites', variant);
-
-      expect(screen.getByRole('link', { name: 'Favorites' })).toHaveAttribute(
-        'aria-current',
-        'page'
-      );
-      expect(
-        screen.getByRole('link', { name: 'Settings' })
-      ).not.toHaveAttribute('aria-current');
-    });
   });
 
   const TALKS_ITEMS: AreaNavItem[] = [

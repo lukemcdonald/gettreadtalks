@@ -126,27 +126,19 @@ describe('FormSheet', () => {
   });
 
   it.each([
-    { label: 'below lg', matchesLg: false, side: 'down' },
-    { label: 'at lg', matchesLg: true, side: 'right' },
-  ] as const)('opens from the $side side $label', ({ matchesLg, side }) => {
-    setup({}, undefined, matchesLg);
+    { bars: 1, label: 'below lg', matchesLg: false, side: 'down' },
+    { bars: 0, label: 'at lg', matchesLg: true, side: 'right' },
+  ] as const)(
+    'opens from the $side side with $bars drag bar $label',
+    ({ bars, matchesLg, side }) => {
+      setup({}, undefined, matchesLg);
 
-    expect(
-      screen.getByRole('dialog', { name: 'Add New Talk' })
-    ).toHaveAttribute('data-swipe-direction', side);
-  });
-
-  it('shows the drag bar on mobile', () => {
-    setup({}, undefined, false);
-
-    expect(screen.getByTestId('drawer-bar')).toBeInTheDocument();
-  });
-
-  it('hides the drag bar on desktop', () => {
-    setup({}, undefined, true);
-
-    expect(screen.queryByTestId('drawer-bar')).not.toBeInTheDocument();
-  });
+      expect(
+        screen.getByRole('dialog', { name: 'Add New Talk' })
+      ).toHaveAttribute('data-swipe-direction', side);
+      expect(screen.queryAllByTestId('drawer-bar')).toHaveLength(bars);
+    }
+  );
 
   it.each([
     { label: 'on mobile', matchesLg: false },

@@ -11,6 +11,7 @@ import { registerPassword } from '@convex-dev/auth/components/password/test';
 import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
 import { register as registerMcp } from '@convex-dev/mcp/test';
 import { convexTest } from 'convex-test';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 import { api } from './_generated/api';
 import { insertClip } from './model/clips/test.factory';
@@ -41,6 +42,17 @@ export function createConvexTest() {
 }
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
+
+/** Keeps scheduled functions, such as the transcript fetch a talk write starts, from running and reaching the network. */
+export function holdScheduledFunctions() {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
 
 /** The `code` of the newest emailed link sent to an address. */
 export async function readEmailedCode(t: ConvexTest, email: string) {
