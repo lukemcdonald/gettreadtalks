@@ -341,11 +341,7 @@ function ConsentRequest({ requestId }: { requestId: string }) {
   );
 }
 
-/**
- * Lets the signed-in user approve or deny an MCP client's access request,
- * asking for the device code first when no request id is given.
- */
-export function ConsentCard({ requestId }: { requestId: string }) {
+function ConsentFlow({ requestId }: { requestId: string }) {
   const [currentRequestId, setCurrentRequestId] = useState(requestId);
 
   if (!currentRequestId) {
@@ -353,4 +349,13 @@ export function ConsentCard({ requestId }: { requestId: string }) {
   }
 
   return <ConsentRequest requestId={currentRequestId} />;
+}
+
+/**
+ * Lets the signed-in user approve or deny an MCP client's access request,
+ * asking for the device code first when no request id is given.
+ */
+export function ConsentCard({ requestId }: { requestId: string }) {
+  // Keyed so a new request id in the URL never shows the previous request.
+  return <ConsentFlow key={requestId} requestId={requestId} />;
 }

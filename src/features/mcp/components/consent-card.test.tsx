@@ -149,6 +149,19 @@ describe('ConsentCard', () => {
     expect(screen.getByTestId('consent-code-entry')).toBeVisible();
   });
 
+  it('shows the new request when the request id changes', () => {
+    const { rerender } = renderCard(redirectRequest);
+    const allow = screen.getByRole('button', { name: 'Allow' });
+
+    authRequest.current = { ...redirectRequest, clientName: 'Other agent' };
+    rerender(<ConsentCard requestId="request-2" />);
+
+    expect(allow).not.toBeInTheDocument();
+    expect(screen.getByTestId('consent-client-name')).toHaveTextContent(
+      /Other agent/u
+    );
+  });
+
   it.each([
     ['unknown or expired', null],
     ['already used', { ...redirectRequest, status: 'approved' }],

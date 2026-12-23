@@ -52,47 +52,42 @@ export async function setUserTalkRowBySlugs(
     'by_slug',
     args.speakerSlug
   );
-  const talks = speaker
+  // Talk slugs are unique per speaker, so look within the speaker's talks.
+  const speakerTalks = speaker
     ? await ctx.db
         .query('talks')
-        .withIndex('by_slug', (q) => q.eq('slug', args.talkSlug))
-        .take(20)
+        .withIndex('by_speakerId_and_status', (q) =>
+          q.eq('speakerId', speaker._id)
+        )
+        .collect()
     : [];
-  const candidates = await Promise.all(
-    talks
-      .filter((talk) => talk.speakerId === speaker?._id)
-      .map(async (talk) => ({
-        existing: await ctx.db
-          .query(table)
-          .withIndex('by_userId_and_talkId', (q) =>
-            q.eq('userId', userId).eq('talkId', talk._id)
-          )
-          .first(),
-        talk,
-      }))
-  );
-  const published = candidates.find(
-    (candidate) => candidate.talk.status === 'published'
-  );
-  const match = present
-    ? published
-    : (candidates.find((candidate) => candidate.existing) ?? published);
+  const talk = speakerTalks.find((row) => row.slug === args.talkSlug);
+  const existing = talk
+    ? await ctx.db
+        .query(table)
+        .withIndex('by_userId_and_talkId', (q) =>
+          q.eq('userId', userId).eq('talkId', talk._id)
+        )
+        .first()
+    : null;
+  const canChange =
+    talk?.status === 'published' || (!present && existing !== null);
 
-  if (!(speaker && match)) {
+  if (!(speaker && talk && canChange)) {
     throw new ConvexError(
       `No published talk "${args.talkSlug}" by speaker "${args.speakerSlug}". Use search_talks to find talk and speaker slugs.`
     );
   }
 
-  if (present && !match.existing) {
-    await ctx.db.insert(table, { talkId: match.talk._id, userId });
+  if (present && !existing) {
+    await ctx.db.insert(table, { talkId: talk._id, userId });
   }
 
-  if (!present && match.existing) {
-    await ctx.db.delete(match.existing._id);
+  if (!present && existing) {
+    await ctx.db.delete(existing._id);
   }
 
-  return buildMcpTalk({ speaker, talk: match.talk });
+  return buildMcpTalk({ speaker, talk });
 }
 
 /**
@@ -113,8 +108,9 @@ export async function requireUserForMcp(
 }
 
 /**
- * Revoke every connected agent and API key for a user. The component lists
- * one page at a time, so keep going until none are left.
+ * Revoke every connected agent and API key for a user (the component stores
+ * both as grants). It lists one page at a time, so keep going until none are
+ * left.
  */
 export async function revokeMcpConnections(
   ctx: MutationCtx,

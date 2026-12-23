@@ -72,6 +72,52 @@ describe('user MCP server', () => {
     ).rejects.toThrow('Not signed in');
   });
 
+  it('issues a device token that acts as the user who approved it', async () => {
+    const t = createConvexTest();
+    const talkId = await seedTalk(t);
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    await t.run(async (ctx) => {
+      await ctx.db.insert('userFavoriteTalks', { talkId, userId });
+    });
+    const postForm = async (path: string, form: Record<string, string>) => {
+      const response = await t.fetch(path, {
+        body: new URLSearchParams(form).toString(),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        method: 'POST',
+      });
+      return await response.json();
+    };
+
+    const device = await postForm('/mcp/oauth/device', {
+      client_id: 'mcp-agent',
+      scope: 'favorites:read',
+    });
+    const requestId = await asUser.mutation(api.mcp.findAuthRequest, {
+      userCode: device.user_code,
+    });
+    await asUser.action(api.mcp.authorize, {
+      approve: true,
+      requestId: requestId ?? '',
+      userCode: device.user_code,
+    });
+    const token = await postForm('/mcp/oauth/token', {
+      client_id: 'mcp-agent',
+      device_code: device.device_code,
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+    });
+    const result = await callTool(t, {
+      apiKey: token.access_token,
+      name: 'list_my_favorites',
+    });
+
+    expect(result.body.result.structuredContent.talks).toMatchObject([
+      { talkSlug: talk.talkSlug },
+    ]);
+  });
+
   it("lists only the caller's favorites", async () => {
     const t = createConvexTest();
     const talkId = await seedTalk(t);
