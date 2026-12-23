@@ -1,5 +1,7 @@
 'use client';
 
+import type { api } from '@/convex/_generated/api';
+import type { FunctionReturnType } from 'convex/server';
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui';
@@ -20,8 +22,9 @@ export function EditTalkTranscriptPanel({
   isSaving: boolean;
   onDraftChange: (draft: string) => void;
   savedMediaUrl: string;
-  /** Whether the talk has a saved transcript, `undefined` while it loads. */
-  transcript: unknown;
+  transcript:
+    | FunctionReturnType<typeof api.talks.getTalkTranscript>
+    | undefined;
   transcriptText: { text: string } | null | undefined;
 }) {
   return (
@@ -47,7 +50,6 @@ export function TalkTranscriptSection({
   mediaUrl,
   savedMediaUrl,
 }: {
-  /** Fetch controls for the saved media URL, shown while it is unchanged. */
   fetchControls: ReactNode;
   mediaUrl: string;
   savedMediaUrl: string;

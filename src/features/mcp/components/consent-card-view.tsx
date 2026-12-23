@@ -422,7 +422,6 @@ export function ConsentCardView({
     );
   }
 
-  // Keyed so a new request id never shows the previous request's decision.
   return (
     <ConsentRequest
       authorize={authorize}

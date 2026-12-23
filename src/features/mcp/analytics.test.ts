@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-import { afterEach, describe, expect, it, vi } from '@/test';
+import { describe, expect, it, vi } from '@/test';
 import { server } from '@/test/msw';
 
 import { withToolTracking } from './analytics';
@@ -10,12 +10,13 @@ const SEGMENT_TRACK_URL = 'https://api.segment.io/v1/track';
 function recordSegmentTracks() {
   const bodies: Promise<unknown>[] = [];
 
-  server.use(http.post(SEGMENT_TRACK_URL, () => HttpResponse.json({})));
-  server.events.on('request:start', ({ request }) => {
-    if (request.url === SEGMENT_TRACK_URL) {
+  server.use(
+    http.post(SEGMENT_TRACK_URL, ({ request }) => {
       bodies.push(request.clone().json());
-    }
-  });
+
+      return HttpResponse.json({});
+    })
+  );
 
   return bodies;
 }
@@ -24,10 +25,6 @@ function enableSegment() {
   vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
   vi.stubEnv('SEGMENT_WRITE_KEY', 'test-server-write-key');
 }
-
-afterEach(() => {
-  server.events.removeAllListeners();
-});
 
 describe('withToolTracking', () => {
   it('sends one Segment track per call for success, tool error, and throw', async () => {

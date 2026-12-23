@@ -1,6 +1,8 @@
 'use client';
 
+import type { api } from '@/convex/_generated/api';
 import type { TalkSummaryFormData } from '@/features/talks/schemas/talk-study-form';
+import type { FunctionReturnType } from 'convex/server';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,8 +38,9 @@ export function useTalkSummaryForm({
   hasTranscriptPrefill?: boolean;
   /** The live talk, `undefined` while it loads. */
   talk: { draftSummary?: string; summary?: string } | null | undefined;
-  /** The live transcript, `undefined` while it loads. */
-  transcript: unknown;
+  transcript:
+    | FunctionReturnType<typeof api.talks.getTalkTranscript>
+    | undefined;
 }) {
   const form = useTalkSummaryEditorForm(talk ?? null);
 

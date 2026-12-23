@@ -10,12 +10,11 @@ type ShareMethod = 'clipboard' | 'share_api';
 interface ShareButtonProps {
   appearance?: 'icon' | 'label';
   onShare?: (method: ShareMethod) => void;
-  /** Opens the native share sheet. Defaults to `navigator.share` when the browser has it. */
   share?: (data: ShareData) => Promise<void>;
   title: string;
 }
 
-function resolveNativeShare() {
+function getNativeShare() {
   if (!navigator.share) {
     return;
   }
@@ -33,7 +32,7 @@ export function ShareButton({
 
   const handleShare = async () => {
     const url = window.location.href;
-    const shareLink = share ?? resolveNativeShare();
+    const shareLink = share ?? getNativeShare();
 
     if (shareLink) {
       try {

@@ -32,7 +32,6 @@ const deviceRequest = {
   userCode: 'ABCD-EFGH',
 } as AuthRequest;
 
-/** A plain async callback that resolves to `result` and records each call. */
 function buildAnswer<TArgs, TResult>(result: TResult) {
   const calls = vi.fn<(args: TArgs) => void>();
 
@@ -209,10 +208,15 @@ describe('ConsentCardView', () => {
     expect(onRequestIdChange).not.toHaveBeenCalled();
   });
 
-  it('shows the new request when the request id changes', () => {
-    const props = buildProps();
-    const { rerender } = render(<ConsentCardView {...props} />);
-    const allow = screen.getByRole('button', { name: 'Allow' });
+  it('shows the new request when the request id changes', async () => {
+    const props = buildProps({
+      authorize: buildAnswer({ redirectUrl: null }).respond,
+    });
+    const { click, rerender } = render(<ConsentCardView {...props} />);
+
+    await click(screen.getByRole('button', { name: 'Allow' }));
+
+    expect(await screen.findByTestId('consent-done')).toBeVisible();
 
     rerender(
       <ConsentCardView
@@ -222,7 +226,7 @@ describe('ConsentCardView', () => {
       />
     );
 
-    expect(allow).not.toBeInTheDocument();
+    expect(screen.queryByTestId('consent-done')).not.toBeInTheDocument();
     expect(screen.getByTestId('consent-client-name')).toHaveTextContent(
       /Other agent/u
     );

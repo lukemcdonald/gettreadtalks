@@ -22,7 +22,6 @@ async function toRecordedRequest(request: Request): Promise<RecordedRequest> {
   };
 }
 
-/** Answers the transcripts API with `respond` and records every request it gets. */
 export function serveTranscriptsApi(
   respond: (body: unknown) => Response
 ): RecordedRequest[] {
@@ -41,7 +40,6 @@ export function serveTranscriptsApi(
   return requests;
 }
 
-/** Answers GET requests for a ministry page and records every request it gets. */
 export function serveMinistryPage(
   url: string,
   respond: () => Response | Promise<Response>
@@ -83,7 +81,6 @@ interface AiGatewayRequestBody {
   };
 }
 
-/** Summary and details ask for JSON with their own schema; study asks for plain text. */
 function toAiGatewayKind(body: AiGatewayRequestBody): AiGatewayKind {
   const properties = body.responseFormat?.schema?.properties ?? {};
 
@@ -115,7 +112,6 @@ interface AiGatewayRequest extends RecordedRequest {
   kind: AiGatewayKind;
 }
 
-/** Answers the Vercel AI Gateway by request kind and records every request it gets. A kind with no reply is left unhandled. */
 export function serveAiGateway(replies: AiGatewayReplies): AiGatewayRequest[] {
   const requests: AiGatewayRequest[] = [];
 

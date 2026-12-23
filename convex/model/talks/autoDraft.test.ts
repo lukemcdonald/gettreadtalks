@@ -35,7 +35,6 @@ const GATEWAY_REPLIES = {
   summary: { flags: [], summary: GENERATED_SUMMARY },
 } satisfies AiGatewayReplies;
 
-/** A transcripts API reply as the service sends it over the wire. */
 interface ApiReply {
   body: Record<string, unknown>;
   status: number;
@@ -83,7 +82,6 @@ function toProcessingReply(): ApiReply {
   };
 }
 
-/** Answers the transcripts API with each reply in turn, repeating the last. */
 function replyWith(...replies: ApiReply[]) {
   return serveTranscriptsApi(() => {
     const { body, status } = (replies.length > 1
@@ -144,7 +142,6 @@ async function loadDraft(t: ConvexTest, talkId: Id<'talks'>) {
   }));
 }
 
-/** Serves a successful transcript and generations; a test overrides either with its own handler. */
 async function withDraftNetwork(
   run: (seed: Awaited<ReturnType<typeof seedAdmin>>) => Promise<void>
 ) {

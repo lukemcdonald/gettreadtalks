@@ -30,7 +30,6 @@ function refreshLists() {
   });
 }
 
-/** Wires the browser model context, Convex, the router, and auth into `WebMcpTools`. */
 export function SiteWebMcpTools() {
   const convex = useConvex();
   const router = useRouter();

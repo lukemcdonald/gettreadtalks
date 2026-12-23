@@ -3,6 +3,8 @@ import type { ConvexReactClient } from 'convex/react';
 
 import { vi } from 'vitest';
 
+// Loads the lazily imported tools up front so no test pays for the cold import.
+import '@/features/webmcp/tools';
 import { reportUnexpectedError } from '@/services/errors';
 import { describe, expect, it, render, waitFor } from '@/test';
 

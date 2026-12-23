@@ -5,11 +5,6 @@ import type { WebMCP } from 'webmcp-types';
 
 import { useEffect } from 'react';
 
-import {
-  createSearchTalks,
-  registerSignedInWebMcpTools,
-  registerWebMcpTools,
-} from '@/features/webmcp/tools';
 import { reportUnexpectedError } from '@/services/errors';
 
 export interface WebMcpToolsProps {
@@ -21,13 +16,24 @@ export interface WebMcpToolsProps {
   signedIn: boolean;
 }
 
-/** Reports a failed registration unless the effect was already torn down. */
+function loadWebMcpTools() {
+  return import('@/features/webmcp/tools');
+}
+
 async function runRegistration(
-  register: () => Promise<void>,
+  register: (
+    tools: Awaited<ReturnType<typeof loadWebMcpTools>>
+  ) => Promise<void>,
   signal: AbortSignal
 ) {
   try {
-    await register();
+    const tools = await loadWebMcpTools();
+
+    if (signal.aborted) {
+      return;
+    }
+
+    await register(tools);
   } catch (error) {
     if (!signal.aborted) {
       reportUnexpectedError(error, { tags: { feature: 'webmcp' } });
@@ -35,7 +41,6 @@ async function runRegistration(
   }
 }
 
-/** Registers the WebMCP tools on `modelContext`; signed-in tools follow `signedIn`. */
 export function WebMcpTools({
   modelContext,
   mutate,
@@ -52,12 +57,12 @@ export function WebMcpTools({
     const controller = new AbortController();
 
     void runRegistration(
-      () =>
-        registerWebMcpTools({
+      (tools) =>
+        tools.registerWebMcpTools({
           document: { modelContext },
           navigate,
           origin: window.location.origin,
-          searchTalks: createSearchTalks(query),
+          searchTalks: tools.createSearchTalks(query),
           signal: controller.signal,
         }),
       controller.signal
@@ -76,8 +81,8 @@ export function WebMcpTools({
     const controller = new AbortController();
 
     void runRegistration(
-      () =>
-        registerSignedInWebMcpTools({
+      (tools) =>
+        tools.registerSignedInWebMcpTools({
           document: { modelContext },
           mutate,
           origin: window.location.origin,

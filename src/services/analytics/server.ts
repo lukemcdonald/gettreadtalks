@@ -19,7 +19,6 @@ interface ServerTrackPayload<E extends keyof EventMap = keyof EventMap> {
   userId?: string;
 }
 
-/** Returns the server write key only when Segment is enabled. */
 function getSegmentWriteKey() {
   const writeKey = process.env.SEGMENT_WRITE_KEY;
 

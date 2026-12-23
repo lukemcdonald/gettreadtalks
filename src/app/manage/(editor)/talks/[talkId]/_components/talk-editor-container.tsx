@@ -12,7 +12,6 @@ import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-t
 import { getEditTalkTab } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
-/** Wires the talk editor to its live Convex reads and writes. */
 export function TalkEditorContainer({
   talk,
   ...delegated

@@ -82,7 +82,6 @@ export type TalkTranscriptFetchActions = ReturnType<
   typeof useTalkTranscriptFetchActions
 >;
 
-/** Start and Cancel for a generation run, with each one's last error. */
 export interface TalkGenerationControls {
   cancel: () => void;
   cancelError: Error | null;
@@ -91,11 +90,6 @@ export interface TalkGenerationControls {
   startError: Error | null;
 }
 
-/**
- * The talk's transcript, summary, study and details progress from its live
- * data, with the one step that needs the admin next and Generate and Cancel.
- * `null` until the data loads.
- */
 export function getTalkPipeline({
   generation,
   isStudyReviewed,

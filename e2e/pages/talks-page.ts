@@ -38,7 +38,6 @@ export class TalksPage {
     this.talkHeading = page.getByRole('heading', { level: 1 });
   }
 
-  /** Starts from an unfavorited talk, whatever an earlier run left behind. */
   async clearFavorite() {
     if ((await this.favorite.getAttribute('aria-pressed')) === 'true') {
       await this.toggleFavorite();

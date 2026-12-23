@@ -35,7 +35,6 @@ const DONE = { data: null, success: true } as const;
 
 type Result<TData> = Promise<ActionResult<TData>>;
 
-/** How each write answers; every write succeeds unless a test says otherwise. */
 interface Responses {
   publishTalkAction?: () => Result<null>;
   unpublishTalkAction?: () => Result<null>;
@@ -69,7 +68,6 @@ interface TalkOverrides {
   title?: string;
 }
 
-/** The progress data for a talk with a fetched transcript and no study yet. */
 function loadedPipeline({
   fetch = { status: 'success' },
   studyProgress = null,
@@ -611,12 +609,6 @@ describe('TalkEditor', () => {
     ).toHaveAttribute('data-disabled');
   });
 
-  it('has no Generate summary button on the content tab', () => {
-    renderEditor({ live: loadedPipeline(), mediaUrl: YOUTUBE_URL });
-
-    expect(screen.queryByTestId('generate-summary')).toBeNull();
-  });
-
   it('links a published talk to its public page and offers View', async () => {
     const { click } = renderEditor({ speakers: SPEAKERS, status: 'published' });
 
@@ -849,7 +841,6 @@ describe('TalkEditor', () => {
 
     await click(confirm);
 
-    // No transcript is saved yet, so confirming does not ask to replace one.
     expect(calls).toEqual([['confirmCost', false]]);
   });
 

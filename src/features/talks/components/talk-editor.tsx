@@ -66,7 +66,6 @@ export interface TalkEditorProps extends TalkEditorServerActions {
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
   topics: TopicListItem[];
-  /** Transcript fetch controls for the saved media URL, shown in the sidebar. */
   transcriptFetchControls: ReactNode;
 }
 

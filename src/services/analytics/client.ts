@@ -9,8 +9,7 @@ import { getPageContext, sanitizePageProperties } from './page-context';
 const IDLE_LOAD_TIMEOUT_MS = 2000;
 
 interface AnalyticsClientOptions {
-  /** Returns the write key only when Segment is enabled. */
-  getWriteKey: () => string | undefined;
+  getWriteKey?: () => string | undefined;
   loadSegment: (writeKey: string) => Promise<Analytics>;
 }
 
@@ -52,11 +51,12 @@ async function resetUser(client: Analytics, nextUserId: string | null = null) {
 }
 
 export function createAnalyticsClient({
-  getWriteKey,
+  getWriteKey = getSegmentWriteKey,
   loadSegment,
 }: AnalyticsClientOptions) {
   let clientPromise: Promise<Analytics | undefined> | undefined;
   let dispatchQueue: Promise<void> = Promise.resolve();
+  let idleLoad: Promise<null> | undefined;
   let lastIdentifyKey: string | undefined;
 
   async function loadClient(writeKey: string) {
@@ -90,7 +90,8 @@ export function createAnalyticsClient({
     }
 
     if (!clientPromise) {
-      clientPromise = waitForIdle().then(() => loadClient(writeKey));
+      idleLoad ??= waitForIdle();
+      clientPromise = idleLoad.then(() => loadClient(writeKey));
     }
 
     return clientPromise;
@@ -178,10 +179,7 @@ export function createAnalyticsClient({
 }
 
 export const { identify, loadAnalytics, page, reset, trackEvent } =
-  createAnalyticsClient({
-    getWriteKey: getSegmentWriteKey,
-    loadSegment: loadSegmentBrowser,
-  });
+  createAnalyticsClient({ loadSegment: loadSegmentBrowser });
 
 export async function waitForAnalytics(event: Promise<void>) {
   let timer: ReturnType<typeof setTimeout> | undefined;

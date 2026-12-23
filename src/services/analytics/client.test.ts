@@ -64,6 +64,22 @@ describe('analytics client', () => {
     expect(recorder.tracks).toEqual([]);
   });
 
+  it('does not load Segment when the kill switch is off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'false');
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_WRITE_KEY', WRITE_KEY);
+    const recorder = createSegmentRecorder();
+    const analytics = createAnalyticsClient({
+      loadSegment: recorder.loadSegment,
+    });
+
+    const tracked = analytics.trackEvent('talk_played', { talk_slug: 'a' });
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS);
+    await tracked;
+
+    expect(recorder.loads).toEqual([]);
+    expect(recorder.tracks).toEqual([]);
+  });
+
   it('does not load Segment until the browser is idle', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
