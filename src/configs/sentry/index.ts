@@ -14,7 +14,7 @@ const SENSITIVE_KEY_DENY = ['-ip', '-user', 'forwarded', 'remote-', 'via'];
 
 export const baseSentryConfig = {
   dataCollection: {
-    // Better Auth session cookie.
+    // Auth session and refresh token cookies.
     cookies: false,
     // Server action inputs/results (sign-in and account forms).
     httpBodies: [],

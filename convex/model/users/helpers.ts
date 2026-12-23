@@ -31,7 +31,7 @@ export async function listUserFavoriteClips(
   ctx: QueryCtx,
   args: {
     limit: number;
-    userId: string;
+    userId: Id<'users'>;
   }
 ) {
   const rows = await ctx.db
@@ -61,7 +61,7 @@ export async function listUserFavoriteSpeakers(
   ctx: QueryCtx,
   args: {
     limit: number;
-    userId: string;
+    userId: Id<'users'>;
   }
 ) {
   const rows = await ctx.db
@@ -90,7 +90,7 @@ export async function listUserFavoriteTalks(
   ctx: QueryCtx,
   args: {
     limit: number;
-    userId: string;
+    userId: Id<'users'>;
   }
 ) {
   const rows = await ctx.db
@@ -125,7 +125,7 @@ export async function listUserFinishedTalks(
   ctx: QueryCtx,
   args: {
     limit: number;
-    userId: string;
+    userId: Id<'users'>;
   }
 ) {
   const rows = await ctx.db
@@ -161,7 +161,7 @@ export async function listUserFinishedTalks(
  */
 export async function destroyUserOwnedRows(
   ctx: MutationCtx,
-  args: { userId: string }
+  args: { userId: Id<'users'> }
 ) {
   const [clips, speakers, talks, finished] = await Promise.all([
     ctx.db

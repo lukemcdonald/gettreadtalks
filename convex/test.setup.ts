@@ -12,7 +12,6 @@ import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
 import { convexTest } from 'convex-test';
 
 import { api } from './_generated/api';
-import betterAuthSchema from './betterAuth/schema';
 import { insertClip } from './model/clips/test.factory';
 import { insertCollection } from './model/collections/test.factory';
 import { insertSpeaker } from './model/speakers/test.factory';
@@ -25,12 +24,6 @@ const modules = import.meta.glob([
   '!./**/*.d.ts',
   '!./**/*.factory.ts',
   '!./**/*.test.ts',
-  '!./betterAuth/**',
-]);
-
-const betterAuthModules = import.meta.glob([
-  './betterAuth/**/*.ts',
-  '!./betterAuth/**/*.d.ts',
 ]);
 
 export const TEST_PASSWORD = 'correct-horse-battery';
@@ -41,7 +34,6 @@ export function createConvexTest() {
   registerEmail(t);
   registerPassword(t);
   registerResendStub(t);
-  t.registerComponent('betterAuth', betterAuthSchema, betterAuthModules);
 
   return t;
 }
