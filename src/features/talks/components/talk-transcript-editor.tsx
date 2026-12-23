@@ -3,7 +3,6 @@
 import { Textarea } from '@/components/ui';
 import { formatErrorMessage } from '@/services/errors';
 
-/** The unsaved transcript draft, held by the editor; the editor's Save writes it. */
 export interface TalkTranscriptDraft {
   draft: string | undefined;
   error: Error | null;
@@ -11,7 +10,6 @@ export interface TalkTranscriptDraft {
   onDraftChange: (draft: string) => void;
 }
 
-/** Transcript text with the editor's unsaved draft. */
 export function TalkTranscriptEditor({
   draft,
   error,
@@ -19,7 +17,6 @@ export function TalkTranscriptEditor({
   onDraftChange,
   transcript,
 }: TalkTranscriptDraft & {
-  /** The saved transcript text, `undefined` while it loads. */
   transcript: { text: string } | null | undefined;
 }) {
   const transcriptLoaded = transcript !== undefined;

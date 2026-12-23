@@ -33,7 +33,6 @@ interface Fixtures {
   speakersPage: SpeakersPage;
   talksPage: TalksPage;
   topicsPage: TopicsPage;
-  /** E2E user credentials. Skips the test when they are not set. */
   user: { email: string; password: string };
 }
 

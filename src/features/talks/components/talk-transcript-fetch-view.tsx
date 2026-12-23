@@ -57,10 +57,8 @@ function RefetchTranscriptDialog({
 }
 
 interface TalkTranscriptFetchViewProps {
-  /** False while a fetch is running, cooling down, or unsupported. */
   canFetch: boolean;
   error: Error | null;
-  /** The latest fetch run, or `null` when none has started. */
   fetch: TranscriptFetch | null;
   hasTranscript: boolean;
   mediaUrl: string;

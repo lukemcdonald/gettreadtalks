@@ -12,7 +12,6 @@ export function EditTalkTranscriptPanel({
   savedMediaUrl,
   transcript,
 }: {
-  /** The transcript editor, mounted only when there is a transcript or a source to fetch one from. */
   editor: ReactNode;
   savedMediaUrl: string;
   transcript:

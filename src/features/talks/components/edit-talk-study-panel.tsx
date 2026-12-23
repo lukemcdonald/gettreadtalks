@@ -159,7 +159,6 @@ export function useTalkStudyPanelForm({
   liveFeature,
 }: {
   initialFeature?: TalkFeature | null;
-  /** The live study, `undefined` while it loads. */
   liveFeature: TalkFeature | null | undefined;
 }) {
   const feature = liveFeature === undefined ? initialFeature : liveFeature;

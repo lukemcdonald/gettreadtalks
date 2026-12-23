@@ -52,7 +52,6 @@ export const TALK_EDITOR_PART_TAB = {
 
 export type TalkEditorPart = keyof typeof TALK_EDITOR_PART_TAB;
 
-/** The server actions the talk editor writes through. */
 export interface TalkEditorServerActions {
   destroyTalkAction: typeof destroyTalkAction;
   publishTalkAction: typeof publishTalkAction;
@@ -61,7 +60,6 @@ export interface TalkEditorServerActions {
   updateTalkFeatureAction: typeof updateTalkFeatureAction;
 }
 
-/** The talk's live Convex data and writes. Each read is `undefined` while it loads. */
 export interface TalkEditorLive {
   generation: TalkGenerationControls;
   study: TalkFeature | null | undefined;

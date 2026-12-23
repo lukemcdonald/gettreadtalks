@@ -48,10 +48,6 @@ type Decision = 'allow' | 'deny';
 
 const RETRY_MESSAGE = 'That did not go through. Please try again.';
 
-/**
- * Where the browser goes after a decision. Only https shows a bare host; any
- * other scheme is named so a custom app link cannot pose as a website.
- */
 function formatRedirectTarget(redirectUri: string) {
   try {
     const url = new URL(redirectUri);
@@ -163,7 +159,6 @@ function ConsentForm({
       setError(RETRY_MESSAGE);
     }
 
-    // Only reached on failure; a redirect keeps the buttons disabled while the browser leaves.
     setDeciding(null);
     onDeciding(false);
   }
@@ -250,10 +245,6 @@ function ConsentForm({
   );
 }
 
-/**
- * Asks for the code a device-flow agent shows when the page opens without a
- * request id, as it does from the bare verification link.
- */
 function ConsentCodeEntry({
   findAuthRequest,
   onFound,
@@ -342,8 +333,6 @@ function ConsentRequest({
   requestId: string;
 }) {
   const [decided, setDecided] = useState<Decision | null>(null);
-  // Held while a decision is in flight, so the live status flipping away
-  // from pending does not swap the form for the invalid message.
   const [heldRequest, setHeldRequest] = useState<AuthRequest | null>(null);
 
   if (decided) {
@@ -396,15 +385,10 @@ interface ConsentCardViewProps {
   findAuthRequest: FindAuthRequest;
   navigate: (url: string) => void;
   onRequestIdChange: (requestId: string) => void;
-  /** The live request for `requestId`: `undefined` while loading, `null` when unknown. */
   request: AuthRequest | null | undefined;
   requestId: string;
 }
 
-/**
- * Lets the signed-in user approve or deny an MCP client's access request,
- * asking for the device code first when no request id is given.
- */
 export function ConsentCardView({
   authorize,
   findAuthRequest,

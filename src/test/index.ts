@@ -35,10 +35,6 @@ export type RenderOptions = Omit<RtlRenderOptions, 'wrapper'> &
 
 export type TestProps<T> = Partial<T> & Record<`data-${string}`, string>;
 
-/**
- * Renders under Next's real router contexts and the real toast provider.
- * `router` holds the `vi.fn()` methods `useRouter()` returns.
- */
 export function render(
   ui: ReactElement,
   {

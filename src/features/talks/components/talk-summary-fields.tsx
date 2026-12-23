@@ -36,7 +36,6 @@ export function useTalkSummaryForm({
   transcript,
 }: {
   hasTranscriptPrefill?: boolean;
-  /** The live talk, `undefined` while it loads. */
   talk: { draftSummary?: string; summary?: string } | null | undefined;
   transcript:
     | FunctionReturnType<typeof api.talks.getTalkTranscript>
