@@ -4,13 +4,15 @@ import { beforeEach, describe, expect, it, render, screen } from '@/test';
 
 import { ConsentCard } from './consent-card';
 
-const { authorize, authRequest } = vi.hoisted(() => ({
+const { authorize, authRequest, findAuthRequest } = vi.hoisted(() => ({
   authorize: vi.fn(),
   authRequest: { current: undefined as unknown },
+  findAuthRequest: vi.fn(),
 }));
 
 vi.mock('convex/react', () => ({
   useAction: () => authorize,
+  useMutation: () => findAuthRequest,
   useQuery: () => authRequest.current,
 }));
 
@@ -30,15 +32,23 @@ const redirectRequest = {
   status: 'pending',
 };
 
-function renderCard(request: unknown) {
+const deviceRequest = {
+  ...redirectRequest,
+  kind: 'device',
+  redirectUri: undefined,
+  userCode: 'ABCD-EFGH',
+};
+
+function renderCard(request: unknown, requestId = 'request-1') {
   authRequest.current = request;
 
-  return render(<ConsentCard requestId="request-1" />);
+  return render(<ConsentCard requestId={requestId} />);
 }
 
 describe('ConsentCard', () => {
   beforeEach(() => {
     authorize.mockReset();
+    findAuthRequest.mockReset();
   });
 
   it('lists the requested scopes and labels the client name as unverified', () => {
@@ -85,12 +95,7 @@ describe('ConsentCard', () => {
 
   it('keeps a device request from being approved until the code is confirmed', async () => {
     authorize.mockResolvedValue({ redirectUrl: null });
-    const { click } = renderCard({
-      ...redirectRequest,
-      kind: 'device',
-      redirectUri: undefined,
-      userCode: 'ABCD-EFGH',
-    });
+    const { click } = renderCard(deviceRequest);
     const allow = screen.getByRole('button', { name: 'Allow' });
 
     expect(screen.getByText('ABCD-EFGH')).toBeVisible();
@@ -104,7 +109,44 @@ describe('ConsentCard', () => {
       requestId: 'request-1',
       userCode: 'ABCD-EFGH',
     });
-    expect(await screen.findByText(/go back to your agent/iu)).toBeVisible();
+    expect(await screen.findByTestId('consent-done')).toBeVisible();
+  });
+
+  it('keeps the done message after the live request stops being pending', async () => {
+    const pending = Promise.withResolvers<{ redirectUrl: null }>();
+    authorize.mockReturnValue(pending.promise);
+    const { click, rerender } = renderCard(deviceRequest);
+
+    await click(screen.getByRole('checkbox'));
+    await click(screen.getByRole('button', { name: 'Allow' }));
+    authRequest.current = { ...deviceRequest, status: 'approved' };
+    rerender(<ConsentCard requestId="request-1" />);
+
+    expect(screen.queryByTestId('consent-invalid')).not.toBeInTheDocument();
+    pending.resolve({ redirectUrl: null });
+    expect(await screen.findByTestId('consent-done')).toBeVisible();
+  });
+
+  it('finds a device request by the code when the page has no request id', async () => {
+    findAuthRequest.mockResolvedValue('request-2');
+    const { click, type } = renderCard(deviceRequest, '');
+
+    await type(screen.getByRole('textbox', { name: 'Code' }), ' abcd-efgh ');
+    await click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(findAuthRequest).toHaveBeenCalledWith({ userCode: 'ABCD-EFGH' });
+    expect(await screen.findByText('ABCD-EFGH')).toBeVisible();
+  });
+
+  it('says so when no request matches the code', async () => {
+    findAuthRequest.mockResolvedValue(null);
+    const { click, type } = renderCard(undefined, '');
+
+    await type(screen.getByRole('textbox', { name: 'Code' }), 'WXYZ-1234');
+    await click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByTestId('consent-code-entry')).toBeVisible();
   });
 
   it.each([
@@ -115,7 +157,7 @@ describe('ConsentCard', () => {
     (_label, request) => {
       renderCard(request);
 
-      expect(screen.getByText(/no longer valid/iu)).toBeVisible();
+      expect(screen.getByTestId('consent-invalid')).toBeVisible();
       expect(
         screen.queryByRole('button', { name: 'Allow' })
       ).not.toBeInTheDocument();

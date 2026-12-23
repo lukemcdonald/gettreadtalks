@@ -13,7 +13,7 @@ import {
   mcpFinishedTalks,
   mcpTalkFavorited,
   mcpTalkFinished,
-} from './model/users/validators';
+} from './model/users/mcp/validators';
 
 const tool = createTool<Id<'users'>>();
 
@@ -49,7 +49,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         user
       ): Promise<Infer<typeof mcpTalkFavorited>> =>
         await ctx.runMutation(
-          internal.model.users.mutations.setTalkFavoritedForMcp,
+          internal.model.users.mcp.mutations.setTalkFavoritedForMcp,
           { ...args, favorited: true, userId: user.userId }
         ),
       returns: mcpTalkFavorited,
@@ -65,7 +65,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         user
       ): Promise<Infer<typeof mcpTalkFinished>> =>
         await ctx.runMutation(
-          internal.model.users.mutations.setTalkFinishedForMcp,
+          internal.model.users.mcp.mutations.setTalkFinishedForMcp,
           { ...args, finished: true, userId: user.userId }
         ),
       returns: mcpTalkFinished,
@@ -78,7 +78,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         "List the user's favorite talks, speakers, and clips (up to 100 of each) with slugs and gettreadtalks.com URLs.",
       handler: async (ctx, _args, user): Promise<Infer<typeof mcpFavorites>> =>
         await ctx.runQuery(
-          internal.model.users.queries.listUserFavoritesForMcp,
+          internal.model.users.mcp.queries.listUserFavoritesForMcp,
           { userId: user.userId }
         ),
       returns: mcpFavorites,
@@ -95,7 +95,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         user
       ): Promise<Infer<typeof mcpFinishedTalks>> =>
         await ctx.runQuery(
-          internal.model.users.queries.listUserFinishedTalksForMcp,
+          internal.model.users.mcp.queries.listUserFinishedTalksForMcp,
           { userId: user.userId }
         ),
       returns: mcpFinishedTalks,
@@ -111,7 +111,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         user
       ): Promise<Infer<typeof mcpTalkFavorited>> =>
         await ctx.runMutation(
-          internal.model.users.mutations.setTalkFavoritedForMcp,
+          internal.model.users.mcp.mutations.setTalkFavoritedForMcp,
           { ...args, favorited: false, userId: user.userId }
         ),
       returns: mcpTalkFavorited,
@@ -127,7 +127,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         user
       ): Promise<Infer<typeof mcpTalkFinished>> =>
         await ctx.runMutation(
-          internal.model.users.mutations.setTalkFinishedForMcp,
+          internal.model.users.mcp.mutations.setTalkFinishedForMcp,
           { ...args, finished: false, userId: user.userId }
         ),
       returns: mcpTalkFinished,

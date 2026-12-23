@@ -209,6 +209,56 @@ describe('user MCP server', () => {
     expect(result.body.result.content[0].text).toContain('search_talks');
   });
 
+  it('refuses to favorite a draft talk', async () => {
+    const t = createConvexTest();
+    const talkId = await seedTalk(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(talkId, { status: 'draft' });
+    });
+    const { userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+
+    const result = await callTool(t, {
+      apiKey: await createApiKey(t, { userId }),
+      name: 'favorite_talk',
+      toolArgs: talk,
+    });
+
+    expect(result.body.result.isError).toBe(true);
+    const favorites = await t.run(
+      async (ctx) => await ctx.db.query('userFavoriteTalks').collect()
+    );
+    expect(favorites).toEqual([]);
+  });
+
+  it('removes a favorite after its talk is unpublished', async () => {
+    const t = createConvexTest();
+    const talkId = await seedTalk(t);
+    const { userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const apiKey = await createApiKey(t, { userId });
+
+    await callTool(t, { apiKey, name: 'favorite_talk', toolArgs: talk });
+    await t.run(async (ctx) => {
+      await ctx.db.patch(talkId, { status: 'draft' });
+    });
+    const result = await callTool(t, {
+      apiKey,
+      name: 'unfavorite_talk',
+      toolArgs: talk,
+    });
+
+    expect(result.body.result.isError).toBeFalsy();
+    const favorites = await t.run(
+      async (ctx) => await ctx.db.query('userFavoriteTalks').collect()
+    );
+    expect(favorites).toEqual([]);
+  });
+
   it('rejects a token issued before the account was deleted', async () => {
     const t = createConvexTest();
     const { asUser, userId } = await signInAs(t, {

@@ -8,15 +8,11 @@ import {
   destroyUserOwnedRows,
   favoriteTalkForUser,
   finishTalkForUser,
-  loadPublishedTalkBySlugs,
-  requireUserForMcp,
-  revokeMcpConnections,
-  setUserTalkRow,
-  toMcpTalk,
   unfavoriteTalkForUser,
   unfinishTalkForUser,
 } from './helpers';
-import { mcpTalkFavorited, mcpTalkFinished, userRole } from './validators';
+import { revokeMcpConnections } from './mcp/helpers';
+import { userRole } from './validators';
 
 /**
  * Add a speaker to user favorites.
@@ -301,53 +297,4 @@ export const onSignIn = internalMutation({
     return null;
   },
   returns: v.null(),
-});
-
-const mcpTalkSlugs = {
-  speakerSlug: v.string(),
-  talkSlug: v.string(),
-  userId: v.id('users'),
-};
-
-/**
- * Favorite or unfavorite a published talk for the user MCP tools. Repeating
- * a call leaves one favorite or none.
- */
-export const setTalkFavoritedForMcp = internalMutation({
-  args: { ...mcpTalkSlugs, favorited: v.boolean() },
-  handler: async (ctx, args) => {
-    await requireUserForMcp(ctx, { userId: args.userId });
-    const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
-
-    await setUserTalkRow(ctx, {
-      present: args.favorited,
-      table: 'userFavoriteTalks',
-      talkId: talk._id,
-      userId: args.userId,
-    });
-
-    return { favorited: args.favorited, talk: toMcpTalk({ speaker, talk }) };
-  },
-  returns: mcpTalkFavorited,
-});
-
-/**
- * Mark or unmark a published talk as finished for the user MCP tools.
- */
-export const setTalkFinishedForMcp = internalMutation({
-  args: { ...mcpTalkSlugs, finished: v.boolean() },
-  handler: async (ctx, args) => {
-    await requireUserForMcp(ctx, { userId: args.userId });
-    const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
-
-    await setUserTalkRow(ctx, {
-      present: args.finished,
-      table: 'userFinishedTalks',
-      talkId: talk._id,
-      userId: args.userId,
-    });
-
-    return { finished: args.finished, talk: toMcpTalk({ speaker, talk }) };
-  },
-  returns: mcpTalkFinished,
 });
