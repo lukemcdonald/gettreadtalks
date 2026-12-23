@@ -7,6 +7,8 @@ import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
 const MCP_URL = buildAbsoluteUrl('/mcp');
+// Convex serves HTTP actions on the deployment's .convex.site origin.
+const ACCOUNT_MCP_URL = `${(process.env.NEXT_PUBLIC_CONVEX_URL ?? '').replace(/\.convex\.cloud\/?$/u, '.convex.site')}/mcp`;
 const PAGE_DESCRIPTION =
   'Connect Claude, ChatGPT, or Cursor to search talks, speakers, topics, collections, and clips.';
 const PAGE_TITLE = 'Ask AI about TREAD talks';
@@ -75,6 +77,25 @@ const TOOL_GROUPS = [
   },
 ] as const;
 
+const ACCOUNT_TOOLS = [
+  {
+    name: 'list_my_favorites',
+    summary: 'Your favorite talks, speakers, and clips.',
+  },
+  {
+    name: 'list_my_finished_talks',
+    summary: 'Talks you have finished, newest first.',
+  },
+  {
+    name: 'favorite_talk / unfavorite_talk',
+    summary: 'Add or remove a favorite talk.',
+  },
+  {
+    name: 'finish_talk / unfinish_talk',
+    summary: 'Mark a talk finished or not finished.',
+  },
+] as const;
+
 export const metadata: Metadata = buildPageMetadata({
   canonical: '/ai',
   description: PAGE_DESCRIPTION,
@@ -123,6 +144,29 @@ function AiPageContent() {
             </ul>
           </div>
         ))}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          Your favorites and finished talks
+        </h2>
+        <p className="text-sm">
+          A second server lets an agent read and change your own favorites and
+          finished talks. Add it as another custom connector. Your agent opens a
+          TREAD Talks page where you sign in and choose what it may do.
+        </p>
+        <CodeBlock
+          code={ACCOUNT_MCP_URL}
+          copyLabel="Copy account MCP URL"
+          copyTestId="copy-account-mcp-url"
+        />
+        <ul className="list-none space-y-1 pl-0 text-sm">
+          {ACCOUNT_TOOLS.map((tool) => (
+            <li key={tool.name}>
+              <code>{tool.name}</code> {tool.summary}
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );
