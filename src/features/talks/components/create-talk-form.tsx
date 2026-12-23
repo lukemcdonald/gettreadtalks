@@ -2,6 +2,7 @@
 
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerListItem } from '@/features/speakers/types';
+import type { createTalkAction as CreateTalkAction } from '@/features/talks/actions/create-talk';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TalkId } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
@@ -12,7 +13,6 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
-import { createTalkAction } from '@/features/talks/actions/create-talk';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
 import {
   getTalkCreateFormValues,
@@ -24,10 +24,12 @@ import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
 export function CreateTalkForm({
   collections,
+  createTalkAction,
   speakers,
   topics,
 }: {
   collections: CollectionListItem[];
+  createTalkAction: typeof CreateTalkAction;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];
 }) {

@@ -1,35 +1,42 @@
 /// <reference types="vitest/globals" />
 
+import type { ActionResult } from '@/lib/forms/types';
+
 import { describe, expect, it, render, screen, waitFor, within } from '@/test';
 
 import { DeleteAccountForm } from './delete-account-form';
 
-const { deleteAccount } = vi.hoisted(() => ({
-  deleteAccount: vi.fn(),
-}));
-
-vi.mock('@/features/users/actions/delete-account', () => ({
-  deleteAccount,
-}));
-
 describe('DeleteAccountForm', () => {
-  async function openDialog() {
-    const view = render(<DeleteAccountForm />);
+  async function openDialog(
+    deleteAccountAction: () => Promise<ActionResult<null>>
+  ) {
+    const calls: unknown[][] = [];
+    const view = render(
+      <DeleteAccountForm
+        deleteAccountAction={async (...args) => {
+          calls.push(args);
+          return await deleteAccountAction();
+        }}
+      />
+    );
     const [trigger] = screen.getAllByRole('button', { name: 'Delete Account' });
 
     await view.click(trigger);
 
-    return view;
+    return {
+      ...view,
+      calls,
+      dialog: await screen.findByRole('alertdialog'),
+    };
   }
 
-  it('shows the server error instead of blaming the password', async () => {
-    deleteAccount.mockResolvedValue({
-      errors: { _form: 'Could not delete this account.' },
-      success: false,
-    });
-
-    const { click, type } = await openDialog();
-    const dialog = await screen.findByRole('alertdialog');
+  it('sends the password from the confirm dialog and shows the server error', async () => {
+    const { calls, click, dialog, type } = await openDialog(() =>
+      Promise.resolve({
+        errors: { _form: 'Could not delete this account.' },
+        success: false,
+      })
+    );
 
     await type(within(dialog).getByLabelText(/^Password/u), 'correct-horse');
     await click(within(dialog).getByRole('button', { name: 'Delete Account' }));
@@ -37,17 +44,17 @@ describe('DeleteAccountForm', () => {
     expect(
       await screen.findByText('Could not delete this account.')
     ).toBeVisible();
+    expect(calls).toEqual([[{ password: 'correct-horse' }]]);
     expect(screen.queryByText(/Check your password/u)).not.toBeInTheDocument();
   });
 
   it('attaches a password rejection to the password field', async () => {
-    deleteAccount.mockResolvedValue({
-      errors: { password: 'Check your password and try again.' },
-      success: false,
-    });
-
-    const { click, type } = await openDialog();
-    const dialog = await screen.findByRole('alertdialog');
+    const { click, dialog, type } = await openDialog(() =>
+      Promise.resolve({
+        errors: { password: 'Check your password and try again.' },
+        success: false,
+      })
+    );
     const password = within(dialog).getByLabelText(/^Password/u);
 
     await type(password, 'wrong-password');
@@ -61,14 +68,27 @@ describe('DeleteAccountForm', () => {
     );
   });
 
-  it('clears the password and error when the dialog is closed and reopened', async () => {
-    deleteAccount.mockResolvedValue({
-      errors: { _form: 'Could not delete this account.' },
-      success: false,
-    });
+  it('shows a plain message when deleting throws', async () => {
+    const { click, dialog, type } = await openDialog(() =>
+      Promise.reject(new Error('fetch failed: ECONNRESET'))
+    );
 
-    const { click, type } = await openDialog();
-    const dialog = await screen.findByRole('alertdialog');
+    await type(within(dialog).getByLabelText(/^Password/u), 'correct-horse');
+    await click(within(dialog).getByRole('button', { name: 'Delete Account' }));
+
+    expect(
+      await within(dialog).findByText('Something went wrong. Please try again.')
+    ).toBeVisible();
+    expect(screen.queryByText(/ECONNRESET/u)).not.toBeInTheDocument();
+  });
+
+  it('clears the password and error when the dialog is closed and reopened', async () => {
+    const { click, dialog, type } = await openDialog(() =>
+      Promise.resolve({
+        errors: { _form: 'Could not delete this account.' },
+        success: false,
+      })
+    );
     const password = within(dialog).getByLabelText(/^Password/u);
 
     await type(password, 'stale-password');
