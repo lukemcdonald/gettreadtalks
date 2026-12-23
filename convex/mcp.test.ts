@@ -222,4 +222,20 @@ describe('user MCP server', () => {
 
     expect(result.status).toBe(401);
   });
+
+  it('fails closed when a key outlives its user record', async () => {
+    const t = createConvexTest();
+    const { userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const apiKey = await createApiKey(t, { userId });
+
+    await t.run(async (ctx) => {
+      await ctx.db.delete('users', userId);
+    });
+    const result = await callTool(t, { apiKey, name: 'list_my_favorites' });
+
+    expect(result.body.result.isError).toBe(true);
+  });
 });

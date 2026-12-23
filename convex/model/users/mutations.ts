@@ -9,6 +9,8 @@ import {
   favoriteTalkForUser,
   finishTalkForUser,
   loadPublishedTalkBySlugs,
+  requireUserForMcp,
+  revokeMcpConnections,
   setUserTalkRow,
   toMcpTalk,
   unfavoriteTalkForUser,
@@ -215,19 +217,7 @@ export const deleteUser = mutation({
       sessionIds: sessions.map((session) => session.sessionId),
     });
 
-    // Connected agents and API keys would otherwise keep acting for the
-    // deleted user id.
-    const connections = await ctx.runQuery(components.mcp.grants.list, {
-      userId,
-    });
-    for (const connection of connections) {
-      // oxlint-disable-next-line no-await-in-loop -- nested component mutations run one at a time
-      await ctx.runMutation(components.mcp.grants.revoke, {
-        grantId: connection._id,
-        userId,
-      });
-    }
-
+    await revokeMcpConnections(ctx, { userId });
     await destroyUserOwnedRows(ctx, { userId });
     await ctx.db.delete('users', userId);
 
@@ -326,6 +316,7 @@ const mcpTalkSlugs = {
 export const setTalkFavoritedForMcp = internalMutation({
   args: { ...mcpTalkSlugs, favorited: v.boolean() },
   handler: async (ctx, args) => {
+    await requireUserForMcp(ctx, { userId: args.userId });
     const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
 
     await setUserTalkRow(ctx, {
@@ -346,6 +337,7 @@ export const setTalkFavoritedForMcp = internalMutation({
 export const setTalkFinishedForMcp = internalMutation({
   args: { ...mcpTalkSlugs, finished: v.boolean() },
   handler: async (ctx, args) => {
+    await requireUserForMcp(ctx, { userId: args.userId });
     const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
 
     await setUserTalkRow(ctx, {

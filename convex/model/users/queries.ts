@@ -9,6 +9,7 @@ import {
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  requireUserForMcp,
   toMcpTalk,
 } from './helpers';
 import { mcpTalk, userRole } from './validators';
@@ -208,6 +209,7 @@ const MCP_LIST_LIMIT = 100;
 export const listUserFavoritesForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {
+    await requireUserForMcp(ctx, { userId: args.userId });
     const params = { limit: MCP_LIST_LIMIT, userId: args.userId };
     const [clips, speakers, talks] = await Promise.all([
       listUserFavoriteClips(ctx, params),
@@ -247,6 +249,7 @@ export const listUserFavoritesForMcp = internalQuery({
 export const listUserFinishedTalksForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {
+    await requireUserForMcp(ctx, { userId: args.userId });
     const rows = await listFinishedTalksForUser(ctx, {
       limit: MCP_LIST_LIMIT,
       userId: args.userId,

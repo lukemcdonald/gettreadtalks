@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { ConvexError } from 'convex/values';
 
+import { components } from '../../_generated/api';
 import { throwNotFound, throwValidationError } from '../../lib/errors';
 import { getSiteUrl } from '../../lib/siteUrl';
 import { deleteAll } from '../../lib/utils';
@@ -373,5 +374,46 @@ export async function setUserTalkRow(
 
   if (!present && existing) {
     await ctx.db.delete(existing._id);
+  }
+}
+
+/**
+ * Fail closed when an MCP credential outlives its user, so a token the
+ * account deletion missed still cannot read or write.
+ */
+export async function requireUserForMcp(
+  ctx: QueryCtx,
+  args: { userId: Id<'users'> }
+) {
+  const user = await ctx.db.get('users', args.userId);
+
+  if (!user) {
+    throw new ConvexError('This TREAD Talks account no longer exists.');
+  }
+
+  return user;
+}
+
+/**
+ * Revoke every connected agent and API key for a user. The component lists
+ * one page at a time, so keep going until none are left.
+ */
+export async function revokeMcpConnections(
+  ctx: MutationCtx,
+  args: { userId: Id<'users'> }
+) {
+  let connections = await ctx.runQuery(components.mcp.grants.list, args);
+
+  while (connections.length > 0) {
+    for (const connection of connections) {
+      // oxlint-disable-next-line no-await-in-loop -- nested component mutations run one at a time
+      await ctx.runMutation(components.mcp.grants.revoke, {
+        grantId: connection._id,
+        userId: args.userId,
+      });
+    }
+
+    // oxlint-disable-next-line no-await-in-loop -- read the next page after revoking this one
+    connections = await ctx.runQuery(components.mcp.grants.list, args);
   }
 }
