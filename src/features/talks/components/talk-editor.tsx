@@ -2,9 +2,14 @@
 
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerListItem } from '@/features/speakers/types';
+import type {
+  TalkEditorLive,
+  TalkEditorServerActions,
+} from '@/features/talks/components/use-talk-editor';
 import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
 import type { TopicListItem } from '@/features/topics/types';
+import type { ReactNode } from 'react';
 
 import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
@@ -38,7 +43,7 @@ import {
   resolveTalkPublicPath,
 } from '@/features/talks/components/talk-editor-utils';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
-import { useTalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
+import { getTalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import {
   TalkSuggestionsDrawer,
   useTalkSuggestionRows,
@@ -53,27 +58,44 @@ import { hasTalkTranscriptSource } from '@/features/talks/utils';
 
 const FORM_ID = 'talk-editor-form';
 
-interface TalkEditorProps {
+export interface TalkEditorProps extends TalkEditorServerActions {
   collections: CollectionListItem[];
   hasTranscript?: boolean;
+  live: TalkEditorLive;
   speakers: SpeakerListItem[];
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
   topics: TopicListItem[];
+  /** Transcript fetch controls for the saved media URL, shown in the sidebar. */
+  transcriptFetchControls: ReactNode;
 }
 
 // fallow-ignore-next-line complexity
 export function TalkEditor({
   collections,
+  destroyTalkAction,
   hasTranscript = false,
+  live,
+  publishTalkAction,
   speakers,
   studyFeature,
   talk,
   topics,
+  transcriptFetchControls,
+  unpublishTalkAction,
+  updateTalkAction,
+  updateTalkFeatureAction,
 }: TalkEditorProps) {
   const backHref = useListReturnPath('talks');
   const editor = useTalkEditor({
+    actions: {
+      publishTalkAction,
+      unpublishTalkAction,
+      updateTalkAction,
+      updateTalkFeatureAction,
+    },
     hasTranscript,
+    live,
     studyFeature,
     talk,
   });
@@ -104,11 +126,15 @@ export function TalkEditor({
     tabs.handleTabChange(tab);
   }
 
-  const pipeline = useTalkPipeline({
+  const pipeline = getTalkPipeline({
+    generation: live.generation,
     isStudyReviewed:
       tabs.hasOpenedStudy || study.feature?.manuallyEditedAt !== undefined,
     onShowTab: showTab,
-    talkId: talk._id,
+    study: live.studyProgress,
+    talk: live.talk,
+    transcript: live.transcript,
+    transcriptFetch: live.transcriptFetch,
   });
   const suggestionRows = useTalkSuggestionRows({
     form: details.form,
@@ -141,6 +167,7 @@ export function TalkEditor({
         isGenerateDisabled={isGenerateDisabled}
         isPending={isMainActionPending}
         mainAction={mainAction}
+        onDeleteAction={() => destroyTalkAction(talk._id)}
         onMainAction={handleMainAction}
         onSaveDraft={editor.handleSave}
         onUnpublish={editor.handleUnpublish}
@@ -180,9 +207,9 @@ export function TalkEditor({
       ) : null}
       {tabs.tab === 'transcript' ? (
         <TalkTranscriptSection
+          fetchControls={transcriptFetchControls}
           mediaUrl={mediaUrl}
           savedMediaUrl={talk.mediaUrl}
-          talkId={talk._id}
         />
       ) : null}
     </TalkEditorSidebar>
@@ -242,7 +269,8 @@ export function TalkEditor({
               isSaving={isSaving}
               onDraftChange={editor.transcript.handleDraftChange}
               savedMediaUrl={talk.mediaUrl}
-              talkId={talk._id}
+              transcript={live.transcript}
+              transcriptText={live.transcriptText}
             />
           ) : null}
         </div>

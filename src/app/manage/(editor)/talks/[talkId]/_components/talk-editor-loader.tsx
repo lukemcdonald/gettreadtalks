@@ -4,7 +4,12 @@ import type { Route } from 'next';
 import { redirect } from 'next/navigation';
 
 import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
-import { TalkEditor } from '@/features/talks/components/talk-editor';
+import { TalkEditorContainer } from '@/app/manage/(editor)/talks/[talkId]/_components/talk-editor-container';
+import { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
+import { publishTalkAction } from '@/features/talks/actions/publish-talk';
+import { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
+import { updateTalkAction } from '@/features/talks/actions/update-talk';
+import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import {
   loadTalk,
   loadTalkFeature,
@@ -48,10 +53,12 @@ export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
   }
 
   return (
-    <TalkEditor
+    <TalkEditorContainer
       collections={collections}
+      destroyTalkAction={destroyTalkAction}
       hasTranscript={Boolean(transcript)}
       key={talk._id}
+      publishTalkAction={publishTalkAction}
       speakers={speakers}
       studyFeature={feature}
       talk={{
@@ -59,6 +66,9 @@ export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
         topicIds: talkTopics.map((topic) => topic._id),
       }}
       topics={topics}
+      unpublishTalkAction={unpublishTalkAction}
+      updateTalkAction={updateTalkAction}
+      updateTalkFeatureAction={updateTalkFeatureAction}
     />
   );
 }

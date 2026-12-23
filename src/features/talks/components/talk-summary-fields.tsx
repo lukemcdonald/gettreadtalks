@@ -1,15 +1,12 @@
 'use client';
 
 import type { TalkSummaryFormData } from '@/features/talks/schemas/talk-study-form';
-import type { TalkId } from '@/features/talks/types';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from 'convex/react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { Field, FieldError, FieldLabel, Textarea } from '@/components/ui';
-import { api } from '@/convex/_generated/api';
 import { getTalkSummaryEditorValue } from '@/features/talks/components/talk-generate-status';
 import { talkSummaryFormSchema } from '@/features/talks/schemas/talk-study-form';
 
@@ -31,13 +28,18 @@ export function useTalkSummaryEditorForm(
 }
 
 // fallow-ignore-next-line complexity
-export function useTalkSummaryForm(
-  talkId: TalkId,
-  hasTranscriptPrefill = false
-) {
-  const talkDoc = useQuery(api.talks.getTalk, { id: talkId });
-  const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
-  const form = useTalkSummaryEditorForm(talkDoc ?? null);
+export function useTalkSummaryForm({
+  hasTranscriptPrefill = false,
+  talk,
+  transcript,
+}: {
+  hasTranscriptPrefill?: boolean;
+  /** The live talk, `undefined` while it loads. */
+  talk: { draftSummary?: string; summary?: string } | null | undefined;
+  /** The live transcript, `undefined` while it loads. */
+  transcript: unknown;
+}) {
+  const form = useTalkSummaryEditorForm(talk ?? null);
 
   function getDirtySummary() {
     if (!form.formState.isDirty) {

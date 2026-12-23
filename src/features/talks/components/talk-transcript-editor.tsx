@@ -1,11 +1,6 @@
 'use client';
 
-import type { TalkId } from '@/features/talks/types';
-
-import { useQuery } from 'convex/react';
-
 import { Textarea } from '@/components/ui';
-import { api } from '@/convex/_generated/api';
 import { formatErrorMessage } from '@/services/errors';
 
 /** Transcript text with the unsaved draft held by the editor; the editor's Save writes it. */
@@ -14,15 +9,15 @@ export function TalkTranscriptEditor({
   error,
   isSaving,
   onDraftChange,
-  talkId,
+  transcript,
 }: {
   draft: string | undefined;
   error: Error | null;
   isSaving: boolean;
   onDraftChange: (draft: string) => void;
-  talkId: TalkId;
+  /** The saved transcript text, `undefined` while it loads. */
+  transcript: { text: string } | null | undefined;
 }) {
-  const transcript = useQuery(api.talks.getTalkTranscriptText, { talkId });
   const transcriptLoaded = transcript !== undefined;
 
   return (
