@@ -6,10 +6,6 @@ import { describe, expect, it, render, screen } from '@/test';
 
 import { SpeakerHeroDetails } from './speaker-hero-details';
 
-vi.mock('@/components/admin-edit-button', () => ({
-  AdminEditButton: () => null,
-}));
-
 describe('SpeakerHeroDetails', () => {
   const speaker = {
     _creationTime: 1,

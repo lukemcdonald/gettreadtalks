@@ -8,10 +8,6 @@ import { describe, expect, it, render, screen } from '@/test';
 
 import { ClipsTableRow } from './clips-table-row';
 
-vi.mock('@/features/clips/components/clip-actions-menu', () => ({
-  ClipActionsMenu: () => null,
-}));
-
 describe('ClipsTableRow', () => {
   function createClip(overrides: Partial<AdminClip> = {}): AdminClip {
     return {
@@ -55,5 +51,18 @@ describe('ClipsTableRow', () => {
     expect(
       screen.queryByRole('link', { name: `Edit ${clip.title}` })
     ).not.toBeInTheDocument();
+  });
+
+  it('opens the clip actions menu from the row', async () => {
+    const clip = createClip();
+    const { click } = setup(clip);
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      buildEntityEditPath('clips', clip._id)
+    );
+    expect(screen.getByRole('menuitem', { name: 'Unpublish' })).toBeVisible();
   });
 });

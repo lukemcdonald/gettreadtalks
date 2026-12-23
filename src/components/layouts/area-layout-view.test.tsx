@@ -4,38 +4,19 @@ import type { RenderOptions } from '@/test';
 
 import { describe, expect, it, render, screen } from '@/test';
 
-import { AreaLayout } from './area-layout';
+import { AreaLayoutView } from './area-layout-view';
 
-const { useIsAdmin, usePathname } = vi.hoisted(() => ({
-  useIsAdmin: vi.fn(() => false),
-  usePathname: vi.fn(() => '/account'),
-}));
-
-vi.mock('@/features/users/hooks/use-is-admin', () => ({
-  useIsAdmin,
-}));
-
-vi.mock('next/navigation', () => ({
-  usePathname,
-  useRouter: () => ({
-    push: vi.fn(),
-  }),
-}));
-
-describe('AreaLayout', () => {
+describe('AreaLayoutView', () => {
   function setup(
     pathname = '/account',
     isAdmin = false,
     options?: RenderOptions
   ) {
-    useIsAdmin.mockReturnValue(isAdmin);
-    usePathname.mockReturnValue(pathname);
-
     return render(
-      <AreaLayout>
+      <AreaLayoutView isAdmin={isAdmin}>
         <p>Page body</p>
-      </AreaLayout>,
-      options
+      </AreaLayoutView>,
+      { pathname, ...options }
     );
   }
 

@@ -10,10 +10,6 @@ import { describe, expect, it, render, screen } from '@/test';
 
 import { TalksTableRow } from './talks-table-row';
 
-vi.mock('@/features/talks/components/talk-actions-menu', () => ({
-  TalkActionsMenu: () => <div data-testid="talk-actions-menu" />,
-}));
-
 describe('TalksTableRow', () => {
   const speaker = {
     _id: 'speakers:john-piper' as Speaker['_id'],
@@ -90,10 +86,17 @@ describe('TalksTableRow', () => {
     );
   });
 
-  it('keeps talk actions on the talks list', () => {
-    setup(createTalk());
+  it('opens the talk actions menu from the row', async () => {
+    const talk = createTalk();
+    const { click } = setup(talk);
 
-    expect(screen.getByTestId('talk-actions-menu')).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      buildTalkEditPath(talk._id)
+    );
+    expect(screen.getByRole('menuitem', { name: 'Unpublish' })).toBeVisible();
   });
 
   it('opens the study editor without the talk row menu', () => {
@@ -116,6 +119,8 @@ describe('TalksTableRow', () => {
       'href',
       buildTalkEditPath(talk._id, 'study')
     );
-    expect(screen.queryByTestId('talk-actions-menu')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'More actions' })
+    ).not.toBeInTheDocument();
   });
 });

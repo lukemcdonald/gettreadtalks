@@ -3,14 +3,11 @@
 import type { Speaker } from '@/features/speakers/types';
 
 import { Table, TableBody } from '@/components/ui';
+import { buildSpeakerPath } from '@/features/speakers/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { describe, expect, it, render, screen } from '@/test';
 
 import { SpeakersTableRow } from './speakers-table-row';
-
-vi.mock('@/features/speakers/components/speaker-actions-menu', () => ({
-  SpeakerActionsMenu: () => null,
-}));
 
 describe('SpeakersTableRow', () => {
   const speaker = {
@@ -70,5 +67,17 @@ describe('SpeakersTableRow', () => {
       'href',
       buildEntityEditPath('speakers', speaker._id)
     );
+  });
+
+  it('opens the speaker actions menu from the row', async () => {
+    const { click } = setup();
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveAttribute(
+      'href',
+      buildSpeakerPath(speaker)
+    );
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
   });
 });

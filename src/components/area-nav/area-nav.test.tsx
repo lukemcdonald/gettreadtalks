@@ -7,14 +7,6 @@ import { describe, expect, it, render, screen } from '@/test';
 
 import { AreaNav } from './area-nav';
 
-const { usePathname } = vi.hoisted(() => ({
-  usePathname: vi.fn(() => '/account'),
-}));
-
-vi.mock('next/navigation', () => ({
-  usePathname,
-}));
-
 describe('AreaNav', () => {
   const ITEMS: AreaNavItem[] = [
     { href: '/account', icon: 'settings', label: 'Settings' },
@@ -27,12 +19,10 @@ describe('AreaNav', () => {
     variant: 'sidebar' | 'tabs' = 'tabs',
     options?: RenderOptions
   ) {
-    usePathname.mockReturnValue(pathname);
-
-    return render(
-      <AreaNav items={ITEMS} label="Account" variant={variant} />,
-      options
-    );
+    return render(<AreaNav items={ITEMS} label="Account" variant={variant} />, {
+      pathname,
+      ...options,
+    });
   }
 
   describe.each(['sidebar', 'tabs'] as const)('variant %s', (variant) => {
@@ -89,10 +79,9 @@ describe('AreaNav', () => {
     'nested items on %s',
     (variant) => {
       it('lists children in a nested list under their parent link', () => {
-        usePathname.mockReturnValue('/manage/talks');
-
         render(
-          <AreaNav items={TALKS_ITEMS} label="Content" variant={variant} />
+          <AreaNav items={TALKS_ITEMS} label="Content" variant={variant} />,
+          { pathname: '/manage/talks' }
         );
 
         const talks = screen.getByTestId('nav-manage-talks');
@@ -115,10 +104,9 @@ describe('AreaNav', () => {
       });
 
       it('marks only the current child as the current page', () => {
-        usePathname.mockReturnValue('/manage/talks/studies');
-
         render(
-          <AreaNav items={TALKS_ITEMS} label="Content" variant={variant} />
+          <AreaNav items={TALKS_ITEMS} label="Content" variant={variant} />,
+          { pathname: '/manage/talks/studies' }
         );
 
         expect(screen.getByTestId('nav-manage-talks-studies')).toHaveAttribute(
