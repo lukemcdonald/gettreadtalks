@@ -20,8 +20,8 @@ export class TalksPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.adminEdit = page.getByTestId('admin-edit');
-    // Streamed SSR can briefly leave a hidden copy of the editor outside #main.
+    // Streamed SSR can briefly leave hidden copies outside #main.
+    this.adminEdit = page.getByTestId('admin-edit').filter({ visible: true });
     this.createEditor = page
       .getByTestId('create-talk-editor')
       .filter({ visible: true });
