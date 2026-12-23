@@ -198,7 +198,8 @@ export function isMinistryPageUrl(url: string) {
 
 /** The publisher's transcript from a ministry page, or else the media the page links to. */
 export async function fetchPageTranscript(
-  url: string
+  url: string,
+  { timeoutMs = PAGE_TIMEOUT_MS }: { timeoutMs?: number } = {}
 ): Promise<PageTranscriptResult> {
   const readTranscript = toTranscriptReader(url);
 
@@ -209,7 +210,7 @@ export async function fetchPageTranscript(
   let html: string;
 
   try {
-    const response = await fetchPage(url, AbortSignal.timeout(PAGE_TIMEOUT_MS));
+    const response = await fetchPage(url, AbortSignal.timeout(timeoutMs));
 
     if (!response) {
       return { errorCode: 'UNSUPPORTED_URL' };

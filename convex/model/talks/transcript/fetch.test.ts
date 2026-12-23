@@ -1,5 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { JsonBodyType } from 'msw';
 
+import { HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+
+import { serveMinistryPage, serveTranscriptsApi } from '../../../test.msw';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '../summary/prompt';
 import {
   TRANSCRIPT_CONFIRM_COST_MESSAGE,
@@ -10,36 +14,20 @@ import {
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
-function mockResponse(status: number, body: unknown) {
-  const fetchMock = vi.fn(() =>
-    Promise.resolve(Response.json(body, { status }))
-  );
-
-  vi.stubGlobal('fetch', fetchMock);
-
-  return fetchMock;
+function mockResponse(status: number, body: JsonBodyType) {
+  return serveTranscriptsApi(() => HttpResponse.json(body, { status }));
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('fetchTranscript', () => {
   it('posts the media url with a bearer token and returns the text', async () => {
-    const fetchMock = mockResponse(200, { text: ' Hello world ' });
+    const requests = mockResponse(200, { text: ' Hello world ' });
 
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
       status: 'success',
       text: 'Hello world',
     });
-    expect(fetchMock).toHaveBeenCalledWith(
-      'https://transcripts.lukemcdonald.com/api/transcripts',
-      expect.objectContaining({
-        body: JSON.stringify({ url: MEDIA_URL }),
-        headers: expect.objectContaining({ Authorization: 'Bearer secret' }),
-        method: 'POST',
-      })
-    );
+    expect(requests.map(({ body }) => body)).toEqual([{ url: MEDIA_URL }]);
+    expect(requests[0]?.headers.get('authorization')).toBe('Bearer secret');
   });
 
   it('returns the video title and description, trimmed', async () => {
@@ -87,32 +75,26 @@ describe('fetchTranscript', () => {
   });
 
   it('sends the job reference when resuming a job', async () => {
-    const fetchMock = mockResponse(200, { text: 'Hello world' });
+    const requests = mockResponse(200, { text: 'Hello world' });
 
     await fetchTranscript(MEDIA_URL, 'secret', {
       confirm: true,
       jobId: 'job-1',
     });
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        body: JSON.stringify({ jobId: 'job-1', url: MEDIA_URL }),
-      })
-    );
+    expect(requests.map(({ body }) => body)).toEqual([
+      { jobId: 'job-1', url: MEDIA_URL },
+    ]);
   });
 
   it('asks the service to generate only when confirmed', async () => {
-    const fetchMock = mockResponse(200, { text: 'Hello world' });
+    const requests = mockResponse(200, { text: 'Hello world' });
 
     await fetchTranscript(MEDIA_URL, 'secret', { confirm: true });
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({
-        body: JSON.stringify({ confirm: true, url: MEDIA_URL }),
-      })
-    );
+    expect(requests.map(({ body }) => body)).toEqual([
+      { confirm: true, url: MEDIA_URL },
+    ]);
   });
 
   it('returns a still-processing job as its own result, not a failure', async () => {
@@ -160,7 +142,7 @@ describe('fetchTranscript', () => {
       errorCode: 'PROVIDER_ERROR',
     });
 
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    serveTranscriptsApi(() => HttpResponse.error());
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
       errorCode: 'PROVIDER_ERROR',
     });
@@ -172,27 +154,15 @@ describe('fetchTranscript for ministry pages', () => {
   const MP3_URL = 'https://cdn.gty.org/Audio%2FSermons%2F80_413.mp3';
   const TRANSCRIPT = Array.from({ length: 320 }, () => 'grace').join(' ');
 
-  function mockPageThenApi(html: string) {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(html))
-      .mockResolvedValueOnce(Response.json({ text: 'From API' }));
-
-    vi.stubGlobal('fetch', fetchMock);
-
-    return fetchMock;
-  }
-
-  function toApiBody(fetchMock: ReturnType<typeof vi.fn>) {
-    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
-
-    expect(url).toBe('https://transcripts.lukemcdonald.com/api/transcripts');
-
-    return JSON.parse(init.body as string) as unknown;
+  function mockPageThenApi(html: string, url = GTY_URL) {
+    return {
+      api: mockResponse(200, { text: 'From API' }),
+      page: serveMinistryPage(url, () => new HttpResponse(html)),
+    };
   }
 
   it('returns the page transcript without calling the API', async () => {
-    const fetchMock = mockPageThenApi(
+    const { api, page } = mockPageThenApi(
       `<div class="expand--content hide"><p>${TRANSCRIPT}</p></div>`
     );
 
@@ -200,7 +170,8 @@ describe('fetchTranscript for ministry pages', () => {
       status: 'success',
       text: TRANSCRIPT,
     });
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(page).toHaveLength(1);
+    expect(api).toHaveLength(0);
   });
 
   it('returns the page transcript even without an API token', async () => {
@@ -215,44 +186,39 @@ describe('fetchTranscript for ministry pages', () => {
   });
 
   it('sends the API the YouTube video the page embeds', async () => {
-    const fetchMock = mockPageThenApi(
-      '<iframe src="https://www.youtube.com/embed/5TKDgXNPOrs"></iframe>'
+    const pageUrl = 'https://www.gracechurch.org/sermons/videos/1352';
+    const { api } = mockPageThenApi(
+      '<iframe src="https://www.youtube.com/embed/5TKDgXNPOrs"></iframe>',
+      pageUrl
     );
 
-    await expect(
-      fetchTranscript(
-        'https://www.gracechurch.org/sermons/videos/1352',
-        'secret'
-      )
-    ).resolves.toEqual({ status: 'success', text: 'From API' });
-    expect(toApiBody(fetchMock)).toEqual({
-      url: 'https://www.youtube.com/watch?v=5TKDgXNPOrs',
+    await expect(fetchTranscript(pageUrl, 'secret')).resolves.toEqual({
+      status: 'success',
+      text: 'From API',
     });
+    expect(api.map(({ body }) => body)).toEqual([
+      { url: 'https://www.youtube.com/watch?v=5TKDgXNPOrs' },
+    ]);
   });
 
   it('sends the page mp3 with the job reference or the confirmation', async () => {
-    const page = `<audio src="${MP3_URL}"></audio>`;
-    const resumed = mockPageThenApi(page);
+    const { api } = mockPageThenApi(`<audio src="${MP3_URL}"></audio>`);
 
     await fetchTranscript(GTY_URL, 'secret', { jobId: 'job-1' });
-    expect(toApiBody(resumed)).toEqual({ jobId: 'job-1', url: MP3_URL });
-
-    const confirmed = mockPageThenApi(page);
-
     await fetchTranscript(GTY_URL, 'secret', { confirm: true });
-    expect(toApiBody(confirmed)).toEqual({ confirm: true, url: MP3_URL });
+
+    expect(api.map(({ body }) => body)).toEqual([
+      { jobId: 'job-1', url: MP3_URL },
+      { confirm: true, url: MP3_URL },
+    ]);
   });
 
   it('names the page mp3 in a still-processing reply, so a resume skips the page', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce(new Response(`<audio src="${MP3_URL}"></audio>`))
-        .mockResolvedValueOnce(
-          Response.json({ code: 'PROCESSING', jobId: 'job-1' }, { status: 202 })
-        )
+    serveMinistryPage(
+      GTY_URL,
+      () => new HttpResponse(`<audio src="${MP3_URL}"></audio>`)
     );
+    mockResponse(202, { code: 'PROCESSING', jobId: 'job-1' });
 
     await expect(fetchTranscript(GTY_URL, 'secret')).resolves.toMatchObject({
       jobId: 'job-1',
@@ -262,27 +228,23 @@ describe('fetchTranscript for ministry pages', () => {
   });
 
   it('fails with NO_TRANSCRIPT when the page has nothing, without calling the API', async () => {
-    const fetchMock = mockPageThenApi('<p>Page moved.</p>');
+    const { api } = mockPageThenApi('<p>Page moved.</p>');
 
     await expect(fetchTranscript(GTY_URL, 'secret')).resolves.toEqual({
       errorCode: 'NO_TRANSCRIPT',
       message: 'No transcript is available for this talk.',
       status: 'failed',
     });
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(api).toHaveLength(0);
   });
 
   it('sends any other page URL to the API unchanged', async () => {
     const url = 'https://www.desiringgod.org/messages/the-glory-of-god';
-    const fetchMock = mockResponse(200, { text: 'Hello world' });
+    const requests = mockResponse(200, { text: 'Hello world' });
 
     await fetchTranscript(url, 'secret');
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ body: JSON.stringify({ url }) })
-    );
+    expect(requests.map(({ body }) => body)).toEqual([{ url }]);
   });
 });
 
