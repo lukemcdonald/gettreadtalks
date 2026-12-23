@@ -9,6 +9,7 @@ import {
 } from '@convex-dev/auth/components/email/test';
 import { registerPassword } from '@convex-dev/auth/components/password/test';
 import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
+import { register as registerMcp } from '@convex-dev/mcp/test';
 import { convexTest } from 'convex-test';
 
 import { api } from './_generated/api';
@@ -34,6 +35,7 @@ export function createConvexTest() {
   registerEmail(t);
   registerPassword(t);
   registerResendStub(t);
+  registerMcp(t);
 
   return t;
 }

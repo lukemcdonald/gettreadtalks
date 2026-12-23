@@ -11,6 +11,7 @@ import {
   unfavoriteTalkForUser,
   unfinishTalkForUser,
 } from './helpers';
+import { revokeMcpConnections } from './mcp/helpers';
 import { userRole } from './validators';
 
 /**
@@ -177,7 +178,8 @@ export const updateUserProfile = mutation({
 
 /**
  * Delete the user's account after confirming their password: their email
- * addresses, sessions, favorites, finished talks, and user record.
+ * addresses, sessions, MCP connections, favorites, finished talks, and user
+ * record.
  */
 export const deleteUser = mutation({
   args: {
@@ -211,6 +213,7 @@ export const deleteUser = mutation({
       sessionIds: sessions.map((session) => session.sessionId),
     });
 
+    await revokeMcpConnections(ctx, { userId });
     await destroyUserOwnedRows(ctx, { userId });
     await ctx.db.delete('users', userId);
 

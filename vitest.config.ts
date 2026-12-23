@@ -52,9 +52,14 @@ export default defineConfig({
     projects: [
       {
         test: {
-          env: { CONVEX_CLOUD_URL: 'https://test-deployment.convex.cloud' },
+          env: {
+            CONVEX_CLOUD_URL: 'https://test-deployment.convex.cloud',
+            CONVEX_SITE_URL: 'https://test-deployment.convex.site',
+          },
           environment: 'edge-runtime',
-          server: { deps: { inline: ['password-hash-wasm'] } },
+          server: {
+            deps: { inline: ['@convex-dev/mcp', 'password-hash-wasm'] },
+          },
           include: ['convex/**/*.test.ts'],
           name: 'convex',
         },

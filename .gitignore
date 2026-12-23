@@ -64,9 +64,12 @@ convex/migration/data/
 **/.agents/skills/*
 !**/.agents/skills/build-webmcp-tools
 !**/.agents/skills/convex-*
+# Linked from node_modules by @convex-dev/mcp
+**/.agents/skills/convex-mcp*
 **/.claude/plans/
 **/.claude/settings.local.json
 **/.claude/skills/*
 !**/.claude/skills/build-webmcp-tools
 !**/.claude/skills/convex-*
+**/.claude/skills/convex-mcp*
 .context/
