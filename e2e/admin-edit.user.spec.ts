@@ -23,7 +23,7 @@ test('Admin can create a talk and open the transcript tab', async ({
   await expect(talksPage.page).toHaveURL(/\/manage\/talks\/[^/?]+$/u);
   await expect(talksPage.editor).toBeVisible();
   await talksPage.openTranscriptTab();
-  await expect(talksPage.page.getByTestId('talk-transcript')).toBeVisible();
+  await expect(talksPage.transcript).toBeEnabled();
 });
 
 test('Signed-in admin can open edit from a talk page', async ({

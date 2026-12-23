@@ -1,68 +1,88 @@
-import { vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 
-import { scheduleServerTrack } from '@/services/analytics/server';
-import { describe, expect, it } from '@/test';
+import { describe, expect, it, vi } from '@/test';
+import { server } from '@/test/msw';
 
 import { withToolTracking } from './analytics';
 
-vi.mock('@/services/analytics/server', () => ({
-  scheduleServerTrack: vi.fn(),
-}));
+const SEGMENT_TRACK_URL = 'https://api.segment.io/v1/track';
 
-function loadLastTrack() {
-  const build = vi.mocked(scheduleServerTrack).mock.calls.at(-1)?.[0] as
-    | (() => Promise<{
-        event: string;
-        properties: Record<string, unknown>;
-      }>)
-    | undefined;
+function recordSegmentTracks() {
+  const bodies: Promise<unknown>[] = [];
 
-  if (!build) {
-    throw new Error('expected a scheduled track');
-  }
+  server.use(
+    http.post(SEGMENT_TRACK_URL, ({ request }) => {
+      bodies.push(request.clone().json());
 
-  return build();
+      return HttpResponse.json({});
+    })
+  );
+
+  return bodies;
+}
+
+function enableSegment() {
+  vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
+  vi.stubEnv('SEGMENT_WRITE_KEY', 'test-server-write-key');
 }
 
 describe('withToolTracking', () => {
-  it('tracks success, tool error, and throw', async () => {
-    const search = withToolTracking('search_talks', (_args?: object) => ({
+  it('sends one Segment track per call for success, tool error, and throw', async () => {
+    enableSegment();
+    const bodies = recordSegmentTracks();
+
+    await withToolTracking('search_talks', (_args?: object) => ({
       isError: false,
-    }));
-
-    await search({});
-
-    const success = await loadLastTrack();
-
-    expect(success.event).toBe('mcp_tool_called');
-    expect(success.properties.error).toBeUndefined();
-    expect(success.properties.success).toBe(true);
-    expect(success.properties.tool_name).toBe('search_talks');
-
-    const fail = withToolTracking('get_talk', (_args?: object) => ({
+    }))({});
+    await withToolTracking('get_talk', (_args?: object) => ({
       isError: true,
-    }));
+    }))({});
+    await expect(
+      withToolTracking('get_clip', (_args?: object) => {
+        throw new Error('backend down');
+      })({})
+    ).rejects.toThrow('backend down');
 
-    await fail({});
+    await vi.waitFor(() => expect(bodies).toHaveLength(3));
 
-    const toolError = await loadLastTrack();
+    const [success, toolError, thrown] = await Promise.all(bodies);
 
-    expect(toolError.event).toBe('mcp_tool_called');
-    expect(toolError.properties.error).toBe('TOOL_ERROR');
-    expect(toolError.properties.success).toBe(false);
-    expect(toolError.properties.tool_name).toBe('get_talk');
-
-    const boom = withToolTracking('get_clip', (_args?: object) => {
-      throw new Error('backend down');
+    expect(success).toMatchObject({
+      event: 'mcp_tool_called',
+      properties: { success: true, tool_name: 'search_talks' },
+      type: 'track',
     });
+    expect(success).not.toHaveProperty('properties.error');
+    expect(toolError).toMatchObject({
+      event: 'mcp_tool_called',
+      properties: {
+        error: 'TOOL_ERROR',
+        success: false,
+        tool_name: 'get_talk',
+      },
+    });
+    expect(thrown).toMatchObject({
+      event: 'mcp_tool_called',
+      properties: { error: 'EXCEPTION', success: false, tool_name: 'get_clip' },
+    });
+  });
 
-    await expect(boom({})).rejects.toThrow('backend down');
+  it('sends nothing for calls made while Segment is disabled', async () => {
+    const bodies = recordSegmentTracks();
 
-    const thrown = await loadLastTrack();
+    await withToolTracking('search_talks', (_args?: object) => ({
+      isError: false,
+    }))({});
+    // A request from the disabled call would start before this one.
+    enableSegment();
+    await withToolTracking('get_talk', (_args?: object) => ({
+      isError: false,
+    }))({});
 
-    expect(thrown.event).toBe('mcp_tool_called');
-    expect(thrown.properties.error).toBe('EXCEPTION');
-    expect(thrown.properties.success).toBe(false);
-    expect(thrown.properties.tool_name).toBe('get_clip');
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+
+    await expect(bodies[0]).resolves.toMatchObject({
+      properties: { tool_name: 'get_talk' },
+    });
   });
 });

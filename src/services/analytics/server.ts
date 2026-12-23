@@ -9,11 +9,6 @@ import { isSegmentEnabled } from './enabled';
 import { logAnalytics } from './log';
 
 const SEGMENT_TRACK_URL = 'https://api.segment.io/v1/track';
-const writeKey = process.env.SEGMENT_WRITE_KEY;
-const segmentEnabled = isSegmentEnabled(
-  writeKey,
-  process.env.NEXT_PUBLIC_SEGMENT_ENABLED
-);
 
 interface ServerTrackPayload<E extends keyof EventMap = keyof EventMap> {
   anonymousId: string;
@@ -24,12 +19,18 @@ interface ServerTrackPayload<E extends keyof EventMap = keyof EventMap> {
   userId?: string;
 }
 
-function canTrackServer() {
-  return Boolean(segmentEnabled || LOG_ANALYTICS_TO_CONSOLE);
+function getSegmentWriteKey() {
+  const writeKey = process.env.SEGMENT_WRITE_KEY;
+
+  return isSegmentEnabled(writeKey, process.env.NEXT_PUBLIC_SEGMENT_ENABLED)
+    ? writeKey
+    : undefined;
 }
 
 async function sendSegmentTrack(payload: ServerTrackPayload) {
-  if (!segmentEnabled || !writeKey) {
+  const writeKey = getSegmentWriteKey();
+
+  if (!writeKey) {
     return;
   }
 
@@ -59,7 +60,7 @@ async function sendSegmentTrack(payload: ServerTrackPayload) {
  * Run analytics after the response. No-op without a write key or console logging.
  */
 export function scheduleServerTrack(build: () => Promise<ServerTrackPayload>) {
-  if (!canTrackServer()) {
+  if (!(getSegmentWriteKey() || LOG_ANALYTICS_TO_CONSOLE)) {
     return;
   }
 

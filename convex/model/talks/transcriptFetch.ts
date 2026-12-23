@@ -336,10 +336,6 @@ export interface TranscriptFetchFailure {
   status: 'failed';
 }
 
-export const talkTranscriptFetcher = {
-  fetch: fetchTranscript,
-};
-
 function toCompleteTalkTranscriptFetchArgs(
   result: Exclude<TranscriptFetchResult, TranscriptFetchProcessing>,
   runId: Id<'talkTranscriptFetches'>,
@@ -377,7 +373,7 @@ export async function fetchAndCompleteTalkTranscript(
     talkId: Id<'talks'>;
   }
 ): Promise<TranscriptFetchResult> {
-  const result = await talkTranscriptFetcher.fetch(
+  const result = await fetchTranscript(
     args.mediaUrl,
     process.env.TRANSCRIPTS_API_TOKEN ?? '',
     { confirm: args.confirm, jobId: args.jobId }

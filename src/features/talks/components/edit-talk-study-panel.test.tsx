@@ -7,10 +7,6 @@ import {
   useTalkStudyEditorForm,
 } from './edit-talk-study-panel';
 
-vi.mock('@/features/talks/actions/update-talk-study', () => ({
-  updateTalkFeatureAction: vi.fn(),
-}));
-
 function StudyEditor({ feature }: { feature: { body?: string } | null }) {
   const form = useTalkStudyEditorForm(feature);
 

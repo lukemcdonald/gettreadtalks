@@ -1,6 +1,10 @@
 'use client';
 
 import type { ClipFormData } from '../schemas/clip-form';
+import type { destroyClipAction as DestroyClipAction } from '@/features/clips/actions/destroy-clip';
+import type { publishClipAction as PublishClipAction } from '@/features/clips/actions/publish-clip';
+import type { unpublishClipAction as UnpublishClipAction } from '@/features/clips/actions/unpublish-clip';
+import type { updateClipAction as UpdateClipAction } from '@/features/clips/actions/update-clip';
 import type { ClipId } from '@/features/clips/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
 import type { TalkId, TalkListItem } from '@/features/talks/types';
@@ -16,10 +20,6 @@ import {
   getEditorSaveState,
 } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
-import { destroyClipAction } from '@/features/clips/actions/destroy-clip';
-import { publishClipAction } from '@/features/clips/actions/publish-clip';
-import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
-import { updateClipAction } from '@/features/clips/actions/update-clip';
 import { buildClipPath } from '@/features/clips/utils';
 import { buildAdminListPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
@@ -39,11 +39,23 @@ interface EditClipFormProps {
     talkId?: TalkId;
     title: string;
   };
+  destroyClipAction: typeof DestroyClipAction;
+  publishClipAction: typeof PublishClipAction;
   speakers: SpeakerListItem[];
   talks: TalkListItem[];
+  unpublishClipAction: typeof UnpublishClipAction;
+  updateClipAction: typeof UpdateClipAction;
 }
 
-export function EditClipForm({ clip, speakers, talks }: EditClipFormProps) {
+export function EditClipForm({
+  clip,
+  destroyClipAction,
+  publishClipAction,
+  speakers,
+  talks,
+  unpublishClipAction,
+  updateClipAction,
+}: EditClipFormProps) {
   const isPublished = clip.status === 'published';
   const publicPath = isPublished ? buildClipPath(clip) : undefined;
   const form = useForm<ClipFormData>({

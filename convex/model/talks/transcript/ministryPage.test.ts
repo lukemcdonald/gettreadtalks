@@ -1,5 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpResponse, delay } from 'msw';
+import { describe, expect, it } from 'vitest';
 
+import { serveMinistryPage } from '../../../test.msw';
 import { fetchPageTranscript, isMinistryPageUrl } from './ministryPage';
 
 const GTY_URL = 'https://www.gty.org/sermons/80-413/the-believers-ambition';
@@ -9,8 +11,6 @@ const GRACE_CHURCH_URL = 'https://www.gracechurch.org/sermons/videos/1352';
 const MP3_URL = 'https://cdn.gty.org/Audio%2FSermons%2F80_413.mp3';
 const YOUTUBE_ID = '5TKDgXNPOrs';
 
-const fetchMock = vi.fn<typeof fetch>();
-
 /** `count` distinct words, so a test can tell which text came back. */
 function buildWords(count: number, word = 'grace') {
   return Array.from({ length: count }, (_, index) => `${word}${index}`).join(
@@ -18,25 +18,11 @@ function buildWords(count: number, word = 'grace') {
   );
 }
 
-function respondWithPage(html: string, status = 200) {
-  fetchMock.mockResolvedValueOnce(new Response(html, { status }));
-}
-
 async function readPage(url: string, html: string) {
-  respondWithPage(html);
+  serveMinistryPage(url, () => new HttpResponse(html));
 
   return await fetchPageTranscript(url);
 }
-
-beforeEach(() => {
-  fetchMock.mockReset();
-  vi.stubGlobal('fetch', fetchMock);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
 
 describe('fetchPageTranscript', () => {
   it('returns the GTY transcript after the preface, with entities decoded and whitespace collapsed', async () => {
@@ -154,7 +140,7 @@ describe('fetchPageTranscript', () => {
     [403, 'RESTRICTED'],
     [500, 'PROVIDER_ERROR'],
   ])('maps a page status of %i to %s', async (status, code) => {
-    respondWithPage('', status);
+    serveMinistryPage(GTY_URL, () => new HttpResponse('', { status }));
 
     expect(await fetchPageTranscript(GTY_URL)).toMatchObject({
       errorCode: code,
@@ -163,16 +149,20 @@ describe('fetchPageTranscript', () => {
 
   it('follows a redirect that stays on the ministry site', async () => {
     const words = buildWords(320);
-    fetchMock.mockResolvedValueOnce(
-      new Response(null, {
-        headers: {
-          location: 'https://learn.ligonier.org/sermons/foot-washing',
-        },
-        status: 301,
-      })
+    const redirected = serveMinistryPage(
+      'https://www.ligonier.org/learn/sermons/foot-washing',
+      () =>
+        new HttpResponse(null, {
+          headers: { location: LIGONIER_URL },
+          status: 301,
+        })
     );
-    respondWithPage(
-      `<script>window.__remixContext = {"sermonTranscript":${JSON.stringify(words)}};</script>`
+    const target = serveMinistryPage(
+      LIGONIER_URL,
+      () =>
+        new HttpResponse(
+          `<script>window.__remixContext = {"sermonTranscript":${JSON.stringify(words)}};</script>`
+        )
     );
 
     expect(
@@ -180,37 +170,36 @@ describe('fetchPageTranscript', () => {
         'https://www.ligonier.org/learn/sermons/foot-washing'
       )
     ).toEqual({ text: words });
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      'https://learn.ligonier.org/sermons/foot-washing',
-      expect.objectContaining({ redirect: 'manual' })
-    );
+    expect([redirected.length, target.length]).toEqual([1, 1]);
   });
 
   it('never requests a redirect target off the ministry site', async () => {
-    fetchMock.mockResolvedValueOnce(
-      new Response(null, {
-        headers: { location: 'http://169.254.169.254/latest/meta-data' },
-        status: 302,
-      })
+    const requests = serveMinistryPage(
+      GTY_URL,
+      () =>
+        new HttpResponse(null, {
+          headers: { location: 'http://169.254.169.254/latest/meta-data' },
+          status: 302,
+        })
     );
 
     expect(await fetchPageTranscript(GTY_URL)).toMatchObject({
       errorCode: 'UNSUPPORTED_URL',
     });
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(requests).toHaveLength(1);
   });
 
   it('stops following redirects after five hops', async () => {
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(
-        new Response(null, { headers: { location: GTY_URL }, status: 302 })
-      )
+    const requests = serveMinistryPage(
+      GTY_URL,
+      () =>
+        new HttpResponse(null, { headers: { location: GTY_URL }, status: 302 })
     );
 
     expect(await fetchPageTranscript(GTY_URL)).toMatchObject({
       errorCode: 'UNSUPPORTED_URL',
     });
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(requests).toHaveLength(6);
   });
 
   it('decodes common typographic entities', async () => {
@@ -225,7 +214,7 @@ describe('fetchPageTranscript', () => {
   });
 
   it('returns PROVIDER_ERROR when the page fetch fails', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    serveMinistryPage(GTY_URL, () => HttpResponse.error());
 
     expect(await fetchPageTranscript(GTY_URL)).toMatchObject({
       errorCode: 'PROVIDER_ERROR',
@@ -233,18 +222,17 @@ describe('fetchPageTranscript', () => {
   });
 
   it('returns TIMED_OUT when the page takes too long', async () => {
-    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(
-      AbortSignal.abort(
-        new DOMException('The operation timed out.', 'TimeoutError')
-      )
-    );
-    fetchMock.mockImplementationOnce((_input, init) =>
-      Promise.reject(init?.signal?.reason)
-    );
+    serveMinistryPage(GTY_URL, async () => {
+      await delay('infinite');
 
-    expect(await fetchPageTranscript(GTY_URL)).toMatchObject({
-      errorCode: 'TIMED_OUT',
+      return new HttpResponse();
     });
+
+    expect(await fetchPageTranscript(GTY_URL, { timeoutMs: 10 })).toMatchObject(
+      {
+        errorCode: 'TIMED_OUT',
+      }
+    );
   });
 });
 

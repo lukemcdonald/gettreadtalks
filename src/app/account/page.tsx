@@ -8,6 +8,7 @@ import {
   CardTitle,
   Separator,
 } from '@/components/ui';
+import { deleteAccount } from '@/features/users/actions/delete-account';
 import { DeleteAccountForm } from '@/features/users/components/delete-account-form';
 import { EmailForm } from '@/features/users/components/email-form';
 import { PasswordForm } from '@/features/users/components/password-form';
@@ -70,7 +71,7 @@ export default async function AccountPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <DeleteAccountForm />
+              <DeleteAccountForm deleteAccountAction={deleteAccount} />
             </CardContent>
           </Card>
         </div>

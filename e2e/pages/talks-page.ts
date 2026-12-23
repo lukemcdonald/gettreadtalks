@@ -16,6 +16,7 @@ export class TalksPage {
   readonly studyTab: Locator;
   readonly talkCards: Locator;
   readonly talkHeading: Locator;
+  readonly transcript: Locator;
   readonly transcriptTab: Locator;
 
   constructor(page: Page) {
@@ -27,15 +28,27 @@ export class TalksPage {
       .filter({ visible: true });
     this.editor = page.getByTestId('talk-editor').filter({ visible: true });
     this.favorite = page.getByTestId('favorite-talk');
-    this.newTalk = page.getByTestId('new-talk');
+    this.newTalk = page.getByTestId('new-talk').filter({ visible: true });
     this.publishDate = this.editor.getByTestId('publish-date');
     this.search = page.getByRole('searchbox', { name: 'Search' });
     this.studyPanel = this.editor.getByTestId('edit-talk-study-panel');
     this.studyTab = this.editor.getByTestId('edit-talk-tab-study');
     this.talkCards = page.getByRole('link').and(page.getByTestId('talk-card'));
     this.firstTalk = this.talkCards.first();
+    this.transcript = this.editor.getByTestId('talk-transcript');
     this.transcriptTab = this.editor.getByTestId('edit-talk-tab-transcript');
     this.talkHeading = page.getByRole('heading', { level: 1 });
+  }
+
+  async clearFavorite() {
+    // The button reads unpressed while its state loads, so wait for it first.
+    await expect(this.favorite).toBeEnabled();
+
+    if ((await this.favorite.getAttribute('aria-pressed')) === 'true') {
+      await this.toggleFavorite();
+    }
+
+    await expect(this.favorite).toHaveAttribute('aria-pressed', 'false');
   }
 
   async filterByFormat(label: string) {

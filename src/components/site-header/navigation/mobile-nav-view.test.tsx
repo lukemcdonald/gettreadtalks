@@ -3,20 +3,11 @@
 import type { AuthUser } from '@/services/auth/types';
 import type { RenderOptions } from '@/test';
 
-import { useCurrentUser } from '@/features/users/hooks/use-current-user';
-import { describe, expect, it, render, screen } from '@/test';
+import { describe, expect, it, render, screen, waitFor } from '@/test';
 
-import { MobileNav } from './mobile-nav';
+import { MobileNavView } from './mobile-nav-view';
 
-vi.mock('@/features/users/hooks/use-current-user', () => ({
-  useCurrentUser: vi.fn(),
-}));
-
-vi.mock('next/navigation', () => ({
-  usePathname: vi.fn(() => '/'),
-}));
-
-describe('MobileNav', () => {
+describe('MobileNavView', () => {
   function createUser(role: AuthUser['role']): AuthUser {
     return {
       _id: 'user-id' as AuthUser['_id'],
@@ -27,13 +18,8 @@ describe('MobileNav', () => {
     };
   }
 
-  function setup(user: AuthUser, options?: RenderOptions) {
-    vi.mocked(useCurrentUser).mockReturnValue({
-      data: user,
-      isLoading: false,
-    });
-
-    return render(<MobileNav />, options);
+  function setup(user: AuthUser | null, options?: RenderOptions) {
+    return render(<MobileNavView isLoading={false} user={user} />, options);
   }
 
   it('shows account destinations for signed-in users', async () => {
@@ -75,12 +61,7 @@ describe('MobileNav', () => {
   });
 
   it('shows Sign In when signed out', async () => {
-    vi.mocked(useCurrentUser).mockReturnValue({
-      data: null,
-      isLoading: false,
-    });
-
-    const { click } = render(<MobileNav />);
+    const { click } = setup(null);
 
     await click(screen.getByRole('button', { name: 'Open navigation menu' }));
 
@@ -88,5 +69,26 @@ describe('MobileNav', () => {
       'href',
       '/login'
     );
+  });
+
+  it('marks the current page and closes after choosing a link', async () => {
+    const { click } = setup(null, { pathname: '/talks' });
+
+    await click(screen.getByRole('button', { name: 'Open navigation menu' }));
+
+    const talksLink = screen.getByRole('button', { name: 'Talks' });
+
+    expect(talksLink).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('dialog', { name: 'Navigation menu' })
+    ).toBeVisible();
+
+    await click(screen.getByRole('button', { name: 'Speakers' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Navigation menu' })
+      ).not.toBeInTheDocument();
+    });
   });
 });

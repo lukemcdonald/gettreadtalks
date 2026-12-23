@@ -1,8 +1,22 @@
+import type { DetachedWindowAPI } from 'happy-dom';
+
 import { hydrateRoot } from 'react-dom/client';
 
-import { describe, expect, it, screen, vi, waitFor } from '@/test';
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  render,
+  screen,
+  vi,
+  waitFor,
+} from '@/test';
 
 import { useMediaQuery } from './use-media-query';
+
+const { happyDOM } = window as unknown as { happyDOM: DetachedWindowAPI };
+const DEFAULT_WIDTH = window.innerWidth;
 
 describe('useMediaQuery', () => {
   function MediaLabel() {
@@ -11,51 +25,33 @@ describe('useMediaQuery', () => {
     return <p>{isDesktop ? 'Desktop layout' : 'Mobile layout'}</p>;
   }
 
-  function stubLgMediaQuery(matches: boolean) {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      addEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      matches,
-      media: query,
-      onchange: null,
-      removeEventListener: vi.fn(),
-    }));
-  }
+  afterEach(() => {
+    happyDOM.setViewport({ width: DEFAULT_WIDTH });
+  });
 
-  function collectHydrationErrors() {
-    const hydrationErrors: string[] = [];
-    const { error } = console;
+  it('does not match at a narrow viewport', () => {
+    happyDOM.setViewport({ width: 600 });
 
-    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
-      const message = args
-        .map((arg) => (typeof arg === 'string' ? arg : String(arg)))
-        .join(' ');
+    render(<MediaLabel />);
 
-      if (/hydrat/iu.test(message)) {
-        hydrationErrors.push(message);
-      }
+    expect(screen.getByText('Mobile layout')).toBeInTheDocument();
+  });
 
-      error.apply(console, args as Parameters<typeof error>);
-    });
-
-    return hydrationErrors;
-  }
-
-  it('hydrates unmatched server markup without a warning when the query matches', async () => {
-    stubLgMediaQuery(true);
+  it('hydrates unmatched server markup without an error when the query matches', async () => {
+    happyDOM.setViewport({ width: 1280 });
+    const consoleError = vi.spyOn(console, 'error');
 
     const container = document.createElement('div');
     container.innerHTML = '<p>Mobile layout</p>';
     document.body.append(container);
 
-    const hydrationErrors = collectHydrationErrors();
     const root = hydrateRoot(container, <MediaLabel />);
 
     await waitFor(() => {
       expect(screen.getByText('Desktop layout')).toBeInTheDocument();
     });
 
-    expect(hydrationErrors).toEqual([]);
+    expect(consoleError).not.toHaveBeenCalled();
 
     root.unmount();
     container.remove();

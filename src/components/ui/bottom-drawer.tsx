@@ -4,7 +4,12 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '@/utils';
 
-import { Drawer, DrawerPanel, DrawerPopup } from './primitives/drawer';
+import {
+  Drawer,
+  DrawerBar,
+  DrawerPanel,
+  DrawerPopup,
+} from './primitives/drawer';
 
 const BOTTOM_DRAWER_HEIGHT_CLASS = {
   half: 'data-[swipe-direction=down]:[--drawer-height:var(--drawer-min-height)]',
@@ -25,6 +30,7 @@ export function BottomDrawer(
 
 /** Content-sized from half to tall. Pass `height` for a fixed scrolling sheet. */
 export function BottomDrawerPopup({
+  children,
   className,
   height,
   showBar = true,
@@ -37,9 +43,11 @@ export function BottomDrawerPopup({
         height && BOTTOM_DRAWER_HEIGHT_CLASS[height],
         className
       )}
-      showBar={showBar}
       {...delegated}
-    />
+    >
+      {children}
+      {showBar && <DrawerBar data-testid="drawer-bar" />}
+    </DrawerPopup>
   );
 }
 

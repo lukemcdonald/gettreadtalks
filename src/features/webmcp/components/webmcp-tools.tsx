@@ -1,85 +1,102 @@
 'use client';
 
-import { useConvex } from 'convex/react';
-import { useRouter } from 'next/navigation';
+import type { ConvexReactClient } from 'convex/react';
+import type { WebMCP } from 'webmcp-types';
+
 import { useEffect } from 'react';
 
-import { revalidateUserLists } from '@/features/users/actions/revalidate-user-lists';
-import { useCurrentUser } from '@/features/users/hooks/use-current-user';
+import { reportUnexpectedError } from '@/services/errors';
+
+export interface WebMcpToolsProps {
+  modelContext: Pick<WebMCP.ModelContext, 'registerTool'> | null;
+  mutate: ConvexReactClient['mutation'];
+  navigate: (href: string) => void;
+  query: ConvexReactClient['query'];
+  refreshLists: () => Promise<void>;
+  signedIn: boolean;
+}
 
 function loadWebMcpTools() {
   return import('@/features/webmcp/tools');
 }
 
-export function WebMcpTools() {
-  const convex = useConvex();
-  const router = useRouter();
-  const { data: user, isLoading } = useCurrentUser();
-  const signedIn = !isLoading && user !== null;
+async function runRegistration(
+  register: (
+    tools: Awaited<ReturnType<typeof loadWebMcpTools>>
+  ) => Promise<void>,
+  signal: AbortSignal
+) {
+  try {
+    const tools = await loadWebMcpTools();
 
+    if (signal.aborted) {
+      return;
+    }
+
+    await register(tools);
+  } catch (error) {
+    if (!signal.aborted) {
+      reportUnexpectedError(error, { tags: { feature: 'webmcp' } });
+    }
+  }
+}
+
+export function WebMcpTools({
+  modelContext,
+  mutate,
+  navigate,
+  query,
+  refreshLists,
+  signedIn,
+}: WebMcpToolsProps) {
   useEffect(() => {
-    if (!document.modelContext) {
+    if (!modelContext) {
       return;
     }
 
     const controller = new AbortController();
 
-    void loadWebMcpTools()
-      .then((tools) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        return tools.registerWebMcpTools({
-          document,
-          navigate: (href) => {
-            router.push(href);
-          },
+    void runRegistration(
+      (tools) =>
+        tools.registerWebMcpTools({
+          document: { modelContext },
+          navigate,
           origin: window.location.origin,
-          searchTalks: tools.createSearchTalks(convex.query.bind(convex)),
+          searchTalks: tools.createSearchTalks(query),
           signal: controller.signal,
-        });
-      })
-      .catch(() => {});
+        }),
+      controller.signal
+    );
 
     return () => {
       controller.abort();
     };
-  }, [convex, router]);
+  }, [modelContext, navigate, query]);
 
   useEffect(() => {
-    if (!signedIn || !document.modelContext) {
+    if (!(signedIn && modelContext)) {
       return;
     }
 
     const controller = new AbortController();
 
-    void loadWebMcpTools()
-      .then((tools) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        return tools.registerSignedInWebMcpTools({
-          document,
-          mutate: convex.mutation.bind(convex),
+    void runRegistration(
+      (tools) =>
+        tools.registerSignedInWebMcpTools({
+          document: { modelContext },
+          mutate,
           origin: window.location.origin,
-          query: convex.query.bind(convex),
-          refreshLists: () =>
-            revalidateUserLists({
-              refreshPage:
-                window.location.pathname.startsWith('/account/favorites') ||
-                window.location.pathname.startsWith('/account/finished'),
-            }),
+          query,
+          refreshLists,
           signal: controller.signal,
-        });
-      })
-      .catch(() => {});
+        }),
+      controller.signal
+    );
 
     return () => {
       controller.abort();
     };
-  }, [convex, signedIn]);
+  }, [modelContext, mutate, query, refreshLists, signedIn]);
 
   return null;
 }

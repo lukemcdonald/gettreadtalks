@@ -1,27 +1,25 @@
 'use client';
 
+import type { api } from '@/convex/_generated/api';
 import type {
   TalkGenerationStage,
   TalkGenerationStageKind,
   TalkGenerationStatus,
   TalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
-import type { TalkId } from '@/features/talks/types';
+import type { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import type { EditTalkTab } from '@/features/talks/utils';
+import type { FunctionReturnType } from 'convex/server';
 
-import { useQuery } from 'convex/react';
 import { ChevronRightIcon, InfoIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui';
-import { api } from '@/convex/_generated/api';
 import {
   TALK_GENERATION_STAGE_LABEL,
   getTalkGenerationStatus,
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
-import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
-import { useMutation } from '@/hooks';
 import { formatErrorMessage } from '@/services/errors';
 import { cn } from '@/utils';
 
@@ -78,31 +76,41 @@ const ALERT_STAGE_KINDS = new Set<TalkGenerationStageKind>([
   'waiting',
 ]);
 
-export type TalkPipeline = ReturnType<typeof useTalkPipeline>;
+export type TalkPipeline = ReturnType<typeof getTalkPipeline>;
 
-/**
- * The talk's transcript, summary, study and details progress, live from
- * Convex, with the one step that needs the admin next and Generate and Cancel. `null` until the queries load.
- */
-export function useTalkPipeline({
+export type TalkTranscriptFetchActions = ReturnType<
+  typeof useTalkTranscriptFetchActions
+>;
+
+export interface TalkGenerationControls {
+  cancel: () => void;
+  cancelError: Error | null;
+  isPending: boolean;
+  start: () => void;
+  startError: Error | null;
+}
+
+export function getTalkPipeline({
+  generation,
   isStudyReviewed,
   onShowTab,
-  talkId,
+  study,
+  talk,
+  transcript,
+  transcriptFetch,
 }: {
+  generation: TalkGenerationControls;
   isStudyReviewed: boolean;
   onShowTab: (tab: EditTalkTab) => void;
-  talkId: TalkId;
+  study:
+    | FunctionReturnType<typeof api.talkFeatures.getTalkFeatureProgress>
+    | undefined;
+  talk: FunctionReturnType<typeof api.talks.getTalk> | undefined;
+  transcript:
+    | FunctionReturnType<typeof api.talks.getTalkTranscript>
+    | undefined;
+  transcriptFetch: TalkTranscriptFetchActions;
 }) {
-  const talk = useQuery(api.talks.getTalk, { id: talkId });
-  const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
-  const study = useQuery(api.talkFeatures.getTalkFeatureProgress, {
-    kind: 'study',
-    talkId,
-  });
-  const transcriptFetch = useTalkTranscriptFetchActions(talkId);
-  const start = useMutation(api.talks.startTalkGeneration);
-  const cancel = useMutation(api.talks.cancelTalkGeneration);
-
   if (
     !(transcriptFetch.isLoaded && talk) ||
     study === undefined ||
@@ -135,7 +143,11 @@ export function useTalkPipeline({
       : [];
   });
 
-  for (const error of [transcriptFetch.error, start.error, cancel.error]) {
+  for (const error of [
+    transcriptFetch.error,
+    generation.startError,
+    generation.cancelError,
+  ]) {
     if (error) {
       alerts.push({ isError: true, message: formatErrorMessage(error) });
     }
@@ -169,14 +181,10 @@ export function useTalkPipeline({
     alerts,
     detailSuggestions: talk.detailSuggestions,
     generation: {
-      cancel: () => {
-        cancel.mutate({ talkId });
-      },
-      isPending: start.isLoading || cancel.isLoading,
+      cancel: generation.cancel,
+      isPending: generation.isPending,
       isRunning,
-      start: () => {
-        start.mutate({ talkId });
-      },
+      start: generation.start,
     },
     handleNextStep,
     isNextStepDisabled:

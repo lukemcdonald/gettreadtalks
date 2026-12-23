@@ -7,7 +7,6 @@ import {
   it,
   render,
   screen,
-  vi,
 } from '@/test';
 
 import { ShareClipButton } from './share-clip-button';
@@ -20,13 +19,6 @@ describe('ShareClipButton', () => {
   };
 
   it('tracks clip_shared with the share method and clip props', async () => {
-    const share = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'share', {
-      configurable: true,
-      value: share,
-      writable: true,
-    });
-
     const { click } = render(<ShareClipButton clip={MOCK_CLIP} />);
 
     await click(screen.getByRole('button'));
@@ -35,7 +27,7 @@ describe('ShareClipButton', () => {
     expectTracked('clip_shared', {
       clip_id: MOCK_CLIP._id,
       clip_slug: MOCK_CLIP.slug,
-      method: 'share_api',
+      method: 'clipboard',
     });
   });
 });

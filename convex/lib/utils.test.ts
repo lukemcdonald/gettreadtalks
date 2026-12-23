@@ -1,3 +1,5 @@
+import type { PaginationOptions } from 'convex/server';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -203,30 +205,16 @@ describe('loadFullPage', () => {
   });
 
   it('reads the next page when a filtered page is empty', async () => {
-    let reads = 0;
+    const seen: PaginationOptions[] = [];
     const result = await loadFullPage(
       (opts) => {
-        reads += 1;
+        seen.push(opts);
 
-        if (reads === 1) {
-          expect(opts).toMatchObject({
-            cursor: null,
-            maximumBytesRead: 2048,
-            numItems: 1,
-          });
-
-          return Promise.resolve({
-            continueCursor: 'next',
-            isDone: false,
-            page: [],
-          });
-        }
-
-        return Promise.resolve({
-          continueCursor: '',
-          isDone: true,
-          page: ['keep'],
-        });
+        return Promise.resolve(
+          seen.length === 1
+            ? { continueCursor: 'next', isDone: false, page: [] }
+            : { continueCursor: '', isDone: true, page: ['keep'] }
+        );
       },
       (rows) => rows,
       {
@@ -236,6 +224,10 @@ describe('loadFullPage', () => {
       }
     );
 
+    expect(seen).toEqual([
+      { cursor: null, maximumBytesRead: 2048, numItems: 1 },
+      { cursor: 'next', maximumBytesRead: 2048, numItems: 1 },
+    ]);
     expect(result).toEqual({
       continueCursor: '',
       isDone: true,

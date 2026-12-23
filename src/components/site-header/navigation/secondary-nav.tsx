@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
-import { SignedOutAccountMenu } from '@/components/site-header/account-menu/account-menu';
 import { AccountMenuServer } from '@/components/site-header/account-menu/account-menu-server';
+import { SignedOutAccountMenu } from '@/components/site-header/account-menu/account-menu-view';
 import { ModeSwitcher } from '@/components/site-header/mode-switcher';
 import {
   HeaderSearch,

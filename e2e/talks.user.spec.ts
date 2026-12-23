@@ -20,13 +20,9 @@ test('User can favorite and unfavorite a talk', async ({
   }
 
   const talkUrl = talksPage.page.url();
-  const startedFavorited =
-    (await talksPage.favorite.getAttribute('aria-pressed')) === 'true';
 
-  if (!startedFavorited) {
-    await talksPage.toggleFavorite();
-  }
-
+  await talksPage.clearFavorite();
+  await talksPage.toggleFavorite();
   await expect(talksPage.favorite).toHaveAttribute('aria-pressed', 'true');
 
   await favoritesPage.goto();
@@ -38,13 +34,4 @@ test('User can favorite and unfavorite a talk', async ({
 
   await favoritesPage.goto();
   await expect(favoritesPage.talkNamed(title)).toHaveCount(0);
-
-  if (startedFavorited) {
-    await talksPage.page.goto(talkUrl);
-    await talksPage.toggleFavorite();
-    await expect(talksPage.favorite).toHaveAttribute('aria-pressed', 'true');
-
-    await favoritesPage.goto();
-    await expect(favoritesPage.talkNamed(title)).toBeVisible();
-  }
 });

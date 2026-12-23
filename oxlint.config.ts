@@ -1,10 +1,13 @@
+import type { OxlintConfig } from 'oxlint';
+
+import landmines from '@interfere/landmines/configs/recommended.json' with { type: 'json' };
 import { defineConfig } from 'oxlint';
 import core from 'ultracite/oxlint/core';
 import next from 'ultracite/oxlint/next';
 import react from 'ultracite/oxlint/react';
 
 export default defineConfig({
-  extends: [core, next, react],
+  extends: [core, next, react, landmines as OxlintConfig],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     '.agents/**',

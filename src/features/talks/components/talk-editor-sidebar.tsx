@@ -6,11 +6,11 @@ import type { TalkPipeline } from '@/features/talks/components/talk-pipeline-che
 import type { TalkEditorPart } from '@/features/talks/components/use-talk-editor';
 import type { Talk } from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
+import type { ActionResult } from '@/lib/forms/types';
 import type { ReactNode } from 'react';
 
 import { ContentActionsGroup } from '@/components/actions-group';
 import { Button } from '@/components/ui';
-import { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
 import {
   NEXT_STEP_ACTION_LABEL,
   TalkPipelineChecklist,
@@ -59,6 +59,7 @@ export function TalkEditorActions({
   isGenerateDisabled,
   isPending,
   mainAction,
+  onDeleteAction,
   onMainAction,
   onSaveDraft,
   onUnpublish,
@@ -71,6 +72,7 @@ export function TalkEditorActions({
   isGenerateDisabled: boolean;
   isPending: boolean;
   mainAction: TalkMainAction;
+  onDeleteAction: () => Promise<ActionResult<null>>;
   onMainAction: () => void;
   onSaveDraft: () => void;
   onUnpublish: () => Promise<unknown>;
@@ -109,7 +111,7 @@ export function TalkEditorActions({
       content={talk}
       contentType="talk"
       listUrl={buildAdminListPath('talks')}
-      onDeleteAction={() => destroyTalkAction(talk._id)}
+      onDeleteAction={onDeleteAction}
       onUnpublishAction={onUnpublish}
       primaryAction={{
         label: TALK_MAIN_ACTION_LABEL[mainAction],

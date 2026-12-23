@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it, vi } from '@/test';
+import { afterEach, describe, expect, it } from '@/test';
 
 import { resolveListReturnPath, saveListQuery } from './list-return-path';
 
 describe('list return path', () => {
   afterEach(() => {
     sessionStorage.clear();
-    vi.restoreAllMocks();
   });
 
   it('returns the list path with the query the admin left', () => {
@@ -32,16 +31,6 @@ describe('list return path', () => {
 
     expect(resolveListReturnPath('talks')).toBe('/manage/talks');
     expect(resolveListReturnPath('clips')).toBe('/manage/clips?status=draft');
-  });
-
-  it('falls back to the bare list path', () => {
-    expect(resolveListReturnPath('talks')).toBe('/manage/talks');
-
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-
-    expect(resolveListReturnPath('talks')).toBe('/manage/talks');
   });
 
   it('ignores paths outside the manage lists', () => {

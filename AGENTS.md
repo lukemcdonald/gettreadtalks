@@ -54,7 +54,7 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 - Public reads: `'use cache'` + `cacheLife()` + `cacheTag()` in `src/features/*/queries`; auth-dependent reads use `'use cache: private'`. Public listing and detail pages export `ensureStatic = 'shell'`.
 - Server actions that write call `updateTag()` (server-only; never from client `useMutation` hooks). `revalidateTag()` only for background/webhook invalidation; `refresh()` only when `updateTag()` can't cover it.
 
-Writing tests: read [docs/agents/testing.md](docs/agents/testing.md) first.
+Writing tests: read [docs/agents/testing.md](docs/agents/testing.md) first. `pnpm check` also runs the landmines lint rules, which catch problems with mocks, conditional assertions, and retries.
 
 <!-- convex-ai-start -->
 

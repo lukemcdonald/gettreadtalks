@@ -1,22 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { AiGatewayReplies } from '../../../test.msw';
+
+import { describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../_generated/api';
+import { serveAiGateway } from '../../../test.msw';
 import { createConvexTest, signInAs } from '../../../test.setup';
 import { insertSpeaker } from '../../speakers/test.factory';
 import { insertTopic } from '../../topics/test.factory';
-import {
-  DETAILS_SUGGEST_MESSAGES,
-  talkDetailsGenerator,
-} from '../detailsSuggest';
+import { DETAILS_SUGGEST_MESSAGES } from '../detailsSuggest';
 import { insertTalk, insertTalkTranscript } from '../test.factory';
 
-type Generated = Awaited<ReturnType<typeof talkDetailsGenerator.generate>>;
-
-const originalGenerate = talkDetailsGenerator.generate;
-const originalKey = process.env.AI_GATEWAY_API_KEY;
-
-function generateReturns(result: Generated) {
-  talkDetailsGenerator.generate = () => Promise.resolve(result);
+function generateReturns(details: AiGatewayReplies['details']) {
+  return serveAiGateway({ details });
 }
 
 async function seed({
@@ -65,20 +60,6 @@ async function seed({
 
   return { asAdmin, grace, loadSuggestions, prayer, t, talkId };
 }
-
-beforeEach(() => {
-  process.env.AI_GATEWAY_API_KEY = 'test-gateway-key';
-});
-
-afterEach(() => {
-  talkDetailsGenerator.generate = originalGenerate;
-
-  if (originalKey === undefined) {
-    delete process.env.AI_GATEWAY_API_KEY;
-  } else {
-    process.env.AI_GATEWAY_API_KEY = originalKey;
-  }
-});
 
 describe('suggestTalkDetails', () => {
   it('keeps only known topics and allowed formats', async () => {
@@ -152,23 +133,18 @@ describe('suggestTalkDetails', () => {
     const { asAdmin, talkId } = await seed({
       transcript: { sourceDescription: 'Text: Romans 8:28' },
     });
-    let input: Parameters<typeof talkDetailsGenerator.generate>[0] | undefined;
-
-    talkDetailsGenerator.generate = (received) => {
-      input = received;
-
-      return Promise.resolve({
-        format: '',
-        scripture: '',
-        speakerName: '',
-        title: '',
-        topics: [],
-      });
-    };
+    const requests = generateReturns({
+      format: '',
+      scripture: '',
+      speakerName: '',
+      title: '',
+      topics: [],
+    });
 
     await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
 
-    expect(input?.sourceDescription).toBe('Text: Romans 8:28');
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0]?.body)).toContain('Text: Romans 8:28');
   });
 
   it('keeps at most three topics', async () => {
@@ -197,7 +173,7 @@ describe('suggestTalkDetails', () => {
   it('stores a plain failure when the generator errors', async () => {
     const { asAdmin, loadSuggestions, talkId } = await seed();
 
-    talkDetailsGenerator.generate = () => Promise.reject(new Error('boom'));
+    generateReturns('error');
 
     await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
 
@@ -254,7 +230,7 @@ describe('suggestTalkDetails', () => {
   it('fails without the gateway key and stores nothing', async () => {
     const { asAdmin, loadSuggestions, talkId } = await seed();
 
-    delete process.env.AI_GATEWAY_API_KEY;
+    vi.stubEnv('AI_GATEWAY_API_KEY', '');
 
     await expect(
       asAdmin.action(api.talks.suggestTalkDetails, { talkId })

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ClipFormData } from '../schemas/clip-form';
+import type { createClipAction as CreateClipAction } from '@/features/clips/actions/create-clip';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkListItem } from '@/features/talks/types';
 import type { Route } from 'next';
@@ -11,7 +12,6 @@ import { useForm } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
-import { createClipAction } from '@/features/clips/actions/create-clip';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
@@ -19,11 +19,16 @@ import { clipFormSchema } from '../schemas/clip-form';
 import { ClipFormFields } from './clip-form-fields';
 
 interface CreateClipFormProps {
+  createClipAction: typeof CreateClipAction;
   speakers: SpeakerListItem[];
   talks: TalkListItem[];
 }
 
-export function CreateClipForm({ speakers, talks }: CreateClipFormProps) {
+export function CreateClipForm({
+  createClipAction,
+  speakers,
+  talks,
+}: CreateClipFormProps) {
   const router = useRouter();
   const form = useForm<ClipFormData>({
     defaultValues: {

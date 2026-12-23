@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs } from '../../test.setup';
+import {
+  createConvexTest,
+  holdScheduledFunctions,
+  signInAs,
+} from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
+
+holdScheduledFunctions();
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 const PAST_PUBLISHED_AT = Date.parse('2020-01-15T00:00:00.000Z');

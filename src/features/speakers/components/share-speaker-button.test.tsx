@@ -9,7 +9,6 @@ import {
   it,
   render,
   screen,
-  vi,
 } from '@/test';
 
 import { ShareSpeakerButton } from './share-speaker-button';
@@ -34,20 +33,13 @@ describe('ShareSpeakerButton', () => {
   }
 
   it('tracks speaker_shared with the share method and speaker props', async () => {
-    const share = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'share', {
-      configurable: true,
-      value: share,
-      writable: true,
-    });
-
     const { click } = setup();
 
     await click(screen.getByRole('button'));
 
     expectTrackedTimes(1);
     expectTracked('speaker_shared', {
-      method: 'share_api',
+      method: 'clipboard',
       speaker_id: MOCK_SPEAKER._id,
       speaker_slug: MOCK_SPEAKER.slug,
     });

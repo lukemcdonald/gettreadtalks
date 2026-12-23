@@ -10,7 +10,11 @@ import { SearchPage } from '../pages/search-page.ts';
 import { SpeakersPage } from '../pages/speakers-page.ts';
 import { TalksPage } from '../pages/talks-page.ts';
 import { TopicsPage } from '../pages/topics-page.ts';
-import { USER_STORAGE_STATE } from './user-credentials.ts';
+import {
+  E2E_USER_SKIP_REASON,
+  getE2eUser,
+  USER_STORAGE_STATE,
+} from './user-credentials.ts';
 
 export { expect } from '@playwright/test';
 
@@ -29,6 +33,7 @@ interface Fixtures {
   speakersPage: SpeakersPage;
   talksPage: TalksPage;
   topicsPage: TopicsPage;
+  user: { email: string; password: string };
 }
 
 export const test = base.extend<Fixtures>({
@@ -90,5 +95,16 @@ export const test = base.extend<Fixtures>({
   },
   topicsPage: async ({ page }, provide) => {
     await provide(new TopicsPage(page));
+  },
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads fixture names from the destructured first argument
+  user: async ({}, provide, testInfo) => {
+    const user = getE2eUser();
+
+    if (!user) {
+      testInfo.skip(true, E2E_USER_SKIP_REASON);
+      return;
+    }
+
+    await provide(user);
   },
 });

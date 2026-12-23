@@ -1,11 +1,10 @@
 'use client';
 
 import type { TalkFeatureFormData } from '@/features/talks/schemas/talk-study-form';
-import type { TalkFeature, TalkId } from '@/features/talks/types';
+import type { TalkFeature } from '@/features/talks/types';
 import type { Control, Resolver } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
@@ -18,7 +17,6 @@ import {
   Textarea,
 } from '@/components/ui';
 import { Link } from '@/components/ui/link';
-import { api } from '@/convex/_generated/api';
 import { getMissingStudyTemplateHeadings } from '@/convex/model/talkFeatures/study/template';
 import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-generate-status';
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
@@ -158,15 +156,11 @@ export function useTalkStudyEditorForm(feature: { body?: string } | null) {
 
 export function useTalkStudyPanelForm({
   initialFeature,
-  talkId,
+  liveFeature,
 }: {
   initialFeature?: TalkFeature | null;
-  talkId: TalkId;
+  liveFeature: TalkFeature | null | undefined;
 }) {
-  const liveFeature = useQuery(api.talkFeatures.getTalkFeature, {
-    kind: 'study',
-    talkId,
-  });
   const feature = liveFeature === undefined ? initialFeature : liveFeature;
   const hadBody = useRef(Boolean(initialFeature?.body?.trim()));
   const [isEditing, setIsEditing] = useState(!initialFeature?.body?.trim());

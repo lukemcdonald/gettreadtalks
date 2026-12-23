@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { ConnectContent } from '@/app/connect/_components/connect-content';
 import { SidebarsLayout } from '@/components/layouts';
 import { PageHeader } from '@/components/page-header';
-import { ConsentCardSkeleton } from '@/features/mcp/components/consent-card';
+import { ConsentCardSkeleton } from '@/features/mcp/components/consent-card-view';
 import { PRIVATE_ROBOTS } from '@/lib/metadata';
 import { UserGate } from '@/services/auth/user-gate';
 

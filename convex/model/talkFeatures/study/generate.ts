@@ -69,10 +69,6 @@ async function generateTalkStudyMarkdown(input: {
   return text.trim();
 }
 
-export const talkStudyGenerator = {
-  generate: generateTalkStudyMarkdown,
-};
-
 export async function saveGeneratedTalkStudy(
   ctx: ActionCtx,
   args: {
@@ -84,7 +80,7 @@ export async function saveGeneratedTalkStudy(
   let body: string;
 
   try {
-    body = await talkStudyGenerator.generate({
+    body = await generateTalkStudyMarkdown({
       scripture: args.source.scripture,
       speaker: args.source.speaker,
       title: args.source.title,

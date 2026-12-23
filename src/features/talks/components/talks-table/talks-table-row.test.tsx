@@ -4,15 +4,11 @@ import type { Speaker } from '@/features/speakers/types';
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
 import { Table, TableBody } from '@/components/ui';
-import { buildTalkEditPath } from '@/features/talks/utils';
+import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { describe, expect, it, render, screen } from '@/test';
 
 import { TalksTableRow } from './talks-table-row';
-
-vi.mock('@/features/talks/components/talk-actions-menu', () => ({
-  TalkActionsMenu: () => <div data-testid="talk-actions-menu" />,
-}));
 
 describe('TalksTableRow', () => {
   const speaker = {
@@ -90,10 +86,25 @@ describe('TalksTableRow', () => {
     );
   });
 
-  it('keeps talk actions on the talks list', () => {
-    setup(createTalk());
+  it('links View in the row menu to the public page of a published talk', async () => {
+    const talk = createTalk();
+    const { click } = setup(talk);
 
-    expect(screen.getByTestId('talk-actions-menu')).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveAttribute(
+      'href',
+      buildTalkPath(talk)
+    );
+  });
+
+  it('offers no View in the row menu for a draft talk', async () => {
+    const { click } = setup(createTalk({ status: 'draft' }));
+
+    await click(screen.getByRole('button', { name: 'More actions' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
   });
 
   it('opens the study editor without the talk row menu', () => {
@@ -116,6 +127,8 @@ describe('TalksTableRow', () => {
       'href',
       buildTalkEditPath(talk._id, 'study')
     );
-    expect(screen.queryByTestId('talk-actions-menu')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'More actions' })
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,7 @@
 'use client';
 
+import type { deleteAccount } from '@/features/users/actions/delete-account';
+
 import { useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 
@@ -18,7 +20,6 @@ import {
   PasswordField,
 } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
-import { deleteAccount } from '@/features/users/actions/delete-account';
 import { setServerErrors } from '@/lib/forms/react-hook-form';
 import { captureException, formatErrorMessage } from '@/services/errors';
 
@@ -26,14 +27,20 @@ interface DeleteFormValues {
   password: string;
 }
 
-export function DeleteAccountForm() {
+export function DeleteAccountForm({
+  deleteAccountAction,
+}: {
+  deleteAccountAction: typeof deleteAccount;
+}) {
   const [isPending, startTransition] = useTransition();
   const form = useForm<DeleteFormValues>({ defaultValues: { password: '' } });
 
   function onSubmit(values: DeleteFormValues) {
     startTransition(async () => {
       try {
-        const result = await deleteAccount({ password: values.password });
+        const result = await deleteAccountAction({
+          password: values.password,
+        });
 
         if (!result.success) {
           setServerErrors(form.setError, result.errors);

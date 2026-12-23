@@ -1,15 +1,15 @@
+import { HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { api, internal } from '../../../_generated/api';
 import { ErrorCodes } from '../../../lib/errors';
+import { serveAiGateway, serveTranscriptsApi } from '../../../test.msw';
 import {
   createConvexTest,
   seedVisibilityCatalog,
   signInAs,
   visibilitySlugs,
 } from '../../../test.setup';
-import { talkTranscriptFetcher } from '../../talks/transcriptFetch';
-import { talkStudyGenerator } from './generate';
 
 const GENERATED_STUDY_BODY = `## Main points
 
@@ -83,117 +83,88 @@ describe('generateStudy', () => {
     });
     const talkId = published.talk._id;
     const fetchedTranscript = 'Fetched transcript for study generation.';
-    const previousFetch = talkTranscriptFetcher.fetch;
-    const previousGenerate = talkStudyGenerator.generate;
-    const previousKey = process.env.AI_GATEWAY_API_KEY;
 
-    talkTranscriptFetcher.fetch = () =>
-      Promise.resolve({
-        status: 'success',
-        text: fetchedTranscript,
-      });
-    talkStudyGenerator.generate = () => Promise.resolve(GENERATED_STUDY_BODY);
-    process.env.AI_GATEWAY_API_KEY = 'test-gateway-key';
+    serveTranscriptsApi(() => HttpResponse.json({ text: fetchedTranscript }));
+    serveAiGateway({ study: GENERATED_STUDY_BODY });
 
-    try {
-      const created = await asAdmin.action(api.talkFeatures.generateStudy, {
-        talkId,
-      });
+    const created = await asAdmin.action(api.talkFeatures.generateStudy, {
+      talkId,
+    });
 
-      expect(created.status).toBe('success');
+    expect(created.status).toBe('success');
 
-      const loaded = await asAdmin.query(api.talks.getTalkTranscriptText, {
-        talkId,
-      });
+    const loaded = await asAdmin.query(api.talks.getTalkTranscriptText, {
+      talkId,
+    });
+    const draft = await asAdmin.query(api.talkFeatures.getTalkFeature, {
+      kind: 'study',
+      talkId,
+    });
 
-      expect(loaded?.text).toBe(fetchedTranscript);
-    } finally {
-      talkTranscriptFetcher.fetch = previousFetch;
-      talkStudyGenerator.generate = previousGenerate;
-
-      if (previousKey === undefined) {
-        delete process.env.AI_GATEWAY_API_KEY;
-      } else {
-        process.env.AI_GATEWAY_API_KEY = previousKey;
-      }
-    }
+    expect(loaded?.text).toBe(fetchedTranscript);
+    expect(draft?.body).toBe(GENERATED_STUDY_BODY);
   });
 
   it('saves a draft and refuses a manually edited or published study', async () => {
     const { asAdmin, asMember, t, talkId } = await seedTalkWithTranscript();
-    const previousKey = process.env.AI_GATEWAY_API_KEY;
-    const previousGenerate = talkStudyGenerator.generate;
 
-    talkStudyGenerator.generate = () => Promise.resolve(GENERATED_STUDY_BODY);
-    process.env.AI_GATEWAY_API_KEY = 'test-gateway-key';
+    serveAiGateway({ study: GENERATED_STUDY_BODY });
 
-    try {
-      await expect(
-        t.action(api.talkFeatures.generateStudy, { talkId })
-      ).rejects.toMatchObject({
-        data: {
-          errorCode: ErrorCodes.AUTH_REQUIRED,
-        },
-      });
-      await expect(
-        asMember.action(api.talkFeatures.generateStudy, { talkId })
-      ).rejects.toMatchObject({
-        data: {
-          errorCode: ErrorCodes.FORBIDDEN,
-        },
-      });
+    await expect(
+      t.action(api.talkFeatures.generateStudy, { talkId })
+    ).rejects.toMatchObject({
+      data: {
+        errorCode: ErrorCodes.AUTH_REQUIRED,
+      },
+    });
+    await expect(
+      asMember.action(api.talkFeatures.generateStudy, { talkId })
+    ).rejects.toMatchObject({
+      data: {
+        errorCode: ErrorCodes.FORBIDDEN,
+      },
+    });
 
-      const created = await asAdmin.action(api.talkFeatures.generateStudy, {
-        talkId,
-      });
+    const created = await asAdmin.action(api.talkFeatures.generateStudy, {
+      talkId,
+    });
 
-      expect(created.status).toBe('success');
+    expect(created.status).toBe('success');
 
-      const draft = await asAdmin.query(api.talkFeatures.getTalkFeature, {
-        kind: 'study',
-        talkId,
-      });
+    const draft = await asAdmin.query(api.talkFeatures.getTalkFeature, {
+      kind: 'study',
+      talkId,
+    });
 
-      expect(draft?.body).toBe(GENERATED_STUDY_BODY);
-      expect(draft?.status).toBeUndefined();
-      expect(draft?.manuallyEditedAt).toBeUndefined();
+    expect(draft?.body).toBe(GENERATED_STUDY_BODY);
+    expect(draft?.status).toBeUndefined();
+    expect(draft?.manuallyEditedAt).toBeUndefined();
 
-      const refusedFilled = await asAdmin.action(
-        api.talkFeatures.generateStudy,
-        { talkId }
-      );
+    const refusedFilled = await asAdmin.action(api.talkFeatures.generateStudy, {
+      talkId,
+    });
 
-      expect(refusedFilled.status).toBe('failed');
+    expect(refusedFilled.status).toBe('failed');
 
-      await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
-        body: '## Main points\n\nHand-edited study.',
-        kind: 'study',
-        talkId,
-      });
+    await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
+      body: '## Main points\n\nHand-edited study.',
+      kind: 'study',
+      talkId,
+    });
 
-      const refusedManual = await asAdmin.action(
-        api.talkFeatures.generateStudy,
-        { talkId }
-      );
-      const manual = await asAdmin.query(api.talkFeatures.getTalkFeature, {
-        kind: 'study',
-        talkId,
-      });
+    const refusedManual = await asAdmin.action(api.talkFeatures.generateStudy, {
+      talkId,
+    });
+    const manual = await asAdmin.query(api.talkFeatures.getTalkFeature, {
+      kind: 'study',
+      talkId,
+    });
 
-      expect(refusedManual).toEqual({
-        errorCode: 'ALREADY_REVIEWED',
-        message: 'This study has already been reviewed.',
-        status: 'failed',
-      });
-      expect(manual?.body).toBe('## Main points\n\nHand-edited study.');
-    } finally {
-      talkStudyGenerator.generate = previousGenerate;
-
-      if (previousKey === undefined) {
-        delete process.env.AI_GATEWAY_API_KEY;
-      } else {
-        process.env.AI_GATEWAY_API_KEY = previousKey;
-      }
-    }
+    expect(refusedManual).toEqual({
+      errorCode: 'ALREADY_REVIEWED',
+      message: 'This study has already been reviewed.',
+      status: 'failed',
+    });
+    expect(manual?.body).toBe('## Main points\n\nHand-edited study.');
   });
 });

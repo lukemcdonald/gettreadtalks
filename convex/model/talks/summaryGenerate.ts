@@ -249,10 +249,6 @@ async function generateTalkSummaryObject(input: {
   return object;
 }
 
-export const talkSummaryGenerator = {
-  generate: generateTalkSummaryObject,
-};
-
 export async function saveGeneratedTalkSummary(
   ctx: ActionCtx,
   args: {
@@ -264,7 +260,7 @@ export async function saveGeneratedTalkSummary(
   let generated: { flags: string[]; summary: string };
 
   try {
-    generated = await talkSummaryGenerator.generate({
+    generated = await generateTalkSummaryObject({
       scripture: args.source.scripture,
       speaker: args.source.speaker,
       title: args.source.title,

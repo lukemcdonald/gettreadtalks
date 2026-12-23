@@ -64,10 +64,6 @@ async function generateTalkDetailsObject(
   return object;
 }
 
-export const talkDetailsGenerator = {
-  generate: generateTalkDetailsObject,
-};
-
 async function setSuggestions(
   ctx: ActionCtx,
   args: {
@@ -106,7 +102,7 @@ export async function saveSuggestedTalkDetails(
   // Any throw after the pending write must end in failed, or Suggest details shows pending forever.
   try {
     const topics = await ctx.runQuery(internal.talks.loadTopicsForSuggestions);
-    const generated = await talkDetailsGenerator.generate({
+    const generated = await generateTalkDetailsObject({
       ...source,
       topics,
     });

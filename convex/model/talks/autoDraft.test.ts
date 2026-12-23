@@ -1,16 +1,15 @@
 import type { Id } from '../../_generated/dataModel';
+import type { AiGatewayReplies } from '../../test.msw';
 
+import { HttpResponse } from 'msw';
 import { vi } from 'vitest';
 
 import { api, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
+import { serveAiGateway, serveTranscriptsApi } from '../../test.msw';
 import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
-import { talkStudyGenerator } from '../talkFeatures/study/generate';
-import { talkDetailsGenerator } from './detailsSuggest';
-import { talkSummaryGenerator } from './summaryGenerate';
 import { insertTalk } from './test.factory';
-import { talkTranscriptFetcher } from './transcriptFetch';
 
 const AUDIO_URL = 'https://example.com/talk.mp3';
 const FETCHED_TRANSCRIPT = 'Fetched transcript.';
@@ -19,49 +18,82 @@ const GENERATED_SUMMARY = 'Generated summary draft.';
 const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
-type FetchOptions = Parameters<typeof talkTranscriptFetcher.fetch>[2];
-type FetchReply = Awaited<ReturnType<typeof talkTranscriptFetcher.fetch>>;
 
-const CREDITS_RESET_AT = Date.parse('2026-12-01T00:00:00.000Z');
+const CREDITS_RESET_AT = '2026-12-01T00:00:00.000Z';
 
-const NEEDS_CONFIRMATION_REPLY = {
-  cost: {
-    creditsLeft: 100,
-    creditsResetAt: CREDITS_RESET_AT,
-    durationSeconds: 2520,
-    estimatedCredits: 42,
+const GENERATED_DETAILS = {
+  format: 'sermon',
+  scripture: 'Romans 8',
+  speakerName: '',
+  title: 'Suggested Title',
+  topics: [],
+};
+
+const GATEWAY_REPLIES = {
+  details: GENERATED_DETAILS,
+  study: GENERATED_STUDY,
+  summary: { flags: [], summary: GENERATED_SUMMARY },
+} satisfies AiGatewayReplies;
+
+interface ApiReply {
+  body: Record<string, unknown>;
+  status: number;
+}
+
+const NEEDS_CONFIRMATION_REPLY: ApiReply = {
+  body: {
+    code: 'NEEDS_CONFIRMATION',
+    cost: {
+      creditsLeft: 100,
+      creditsResetAt: CREDITS_RESET_AT,
+      durationSeconds: 2520,
+      estimatedCredits: 42,
+    },
+    message: 'Call again with confirm set to true.',
   },
-  errorCode: 'NEEDS_CONFIRMATION',
-  message: 'Needs confirmation.',
-  status: 'failed',
-} as const satisfies FetchReply;
+  status: 402,
+};
 
-const OVER_BUDGET_REPLY = {
-  cost: {
-    creditsLeft: 30,
-    creditsResetAt: CREDITS_RESET_AT,
-    estimatedCredits: 84,
+const OVER_BUDGET_REPLY: ApiReply = {
+  body: {
+    code: 'OVER_BUDGET',
+    cost: {
+      creditsLeft: 30,
+      creditsResetAt: CREDITS_RESET_AT,
+      estimatedCredits: 84,
+    },
   },
-  errorCode: 'OVER_BUDGET',
-  message: 'Over budget.',
-  retryAfter: CREDITS_RESET_AT,
-  status: 'failed',
-} as const satisfies FetchReply;
+  status: 402,
+};
 
-const SUCCESS_REPLY = {
-  status: 'success',
-  text: FETCHED_TRANSCRIPT,
-} as const satisfies FetchReply;
+const SUCCESS_REPLY: ApiReply = {
+  body: { text: FETCHED_TRANSCRIPT },
+  status: 200,
+};
 
-function replyWith(...replies: FetchReply[]) {
-  const fetchMock = vi.fn(
-    (_url: string, _token: string, _options?: FetchOptions) =>
-      Promise.resolve(replies.length > 1 ? replies.shift() : replies[0])
-  );
+function toProcessingReply(): ApiReply {
+  return {
+    body: {
+      code: 'PROCESSING',
+      jobId: 'job-1',
+      retryAfter: new Date(Date.now() + 15_000).toISOString(),
+    },
+    status: 202,
+  };
+}
 
-  talkTranscriptFetcher.fetch = fetchMock as typeof talkTranscriptFetcher.fetch;
+function replyWith(...replies: ApiReply[]) {
+  return serveTranscriptsApi(() => {
+    const { body, status } = (replies.length > 1
+      ? replies.shift()
+      : replies[0]) ?? { body: {}, status: 500 };
 
-  return fetchMock;
+    return HttpResponse.json(body, { status });
+  });
+}
+
+function toRequestBodies(requests: { body: unknown }[]) {
+  return requests.map(({ body }) => body);
 }
 
 async function loadLatestFetch(t: ConvexTest, talkId: Id<'talks'>) {
@@ -110,45 +142,17 @@ async function loadDraft(t: ConvexTest, talkId: Id<'talks'>) {
   }));
 }
 
-async function withDraftMocks(
+async function withDraftNetwork(
   run: (seed: Awaited<ReturnType<typeof seedAdmin>>) => Promise<void>
 ) {
   vi.useFakeTimers();
-  const previousFetch = talkTranscriptFetcher.fetch;
-  const previousKey = process.env.AI_GATEWAY_API_KEY;
-  const previousDetails = talkDetailsGenerator.generate;
-  const previousStudy = talkStudyGenerator.generate;
-  const previousSummary = talkSummaryGenerator.generate;
-
-  talkTranscriptFetcher.fetch = () =>
-    Promise.resolve({ status: 'success', text: FETCHED_TRANSCRIPT });
-  talkDetailsGenerator.generate = () =>
-    Promise.resolve({
-      format: 'sermon',
-      scripture: 'Romans 8',
-      speakerName: '',
-      title: 'Suggested Title',
-      topics: [],
-    });
-  talkStudyGenerator.generate = () => Promise.resolve(GENERATED_STUDY);
-  talkSummaryGenerator.generate = () =>
-    Promise.resolve({ flags: [], summary: GENERATED_SUMMARY });
-  process.env.AI_GATEWAY_API_KEY = 'test-gateway-key';
+  replyWith(SUCCESS_REPLY);
+  serveAiGateway(GATEWAY_REPLIES);
 
   try {
     await run(await seedAdmin());
   } finally {
-    talkTranscriptFetcher.fetch = previousFetch;
-    talkDetailsGenerator.generate = previousDetails;
-    talkStudyGenerator.generate = previousStudy;
-    talkSummaryGenerator.generate = previousSummary;
     vi.useRealTimers();
-
-    if (previousKey === undefined) {
-      delete process.env.AI_GATEWAY_API_KEY;
-    } else {
-      process.env.AI_GATEWAY_API_KEY = previousKey;
-    }
   }
 }
 
@@ -167,7 +171,7 @@ async function createTalk(
 
 describe('auto draft', () => {
   it('drafts any media URL the transcript service accepts', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const audioId = await createTalk(
         asAdmin,
         speakerId,
@@ -190,37 +194,19 @@ describe('auto draft', () => {
   });
 
   it('suggests details after the summary and study', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const calls: string[] = [];
-
-      talkSummaryGenerator.generate = () => {
-        calls.push('summary');
-
-        return Promise.resolve({ flags: [], summary: GENERATED_SUMMARY });
-      };
-      talkStudyGenerator.generate = () => {
-        calls.push('study');
-
-        return Promise.resolve(GENERATED_STUDY);
-      };
-      talkDetailsGenerator.generate = () => {
-        calls.push('details');
-
-        return Promise.resolve({
-          format: 'sermon',
-          scripture: 'Romans 8',
-          speakerName: '',
-          title: 'Suggested Title',
-          topics: [],
-        });
-      };
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const gateway = serveAiGateway(GATEWAY_REPLIES);
       const talkId = await createTalk(asAdmin, speakerId, 'Suggested Talk');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
       const saved = await loadDraft(t, talkId);
 
-      expect(calls).toEqual(['summary', 'study', 'details']);
+      expect(gateway.map(({ kind }) => kind)).toEqual([
+        'summary',
+        'study',
+        'details',
+      ]);
       expect(saved.talk?.detailSuggestions).toMatchObject({
         format: 'sermon',
         scripture: 'Romans 8',
@@ -232,8 +218,8 @@ describe('auto draft', () => {
   });
 
   it('keeps the summary and study when suggesting details fails', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      talkDetailsGenerator.generate = () => Promise.reject(new Error('boom'));
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      serveAiGateway({ ...GATEWAY_REPLIES, details: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Failed Details');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -247,12 +233,13 @@ describe('auto draft', () => {
   });
 
   it('does not overwrite an existing transcript, summary, or study', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      talkTranscriptFetcher.fetch = () =>
-        Promise.resolve({ status: 'success', text: 'Replacement transcript.' });
-      talkSummaryGenerator.generate = () =>
-        Promise.resolve({ flags: [], summary: 'Replacement summary.' });
-      talkStudyGenerator.generate = () => Promise.resolve('Replacement study.');
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      replyWith({ body: { text: 'Replacement transcript.' }, status: 200 });
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        study: 'Replacement study.',
+        summary: { flags: [], summary: 'Replacement summary.' },
+      });
       const talkId = await createTalk(asAdmin, speakerId, 'Existing Talk');
 
       await t.run(async (ctx) => {
@@ -282,32 +269,23 @@ describe('auto draft', () => {
   });
 
   it('resumes a still-processing transcript with its job reference', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const fetchMock = vi.fn(
-        (_url: string, _token: string, options?: FetchOptions) =>
-          Promise.resolve(
-            options?.jobId
-              ? { status: 'success' as const, text: FETCHED_TRANSCRIPT }
-              : {
-                  jobId: 'job-1',
-                  mediaUrl: AUDIO_URL,
-                  retryAfter: Date.now() + 15_000,
-                  status: 'processing' as const,
-                }
-          )
-      );
-      talkTranscriptFetcher.fetch = fetchMock;
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const requests = serveTranscriptsApi((body) => {
+        const { jobId } = body as { jobId?: string };
+
+        return jobId
+          ? HttpResponse.json(SUCCESS_REPLY.body)
+          : HttpResponse.json(toProcessingReply().body, { status: 202 });
+      });
       const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
       const saved = await loadDraft(t, talkId);
 
-      expect(
-        fetchMock.mock.calls.map(([url, , options]) => [url, options?.jobId])
-      ).toEqual([
-        [YOUTUBE_URL, undefined],
-        [AUDIO_URL, 'job-1'],
+      expect(toRequestBodies(requests)).toEqual([
+        { url: YOUTUBE_URL },
+        { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
       expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
@@ -315,13 +293,8 @@ describe('auto draft', () => {
   });
 
   it('stops when the transcript fetch fails', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      talkTranscriptFetcher.fetch = () =>
-        Promise.resolve({
-          errorCode: 'NO_TRANSCRIPT',
-          message: 'No transcript is available for this talk.',
-          status: 'failed',
-        });
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      replyWith({ body: { code: 'NO_TRANSCRIPT' }, status: 404 });
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -335,8 +308,8 @@ describe('auto draft', () => {
   });
 
   it('drafts the study when summary generation fails', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      talkSummaryGenerator.generate = () => Promise.reject(new Error('boom'));
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      serveAiGateway({ ...GATEWAY_REPLIES, summary: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Summary Failed');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -410,7 +383,7 @@ describe('auto draft', () => {
 
 describe('confirmed transcript generation', () => {
   it('stops for confirmation and remembers the talk was auto-drafting', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
@@ -429,21 +402,13 @@ describe('confirmed transcript generation', () => {
   });
 
   it('resumes a confirmed job without confirming again, then drafts', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      const fetchMock = replyWith(
-        {
-          jobId: 'job-1',
-          mediaUrl: YOUTUBE_URL,
-          retryAfter: Date.now() + 15_000,
-          status: 'processing',
-        },
-        SUCCESS_REPLY
-      );
+      const requests = replyWith(toProcessingReply(), SUCCESS_REPLY);
 
       await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
         confirmCost: true,
@@ -453,9 +418,9 @@ describe('confirmed transcript generation', () => {
 
       const saved = await loadDraft(t, talkId);
 
-      expect(fetchMock.mock.calls.map((call) => call[2])).toEqual([
-        { confirm: true },
-        { jobId: 'job-1' },
+      expect(toRequestBodies(requests)).toEqual([
+        { confirm: true, url: YOUTUBE_URL },
+        { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
       expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
@@ -464,7 +429,7 @@ describe('confirmed transcript generation', () => {
   });
 
   it('starts no drafts for a talk that was not auto-drafting', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await t.run(async (ctx) => {
         const id = await insertTalk(ctx, { speakerId, status: 'draft' });
 
@@ -495,7 +460,7 @@ describe('confirmed transcript generation', () => {
   });
 
   it('stores over budget after a confirm and starts no drafts', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
@@ -510,9 +475,13 @@ describe('confirmed transcript generation', () => {
       const saved = await loadDraft(t, talkId);
 
       expect(await loadLatestFetch(t, talkId)).toMatchObject({
-        cost: OVER_BUDGET_REPLY.cost,
+        cost: {
+          creditsLeft: 30,
+          creditsResetAt: Date.parse(CREDITS_RESET_AT),
+          estimatedCredits: 84,
+        },
         errorCode: 'OVER_BUDGET',
-        retryAfter: CREDITS_RESET_AT,
+        retryAfter: Date.parse(CREDITS_RESET_AT),
       });
       expect(saved.transcript).toBeNull();
       expect(saved.talk?.summary).toBeUndefined();
@@ -520,7 +489,7 @@ describe('confirmed transcript generation', () => {
   });
 
   it('keeps the auto-draft marker through a plain get after over budget', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(OVER_BUDGET_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
@@ -548,13 +517,13 @@ describe('confirmed transcript generation', () => {
   });
 
   it('refuses a confirm unless the latest run needs confirmation', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      const fetchMock = replyWith(SUCCESS_REPLY);
+      const requests = replyWith(SUCCESS_REPLY);
 
       await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
         confirmCost: true,
@@ -570,7 +539,7 @@ describe('confirmed transcript generation', () => {
       });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(requests).toHaveLength(1);
 
       await t.run(async (ctx) => {
         await ctx.db.insert('talkTranscriptFetches', {
@@ -594,7 +563,7 @@ describe('confirmed transcript generation', () => {
   });
 
   it('refuses a confirm while a confirmed run is still waiting on the service', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
@@ -626,7 +595,7 @@ describe('confirmed transcript generation', () => {
   });
 
   it('starts no second run while a confirmed run is waiting on the service', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
 
@@ -654,12 +623,14 @@ describe('confirmed transcript generation', () => {
   });
 
   it('stores the video title and description from a fetch', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith({
-        description: 'Romans 8:28',
-        status: 'success',
-        text: FETCHED_TRANSCRIPT,
-        title: 'The Joy of the Lord',
+        body: {
+          description: 'Romans 8:28',
+          text: FETCHED_TRANSCRIPT,
+          title: 'The Joy of the Lord',
+        },
+        status: 200,
       });
 
       const talkId = await createTalk(asAdmin, speakerId, 'Video Talk');
@@ -677,12 +648,14 @@ describe('confirmed transcript generation', () => {
   });
 
   it('replaces a saved transcript on a confirmed re-fetch', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith({
-        description: 'Old description',
-        status: 'success',
-        text: FETCHED_TRANSCRIPT,
-        title: 'Old Title',
+        body: {
+          description: 'Old description',
+          text: FETCHED_TRANSCRIPT,
+          title: 'Old Title',
+        },
+        status: 200,
       });
 
       const talkId = await createTalk(asAdmin, speakerId, 'Saved Talk');
@@ -699,9 +672,9 @@ describe('confirmed transcript generation', () => {
         });
       });
 
-      const fetchMock = replyWith({
-        status: 'success',
-        text: 'Replacement transcript.',
+      const requests = replyWith({
+        body: { text: 'Replacement transcript.' },
+        status: 200,
       });
 
       await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
@@ -711,7 +684,9 @@ describe('confirmed transcript generation', () => {
       });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      expect(fetchMock.mock.calls[0]?.[2]).toEqual({ confirm: true });
+      expect(toRequestBodies(requests)).toEqual([
+        { confirm: true, url: YOUTUBE_URL },
+      ]);
       const saved = await loadDraft(t, talkId);
 
       expect(saved.transcript?.text).toBe('Replacement transcript.');
@@ -747,8 +722,8 @@ describe('generation runs', () => {
   }
 
   it('drafts from the saved transcript without fetching it again', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const fetchMock = replyWith(SUCCESS_REPLY);
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const requests = replyWith(SUCCESS_REPLY);
       const talkId = await insertTalkWithTranscript(t, speakerId);
 
       await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
@@ -756,7 +731,7 @@ describe('generation runs', () => {
 
       const saved = await loadDraft(t, talkId);
 
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(requests).toHaveLength(0);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
       expect(saved.study?.body).toBe(GENERATED_STUDY);
       expect(saved.talk?.detailSuggestions?.status).toBe('ready');
@@ -764,7 +739,7 @@ describe('generation runs', () => {
   });
 
   it('refuses to start while a run is going', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await insertTalkWithTranscript(t, speakerId);
 
       await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
@@ -780,16 +755,16 @@ describe('generation runs', () => {
   });
 
   it('keeps the summary and drops the study and details when canceled during the study', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await insertTalkWithTranscript(t, speakerId);
-      const detailsGenerate = vi.fn(talkDetailsGenerator.generate);
+      const gateway = serveAiGateway({
+        ...GATEWAY_REPLIES,
+        study: async () => {
+          await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
 
-      talkDetailsGenerator.generate = detailsGenerate;
-      talkStudyGenerator.generate = async () => {
-        await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
-
-        return GENERATED_STUDY;
-      };
+          return GENERATED_STUDY;
+        },
+      });
 
       await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -801,27 +776,30 @@ describe('generation runs', () => {
       expect(saved.talk?.draftStudy).toBeUndefined();
       expect(saved.talk?.draftSummary).toBeUndefined();
       expect(saved.talk?.detailSuggestions).toBeUndefined();
-      expect(detailsGenerate).not.toHaveBeenCalled();
+      expect(gateway.map(({ kind }) => kind)).not.toContain('details');
     });
   });
 
   it('lets a run started after a cancel finish without the old run writing over it', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await insertTalkWithTranscript(t, speakerId);
       let calls = 0;
 
-      talkStudyGenerator.generate = async () => {
-        calls += 1;
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        study: async () => {
+          calls += 1;
 
-        if (calls === 1) {
-          await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
-          await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+          if (calls === 1) {
+            await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+            await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
 
-          return 'Old study.';
-        }
+            return 'Old study.';
+          }
 
-        return 'New study.';
-      };
+          return 'New study.';
+        },
+      });
 
       await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -835,17 +813,19 @@ describe('generation runs', () => {
   });
 
   it('stores the speaker name the details step suggests', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await insertTalkWithTranscript(t, speakerId);
 
-      talkDetailsGenerator.generate = () =>
-        Promise.resolve({
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        details: {
           format: '',
           scripture: '',
           speakerName: 'John Owen',
           title: '',
           topics: [],
-        });
+        },
+      });
 
       await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -857,8 +837,11 @@ describe('generation runs', () => {
   });
 
   it('runs the whole chain for a draft with only a media URL', async () => {
-    await withDraftMocks(async ({ asAdmin, t }) => {
-      replyWith({ ...SUCCESS_REPLY, title: 'Video Title' });
+    await withDraftNetwork(async ({ asAdmin, t }) => {
+      replyWith({
+        body: { ...SUCCESS_REPLY.body, title: 'Video Title' },
+        status: 200,
+      });
       const talkId = await asAdmin.mutation(api.talks.createTalk, {
         mediaUrl: YOUTUBE_URL,
       });
@@ -874,16 +857,8 @@ describe('generation runs', () => {
   });
 
   it('resumes the same transcript job after a cancel and a new run', async () => {
-    await withDraftMocks(async ({ asAdmin, speakerId, t }) => {
-      const fetchMock = replyWith(
-        {
-          jobId: 'job-1',
-          mediaUrl: YOUTUBE_URL,
-          retryAfter: Date.now() + 15_000,
-          status: 'processing',
-        },
-        SUCCESS_REPLY
-      );
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const requests = replyWith(toProcessingReply(), SUCCESS_REPLY);
       const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
 
       vi.runOnlyPendingTimers();
@@ -900,9 +875,9 @@ describe('generation runs', () => {
 
       const saved = await loadDraft(t, talkId);
 
-      expect(fetchMock.mock.calls.map((call) => call[2]?.jobId)).toEqual([
-        undefined,
-        'job-1',
+      expect(toRequestBodies(requests)).toEqual([
+        { url: YOUTUBE_URL },
+        { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
     });

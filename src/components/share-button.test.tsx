@@ -1,12 +1,13 @@
 import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
-import { afterEach, describe, expect, it, render, screen, vi } from '@/test';
+import { describe, expect, it, render, screen, vi } from '@/test';
 
 import { ShareButton } from './share-button';
 
 describe('ShareButton', () => {
   const MOCK_TITLE = 'Romans 8';
+  const PREVIOUS_CLIPBOARD = 'previous clipboard text';
 
   function setup(
     props: Partial<ComponentProps<typeof ShareButton>> = {},
@@ -15,24 +16,11 @@ describe('ShareButton', () => {
     return render(<ShareButton title={MOCK_TITLE} {...props} />, options);
   }
 
-  function stubShare(share?: () => Promise<void>) {
-    Object.defineProperty(navigator, 'share', {
-      configurable: true,
-      value: share,
-      writable: true,
-    });
-  }
-
-  afterEach(() => {
-    Reflect.deleteProperty(navigator, 'share');
-  });
-
-  it('uses the share API when it is available', async () => {
+  it('uses the share sheet when one is available', async () => {
     const onShare = vi.fn();
-    const share = vi.fn(() => Promise.resolve());
-    stubShare(share);
+    const share = vi.fn();
 
-    const { click } = setup({ onShare });
+    const { click } = setup({ onShare, share });
 
     await click(screen.getByRole('button'));
 
@@ -44,34 +32,35 @@ describe('ShareButton', () => {
     expect(onShare).toHaveBeenCalledWith('share_api');
   });
 
-  it('copies the URL when share is unavailable', async () => {
+  it('copies the URL and shows the copied state when share is unavailable', async () => {
     const onShare = vi.fn();
-    const writeText = vi
-      .spyOn(navigator.clipboard, 'writeText')
-      .mockImplementation(() => Promise.resolve());
 
-    const { click } = setup({ onShare });
+    const { click } = setup({ appearance: 'label', onShare });
 
-    await click(screen.getByRole('button'));
+    await click(screen.getByRole('button', { name: 'Share' }));
 
-    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(await navigator.clipboard.readText()).toBe(window.location.href);
     expect(onShare).toHaveBeenCalledWith('clipboard');
+    expect(
+      screen.getByRole('button', { name: 'Link copied' })
+    ).toBeInTheDocument();
   });
 
-  it('does not copy when the share sheet is dismissed', async () => {
+  it('leaves the clipboard alone when the share sheet is dismissed', async () => {
+    const consoleError = vi.spyOn(console, 'error');
     const onShare = vi.fn();
-    const writeText = vi
-      .spyOn(navigator.clipboard, 'writeText')
-      .mockImplementation(() => Promise.resolve());
-    const abortError = new Error('Abort');
-    abortError.name = 'AbortError';
-    stubShare(vi.fn().mockRejectedValue(abortError));
+    const abortError = new DOMException('Share canceled', 'AbortError');
 
-    const { click } = setup({ onShare });
+    const { click } = setup({
+      onShare,
+      share: () => Promise.reject(abortError),
+    });
+    await navigator.clipboard.writeText(PREVIOUS_CLIPBOARD);
 
     await click(screen.getByRole('button'));
 
     expect(onShare).not.toHaveBeenCalled();
-    expect(writeText).not.toHaveBeenCalled();
+    expect(await navigator.clipboard.readText()).toBe(PREVIOUS_CLIPBOARD);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });

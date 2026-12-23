@@ -3,20 +3,11 @@
 import type { AuthUser } from '@/services/auth/types';
 import type { RenderOptions } from '@/test';
 
-import { useCurrentUser } from '@/features/users/hooks/use-current-user';
 import { describe, expect, it, render, screen } from '@/test';
 
-import { AccountMenu } from './account-menu';
+import { AccountMenuView } from './account-menu-view';
 
-vi.mock('@/features/users/hooks/use-current-user', () => ({
-  useCurrentUser: vi.fn(),
-}));
-
-vi.mock('next/navigation', () => ({
-  usePathname: vi.fn(() => '/'),
-}));
-
-describe('AccountMenu', () => {
+describe('AccountMenuView', () => {
   function createUser(role: AuthUser['role']): AuthUser {
     return {
       _id: 'user-id' as AuthUser['_id'],
@@ -28,12 +19,7 @@ describe('AccountMenu', () => {
   }
 
   function setup(user: AuthUser | null, options?: RenderOptions) {
-    vi.mocked(useCurrentUser).mockReturnValue({
-      data: user,
-      isLoading: false,
-    });
-
-    return render(<AccountMenu initialUser={user} />, options);
+    return render(<AccountMenuView user={user} />, options);
   }
 
   it('shows Sign In when signed out', () => {

@@ -33,44 +33,26 @@ describe('talkFormSchema publishedAt', () => {
   });
 
   it('rejects a future publish date', () => {
-    const result = parsePublishDate('2099-01-01');
-
-    expect(result.success).toBe(false);
-    if (result.success) {
-      return;
-    }
-
-    expect(result.error.issues[0]?.message).toBe(
-      'Publish date cannot be in the future'
-    );
+    expect(parsePublishDate('2099-01-01')).toMatchObject({
+      error: {
+        issues: [{ message: 'Publish date cannot be in the future' }],
+      },
+      success: false,
+    });
   });
 });
 
 describe('talkFormSchema format', () => {
   it('accepts a format and keeps it on the parsed form', () => {
-    const result = talkFormSchema.safeParse({
-      ...talkFields,
-      format: 'debate',
-    });
-
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data.format).toBe('debate');
-    }
+    expect(
+      talkFormSchema.safeParse({ ...talkFields, format: 'debate' })
+    ).toMatchObject({ data: { format: 'debate' }, success: true });
   });
 
   it('accepts an empty format', () => {
-    const result = talkFormSchema.safeParse({
-      ...talkFields,
-      format: '',
-    });
-
-    expect(result.success).toBe(true);
-
-    if (result.success) {
-      expect(result.data.format).toBe('');
-    }
+    expect(
+      talkFormSchema.safeParse({ ...talkFields, format: '' })
+    ).toMatchObject({ data: { format: '' }, success: true });
   });
 
   it('rejects an invalid format', () => {

@@ -1,9 +1,24 @@
 'use client';
 
+import type { api } from '@/convex/_generated/api';
+import type { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
+import type { publishTalkAction } from '@/features/talks/actions/publish-talk';
+import type { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
+import type { updateTalkAction } from '@/features/talks/actions/update-talk';
+import type { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import type { TalkUrlChange } from '@/features/talks/components/talk-editor-utils';
+import type {
+  TalkGenerationControls,
+  TalkTranscriptFetchActions,
+} from '@/features/talks/components/talk-pipeline-checklist';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
-import type { TalkFeature, TalkWithTopicIds } from '@/features/talks/types';
+import type {
+  TalkFeature,
+  TalkId,
+  TalkWithTopicIds,
+} from '@/features/talks/types';
 import type { EditTalkTab } from '@/features/talks/utils';
+import type { FunctionReturnType } from 'convex/server';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,11 +28,6 @@ import { useForm } from 'react-hook-form';
 
 import { useUnsavedChangesGuard } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui/primitives/toast';
-import { api } from '@/convex/_generated/api';
-import { publishTalkAction } from '@/features/talks/actions/publish-talk';
-import { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
-import { updateTalkAction } from '@/features/talks/actions/update-talk';
-import { updateTalkFeatureAction } from '@/features/talks/actions/update-talk-study';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
 import {
   getMissingPublishFields,
@@ -27,7 +37,6 @@ import {
 import { useTalkSummaryForm } from '@/features/talks/components/talk-summary-fields';
 import { talkFormSchema } from '@/features/talks/schemas/talk-form';
 import { getEditTalkTab } from '@/features/talks/utils';
-import { useMutation } from '@/hooks';
 import {
   resetToSubmittedValues,
   useEditorSubmit,
@@ -42,6 +51,31 @@ export const TALK_EDITOR_PART_TAB = {
 } as const satisfies Record<string, EditTalkTab>;
 
 export type TalkEditorPart = keyof typeof TALK_EDITOR_PART_TAB;
+
+export interface TalkEditorServerActions {
+  destroyTalkAction: typeof destroyTalkAction;
+  publishTalkAction: typeof publishTalkAction;
+  unpublishTalkAction: typeof unpublishTalkAction;
+  updateTalkAction: typeof updateTalkAction;
+  updateTalkFeatureAction: typeof updateTalkFeatureAction;
+}
+
+export interface TalkEditorLive {
+  generation: TalkGenerationControls;
+  study: TalkFeature | null | undefined;
+  studyProgress:
+    | FunctionReturnType<typeof api.talkFeatures.getTalkFeatureProgress>
+    | undefined;
+  talk: FunctionReturnType<typeof api.talks.getTalk> | undefined;
+  transcript:
+    | FunctionReturnType<typeof api.talks.getTalkTranscript>
+    | undefined;
+  transcriptFetch: TalkTranscriptFetchActions;
+  updateTranscript: {
+    error: Error | null;
+    save: (args: { talkId: TalkId; text: string }) => Promise<unknown>;
+  };
+}
 
 interface PendingUrlChange {
   change: TalkUrlChange;
@@ -133,24 +167,36 @@ function useUrlChangeConfirm() {
  */
 // fallow-ignore-next-line complexity
 export function useTalkEditor({
+  actions: {
+    publishTalkAction,
+    unpublishTalkAction,
+    updateTalkAction,
+    updateTalkFeatureAction,
+  },
   hasTranscript,
+  live,
   studyFeature,
   talk,
 }: {
+  actions: Omit<TalkEditorServerActions, 'destroyTalkAction'>;
   hasTranscript: boolean;
+  live: TalkEditorLive;
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
 }) {
   const details = { form: useTalkDetailsForm(talk) };
-  const summary = useTalkSummaryForm(talk._id, hasTranscript);
+  const summary = useTalkSummaryForm({
+    hasTranscriptPrefill: hasTranscript,
+    talk: live.talk,
+    transcript: live.transcript,
+  });
   const study = useTalkStudyPanelForm({
     initialFeature: studyFeature,
-    talkId: talk._id,
+    liveFeature: live.study,
   });
   const tabs = useEditTalkTab();
   const urlChange = useUrlChangeConfirm();
   const [transcriptDraft, setTranscriptDraft] = useState<string>();
-  const transcriptMutation = useMutation(api.talks.updateTalkTranscript);
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -227,7 +273,7 @@ export function useTalkEditor({
     }
 
     try {
-      await transcriptMutation.mutateAsync({
+      await live.updateTranscript.save({
         talkId: talk._id,
         text: draft.trim(),
       });
@@ -372,7 +418,7 @@ export function useTalkEditor({
     tabs,
     transcript: {
       draft: transcriptDraft,
-      error: transcriptMutation.error,
+      error: live.updateTranscript.error,
       handleDraftChange: handleTranscriptDraftChange,
     },
     urlChangeDialog: urlChange.dialogProps,
