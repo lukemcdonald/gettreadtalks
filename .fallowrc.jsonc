@@ -14,6 +14,8 @@
     "input-otp",
     // Resend is consumed by the Convex Resend component, not direct app imports.
     "resend",
+    // Loaded by oxlint.config.ts, which fallow ignores as a tool config.
+    "@interfere/landmines",
     // Imported from ignored convex-test files (`convex/test.setup.ts`).
     "convex-test",
   ],
