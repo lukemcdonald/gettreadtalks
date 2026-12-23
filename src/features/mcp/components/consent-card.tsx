@@ -1,15 +1,22 @@
 'use client';
 
 import type { FunctionReturnType } from 'convex/server';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import { useAction, useMutation, useQuery } from 'convex/react';
-import { CircleAlertIcon } from 'lucide-react';
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  EyeIcon,
+  PencilIcon,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 
 import {
   Alert,
   AlertDescription,
+  Badge,
   Button,
   Card,
   CardDescription,
@@ -67,9 +74,9 @@ export function ConsentCardSkeleton() {
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-2/3" />
       </CardPanel>
-      <CardFooter className="justify-end gap-2">
-        <Skeleton className="h-9 w-20" />
-        <Skeleton className="h-9 w-20" />
+      <CardFooter className="grid grid-cols-2 gap-2">
+        <Skeleton className="h-9" />
+        <Skeleton className="h-9" />
       </CardFooter>
     </Card>
   );
@@ -77,24 +84,28 @@ export function ConsentCardSkeleton() {
 
 function ConsentMessage({
   description,
+  icon,
   testId,
   title,
 }: {
   description: string;
+  icon?: ReactNode;
   testId: string;
   title: string;
 }) {
   return (
     <Card className="w-full max-w-lg" data-testid={testId}>
-      <CardHeader>
+      <CardPanel className="flex flex-col items-center gap-3 py-10 text-center">
+        {icon}
         <CardTitle render={<h2>{title}</h2>} />
         <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardFooter>
-        <Link className="text-sm hover:underline" href="/">
+        <Link
+          className="text-muted-foreground text-sm hover:underline"
+          href="/"
+        >
           Back to TREAD Talks
         </Link>
-      </CardFooter>
+      </CardPanel>
     </Card>
   );
 }
@@ -149,39 +160,37 @@ function ConsentForm({
 
   return (
     <Card className="w-full max-w-lg">
-      <CardHeader>
-        <CardTitle
-          render={<h2>Allow access to your {request.serverName}?</h2>}
-        />
-        <CardDescription data-testid="consent-client-name">
-          {clientName} (name reported by the agent, unverified) wants to:
+      <CardHeader data-testid="consent-client-name">
+        <CardTitle render={<h2>{clientName} wants to connect</h2>} />
+        <CardDescription className="flex flex-wrap items-center gap-2">
+          to your {request.serverName}
+          <Badge size="sm" variant="outline">
+            Name not verified
+          </Badge>
         </CardDescription>
       </CardHeader>
-      <CardPanel className="space-y-4">
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {request.scopes.map((scope) => (
-            <li key={scope.name}>{scope.description}</li>
-          ))}
+      <CardPanel className="space-y-5">
+        <ul className="space-y-2 text-sm">
+          {request.scopes.map((scope) => {
+            const ScopeIcon = scope.name.endsWith(':write')
+              ? PencilIcon
+              : EyeIcon;
+
+            return (
+              <li className="flex items-center gap-3" key={scope.name}>
+                <ScopeIcon className="text-muted-foreground size-4 shrink-0" />
+                {scope.description}
+              </li>
+            );
+          })}
         </ul>
-        {request.redirectUri && (
-          <p className="text-muted-foreground text-sm">
-            After you choose, you will be sent to{' '}
-            <span className="text-foreground font-medium">
-              {formatRedirectTarget(request.redirectUri)}
-            </span>
-            .
-          </p>
-        )}
         {isDevice && (
-          <div className="space-y-2">
-            <p className="text-sm">
-              Only continue if you started this from your own agent. If someone
-              sent you this link or code, deny it.
-            </p>
+          <div className="space-y-3">
             <p className="text-muted-foreground text-sm">
-              Your agent should be showing this code:
+              Only continue if you started this from your own agent and it shows
+              this code.
             </p>
-            <p className="text-2xl font-semibold tracking-widest">
+            <p className="bg-muted rounded-lg py-3 text-center text-2xl font-semibold tracking-widest">
               {request.userCode}
             </p>
             <Label className="flex items-center gap-2 text-sm">
@@ -189,7 +198,7 @@ function ConsentForm({
                 checked={codeConfirmed}
                 onCheckedChange={(checked) => setCodeConfirmed(checked)}
               />
-              This code matches the one my agent shows
+              The code matches
             </Label>
           </div>
         )}
@@ -200,22 +209,32 @@ function ConsentForm({
           </Alert>
         )}
       </CardPanel>
-      <CardFooter className="justify-end gap-2">
-        <Button
-          disabled={deciding !== null}
-          loading={deciding === 'deny'}
-          onClick={() => decide('deny')}
-          variant="outline"
-        >
-          Deny
-        </Button>
-        <Button
-          disabled={deciding !== null || (isDevice && !codeConfirmed)}
-          loading={deciding === 'allow'}
-          onClick={() => decide('allow')}
-        >
-          Allow
-        </Button>
+      <CardFooter className="flex-col items-stretch gap-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            disabled={deciding !== null}
+            loading={deciding === 'deny'}
+            onClick={() => decide('deny')}
+            variant="outline"
+          >
+            Deny
+          </Button>
+          <Button
+            disabled={deciding !== null || (isDevice && !codeConfirmed)}
+            loading={deciding === 'allow'}
+            onClick={() => decide('allow')}
+          >
+            Allow
+          </Button>
+        </div>
+        {request.redirectUri && (
+          <p className="text-muted-foreground text-center text-xs">
+            Then you go to{' '}
+            <span className="text-foreground font-medium">
+              {formatRedirectTarget(request.redirectUri)}
+            </span>
+          </p>
+        )}
       </CardFooter>
     </Card>
   );
@@ -266,9 +285,9 @@ function ConsentCodeEntry({
     <Card className="w-full max-w-lg" data-testid="consent-code-entry">
       <form onSubmit={find}>
         <CardHeader>
-          <CardTitle render={<h2>Connect an agent</h2>} />
+          <CardTitle render={<h2>Enter your code</h2>} />
           <CardDescription>
-            Enter the code your agent shows. Only continue if you started this
+            Type the code your agent shows. Only continue if you started this
             from your own agent.
           </CardDescription>
         </CardHeader>
@@ -276,7 +295,9 @@ function ConsentCodeEntry({
           <Label htmlFor={inputId}>Code</Label>
           <Input
             autoComplete="off"
+            className="text-center text-lg font-semibold tracking-widest uppercase"
             id={inputId}
+            placeholder="XXXX-XXXX"
             onChange={(event) => setCode(event.target.value)}
             required
             value={code}
@@ -288,7 +309,7 @@ function ConsentCodeEntry({
             </Alert>
           )}
         </CardPanel>
-        <CardFooter className="justify-end">
+        <CardFooter className="flex-col items-stretch">
           <Button loading={searching} type="submit">
             Continue
           </Button>
@@ -309,8 +330,15 @@ function ConsentRequest({ requestId }: { requestId: string }) {
     return (
       <ConsentMessage
         description="You can close this tab and go back to your agent."
+        icon={
+          decided === 'allow' ? (
+            <CircleCheckIcon className="text-success size-10" />
+          ) : (
+            <CircleXIcon className="text-muted-foreground size-10" />
+          )
+        }
         testId="consent-done"
-        title={decided === 'allow' ? 'Access allowed' : 'Access denied'}
+        title={decided === 'allow' ? "You're connected" : 'Access denied'}
       />
     );
   }
