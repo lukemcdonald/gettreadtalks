@@ -32,6 +32,16 @@ type Decision = 'allow' | 'deny';
 
 const RETRY_MESSAGE = 'That did not go through. Please try again.';
 
+/** Where the browser goes after a decision: a host, or the app scheme for a native client. */
+function formatRedirectTarget(redirectUri: string) {
+  try {
+    const url = new URL(redirectUri);
+    return url.host || url.protocol;
+  } catch {
+    return redirectUri;
+  }
+}
+
 export function ConsentCardSkeleton() {
   return (
     <Card className="w-full max-w-lg">
@@ -140,8 +150,21 @@ function ConsentForm({
             <li key={scope.name}>{scope.description}</li>
           ))}
         </ul>
+        {request.redirectUri && (
+          <p className="text-muted-foreground text-sm">
+            After you choose, you will be sent to{' '}
+            <span className="text-foreground font-medium">
+              {formatRedirectTarget(request.redirectUri)}
+            </span>
+            .
+          </p>
+        )}
         {isDevice && (
           <div className="space-y-2">
+            <p className="text-sm">
+              Only continue if you started this from your own agent. If someone
+              sent you this link or code, deny it.
+            </p>
             <p className="text-muted-foreground text-sm">
               Your agent should be showing this code:
             </p>

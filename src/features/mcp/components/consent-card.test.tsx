@@ -51,6 +51,7 @@ describe('ConsentCard', () => {
     expect(screen.getByTestId('consent-client-name')).toHaveTextContent(
       /Claude.*unverified/u
     );
+    expect(screen.getByText('claude.ai')).toBeVisible();
   });
 
   it('denies and follows the returned redirect', async () => {
