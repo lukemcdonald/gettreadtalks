@@ -27,7 +27,7 @@ export class TalksPage {
       .filter({ visible: true });
     this.editor = page.getByTestId('talk-editor').filter({ visible: true });
     this.favorite = page.getByTestId('favorite-talk');
-    this.newTalk = page.getByTestId('new-talk');
+    this.newTalk = page.getByTestId('new-talk').filter({ visible: true });
     this.publishDate = this.editor.getByTestId('publish-date');
     this.search = page.getByRole('searchbox', { name: 'Search' });
     this.studyPanel = this.editor.getByTestId('edit-talk-study-panel');
