@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-import { server } from '../src/test/msw';
+import { server, unhandledRequests } from '../src/test/msw';
 
 const TRANSCRIPTS_API_URL =
   'https://transcripts.lukemcdonald.com/api/transcripts';
@@ -123,13 +123,15 @@ export function serveAiGateway(replies: AiGatewayReplies): AiGatewayRequest[] {
 
       requests.push({ ...recorded, kind });
 
+      // A matched handler that returns nothing passes the request through to
+      // the real network, so record it as unhandled and fail instead.
       if (planned === undefined) {
-        return;
+        unhandledRequests.push(`AI gateway ${kind} (no planned reply)`);
       }
 
       const reply = typeof planned === 'function' ? await planned() : planned;
 
-      if (reply === 'error') {
+      if (reply === undefined || reply === 'error') {
         return HttpResponse.json(
           { error: { message: 'Bad request', type: 'invalid_request_error' } },
           { status: 400 }

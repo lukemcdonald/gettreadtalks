@@ -219,7 +219,7 @@ describe('auto draft', () => {
 
   it('keeps the summary and study when suggesting details fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
-      serveAiGateway({ details: 'error' });
+      serveAiGateway({ ...GATEWAY_REPLIES, details: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Failed Details');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -236,6 +236,7 @@ describe('auto draft', () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith({ body: { text: 'Replacement transcript.' }, status: 200 });
       serveAiGateway({
+        ...GATEWAY_REPLIES,
         study: 'Replacement study.',
         summary: { flags: [], summary: 'Replacement summary.' },
       });
@@ -308,7 +309,7 @@ describe('auto draft', () => {
 
   it('drafts the study when summary generation fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
-      serveAiGateway({ summary: 'error' });
+      serveAiGateway({ ...GATEWAY_REPLIES, summary: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Summary Failed');
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -785,6 +786,7 @@ describe('generation runs', () => {
       let calls = 0;
 
       serveAiGateway({
+        ...GATEWAY_REPLIES,
         study: async () => {
           calls += 1;
 
@@ -815,6 +817,7 @@ describe('generation runs', () => {
       const talkId = await insertTalkWithTranscript(t, speakerId);
 
       serveAiGateway({
+        ...GATEWAY_REPLIES,
         details: {
           format: '',
           scripture: '',

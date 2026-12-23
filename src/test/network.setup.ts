@@ -1,11 +1,9 @@
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 
-import { server } from './msw';
+import { server, unhandledRequests } from './msw';
 
 // `onUnhandledFrame: 'error'` only rejects the request, which app code may
 // catch, so record every unhandled request and fail the test that made it.
-const unhandledRequests: string[] = [];
-
 server.events.on('request:unhandled', ({ request }) => {
   unhandledRequests.push(`${request.method} ${request.url}`);
 });
