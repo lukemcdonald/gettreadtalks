@@ -5,6 +5,7 @@
     "convex/**/*.ts",
     // Vitest shared test entry and component setup. Loaded via test imports / vitest.config.ts.
     "src/test/index.ts",
+    "src/test/network.setup.ts",
     "src/test/setup.ts",
   ],
   "ignoreDependencies": [

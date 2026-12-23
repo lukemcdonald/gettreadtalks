@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
@@ -340,6 +340,12 @@ const gatedFunctions: {
 ];
 
 describe('admin-gated content functions', () => {
+  // Generation actions stop at the missing key, so the admin call never
+  // reaches the AI gateway. This suite only checks who may call them.
+  beforeEach(() => {
+    vi.stubEnv('AI_GATEWAY_API_KEY', '');
+  });
+
   it.each(gatedFunctions)(
     '$name rejects signed-out and member callers, and allows admin',
     async ({ call }) => {

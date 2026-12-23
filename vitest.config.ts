@@ -49,12 +49,16 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    restoreMocks: true,
+    unstubEnvs: true,
     projects: [
       {
         test: {
           env: {
+            AI_GATEWAY_API_KEY: 'test-gateway-key',
             CONVEX_CLOUD_URL: 'https://test-deployment.convex.cloud',
             CONVEX_SITE_URL: 'https://test-deployment.convex.site',
+            TRANSCRIPTS_API_TOKEN: 'test-transcripts-token',
           },
           environment: 'edge-runtime',
           server: {
@@ -62,6 +66,7 @@ export default defineConfig({
           },
           include: ['convex/**/*.test.ts'],
           name: 'convex',
+          setupFiles: ['src/test/network.setup.ts'],
         },
       },
       {
@@ -69,14 +74,20 @@ export default defineConfig({
           environment: 'node',
           include: ['src/**/*.test.ts'],
           name: 'node',
+          setupFiles: ['src/test/network.setup.ts'],
         },
       },
       {
         test: {
           environment: 'happy-dom',
+          environmentOptions: {
+            happyDOM: {
+              settings: { fetch: { disableSameOriginPolicy: true } },
+            },
+          },
           include: ['src/**/*.test.tsx'],
           name: 'components',
-          setupFiles: ['src/test/setup.ts'],
+          setupFiles: ['src/test/network.setup.ts', 'src/test/setup.ts'],
         },
       },
     ],
