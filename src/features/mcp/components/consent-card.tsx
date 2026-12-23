@@ -32,11 +32,23 @@ type Decision = 'allow' | 'deny';
 
 const RETRY_MESSAGE = 'That did not go through. Please try again.';
 
-/** Where the browser goes after a decision: a host, or the app scheme for a native client. */
+/**
+ * Where the browser goes after a decision. Only https shows a bare host; any
+ * other scheme is named so a custom app link cannot pose as a website.
+ */
 function formatRedirectTarget(redirectUri: string) {
   try {
     const url = new URL(redirectUri);
-    return url.host || url.protocol;
+
+    if (url.protocol === 'https:') {
+      return url.host;
+    }
+
+    if (url.protocol === 'http:') {
+      return url.origin;
+    }
+
+    return `${url.protocol} (an app on this device)`;
   } catch {
     return redirectUri;
   }

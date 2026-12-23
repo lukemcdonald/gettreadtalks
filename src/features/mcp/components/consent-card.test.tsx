@@ -54,6 +54,13 @@ describe('ConsentCard', () => {
     expect(screen.getByText('claude.ai')).toBeVisible();
   });
 
+  it('names an app scheme instead of a host it could spoof', () => {
+    renderCard({ ...redirectRequest, redirectUri: 'evilapp://claude.ai/cb' });
+
+    expect(screen.queryByText('claude.ai')).not.toBeInTheDocument();
+    expect(screen.getByText(/evilapp:/u)).toBeVisible();
+  });
+
   it('denies and follows the returned redirect', async () => {
     const assign = vi
       .spyOn(window.location, 'assign')
