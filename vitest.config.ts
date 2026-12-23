@@ -43,7 +43,7 @@ export default defineConfig({
       },
       {
         find: 'server-only',
-        replacement: 'data:text/javascript,export default undefined',
+        replacement: path.join(root, 'node_modules/server-only/empty.js'),
       },
     ],
   },
