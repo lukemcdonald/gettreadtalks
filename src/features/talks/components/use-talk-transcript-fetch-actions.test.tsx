@@ -11,9 +11,14 @@ import { useTalkTranscriptFetchActions } from './use-talk-transcript-fetch-actio
 
 const TALK_ID = 'talks:1' as TalkId;
 
-function createClient(fetchRun: unknown) {
+type Actions = ReturnType<typeof useTalkTranscriptFetchActions>;
+
+function createClient(fetchRun: unknown, mutations: unknown[] = []) {
   return {
-    mutation: () => Promise.resolve(null),
+    mutation: (_reference: unknown, args: unknown) => {
+      mutations.push(args);
+      return Promise.resolve(null);
+    },
     watchQuery: () => ({
       localQueryResult: () => fetchRun,
       onUpdate: () => () => {},
@@ -21,8 +26,8 @@ function createClient(fetchRun: unknown) {
   } as unknown as ConvexReactClient;
 }
 
-function renderActions(fetchRun: unknown) {
-  const client = createClient(fetchRun);
+function renderActions(fetchRun: unknown, mutations?: unknown[]) {
+  const client = createClient(fetchRun, mutations);
 
   function wrapper({ children }: { children: ReactNode }) {
     return <ConvexProvider client={client}>{children}</ConvexProvider>;
@@ -61,6 +66,41 @@ describe('useTalkTranscriptFetchActions', () => {
 
     expect(result.current.canFetch).toBe(true);
   });
+
+  it.each([
+    {
+      action: 'startFetch',
+      expected: { confirmRefetch: false, talkId: TALK_ID },
+      run: (actions: Actions) => actions.startFetch(),
+    },
+    {
+      action: 'startRefetch',
+      expected: { confirmRefetch: true, talkId: TALK_ID },
+      run: (actions: Actions) => actions.startRefetch(),
+    },
+    {
+      action: 'confirmCost without a transcript',
+      expected: { confirmCost: true, confirmRefetch: false, talkId: TALK_ID },
+      run: (actions: Actions) => actions.confirmCost(false),
+    },
+    {
+      action: 'confirmCost over a transcript',
+      expected: { confirmCost: true, confirmRefetch: true, talkId: TALK_ID },
+      run: (actions: Actions) => actions.confirmCost(true),
+    },
+  ])(
+    '$action asks the server for the matching consent',
+    ({ expected, run }) => {
+      const mutations: unknown[] = [];
+      const { result } = renderActions(null, mutations);
+
+      act(() => {
+        run(result.current);
+      });
+
+      expect(mutations).toEqual([expected]);
+    }
+  );
 
   it('blocks a fetch while a run is pending', () => {
     const { result } = renderActions({ status: 'pending' });
