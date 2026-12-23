@@ -8,10 +8,13 @@ import {
   destroyUserOwnedRows,
   favoriteTalkForUser,
   finishTalkForUser,
+  loadPublishedTalkBySlugs,
+  setUserTalkRow,
+  toMcpTalk,
   unfavoriteTalkForUser,
   unfinishTalkForUser,
 } from './helpers';
-import { userRole } from './validators';
+import { mcpTalk, userRole } from './validators';
 
 /**
  * Add a speaker to user favorites.
@@ -177,7 +180,8 @@ export const updateUserProfile = mutation({
 
 /**
  * Delete the user's account after confirming their password: their email
- * addresses, sessions, favorites, finished talks, and user record.
+ * addresses, sessions, MCP connections, favorites, finished talks, and user
+ * record.
  */
 export const deleteUser = mutation({
   args: {
@@ -210,6 +214,19 @@ export const deleteUser = mutation({
     await ctx.runMutation(components.auth.public.revokeSessions, {
       sessionIds: sessions.map((session) => session.sessionId),
     });
+
+    // Connected agents and API keys would otherwise keep acting for the
+    // deleted user id.
+    const connections = await ctx.runQuery(components.mcp.grants.list, {
+      userId,
+    });
+    for (const connection of connections) {
+      // oxlint-disable-next-line no-await-in-loop -- nested component mutations run one at a time
+      await ctx.runMutation(components.mcp.grants.revoke, {
+        grantId: connection._id,
+        userId,
+      });
+    }
 
     await destroyUserOwnedRows(ctx, { userId });
     await ctx.db.delete('users', userId);
@@ -294,4 +311,51 @@ export const onSignIn = internalMutation({
     return null;
   },
   returns: v.null(),
+});
+
+const mcpTalkSlugs = {
+  speakerSlug: v.string(),
+  talkSlug: v.string(),
+  userId: v.id('users'),
+};
+
+/**
+ * Favorite or unfavorite a published talk for the user MCP tools. Repeating
+ * a call leaves one favorite or none.
+ */
+export const setTalkFavoritedForMcp = internalMutation({
+  args: { ...mcpTalkSlugs, favorited: v.boolean() },
+  handler: async (ctx, args) => {
+    const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
+
+    await setUserTalkRow(ctx, {
+      present: args.favorited,
+      table: 'userFavoriteTalks',
+      talkId: talk._id,
+      userId: args.userId,
+    });
+
+    return { favorited: args.favorited, talk: toMcpTalk({ speaker, talk }) };
+  },
+  returns: v.object({ favorited: v.boolean(), talk: mcpTalk }),
+});
+
+/**
+ * Mark or unmark a published talk as finished for the user MCP tools.
+ */
+export const setTalkFinishedForMcp = internalMutation({
+  args: { ...mcpTalkSlugs, finished: v.boolean() },
+  handler: async (ctx, args) => {
+    const { speaker, talk } = await loadPublishedTalkBySlugs(ctx, args);
+
+    await setUserTalkRow(ctx, {
+      present: args.finished,
+      table: 'userFinishedTalks',
+      talkId: talk._id,
+      userId: args.userId,
+    });
+
+    return { finished: args.finished, talk: toMcpTalk({ speaker, talk }) };
+  },
+  returns: v.object({ finished: v.boolean(), talk: mcpTalk }),
 });

@@ -1,15 +1,17 @@
 import { v } from 'convex/values';
 
 import { components } from '../../_generated/api';
-import { query } from '../../_generated/server';
+import { internalQuery, query } from '../../_generated/server';
+import { getSiteUrl } from '../../lib/siteUrl';
 import { loadCurrentUser } from '../auth/helpers';
 import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  toMcpTalk,
 } from './helpers';
-import { userRole } from './validators';
+import { mcpTalk, userRole } from './validators';
 
 /**
  * Get the current authenticated user. Returns null if not authenticated.
@@ -196,4 +198,63 @@ export const listUserFinishedTalks = query({
     });
   },
   returns: v.array(v.any()),
+});
+
+const MCP_LIST_LIMIT = 100;
+
+/**
+ * A user's favorite talks, speakers, and clips for the user MCP tools.
+ */
+export const listUserFavoritesForMcp = internalQuery({
+  args: { userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const params = { limit: MCP_LIST_LIMIT, userId: args.userId };
+    const [clips, speakers, talks] = await Promise.all([
+      listUserFavoriteClips(ctx, params),
+      listUserFavoriteSpeakers(ctx, params),
+      listUserFavoriteTalks(ctx, params),
+    ]);
+    const siteUrl = getSiteUrl();
+
+    return {
+      clips: clips.map((clip) => ({
+        slug: clip.slug,
+        title: clip.title,
+        url: `${siteUrl}/clips/${clip.slug}`,
+      })),
+      speakers: speakers.map((speaker) => ({
+        name: `${speaker.firstName} ${speaker.lastName}`,
+        slug: speaker.slug,
+        url: `${siteUrl}/speakers/${speaker.slug}`,
+      })),
+      talks: talks.map((row) => toMcpTalk({ speaker: row.speaker, talk: row })),
+    };
+  },
+  returns: v.object({
+    clips: v.array(
+      v.object({ slug: v.string(), title: v.string(), url: v.string() })
+    ),
+    speakers: v.array(
+      v.object({ name: v.string(), slug: v.string(), url: v.string() })
+    ),
+    talks: v.array(mcpTalk),
+  }),
+});
+
+/**
+ * A user's finished talks, newest first, for the user MCP tools.
+ */
+export const listUserFinishedTalksForMcp = internalQuery({
+  args: { userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const rows = await listFinishedTalksForUser(ctx, {
+      limit: MCP_LIST_LIMIT,
+      userId: args.userId,
+    });
+
+    return {
+      talks: rows.map((row) => toMcpTalk({ speaker: row.speaker, talk: row })),
+    };
+  },
+  returns: v.object({ talks: v.array(mcpTalk) }),
 });

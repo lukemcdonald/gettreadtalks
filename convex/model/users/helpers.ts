@@ -1,7 +1,11 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
+import { getOneFrom } from 'convex-helpers/server/relationships';
+import { ConvexError } from 'convex/values';
+
 import { throwNotFound, throwValidationError } from '../../lib/errors';
+import { getSiteUrl } from '../../lib/siteUrl';
 import { deleteAll } from '../../lib/utils';
 
 function toSpeakerSummary(speaker: Doc<'speakers'>) {
@@ -290,4 +294,84 @@ export async function unfinishTalkForUser(
   await ctx.db.delete(finished._id);
 
   return null;
+}
+
+/**
+ * A talk as the user MCP tools return it: slugs to chain the next call and a
+ * canonical URL.
+ */
+export function toMcpTalk(args: {
+  speaker: Pick<Doc<'speakers'>, 'firstName' | 'lastName' | 'slug'> | null;
+  talk: Pick<Doc<'talks'>, 'slug' | 'title'>;
+}) {
+  const { speaker, talk } = args;
+  const path = speaker
+    ? `/talks/${speaker.slug}/${talk.slug}`
+    : `/talks/${talk.slug}`;
+
+  return {
+    speakerName: speaker ? `${speaker.firstName} ${speaker.lastName}` : null,
+    speakerSlug: speaker?.slug ?? null,
+    talkSlug: talk.slug,
+    title: talk.title,
+    url: `${getSiteUrl()}${path}`,
+  };
+}
+
+/**
+ * Find a published talk by its speaker and talk slugs, or throw a message an
+ * MCP client can act on.
+ */
+export async function loadPublishedTalkBySlugs(
+  ctx: QueryCtx,
+  args: { speakerSlug: string; talkSlug: string }
+) {
+  const speaker = await getOneFrom(
+    ctx.db,
+    'speakers',
+    'by_slug',
+    args.speakerSlug
+  );
+  const talks = speaker
+    ? await ctx.db
+        .query('talks')
+        .withIndex('by_slug', (q) => q.eq('slug', args.talkSlug))
+        .take(20)
+    : [];
+  const talk = talks.find(
+    (row) => row.speakerId === speaker?._id && row.status === 'published'
+  );
+
+  if (!(speaker && talk)) {
+    throw new ConvexError(
+      `No published talk "${args.talkSlug}" by speaker "${args.speakerSlug}". Use search_talks to find talk and speaker slugs.`
+    );
+  }
+
+  return { speaker, talk };
+}
+
+/**
+ * Add or remove a row in a user's talk list, leaving it alone when it already
+ * matches, so repeating the call is harmless.
+ */
+export async function setUserTalkRow(
+  ctx: MutationCtx,
+  args: {
+    present: boolean;
+    table: 'userFavoriteTalks' | 'userFinishedTalks';
+    talkId: Id<'talks'>;
+    userId: Id<'users'>;
+  }
+) {
+  const { present, ...row } = args;
+  const existing = await userTalkQuery(ctx, row).first();
+
+  if (present && !existing) {
+    await ctx.db.insert(row.table, { talkId: row.talkId, userId: row.userId });
+  }
+
+  if (!present && existing) {
+    await ctx.db.delete(existing._id);
+  }
 }
