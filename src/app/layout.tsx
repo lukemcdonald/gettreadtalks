@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Analytics } from '@vercel/analytics/next';
 import { Inter } from 'next/font/google';
 
+import { SiteWebMcpTools } from '@/app/_components/site-webmcp-tools';
 import { AnalyticsProvider } from '@/components/analytics-provider';
 import { AuthProvider } from '@/components/auth-provider';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -11,11 +12,10 @@ import { Main } from '@/components/main';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { SkipNavLink } from '@/components/site-header/navigation/skip-nav-link';
-import { ThemeProvider } from '@/components/theme-provider';
 import '@/assets/styles.css';
+import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/ui/primitives/toast';
 import { getSiteLanguage, site } from '@/configs/site';
-import { WebMcpTools } from '@/features/webmcp/components/webmcp-tools';
 import { DEFAULT_SHARE_IMAGE } from '@/lib/metadata';
 import { cn } from '@/utils';
 
@@ -83,7 +83,7 @@ export default function RootLayout({
                   <SiteFooter />
                 </ToastProvider>
               </AnalyticsProvider>
-              <WebMcpTools />
+              <SiteWebMcpTools />
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>

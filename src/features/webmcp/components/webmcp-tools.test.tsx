@@ -1,135 +1,182 @@
-/// <reference types="vitest/globals" />
+import type { WebMcpToolsProps } from './webmcp-tools';
+import type { ConvexReactClient } from 'convex/react';
 
-import type { AuthUser } from '@/services/auth/types';
+import { vi } from 'vitest';
 
-import { useCurrentUser } from '@/features/users/hooks/use-current-user';
+import { reportUnexpectedError } from '@/services/errors';
 import { describe, expect, it, render, waitFor } from '@/test';
 
 import { WebMcpTools } from './webmcp-tools';
 
-const { convex, router } = vi.hoisted(() => ({
-  convex: {
-    mutation: vi.fn(),
-    query: vi.fn(),
-  },
-  router: {
-    push: vi.fn(),
-  },
-}));
+vi.mock('@/services/errors', { spy: true });
 
-vi.mock('convex/react', () => ({
-  useConvex: () => convex,
-}));
+interface Registration {
+  name: string;
+  signal: AbortSignal;
+}
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => router,
-}));
+function createModelContext(
+  register: (registration: Registration) => Promise<void> = () =>
+    Promise.resolve()
+) {
+  const registrations: Registration[] = [];
 
-vi.mock('@/features/users/hooks/use-current-user', () => ({
-  useCurrentUser: vi.fn(),
-}));
+  return {
+    modelContext: {
+      registerTool: (
+        tool: { name: string },
+        options: { signal: AbortSignal }
+      ) => {
+        const registration = { name: tool.name, signal: options.signal };
 
-vi.mock('@/features/users/actions/revalidate-user-lists', () => ({
-  revalidateUserLists: vi.fn(),
-}));
+        registrations.push(registration);
 
-const signedInUser = {
-  email: 'user@example.com',
-} as AuthUser;
+        return register(registration);
+      },
+    } as unknown as WebMcpToolsProps['modelContext'],
+    registrations,
+  };
+}
+
+const baseProps = {
+  mutate: (() =>
+    Promise.resolve(null)) as unknown as ConvexReactClient['mutation'],
+  navigate: () => {},
+  query: (() => Promise.resolve(null)) as unknown as ConvexReactClient['query'],
+  refreshLists: () => Promise.resolve(),
+};
 
 describe('WebMcpTools', () => {
-  const registrations: { name: string; signal: AbortSignal }[] = [];
-
-  beforeAll(async () => {
-    await import('@/features/webmcp/tools');
-  });
-
-  function registeredNames() {
-    return registrations.map((entry) => entry.name);
-  }
-
-  beforeEach(() => {
-    registrations.length = 0;
-
-    const registerTool = vi.fn(
-      (tool: { name: string }, options: { signal: AbortSignal }) => {
-        registrations.push({
-          name: tool.name,
-          signal: options.signal,
-        });
-
-        return Promise.resolve();
-      }
-    );
-
-    Object.defineProperty(document, 'modelContext', {
-      configurable: true,
-      value: { registerTool },
-    });
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(document, 'modelContext');
-  });
-
-  function setUser(user: AuthUser | null) {
-    vi.mocked(useCurrentUser).mockReturnValue({
-      data: user,
-      isLoading: false,
-    });
-  }
-
   it('registers favorite and finished tools only while signed in', async () => {
-    setUser(null);
-    const view = render(<WebMcpTools />);
-
-    await waitFor(
-      () => {
-        expect(registeredNames()).toEqual(['search_talks', 'open_talk']);
-      },
-      { timeout: 5000 }
+    const { modelContext, registrations } = createModelContext();
+    const names = () => registrations.map((entry) => entry.name);
+    const view = render(
+      <WebMcpTools
+        {...baseProps}
+        modelContext={modelContext}
+        signedIn={false}
+      />
     );
 
-    setUser(signedInUser);
-    view.rerender(<WebMcpTools />);
+    await waitFor(() => {
+      expect(names()).toEqual(['search_talks', 'open_talk']);
+    });
 
-    await waitFor(
-      () => {
-        expect(registeredNames()).toEqual([
-          'search_talks',
-          'open_talk',
-          'set_favorite',
-          'set_finished',
-        ]);
-      },
-      { timeout: 5000 }
+    view.rerender(
+      <WebMcpTools {...baseProps} modelContext={modelContext} signedIn />
     );
 
-    const signedInTools = registrations.filter(
-      (entry) => entry.name === 'set_favorite' || entry.name === 'set_finished'
+    await waitFor(() => {
+      expect(names()).toEqual([
+        'search_talks',
+        'open_talk',
+        'set_favorite',
+        'set_finished',
+      ]);
+    });
+
+    view.rerender(
+      <WebMcpTools
+        {...baseProps}
+        modelContext={modelContext}
+        signedIn={false}
+      />
     );
 
-    setUser(null);
-    view.rerender(<WebMcpTools />);
-
-    await waitFor(
-      () => {
-        expect(signedInTools.every((entry) => entry.signal.aborted)).toBe(true);
-      },
-      { timeout: 5000 }
-    );
-    expect(registeredNames()).toEqual([
-      'search_talks',
-      'open_talk',
-      'set_favorite',
-      'set_finished',
-    ]);
     expect(
-      registrations
-        .filter(
-          (entry) => entry.name === 'search_talks' || entry.name === 'open_talk'
-        )
-        .every((entry) => !entry.signal.aborted)
-    ).toBe(true);
+      registrations.map(({ name, signal }) => ({
+        aborted: signal.aborted,
+        name,
+      }))
+    ).toEqual([
+      { aborted: false, name: 'search_talks' },
+      { aborted: false, name: 'open_talk' },
+      { aborted: true, name: 'set_favorite' },
+      { aborted: true, name: 'set_finished' },
+    ]);
+  });
+
+  it('reports a registration failure once', async () => {
+    const failure = new Error('registerTool failed');
+    const { modelContext } = createModelContext(() => Promise.reject(failure));
+
+    render(
+      <WebMcpTools
+        {...baseProps}
+        modelContext={modelContext}
+        signedIn={false}
+      />
+    );
+
+    await waitFor(() => {
+      expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
+    });
+    expect(reportUnexpectedError).toHaveBeenCalledWith(
+      failure,
+      expect.anything()
+    );
+  });
+
+  it('does not report a failure that lands after unmount', async () => {
+    const unmountedFailure = new Error('registration failed after unmount');
+    const mountedFailure = new Error('registration failed while mounted');
+    const unmounted = createDeferredModelContext();
+    const mounted = createDeferredModelContext();
+    const unmountedView = render(
+      <WebMcpTools
+        {...baseProps}
+        modelContext={unmounted.modelContext}
+        signedIn={false}
+      />
+    );
+
+    render(
+      <WebMcpTools
+        {...baseProps}
+        modelContext={mounted.modelContext}
+        signedIn={false}
+      />
+    );
+
+    await waitFor(() => {
+      expect([
+        unmounted.registrations.length,
+        mounted.registrations.length,
+      ]).toEqual([2, 2]);
+    });
+    unmountedView.unmount();
+
+    // The mounted failure settles after the unmounted one, so its report
+    // proves the unmounted handler already ran.
+    unmounted.rejectAll(unmountedFailure);
+    mounted.rejectAll(mountedFailure);
+
+    await waitFor(() => {
+      expect(reportUnexpectedError).toHaveBeenCalledWith(
+        mountedFailure,
+        expect.anything()
+      );
+    });
+    expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
   });
 });
+
+function createDeferredModelContext() {
+  const rejections: ((error: Error) => void)[] = [];
+  const context = createModelContext(() => {
+    const { promise, reject } = Promise.withResolvers<undefined>();
+
+    rejections.push(reject);
+
+    return promise;
+  });
+
+  return {
+    ...context,
+    rejectAll(error: Error) {
+      for (const reject of rejections) {
+        reject(error);
+      }
+    },
+  };
+}

@@ -67,7 +67,12 @@ describe('registerWebMcpTools', () => {
   it('search_talks returns formatted talks and navigates to the search page', async () => {
     const navigate = vi.fn();
     const registerTool = vi.fn(async () => {});
-    const searchTalks = vi.fn().mockResolvedValue({ talks: [romansTalk] });
+    const searches: { limit: number; search: string }[] = [];
+    const searchTalks = (args: { limit: number; search: string }) => {
+      searches.push(args);
+
+      return Promise.resolve({ talks: [romansTalk] });
+    };
 
     await registerWebMcpTools({
       document: { modelContext: { registerTool } },
@@ -83,10 +88,7 @@ describe('registerWebMcpTools', () => {
     );
 
     expect(navigate).toHaveBeenCalledWith(buildSearchPageHref('Romans'));
-    expect(searchTalks).toHaveBeenCalledWith({
-      limit: 5,
-      search: 'Romans',
-    });
+    expect(searches).toEqual([{ limit: 5, search: 'Romans' }]);
     expect(result).toEqual({
       talks: [
         {
@@ -110,9 +112,10 @@ describe('registerWebMcpTools', () => {
   it('search_talks includes format when the talk has one', async () => {
     const navigate = vi.fn();
     const registerTool = vi.fn(async () => {});
-    const searchTalks = vi.fn().mockResolvedValue({
-      talks: [{ ...romansTalk, format: 'debate' }],
-    });
+    const searchTalks = () =>
+      Promise.resolve({
+        talks: [{ ...romansTalk, format: 'debate' as const }],
+      });
 
     await registerWebMcpTools({
       document: { modelContext: { registerTool } },
