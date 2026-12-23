@@ -1,4 +1,3 @@
-import type * as Analytics from '@/services/analytics';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 
 import { cleanup } from '@testing-library/react';
@@ -11,14 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-vi.mock('@/services/analytics', async (importOriginal) => {
-  const actual = await importOriginal<typeof Analytics>();
-
-  return {
-    ...actual,
-    track: vi.fn(),
-  };
-});
+vi.mock('@/services/analytics', { spy: true });
 
 vi.mock('next/link', () => ({
   default({

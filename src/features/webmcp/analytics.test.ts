@@ -11,9 +11,7 @@ import {
 
 import { withToolTracking } from './analytics';
 
-vi.mock('@/services/analytics', () => ({
-  track: vi.fn(),
-}));
+vi.mock('@/services/analytics', { spy: true });
 
 describe('withToolTracking', () => {
   it('tracks success, tool error, and throw without query text', async () => {
