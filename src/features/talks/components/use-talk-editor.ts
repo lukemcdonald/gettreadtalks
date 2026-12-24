@@ -89,12 +89,20 @@ async function getValidValues<TFieldValues extends FieldValues>(
   return (await form.trigger()) ? form.getValues() : null;
 }
 
-function useTalkDetailsForm(talk: TalkWithTopicIds) {
+/**
+ * Follows the saved talk, which an AI chat can also change, and keeps unsaved
+ * edits. Holds still during a save, so its result never reads as a new edit.
+ */
+function useTalkDetailsForm(
+  talk: TalkWithTopicIds,
+  { isSaving }: { isSaving: boolean }
+) {
   return useForm<TalkFormData>({
     mode: 'onBlur',
+    resetOptions: { keepDirtyValues: true },
     // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
     resolver: zodResolver(talkFormSchema as any),
-    values: getTalkFormValues(talk),
+    values: isSaving ? undefined : getTalkFormValues(talk),
   });
 }
 
@@ -184,7 +192,8 @@ export function useTalkEditor({
   studyFeature?: TalkFeature | null;
   talk: TalkWithTopicIds;
 }) {
-  const details = { form: useTalkDetailsForm(talk) };
+  const [isSaving, setIsSaving] = useState(false);
+  const details = { form: useTalkDetailsForm(talk, { isSaving }) };
   const summary = useTalkSummaryForm({
     hasTranscriptPrefill: hasTranscript,
     talk: live.talk,
@@ -198,7 +207,6 @@ export function useTalkEditor({
   const urlChange = useUrlChangeConfirm();
   const [transcriptDraft, setTranscriptDraft] = useState<string>();
   const [failedPart, setFailedPart] = useState<TalkEditorPart | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const detailsSubmit = useEditorSubmit({

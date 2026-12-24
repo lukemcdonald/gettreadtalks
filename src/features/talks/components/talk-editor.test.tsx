@@ -306,6 +306,56 @@ describe('TalkEditor', () => {
     expect(screen.queryByRole('dialog', { name: 'Saved' })).toBeNull();
   });
 
+  it('saves details that arrived from elsewhere along with the unsaved edit', async () => {
+    const { calls, click, rerenderEditor, type } = renderEditor({
+      speakerId: undefined,
+      speakers: SPEAKERS,
+      status: 'published',
+      title: '',
+    });
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+    rerenderEditor({ scripture: 'Mark 1', speakerId, title: 'God With Us' });
+    await click(mainButton());
+    await waitForSaved();
+
+    expect(calls).toEqual([
+      [
+        'updateTalkAction',
+        expect.objectContaining({
+          scripture: 'John 3',
+          speakerId,
+          title: 'God With Us',
+        }),
+        talk._id,
+        undefined,
+      ],
+    ]);
+  });
+
+  it('has nothing left to save when the saved talk arrives before the save ends', async () => {
+    let finishSave: () => void = () => {};
+    const { click, rerenderEditor, type } = renderEditor({
+      responses: {
+        updateTalkAction: () =>
+          // oxlint-disable-next-line promise/avoid-new -- held open until the saved talk has arrived
+          new Promise((resolve) => {
+            finishSave = () => {
+              resolve(SAVED);
+            };
+          }),
+      },
+      status: 'published',
+    });
+
+    await type(screen.getByRole('textbox', { name: /Scripture/u }), 'John 3');
+    await click(mainButton());
+    rerenderEditor({ publishedAt: Date.UTC(2026, 0, 1), scripture: 'John 3' });
+    finishSave();
+
+    await waitForSaved();
+  });
+
   it('names a failed study save and opens the Study tab from the sidebar', async () => {
     const { click, type } = renderEditor({
       responses: {
