@@ -8,9 +8,11 @@ import { v } from 'convex/values';
 
 import { components, internal } from './_generated/api';
 import { getSiteUrl } from './lib/siteUrl';
+import { talkFormat } from './model/talks/validators';
 import {
   mcpFavorites,
   mcpFinishedTalks,
+  mcpTalkDraft,
   mcpTalkFavorited,
   mcpTalkFinished,
 } from './model/users/mcp/validators';
@@ -29,16 +31,46 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
   clientMetadataDocumentHosts: ['claude.ai'],
   consentUrl: `${getSiteUrl()}/connect`,
   instructions:
-    "Read and change the signed-in user's TREAD Talks favorites and finished talks. Find talks with the public TREAD Talks catalog tools (search_talks, get_talk), then pass their speaker and talk slugs here. Every write is safe to repeat.",
+    "Read and change the signed-in user's TREAD Talks favorites and finished talks. Find talks with the public TREAD Talks catalog tools (search_talks, get_talk), then pass their speaker and talk slugs here. Those writes are safe to repeat. TREAD Talks admins can also create a draft talk from a link with create_talk. If an admin asks for a talk and create_talk is not listed, they need to disconnect and reconnect this connector.",
   name: 'tread-talks-account',
   scopes: {
     'favorites:read': 'See your favorite talks, speakers, and clips',
     'favorites:write': 'Add and remove your favorite talks',
     'finished:read': 'See the talks you have finished',
     'finished:write': 'Mark talks as finished or not finished',
+    'talks:write': 'Create draft talks (TREAD Talks admins only)',
   },
   title: 'TREAD Talks account',
   tools: {
+    create_talk: tool({
+      annotations: {
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+      args: {
+        format: v.optional(talkFormat),
+        mediaUrl: v.string(),
+        scripture: v.optional(v.string()),
+        speaker: v.optional(v.string()),
+        title: v.optional(v.string()),
+        topics: v.optional(v.array(v.string())),
+      },
+      description: [
+        'Create a draft talk on TREAD Talks from a link. Admins only. Use it only when the user asks to create or add a talk. It never publishes.',
+        'Only mediaUrl is required: the full link to the talk, such as a YouTube video.',
+        'Leave out any detail you do not know instead of guessing: title; speaker (full name or slug, and it must already be on TREAD Talks); scripture (the main passage, such as Matthew 1:18-25); format; topics (up to 3 names or slugs that already exist).',
+        'An unknown speaker or topic creates nothing and returns the choices.',
+        'After it succeeds, give the user editUrl to review and publish the draft. The transcript, summary, and study questions are drafted in the background.',
+      ].join(' '),
+      handler: async (ctx, args, user): Promise<Infer<typeof mcpTalkDraft>> =>
+        await ctx.runMutation(
+          internal.model.users.mcp.mutations.createTalkDraftForMcp,
+          { ...args, userId: user.userId }
+        ),
+      returns: mcpTalkDraft,
+      scope: 'talks:write',
+    }),
     favorite_talk: tool({
       annotations: { destructiveHint: false, idempotentHint: true },
       args: talkArgs,

@@ -4,7 +4,13 @@ import { api, internal } from './_generated/api';
 import { mcp } from './mcp';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
-import { createConvexTest, signInAs, TEST_PASSWORD } from './test.setup';
+import { insertTopic } from './model/topics/test.factory';
+import {
+  createConvexTest,
+  holdScheduledFunctions,
+  signInAs,
+  TEST_PASSWORD,
+} from './test.setup';
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
 
@@ -333,5 +339,197 @@ describe('user MCP server', () => {
     const result = await callTool(t, { apiKey, name: 'list_my_favorites' });
 
     expect(result.body.result.isError).toBe(true);
+  });
+});
+
+describe('create_talk', () => {
+  // A new draft schedules a transcript fetch, which must not reach the network.
+  holdScheduledFunctions();
+
+  const mediaUrl = 'https://youtu.be/HJRECCqWQTE?si=share-tracking';
+  const savedMediaUrl = 'https://www.youtube.com/watch?v=HJRECCqWQTE';
+  const sermon = {
+    format: 'sermon',
+    mediaUrl,
+    scripture: 'Matthew 1:18–25',
+    speaker: 'Philip Anthony Mitchell',
+    title: 'God With Us',
+    topics: ['Hope', 'promises'],
+  };
+
+  async function seedCreateTalk(role: 'admin' | 'user' = 'admin') {
+    const t = createConvexTest();
+    const { userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role,
+    });
+    const seeded = await t.run(async (ctx) => ({
+      hopeId: await insertTopic(ctx, { slug: 'hope', title: 'Hope' }),
+      promisesId: await insertTopic(ctx, {
+        slug: 'promises',
+        title: 'Promises of God',
+      }),
+      speakerId: await insertSpeaker(ctx, {
+        firstName: 'Philip Anthony',
+        lastName: 'Mitchell',
+        slug: 'philip-anthony-mitchell',
+      }),
+    }));
+    const apiKey = await createApiKey(t, { scopes: ['talks:write'], userId });
+
+    return {
+      ...seeded,
+      createTalk: async (toolArgs: Record<string, unknown>) => {
+        const { body } = await callTool(t, {
+          apiKey,
+          name: 'create_talk',
+          toolArgs,
+        });
+        return body.result;
+      },
+      loadTalks: () =>
+        t.run(async (ctx) => await ctx.db.query('talks').collect()),
+      t,
+      userId,
+    };
+  }
+
+  it('creates a draft with the given details and starts its transcript', async () => {
+    const { createTalk, hopeId, loadTalks, promisesId, speakerId, t } =
+      await seedCreateTalk();
+
+    const result = await createTalk(sermon);
+
+    const [draft, ...others] = await loadTalks();
+    expect(others).toEqual([]);
+    expect(draft).toMatchObject({
+      format: 'sermon',
+      mediaUrl: savedMediaUrl,
+      scripture: 'Matthew 1:18–25',
+      slug: 'god-with-us',
+      speakerId,
+      status: 'draft',
+      title: 'God With Us',
+    });
+    expect(result.structuredContent.talk).toEqual({
+      editUrl: expect.stringMatching(
+        new RegExp(`^https://.+/manage/talks/${draft?._id}$`, 'u')
+      ),
+      format: 'sermon',
+      mediaUrl: savedMediaUrl,
+      scripture: 'Matthew 1:18–25',
+      speakerName: 'Philip Anthony Mitchell',
+      status: 'draft',
+      title: 'God With Us',
+      topics: ['hope', 'promises'],
+    });
+    const { fetches, topicRows } = await t.run(async (ctx) => ({
+      fetches: await ctx.db.query('talkTranscriptFetches').collect(),
+      topicRows: await ctx.db.query('talksOnTopics').collect(),
+    }));
+    expect(topicRows.map((row) => row.topicId).toSorted()).toEqual(
+      [hopeId, promisesId].toSorted()
+    );
+    expect(fetches).toMatchObject([{ status: 'pending', talkId: draft?._id }]);
+  });
+
+  it('creates a draft from a link alone', async () => {
+    const { createTalk, loadTalks } = await seedCreateTalk();
+
+    const result = await createTalk({ mediaUrl });
+
+    expect(result.structuredContent.talk).toMatchObject({
+      format: null,
+      scripture: null,
+      speakerName: null,
+      title: null,
+      topics: [],
+    });
+    expect(await loadTalks()).toMatchObject([{ status: 'draft', title: '' }]);
+  });
+
+  it('reports an unknown speaker and topic together with usable choices', async () => {
+    const { createTalk, loadTalks } = await seedCreateTalk();
+
+    const result = await createTalk({
+      ...sermon,
+      speaker: 'Pastor Phil Mitchell',
+      topics: ['hope', 'Christmas'],
+    });
+
+    const [{ text }] = result.content;
+    expect(result.isError).toBe(true);
+    expect(text).toContain('"Pastor Phil Mitchell"');
+    expect(text).toContain('philip-anthony-mitchell');
+    expect(text).toContain('leave speaker out');
+    expect(text).toContain('"Christmas"');
+    expect(text).toContain('hope, promises');
+    expect(await loadTalks()).toEqual([]);
+  });
+
+  it.each([
+    {
+      name: 'the same video under another link',
+      repeat: { mediaUrl: savedMediaUrl },
+    },
+    {
+      name: 'the same title and speaker under another video',
+      repeat: { ...sermon, mediaUrl: 'https://vimeo.com/123456789' },
+    },
+  ])('returns the existing edit link for $name', async ({ repeat }) => {
+    const { createTalk, loadTalks } = await seedCreateTalk();
+    const first = await createTalk(sermon);
+
+    const second = await createTalk(repeat);
+
+    expect(second.isError).toBe(true);
+    expect(second.content[0].text).toContain(
+      first.structuredContent.talk.editUrl
+    );
+    expect(await loadTalks()).toHaveLength(1);
+  });
+
+  it('refuses a link that is not a web address', async () => {
+    const { createTalk, loadTalks } = await seedCreateTalk();
+
+    const result = await createTalk({ mediaUrl: 'not a link' });
+
+    expect(result.isError).toBe(true);
+    expect(await loadTalks()).toEqual([]);
+  });
+
+  it('refuses a user who is not an admin without naming catalog choices', async () => {
+    const { createTalk, loadTalks } = await seedCreateTalk('user');
+
+    const result = await createTalk({ ...sermon, topics: ['unknown'] });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('Only TREAD Talks admins');
+    expect(result.content[0].text).not.toContain('promises');
+    expect(await loadTalks()).toEqual([]);
+  });
+
+  it('refuses an admin who lost the role after connecting', async () => {
+    const { createTalk, loadTalks, t, userId } = await seedCreateTalk();
+    await t.run(async (ctx) => {
+      await ctx.db.patch('users', userId, { role: 'user' });
+    });
+
+    const result = await createTalk(sermon);
+
+    expect(result.isError).toBe(true);
+    expect(await loadTalks()).toEqual([]);
+  });
+
+  it('refuses a connection that was not granted the permission', async () => {
+    const { t, userId } = await seedCreateTalk();
+
+    const result = await callTool(t, {
+      apiKey: await createApiKey(t, { scopes: ['favorites:write'], userId }),
+      name: 'create_talk',
+      toolArgs: sermon,
+    });
+
+    expect(result.status).toBe(403);
   });
 });
