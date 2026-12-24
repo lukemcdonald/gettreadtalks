@@ -7,7 +7,7 @@ import { insertTalkAndStartGeneration } from '../../talks/mutations';
 import {
   formatSpeakerName,
   loadSpeakerAndTopics,
-  loadTalkForLink,
+  loadTalksForLink,
   requireTalkDraftRequest,
   requireUserForMcp,
   setUserTalkRowBySlugs,
@@ -36,7 +36,10 @@ export const createTalkDraftForMcp = internalMutation({
 
     const { mediaId } = args;
     const mediaUrl = args.mediaUrl.trim();
-    const repeatTalk = await loadTalkForLink(ctx, { mediaId, mediaUrl });
+    const { possibleRepeatTalk, repeatTalk } = await loadTalksForLink(ctx, {
+      mediaId,
+      mediaUrl,
+    });
 
     if (repeatTalk) {
       throw new ConvexError(
@@ -71,6 +74,9 @@ export const createTalkDraftForMcp = internalMutation({
     });
 
     return {
+      possibleRepeatEditUrl: possibleRepeatTalk
+        ? buildTalkEditUrl(possibleRepeatTalk._id)
+        : null,
       talk: {
         editUrl: buildTalkEditUrl(talkId),
         format: args.format ?? null,

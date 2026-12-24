@@ -547,13 +547,18 @@ describe('create_talk', () => {
     expect(await loadTalks()).toMatchObject([{ mediaId, mediaUrl }]);
   });
 
-  it('creates a draft when the shared ID is only a web address', async () => {
+  it('creates a draft with a warning when the shared ID is only a web address', async () => {
     const page = 'https://church.example/watch';
     serveMediaIdApi({ [`${page}#1`]: page, [`${page}#2`]: page });
     const { createTalk, loadTalks } = await seedCreateTalk();
 
-    await createTalk({ mediaUrl: `${page}#1` });
-    await createTalk({ mediaUrl: `${page}#2` });
+    const first = await createTalk({ mediaUrl: `${page}#1` });
+    const second = await createTalk({ mediaUrl: `${page}#2` });
+
+    expect(first.structuredContent.possibleRepeatEditUrl).toBeNull();
+    expect(second.structuredContent.possibleRepeatEditUrl).toBe(
+      first.structuredContent.talk.editUrl
+    );
 
     expect(await loadTalks()).toHaveLength(2);
   });

@@ -34,6 +34,7 @@ export const mcpAccountTools = {
       'Only mediaUrl is required: the full video or audio link, exactly as the user gave it.',
       'Leave out any detail you do not know instead of guessing: title; speaker (full name or slug, and it must already be on TREAD Talks); scripture (the main passage, such as Matthew 1:18-25); format; topics (up to 3 names or slugs that already exist).',
       'An unknown speaker or topic creates nothing and returns the choices.',
+      'If possibleRepeatEditUrl is set, the draft was created, but an earlier talk may be the same video: warn the user and give them both edit links to compare.',
       'After it succeeds, give the user editUrl to review and publish the draft. The transcript, summary, and study questions are drafted in the background.',
     ].join(' '),
     returns: mcpTalkDraft,

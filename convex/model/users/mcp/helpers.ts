@@ -223,8 +223,11 @@ export async function requireAdminForMcp(
   return user;
 }
 
-/** The talk that already uses a link, or another link to the same video. */
-export async function loadTalkForLink(
+/**
+ * The talk that already has a link's video, and a talk that only might. An ID
+ * that is itself a web address names a page, which can hold several videos.
+ */
+export async function loadTalksForLink(
   ctx: QueryCtx,
   args: { mediaId?: string; mediaUrl: string }
 ) {
@@ -234,15 +237,18 @@ export async function loadTalkForLink(
     .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
     .first();
 
-  // An ID that is itself a web address names a page, which can hold several videos.
-  if (sameLinkTalk || !mediaId || hasTalkTranscriptSource(mediaId)) {
-    return sameLinkTalk;
+  if (sameLinkTalk || !mediaId) {
+    return { possibleRepeatTalk: null, repeatTalk: sameLinkTalk };
   }
 
-  return await ctx.db
+  const sameIdTalk = await ctx.db
     .query('talks')
     .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
     .first();
+
+  return hasTalkTranscriptSource(mediaId)
+    ? { possibleRepeatTalk: sameIdTalk, repeatTalk: null }
+    : { possibleRepeatTalk: null, repeatTalk: sameIdTalk };
 }
 
 /** What a draft request must pass before anything is looked up or created. */
