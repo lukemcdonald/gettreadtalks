@@ -38,6 +38,9 @@ type StepState = Progress['steps']['transcript']['state'];
 /** Longer than a Convex action can run, so work still marked as running after this has died. */
 const RUN_LIMIT_MS = 15 * 60 * 1000;
 
+/** Drafting starts seconds after its transcript arrives. A transcript fetched on its own starts nothing. */
+const START_LIMIT_MS = 60 * 1000;
+
 const NOTHING_SAVED = 'Nothing was saved.';
 
 const STEP_STATES = {
@@ -147,17 +150,19 @@ function toStep(stage: TalkGenerationStage, args: { hasDied: boolean }) {
   };
 }
 
-/** No marker is set between the transcript and the first draft, or between drafts, while a run still owns the talk. */
-function isBetweenSteps(args: {
+/** No marker is set in the moment between a transcript arriving and its first draft starting. */
+function isAboutToDraft(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
+  now: number;
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
 }) {
-  const { fetch, stages, talk } = args;
+  const { fetch, now, stages, talk } = args;
 
   return (
     fetch?.status === 'success' &&
     fetch.continueDraft === true &&
+    now - fetch.checkedAt < START_LIMIT_MS &&
     talk.generationRunId !== undefined &&
     stages.details.kind === 'missing' &&
     // Details never run while the drafting service is off.
@@ -188,7 +193,7 @@ function getProgress(args: {
     Object.values(steps).map((step) => step.state)
   );
 
-  if (states.has('working') || (!hasDied && isBetweenSteps(args))) {
+  if (states.has('working') || isAboutToDraft(args)) {
     return { state: 'working', steps };
   }
 

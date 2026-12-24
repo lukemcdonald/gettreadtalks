@@ -6,10 +6,8 @@ import { useQuery } from 'convex/react';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
-import {
-  isTranscriptFetchCoolingDown,
-  isTranscriptSourceUnsupported,
-} from '@/features/talks/utils';
+import { isTranscriptSourceUnsupported } from '@/convex/model/talks/generationStatus';
+import { isTranscriptFetchCoolingDown } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;

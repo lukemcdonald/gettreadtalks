@@ -54,10 +54,6 @@ export function getEditTalkTab(tab: string | null): EditTalkTab {
 }
 
 export { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
-export {
-  isTranscriptFetchAwaitingConfirmation,
-  isTranscriptSourceUnsupported,
-} from '@/convex/model/talks/generationStatus';
 
 function formatTranscriptRetryAfter(retryAfter: number) {
   return new Intl.DateTimeFormat(undefined, {

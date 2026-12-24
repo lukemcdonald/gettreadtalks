@@ -716,8 +716,14 @@ describe('draft talk tools', () => {
     {
       draft: { generationRunId: 'run', hasTranscript: true },
       fetch: {},
-      name: 'the next step has not started yet',
+      name: 'drafting is about to start',
       state: 'working',
+    },
+    {
+      draft: { generationRunId: 'run', hasTranscript: true },
+      fetch: { checkedAt: Date.now() - 2 * MINUTE_MS },
+      name: 'a retried transcript arrived and drafting never started',
+      state: 'stopped',
     },
     {
       draft: {},
