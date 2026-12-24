@@ -54,6 +54,10 @@ export function getEditTalkTab(tab: string | null): EditTalkTab {
 }
 
 export { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
+export {
+  isTranscriptFetchAwaitingConfirmation,
+  isTranscriptSourceUnsupported,
+} from '@/convex/model/talks/generationStatus';
 
 function formatTranscriptRetryAfter(retryAfter: number) {
   return new Intl.DateTimeFormat(undefined, {
@@ -66,24 +70,11 @@ function formatTranscriptRetryAfter(retryAfter: number) {
   }).format(new Date(retryAfter));
 }
 
-/** The transcripts service rejected the URL; retrying the same URL will not help. */
-export function isTranscriptSourceUnsupported(
-  fetch: { errorCode?: string; status?: string } | null
-) {
-  return fetch?.status === 'failed' && fetch.errorCode === 'UNSUPPORTED_URL';
-}
-
 export function isTranscriptFetchCoolingDown(
   fetch: { retryAfter?: number; status?: string } | null,
   now = Date.now()
 ) {
   return fetch?.status === 'failed' && (fetch.retryAfter ?? 0) > now;
-}
-
-export function isTranscriptFetchAwaitingConfirmation(
-  fetch: { errorCode?: string; status?: string } | null
-) {
-  return fetch?.status === 'failed' && fetch.errorCode === 'NEEDS_CONFIRMATION';
 }
 
 function formatCredits(credits: number) {

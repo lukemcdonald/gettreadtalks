@@ -118,9 +118,10 @@ async function loadTopics(ctx: QueryCtx, args: { names: string[] }) {
   };
 }
 
+/** Throws `refusal` with the choices when a speaker or topic is unknown. */
 export async function loadSpeakerAndTopics(
   ctx: QueryCtx,
-  args: { speaker?: string; topics?: string[] }
+  args: { refusal: string; speaker?: string; topics?: string[] }
 ) {
   const [speakerResult, topicsResult] = await Promise.all([
     loadSpeaker(ctx, { name: args.speaker }),
@@ -131,7 +132,7 @@ export async function loadSpeakerAndTopics(
   );
 
   if (problems.length > 0) {
-    throw new ConvexError(`No talk was created. ${problems.join(' ')}`);
+    throw new ConvexError(`${args.refusal} ${problems.join(' ')}`);
   }
 
   return { speaker: speakerResult.speaker, topics: topicsResult.topics };
@@ -219,7 +220,7 @@ export async function requireAdminForMcp(
 
   if (!isAdmin(user)) {
     throw new ConvexError(
-      'Only TREAD Talks admins can create talks. Do not retry.'
+      'Only TREAD Talks admins can create, read, or edit draft talks. Do not retry.'
     );
   }
 

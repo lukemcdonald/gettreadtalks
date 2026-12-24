@@ -4,9 +4,9 @@ import { internalMutation } from '../../../_generated/server';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
+import { loadMcpTalkDraft, updateTalkDraft } from './drafts';
 import {
   buildTalkEditUrl,
-  formatSpeakerName,
   loadSpeakerAndTopics,
   requireAdminForMcp,
   requireUserForMcp,
@@ -15,6 +15,7 @@ import {
 import {
   mcpTalkDraft,
   mcpTalkDraftArgs,
+  mcpTalkDraftUpdateArgs,
   mcpTalkFavorited,
   mcpTalkFinished,
 } from './validators';
@@ -48,7 +49,11 @@ export const createTalkDraftForMcp = internalMutation({
       );
     }
 
-    const { speaker, topics } = await loadSpeakerAndTopics(ctx, args);
+    const { speaker, topics } = await loadSpeakerAndTopics(ctx, {
+      refusal: 'No talk was created.',
+      speaker: args.speaker,
+      topics: args.topics,
+    });
     const scripture = args.scripture?.trim() || undefined;
     const title = args.title?.trim() || undefined;
     const slug = slugify(title);
@@ -73,18 +78,7 @@ export const createTalkDraftForMcp = internalMutation({
       topicIds: topics.map((topic) => topic._id),
     });
 
-    return {
-      talk: {
-        editUrl: buildTalkEditUrl(talkId),
-        format: args.format ?? null,
-        mediaUrl,
-        scripture: scripture ?? null,
-        speakerName: speaker ? formatSpeakerName(speaker) : null,
-        status: 'draft' as const,
-        title: title ?? null,
-        topics: topics.map((topic) => topic.slug),
-      },
-    };
+    return { talk: await loadMcpTalkDraft(ctx, { talkId }) };
   },
   returns: mcpTalkDraft,
 });
@@ -126,4 +120,19 @@ export const setTalkFinishedForMcp = internalMutation({
     return { finished, talk };
   },
   returns: mcpTalkFinished,
+});
+
+/**
+ * Save details an admin approved to a draft talk. Never publishes, and never
+ * replaces a value the call does not name in `replace`.
+ */
+export const updateTalkDraftForMcp = internalMutation({
+  args: { ...mcpTalkDraftUpdateArgs, userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const { userId, ...update } = args;
+    await requireAdminForMcp(ctx, { userId });
+
+    return { talk: await updateTalkDraft(ctx, update) };
+  },
+  returns: mcpTalkDraft,
 });

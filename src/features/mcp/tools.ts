@@ -516,7 +516,7 @@ export function createTreadMcpHandler(catalog: McpCatalog) {
       },
       {
         instructions:
-          "TREAD Talks at gettreadtalks.com: a public catalog of published sermons, clips, speakers, topics, and collections, plus tools for the user's own account. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Catalog tools need no sign-in. Favorites, finished talks, and create_talk ask the user to sign in the first time; call them when the user asks and let the app show the sign-in. Pass them the speaker and talk slugs from the catalog tools. Favorite and finished changes are safe to repeat. Only TREAD Talks admins can use create_talk.",
+          "TREAD Talks at gettreadtalks.com: a public catalog of published sermons, clips, speakers, topics, and collections, plus tools for the user's own account. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Catalog tools need no sign-in. Favorites, finished talks, and draft talks ask the user to sign in the first time; call them when the user asks and let the app show the sign-in. Pass them the speaker and talk slugs from the catalog tools. Favorite and finished changes are safe to repeat. Only TREAD Talks admins can use create_talk, get_draft_talk, and update_draft_talk.",
       }
     );
 

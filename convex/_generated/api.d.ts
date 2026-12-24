@@ -68,6 +68,7 @@ import type * as model_talkFeatures_validators from "../model/talkFeatures/valid
 import type * as model_talks_autoDraft from "../model/talks/autoDraft.js";
 import type * as model_talks_details_prompt from "../model/talks/details/prompt.js";
 import type * as model_talks_detailsSuggest from "../model/talks/detailsSuggest.js";
+import type * as model_talks_generationStatus from "../model/talks/generationStatus.js";
 import type * as model_talks_helpers from "../model/talks/helpers.js";
 import type * as model_talks_index from "../model/talks/index.js";
 import type * as model_talks_mutations from "../model/talks/mutations.js";
@@ -83,6 +84,7 @@ import type * as model_topics_mutations from "../model/topics/mutations.js";
 import type * as model_topics_queries from "../model/topics/queries.js";
 import type * as model_users_helpers from "../model/users/helpers.js";
 import type * as model_users_index from "../model/users/index.js";
+import type * as model_users_mcp_drafts from "../model/users/mcp/drafts.js";
 import type * as model_users_mcp_helpers from "../model/users/mcp/helpers.js";
 import type * as model_users_mcp_mutations from "../model/users/mcp/mutations.js";
 import type * as model_users_mcp_queries from "../model/users/mcp/queries.js";
@@ -166,6 +168,7 @@ declare const fullApi: ApiFromModules<{
   "model/talks/autoDraft": typeof model_talks_autoDraft;
   "model/talks/details/prompt": typeof model_talks_details_prompt;
   "model/talks/detailsSuggest": typeof model_talks_detailsSuggest;
+  "model/talks/generationStatus": typeof model_talks_generationStatus;
   "model/talks/helpers": typeof model_talks_helpers;
   "model/talks/index": typeof model_talks_index;
   "model/talks/mutations": typeof model_talks_mutations;
@@ -181,6 +184,7 @@ declare const fullApi: ApiFromModules<{
   "model/topics/queries": typeof model_topics_queries;
   "model/users/helpers": typeof model_users_helpers;
   "model/users/index": typeof model_users_index;
+  "model/users/mcp/drafts": typeof model_users_mcp_drafts;
   "model/users/mcp/helpers": typeof model_users_mcp_helpers;
   "model/users/mcp/mutations": typeof model_users_mcp_mutations;
   "model/users/mcp/queries": typeof model_users_mcp_queries;

@@ -114,6 +114,7 @@ test(
         'favorite_talk',
         'get_clip',
         'get_collection',
+        'get_draft_talk',
         'get_talk',
         'list_clips',
         'list_collections',
@@ -121,6 +122,7 @@ test(
         'list_speakers',
         'list_topics',
         'search_talks',
+        'update_draft_talk',
       ])
     );
   }
