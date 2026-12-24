@@ -72,12 +72,8 @@ export async function slugExists(
   return true;
 }
 
-/**
- * Check if a talk slug already exists for a specific speaker.
- * Allows multiple speakers to have talks with the same slug.
- * @param excludeId - Exclude this talk ID from check (useful for updates)
- */
-export async function talkSlugExistsForSpeaker(
+/** Find a speaker's talk by slug. Talk slugs are unique per speaker, not globally. */
+export async function loadTalkBySpeakerAndSlug(
   ctx: QueryCtx | MutationCtx,
   args: {
     excludeId?: Id<'talks'>;
@@ -92,20 +88,23 @@ export async function talkSlugExistsForSpeaker(
     )
     .collect();
 
-  const existing = speakerTalks.find((talk) => {
-    if (talk.slug !== args.slug) {
-      return false;
-    }
+  return (
+    speakerTalks.find(
+      (talk) => talk.slug === args.slug && talk._id !== args.excludeId
+    ) ?? null
+  );
+}
 
-    // If we're updating a talk, exclude the current talk from the check
-    if (args.excludeId && talk._id === args.excludeId) {
-      return false;
-    }
-
-    return true;
-  });
-
-  return existing !== undefined;
+/**
+ * Check if a talk slug already exists for a specific speaker.
+ * Allows multiple speakers to have talks with the same slug.
+ * @param excludeId - Exclude this talk ID from check (useful for updates)
+ */
+export async function talkSlugExistsForSpeaker(
+  ctx: QueryCtx | MutationCtx,
+  args: Parameters<typeof loadTalkBySpeakerAndSlug>[1]
+) {
+  return (await loadTalkBySpeakerAndSlug(ctx, args)) !== null;
 }
 
 /**

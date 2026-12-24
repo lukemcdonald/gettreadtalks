@@ -88,6 +88,7 @@ export const talkTables = {
       'status',
       'publishedAt',
     ])
+    .index('by_mediaUrl', ['mediaUrl'])
     .index('by_slug', ['slug'])
     .index('by_speakerId_and_status', ['speakerId', 'status'])
     .index('by_status_and_publishedAt', ['status', 'publishedAt'])
