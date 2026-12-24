@@ -165,7 +165,12 @@ export const listRepeatTalks = internalQuery({
       .query('talks')
       .withIndex('by_mediaId', (q) => q.gt('mediaId', ''))
       .collect();
-    const groups = Map.groupBy(talks, (talk) => talk.mediaId ?? '');
+    const groups = new Map<string, typeof talks>();
+
+    for (const talk of talks) {
+      const mediaId = talk.mediaId ?? '';
+      groups.set(mediaId, [...(groups.get(mediaId) ?? []), talk]);
+    }
 
     return [...groups]
       .filter(([, group]) => group.length > 1)
