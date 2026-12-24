@@ -9,8 +9,12 @@ import { z } from 'zod';
  */
 export const TASKS_EXTENSION = 'io.modelcontextprotocol/tasks';
 
+const INTERNAL_ERROR = -32_603;
 const INVALID_PARAMS = -32_602;
 const POLL_INTERVAL_MS = 10_000;
+
+/** How `@convex-dev/mcp` words a crash, as opposed to a refusal with a reason. */
+const CRASH_TEXT = 'Tool "get_draft_talk" failed. Please try again later.';
 
 const rpcId = z.union([z.number(), z.string()]);
 
@@ -41,6 +45,8 @@ const taskRequestSchema = z.object({
 const draftReplySchema = z.object({
   id: rpcId,
   result: z.looseObject({
+    content: z.array(z.looseObject({ text: z.string().optional() })),
+    isError: z.boolean().optional(),
     structuredContent: z
       .looseObject({
         progress: z.looseObject({ state: z.string() }),
@@ -64,6 +70,23 @@ export function canAnswerWithTask(message: unknown) {
 
 export function parseTaskRequest(message: unknown) {
   return taskRequestSchema.safeParse(message).data ?? null;
+}
+
+function replyWithError(args: {
+  code: number;
+  id: number | string;
+  message: string;
+}) {
+  const { code, id, message } = args;
+
+  return Response.json({ error: { code, message }, id, jsonrpc: '2.0' });
+}
+
+function hasCrashed({ result }: DraftReply) {
+  return (
+    result.isError === true &&
+    result.content.some((part) => part.text === CRASH_TEXT)
+  );
 }
 
 function buildTask(args: { reply: DraftReply; taskId: string }) {
@@ -160,10 +183,10 @@ export async function answerTaskRequest(
   const taskId = params?.taskId;
 
   if (!taskId) {
-    return Response.json({
-      error: { code: INVALID_PARAMS, message: 'taskId is required.' },
+    return replyWithError({
+      code: INVALID_PARAMS,
       id,
-      jsonrpc: '2.0',
+      message: 'taskId is required.',
     });
   }
 
@@ -188,6 +211,15 @@ export async function answerTaskRequest(
     })
   );
   const reply = await parseDraftReply(response);
+
+  // Clients ask again after an error, but never after a task has ended.
+  if (reply && hasCrashed(reply)) {
+    return replyWithError({
+      code: INTERNAL_ERROR,
+      id,
+      message: 'The draft could not be checked. Ask again.',
+    });
+  }
 
   return reply
     ? replyWithTask({ reply, resultType: 'complete', taskId })

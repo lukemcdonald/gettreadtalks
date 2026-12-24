@@ -194,6 +194,25 @@ describe('tasks/get', () => {
     });
   });
 
+  it('keeps the task open when one check crashes', async () => {
+    serveConvex({
+      content: [
+        {
+          text: 'Tool "get_draft_talk" failed. Please try again later.',
+          type: 'text',
+        },
+      ],
+      isError: true,
+    });
+
+    const response = await forward(buildRequest('tasks/get', { params }));
+
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: -32_603 },
+      id: 7,
+    });
+  });
+
   it('passes on the sign-in challenge', async () => {
     server.use(
       http.post(CONVEX_MCP, () =>
