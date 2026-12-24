@@ -2,16 +2,12 @@ import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
-import {
-  hasTalkTranscriptSource,
-  normalizeMediaUrl,
-} from '../../../lib/videoUrl';
+import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
 import {
   buildTalkEditUrl,
   formatSpeakerName,
   loadSpeakerAndTopics,
-  loadTalkByMediaUrl,
   requireAdminForMcp,
   requireUserForMcp,
   setUserTalkRowBySlugs,
@@ -40,9 +36,11 @@ export const createTalkDraftForMcp = internalMutation({
       );
     }
 
-    const sameLinkTalk = await loadTalkByMediaUrl(ctx, {
-      mediaUrl: args.mediaUrl,
-    });
+    const mediaUrl = args.mediaUrl.trim();
+    const sameLinkTalk = await ctx.db
+      .query('talks')
+      .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
+      .first();
 
     if (sameLinkTalk) {
       throw new ConvexError(
@@ -51,7 +49,6 @@ export const createTalkDraftForMcp = internalMutation({
     }
 
     const { speaker, topics } = await loadSpeakerAndTopics(ctx, args);
-    const mediaUrl = normalizeMediaUrl(args.mediaUrl);
     const scripture = args.scripture?.trim() || undefined;
     const title = args.title?.trim() || undefined;
     const slug = slugify(title);

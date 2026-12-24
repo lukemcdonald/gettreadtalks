@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  getVideoId,
-  hasTalkTranscriptSource,
-  listYouTubeUrlPrefixes,
-  normalizeMediaUrl,
-} from './videoUrl';
+import { getVideoId, hasTalkTranscriptSource } from './videoUrl';
 
 describe('getVideoId', () => {
   it.each([
@@ -40,24 +35,5 @@ describe('hasTalkTranscriptSource', () => {
     { expected: false, url: '' },
   ])('reads $url as $expected', ({ expected, url }) => {
     expect(hasTalkTranscriptSource(url)).toBe(expected);
-  });
-});
-
-describe('normalizeMediaUrl', () => {
-  it('drops tracking from YouTube links', () => {
-    const url = 'https://youtu.be/HJRECCqWQTE?si=abc';
-
-    expect(normalizeMediaUrl(url)).toBe(
-      'https://www.youtube.com/watch?v=HJRECCqWQTE'
-    );
-  });
-
-  it.each([
-    'https://vimeo.com/123456789/unlisted-hash',
-    'https://www.youtube.com/playlist?list=PL12345678901',
-    'https://example.com/talk.mp3',
-  ])('leaves %s as given', (url) => {
-    expect(normalizeMediaUrl(` ${url} `)).toBe(url);
-    expect(listYouTubeUrlPrefixes(url)).toEqual([]);
   });
 });

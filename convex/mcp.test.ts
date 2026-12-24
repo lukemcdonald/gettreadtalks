@@ -346,8 +346,7 @@ describe('create_talk', () => {
   // A new draft schedules a transcript fetch, which must not reach the network.
   holdScheduledFunctions();
 
-  const mediaUrl = 'https://youtu.be/HJRECCqWQTE?si=share-tracking';
-  const savedMediaUrl = 'https://www.youtube.com/watch?v=HJRECCqWQTE';
+  const mediaUrl = 'https://youtu.be/HJRECCqWQTE';
   const sermon = {
     format: 'sermon',
     mediaUrl,
@@ -404,7 +403,7 @@ describe('create_talk', () => {
     expect(others).toEqual([]);
     expect(draft).toMatchObject({
       format: 'sermon',
-      mediaUrl: savedMediaUrl,
+      mediaUrl,
       scripture: 'Matthew 1:18–25',
       slug: 'god-with-us',
       speakerId,
@@ -416,7 +415,7 @@ describe('create_talk', () => {
         new RegExp(`^https://.+/manage/talks/${draft?._id}$`, 'u')
       ),
       format: 'sermon',
-      mediaUrl: savedMediaUrl,
+      mediaUrl,
       scripture: 'Matthew 1:18–25',
       speakerName: 'Philip Anthony Mitchell',
       status: 'draft',
@@ -469,11 +468,11 @@ describe('create_talk', () => {
 
   it.each([
     {
-      name: 'the same video under another link',
-      repeat: { mediaUrl: savedMediaUrl },
+      name: 'the same link',
+      repeat: { mediaUrl: ` ${mediaUrl} ` },
     },
     {
-      name: 'the same title and speaker under another video',
+      name: 'the same title and speaker under another link',
       repeat: { ...sermon, mediaUrl: 'https://vimeo.com/123456789' },
     },
   ])('returns the existing edit link for $name', async ({ repeat }) => {
@@ -486,24 +485,6 @@ describe('create_talk', () => {
     expect(second.content[0].text).toContain(
       first.structuredContent.talk.editUrl
     );
-    expect(await loadTalks()).toHaveLength(1);
-  });
-
-  it.each([
-    'https://www.youtube.com/live/HJRECCqWQTE',
-    'https://youtu.be/HJRECCqWQTE?si=another-share',
-    'https://youtube.com/watch?v=HJRECCqWQTE&t=30s',
-  ])('finds the video when the site saved it as %s', async (storedUrl) => {
-    const { createTalk, loadTalks, speakerId, t } = await seedCreateTalk();
-    const talkId = await t.run(
-      async (ctx) =>
-        await insertTalk(ctx, { mediaUrl: storedUrl, slug: 'saved', speakerId })
-    );
-
-    const result = await createTalk({ mediaUrl });
-
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain(`/manage/talks/${talkId}`);
     expect(await loadTalks()).toHaveLength(1);
   });
 

@@ -51,7 +51,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
       args: mcpTalkDraftArgs,
       description: [
         'Create a draft talk on TREAD Talks from a link. Admins only. Use it only when the user asks to create or add a talk. It never publishes.',
-        'Only mediaUrl is required: the full link to the talk, such as a YouTube video.',
+        'Only mediaUrl is required: the full link to the talk's video or audio, exactly as the user gave it.',
         'Leave out any detail you do not know instead of guessing: title; speaker (full name or slug, and it must already be on TREAD Talks); scripture (the main passage, such as Matthew 1:18-25); format; topics (up to 3 names or slugs that already exist).',
         'An unknown speaker or topic creates nothing and returns the choices.',
         'After it succeeds, give the user editUrl to review and publish the draft. The transcript, summary, and study questions are drafted in the background.',
