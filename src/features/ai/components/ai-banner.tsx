@@ -90,7 +90,6 @@ export function AiBanner() {
         </div>
         <Button
           className="lg:col-span-2 lg:justify-self-start"
-          data-testid="ai-banner-setup"
           render={<Link href="/ai" />}
           size="lg"
         >

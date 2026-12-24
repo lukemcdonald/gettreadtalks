@@ -85,7 +85,7 @@ export default function AiPage() {
   return (
     <Section render={<article />} spacing="xl">
       <Container className="space-y-12 lg:space-y-20">
-        <AiSurface>
+        <AiSurface preload>
           <div className="grid gap-6 lg:grid-cols-5 lg:items-center lg:gap-14">
             <div className="space-y-6 lg:col-span-2">
               <PageHeader
