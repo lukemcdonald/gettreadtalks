@@ -94,6 +94,10 @@ const ACCOUNT_TOOLS = [
     name: 'finish_talk / unfinish_talk',
     summary: 'Mark a talk finished or not finished.',
   },
+  {
+    name: 'create_talk',
+    summary: 'Create a draft talk from a link. Admins only.',
+  },
 ] as const;
 
 export const metadata: Metadata = buildPageMetadata({
