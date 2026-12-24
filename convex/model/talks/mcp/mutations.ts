@@ -1,12 +1,12 @@
 import type { Doc, Id } from '../../../_generated/dataModel';
-import type { MutationCtx, QueryCtx } from '../../../_generated/server';
+import type { QueryCtx } from '../../../_generated/server';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
 import { getSiteUrl } from '../../../lib/siteUrl';
-import { getOrThrow } from '../../../lib/utils';
+import { getOrThrow, slugify } from '../../../lib/utils';
 import { getVideoId, hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { requireAdminForMcp } from '../../users/mcp/helpers';
 import { createTalkWithRelations } from '../mutations';
@@ -65,24 +65,41 @@ function isSameMedia(left: string, right: string) {
   return left.trim() === right.trim();
 }
 
-/** Looks through the speaker's talks and the drafts that have no speaker yet. */
+/** Checks every talk, because a retry may leave the speaker out or change it. */
 async function loadTalkByMedia(
-  ctx: MutationCtx,
-  {
-    mediaUrl,
-    speakerId,
-  }: { mediaUrl: string; speakerId: Id<'speakers'> | undefined }
+  ctx: QueryCtx,
+  { mediaUrl }: { mediaUrl: string }
 ) {
-  const talks = await Promise.all(
-    [...new Set([speakerId, undefined])].map((id) =>
-      ctx.db
-        .query('talks')
-        .withIndex('by_speakerId_and_status', (q) => q.eq('speakerId', id))
-        .collect()
-    )
-  );
+  for await (const talk of ctx.db.query('talks')) {
+    if (isSameMedia(talk.mediaUrl, mediaUrl)) {
+      return talk;
+    }
+  }
 
-  return talks.flat().find((talk) => isSameMedia(talk.mediaUrl, mediaUrl));
+  return null;
+}
+
+function buildTalkEditUrl(talkId: Id<'talks'>) {
+  return `${getSiteUrl()}/manage/talks/${talkId}`;
+}
+
+/** Gives the model the clashing talk, so it asks instead of inventing a new title. */
+async function assertTalkTitleAvailable(
+  ctx: QueryCtx,
+  { speakerId, title }: { speakerId: Id<'speakers'>; title: string }
+) {
+  const slug = slugify(title);
+  const speakerTalks = await ctx.db
+    .query('talks')
+    .withIndex('by_speakerId_and_status', (q) => q.eq('speakerId', speakerId))
+    .collect();
+  const clash = speakerTalks.find((talk) => slug && talk.slug === slug);
+
+  if (clash) {
+    throw new ConvexError(
+      `This speaker already has a talk titled "${clash.title}": ${buildTalkEditUrl(clash._id)}. Ask the user before creating another one under a different title.`
+    );
+  }
 }
 
 async function buildMcpTalkDraft(
@@ -96,7 +113,7 @@ async function buildMcpTalkDraft(
   return {
     created,
     talk: {
-      editUrl: `${getSiteUrl()}/manage/talks/${talk._id}`,
+      editUrl: buildTalkEditUrl(talk._id),
       speakerName: speaker ? `${speaker.firstName} ${speaker.lastName}` : null,
       status: talk.status,
       title: talk.title,
@@ -134,13 +151,17 @@ export const createTalkDraftForMcp = internalMutation({
     const topicIds = await loadTopicIdsBySlugs(ctx, {
       slugs: args.topicSlugs ?? [],
     });
-    const existing = await loadTalkByMedia(ctx, {
-      mediaUrl,
-      speakerId: speaker?._id,
-    });
+    const existing = await loadTalkByMedia(ctx, { mediaUrl });
 
     if (existing) {
       return await buildMcpTalkDraft(ctx, { created: false, talk: existing });
+    }
+
+    if (speaker) {
+      await assertTalkTitleAvailable(ctx, {
+        speakerId: speaker._id,
+        title: args.title,
+      });
     }
 
     const talkId = await createTalkWithRelations(ctx, {

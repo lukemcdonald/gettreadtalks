@@ -412,51 +412,123 @@ describe('admin talk tools', () => {
     expect(fetches).toMatchObject([{ status: 'pending', talkId: draft?._id }]);
   });
 
-  it('returns the existing talk when the same video comes back in another form', async () => {
+  const { speakerSlug: _speakerSlug, ...sermonWithoutSpeaker } = sermon;
+  const audio = { ...sermon, mediaUrl: 'https://example.com/god-with-us.mp3' };
+
+  it.each([
+    {
+      count: 1,
+      created: false,
+      first: sermon,
+      name: 'the same video in another URL form',
+      second: {
+        ...sermon,
+        mediaUrl: 'https://www.youtube.com/watch?v=HJRECCqWQTE&t=30s',
+      },
+      title: 'God With Us',
+    },
+    {
+      count: 1,
+      created: false,
+      first: sermon,
+      name: 'the same video without its speaker',
+      second: sermonWithoutSpeaker,
+      title: 'God With Us',
+    },
+    {
+      count: 1,
+      created: false,
+      first: sermonWithoutSpeaker,
+      name: 'the same video with a speaker added',
+      second: sermon,
+      title: 'God With Us',
+    },
+    {
+      count: 1,
+      created: false,
+      first: audio,
+      name: 'the same audio file',
+      second: audio,
+      title: 'God With Us',
+    },
+    {
+      count: 2,
+      created: true,
+      first: sermon,
+      name: 'another video',
+      second: { ...sermon, mediaUrl: 'https://youtu.be/0SVTl4Xa5fY' },
+      title: 'Emmanuel',
+    },
+    {
+      count: 2,
+      created: true,
+      first: audio,
+      name: 'another audio file',
+      second: { ...audio, mediaUrl: 'https://example.com/emmanuel.mp3' },
+      title: 'Emmanuel',
+    },
+  ])('answers created: $created for $name', async (testCase) => {
     const { apiKey, t } = await seedAdmin();
     await callTool(t, {
       apiKey,
       name: 'create_talk_draft',
-      toolArgs: sermon,
+      toolArgs: testCase.first,
     });
 
     const result = await callTool(t, {
       apiKey,
       name: 'create_talk_draft',
-      toolArgs: {
-        ...sermon,
-        mediaUrl: 'https://www.youtube.com/watch?v=HJRECCqWQTE&t=30s',
-        title: 'Emmanuel',
-      },
+      toolArgs: { ...testCase.second, title: 'Emmanuel' },
     });
 
     expect(result.body.result.structuredContent).toMatchObject({
-      created: false,
-      talk: { title: 'God With Us' },
+      created: testCase.created,
+      talk: { title: testCase.title },
     });
+    expect(await loadTalks(t)).toHaveLength(testCase.count);
+  });
+
+  it('links the talk that already has the title instead of creating another', async () => {
+    const { apiKey, t } = await seedAdmin();
+    await callTool(t, { apiKey, name: 'create_talk_draft', toolArgs: sermon });
+    const [existing] = await loadTalks(t);
+
+    const result = await callTool(t, {
+      apiKey,
+      name: 'create_talk_draft',
+      toolArgs: audio,
+    });
+
+    expect(result.body.result.isError).toBe(true);
+    expect(result.body.result.content[0].text).toContain(
+      `/manage/talks/${existing?._id}`
+    );
     expect(await loadTalks(t)).toHaveLength(1);
   });
 
-  it('finds a draft that has no speaker yet before creating another', async () => {
+  it('puts the full name first when many speakers share a first name', async () => {
     const { apiKey, t } = await seedAdmin();
-    const { mediaUrl, title } = sermon;
-    await callTool(t, {
-      apiKey,
-      name: 'create_talk_draft',
-      toolArgs: { mediaUrl, title },
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 12; index += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- insertion order is the point
+        await insertSpeaker(ctx, {
+          firstName: 'John',
+          lastName: `Other${index}`,
+          slug: `john-other-${index}`,
+        });
+      }
+      await insertSpeaker(ctx, { lastName: 'Piper', slug: 'john-piper' });
     });
 
     const result = await callTool(t, {
       apiKey,
-      name: 'create_talk_draft',
-      toolArgs: sermon,
+      name: 'find_speakers',
+      toolArgs: { name: 'John Piper' },
     });
+    const { speakers } = result.body.result.structuredContent;
 
-    expect(result.body.result.structuredContent).toMatchObject({
-      created: false,
-      talk: { speakerName: null },
-    });
-    expect(await loadTalks(t)).toHaveLength(1);
+    expect(speakers[0].slug).toBe('john-piper');
+    expect(speakers).toHaveLength(10);
   });
 
   it.each([
