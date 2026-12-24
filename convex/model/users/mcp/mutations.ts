@@ -2,19 +2,21 @@ import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
-import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
+import { buildTalkEditUrl } from '../../talks/helpers';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
-import { loadMcpTalkDraft, updateTalkDraft } from './drafts';
+import { loadTalkDraftProgress, updateTalkDraft } from './drafts';
 import {
-  buildTalkEditUrl,
   loadSpeakerAndTopics,
+  loadRepeatTalk,
   requireAdminForMcp,
+  requireTalkDraftRequest,
   requireUserForMcp,
   setUserTalkRowBySlugs,
 } from './helpers';
 import {
   mcpTalkDraft,
   mcpTalkDraftArgs,
+  mcpTalkDraftProgress,
   mcpTalkDraftUpdateArgs,
   mcpTalkFavorited,
   mcpTalkFinished,
@@ -27,25 +29,21 @@ const mcpTalkSlugs = {
 };
 
 export const createTalkDraftForMcp = internalMutation({
-  args: { ...mcpTalkDraftArgs, userId: v.id('users') },
+  args: {
+    ...mcpTalkDraftArgs,
+    mediaId: v.optional(v.string()),
+    userId: v.id('users'),
+  },
   handler: async (ctx, args) => {
-    await requireAdminForMcp(ctx, { userId: args.userId });
+    await requireTalkDraftRequest(ctx, args);
 
-    if (!hasTalkTranscriptSource(args.mediaUrl)) {
-      throw new ConvexError(
-        'mediaUrl must be a full web address that starts with http:// or https://.'
-      );
-    }
-
+    const { mediaId } = args;
     const mediaUrl = args.mediaUrl.trim();
-    const sameLinkTalk = await ctx.db
-      .query('talks')
-      .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
-      .first();
+    const repeatTalk = await loadRepeatTalk(ctx, { mediaId, mediaUrl });
 
-    if (sameLinkTalk) {
+    if (repeatTalk) {
       throw new ConvexError(
-        `A talk with this link already exists, so no talk was created. Give the user its edit page: ${buildTalkEditUrl(sameLinkTalk._id)}`
+        `A talk for this link already exists, so no talk was created. If the user wants a different talk from the same video, they can add it on the site. Otherwise give them its edit page: ${buildTalkEditUrl(repeatTalk._id)}`
       );
     }
 
@@ -70,6 +68,7 @@ export const createTalkDraftForMcp = internalMutation({
 
     const talkId = await insertTalkAndStartGeneration(ctx, {
       format: args.format,
+      mediaId,
       mediaUrl,
       scripture,
       speakerId: speaker?._id,
@@ -78,9 +77,9 @@ export const createTalkDraftForMcp = internalMutation({
       topicIds: topics.map((topic) => topic._id),
     });
 
-    return { talk: await loadMcpTalkDraft(ctx, { talkId }) };
+    return await loadTalkDraftProgress(ctx, { now: Date.now(), talk: talkId });
   },
-  returns: mcpTalkDraft,
+  returns: mcpTalkDraftProgress,
 });
 
 /**

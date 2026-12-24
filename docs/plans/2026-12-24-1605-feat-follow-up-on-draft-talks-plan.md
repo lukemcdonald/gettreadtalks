@@ -11,8 +11,8 @@ execution: code
 
 ## Goal Capsule
 
-- **Objective:** After creating a talk from an AI chat, an admin can ask whether it is ready, see the suggested details, and save the ones they approve without leaving the chat.
-- **Means:** Two new admin tools on the existing connector, `get_draft_talk` and `update_draft_talk` (KTD1).
+- **Objective:** After creating a talk from an AI chat, the chat hears back by itself when the draft is ready, failed or needs the admin. The admin can then see the suggested details and save the ones they approve without leaving the chat.
+- **Means:** Two new admin tools on the existing connector, `get_draft_talk` and `update_draft_talk` (KTD1), and MCP tasks on `create_talk` (KTD9).
 - **Authority:** Linear VOLTA-670, then this plan, then repo conventions (`AGENTS.md`, `convex/AGENTS.md`).
 - **Execution profile:** One pull request from `main`.
 - **Stop conditions:** Stop if a non-admin could read or change a draft, or if a check could start work or spend credits.
@@ -42,6 +42,12 @@ execution: code
 - R4. Work that died without reporting is not called `working` forever.
 - R5. Checking writes nothing, schedules nothing and spends no credits.
 
+**Report back**
+
+- R12. When a client supports MCP tasks, `create_talk` answers with a task while drafting runs. The task ends with the same result `get_draft_talk` gives, whether the work finished, failed, stopped or needs the admin.
+- R13. A client without tasks gets the normal `create_talk` result and can check on request.
+- R14. Following a task passes the same sign-in, permission and admin checks as `get_draft_talk`.
+
 **Read**
 
 - R6. Saved values are under `talk` and suggestions are under `suggestions`, which is null until they are ready.
@@ -66,7 +72,8 @@ execution: code
 
 ### Scope Boundaries
 
-- Publishing or deleting, creating speakers or topics, editing the transcript, summary or study, clearing a field, confirming a cost, and notifying the admin.
+- Publishing or deleting, creating speakers or topics, editing the transcript, summary or study, clearing a field, confirming a cost, and email or push notifications.
+- A second report after the admin confirms a cost. The chat checks again when asked.
 
 ---
 
@@ -76,12 +83,15 @@ execution: code
 
 - KTD1. **Two tools rather than one status tool, one read tool and one write tool.** Progress and suggestions are always wanted together, and reading and writing need different annotations.
 - KTD2. **Reuse the editor's stage rules.** `getTalkGenerationStatus` turns stored markers into stages for the site. Its rules move to `convex/model/talks/generationStatus.ts`. The site keeps its function, which adds cost and retry text in the viewer's time zone. The chat and editor then cannot disagree about a step.
-- KTD3. **The overall state is derived, not stored.** Between a finished transcript and the first drafting step no marker is set, so a run counts as `working` for one more minute. A transcript the admin retries on its own never starts drafting, so it must not stay `working`. Work counts as running for 15 minutes after the transcript fetch was last checked, since a Convex action stops at 10 minutes (R4). The tool handler passes the time in, because Convex queries should not read the clock.
+- KTD3. **The overall state is derived, not stored.** No step is marked while a run moves from one to the next, and a task that read `stopped` there would end early. So a transcript fetch stores the `generationRunId` that drafts from it, and the draft counts as `working` until its details arrive or the run is canceled. A transcript the admin retries on its own has no run, so it never stays `working`. Work counts as running for 15 minutes after the transcript fetch was last checked, since a Convex action stops at 10 minutes (R4). The tool handler passes the time in, because Convex queries should not read the clock.
 - KTD4. **`replace` lists fields instead of being one yes or no.** A model that sends several fields after "change the title" cannot overwrite the others by accident.
 - KTD5. **Share the write, not the wrapper.** The body of `updateTalk` becomes a plain function that both callers use after their own admin check, as `insertTalkAndStartGeneration` does.
 - KTD6. **A generated slug follows a replaced title** when the talk has never been published and its slug still matches the old title. Otherwise the draft would publish under the wrong address. A speaker who already has a talk at that slug is refused with that talk's edit link.
 - KTD7. **Return the suggested speaker name.** The ticket says speakers are not suggested, but the site now does it. It is returned with the matching speaker's slug or null, and is saved only when the admin approves it.
 - KTD8. **No new permission.** `content:write` already covers draft content, so nobody has to approve again.
+
+- KTD9. **Answer tasks at the site's `/mcp` route.** `@convex-dev/mcp` 0.1.0 has no task support, but every call already passes through `src/features/mcp/account.ts`. The draft is the task and its ID is the task ID, so nothing new is stored. `tasks/get` is sent on as a `get_draft_talk` call. `tasks/cancel` and `tasks/update` are only acknowledged, since a draft is stopped on its edit page.
+- KTD10. **`create_talk` and `get_draft_talk` return the same shape**, because clients check a task's final result against the output schema of the tool that started it. The possible-repeat warning is therefore looked up from the saved media ID in both.
 
 ### Assumptions
 
@@ -90,7 +100,7 @@ execution: code
 
 ### Overlap
 
-- VOLTA-668 part 2 is changing `createTalkDraftForMcp` and the `create_talk` handler. Changes there stay limited to the returned value. Whichever merges second resolves a small conflict.
+- VOLTA-668 part 2 (#473) and the subscription fix (#474) merged first and are included here.
 
 ---
 
@@ -122,11 +132,19 @@ execution: code
 - **Files:** `src/features/mcp/tools.ts`, `src/features/mcp/tools.test.ts`, `e2e/mcp.spec.ts`, `src/app/ai/page.tsx`
 - **Test scenarios:** the tool list includes both names before sign-in.
 
+### U5. Report back with tasks
+
+- **Requirements:** R12 to R14
+- **Dependencies:** U3
+- **Files:** `src/features/mcp/tasks.ts` (new), `src/features/mcp/account.ts`, `src/features/mcp/tools.ts`, `convex/model/talks/{mutations,schema,transcriptFetch}.ts`
+- **Test scenarios:** task only for a client that supports it and only while work runs; each end state returns the draft; an unreadable draft ends with its reason; sign-in challenge passes through; missing task ID; cancel and update; no early end between steps.
+
 ---
 
 ## Verification Contract
 
 - `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm exec fallow audit --base origin/main`
+- After deploy, in a new Claude chat: create a draft, send nothing more, and confirm the chat reports back.
 - After deploy, in a real AI chat: create or reuse the draft for `https://youtu.be/HJRECCqWQTE`, check it, save approved details, and confirm they show in the editor.
 
 ## Definition of Done

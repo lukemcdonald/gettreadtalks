@@ -33,6 +33,7 @@ export const mcpTalkDraftArgs = {
 };
 
 const mcpTalkDraftDetails = v.object({
+  createdAt: v.string(),
   editUrl: v.string(),
   format: v.nullable(talkFormat),
   mediaUrl: v.string(),
@@ -52,6 +53,7 @@ const mcpTalkDraftStep = v.object({
 });
 
 export const mcpTalkDraftProgress = v.object({
+  possibleRepeatEditUrl: v.nullable(v.string()),
   progress: v.object({
     state: literals('failed', 'finished', 'needs_admin', 'stopped', 'working'),
     steps: v.object({

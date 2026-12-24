@@ -21,6 +21,7 @@ import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
 import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
+import { scheduleTalkMediaIdFetch } from './mediaId';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
   createPendingTalkTranscriptFetch,
@@ -230,6 +231,7 @@ async function startTalkGenerationRun(
   const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
+    generationRunId,
     jobId: job?.jobId,
     talkId,
   });
@@ -266,7 +268,7 @@ const createTalkArgs = {
 /** Inserts a talk and starts drafting its content from the media URL. Callers check for admin access first. */
 export async function insertTalkAndStartGeneration(
   ctx: MutationCtx,
-  args: ObjectType<typeof createTalkArgs>
+  args: ObjectType<typeof createTalkArgs> & { mediaId?: string }
 ) {
   const { publishedAt: requestedPublishedAt, topicIds, ...talkArgs } = args;
   const title = talkArgs.title?.trim() ?? '';
@@ -310,6 +312,13 @@ export async function insertTalkAndStartGeneration(
     await setTalkTopics(ctx, {
       talkId,
       topicIds,
+    });
+  }
+
+  if (!talkArgs.mediaId) {
+    await scheduleTalkMediaIdFetch(ctx, {
+      mediaUrl: talkArgs.mediaUrl,
+      talkId,
     });
   }
 
@@ -453,6 +462,11 @@ async function applyTalkUpdateFollowUps(
     updates.mediaUrl.trim() !== talk.mediaUrl.trim()
   ) {
     await clearEndedTranscriptFetches(ctx, { talkId: talk._id });
+    await ctx.db.patch('talks', talk._id, { mediaId: undefined });
+    await scheduleTalkMediaIdFetch(ctx, {
+      mediaUrl: updates.mediaUrl,
+      talkId: talk._id,
+    });
   }
 }
 
@@ -850,6 +864,7 @@ export const createTalkTranscriptFetch = mutation({
         (await createTalkGenerationRunId(ctx, { talkId })))
       : undefined;
 
+    await ctx.db.patch(runId, { generationRunId });
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
       ...(confirmCost ? { confirm: true, continueDraft } : {}),
       ...(generationRunId ? { generationRunId } : {}),

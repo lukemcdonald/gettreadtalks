@@ -24,11 +24,12 @@ import {
   toTalkFeatureProgress,
 } from '../../talkFeatures/helpers';
 import { getTalkGenerationStages } from '../../talks/generationStatus';
+import { buildTalkEditUrl } from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';
 import {
-  buildTalkEditUrl,
   formatSpeakerName,
+  loadPossibleRepeatTalk,
   loadSpeakerAndTopics,
 } from './helpers';
 
@@ -37,9 +38,6 @@ type StepState = Progress['steps']['transcript']['state'];
 
 /** Longer than a Convex action can run, so work still marked as running after this has died. */
 const RUN_LIMIT_MS = 15 * 60 * 1000;
-
-/** Drafting starts seconds after its transcript arrives. A transcript fetched on its own starts nothing. */
-const START_LIMIT_MS = 60 * 1000;
 
 const NOTHING_SAVED = 'Nothing was saved.';
 
@@ -103,6 +101,7 @@ export async function loadMcpTalkDraft(
   ]);
 
   return {
+    createdAt: new Date(talk._creationTime).toISOString(),
     editUrl: buildTalkEditUrl(talk._id),
     format: talk.format ?? null,
     mediaUrl: talk.mediaUrl,
@@ -150,20 +149,22 @@ function toStep(stage: TalkGenerationStage, args: { hasDied: boolean }) {
   };
 }
 
-/** No marker is set in the moment between a transcript arriving and its first draft starting. */
-function isAboutToDraft(args: {
+/**
+ * No step is marked while a run moves from one to the next, and details come
+ * last. A transcript fetched on its own has no run, so nothing follows it.
+ */
+function isBetweenSteps(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
-  now: number;
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
 }) {
-  const { fetch, now, stages, talk } = args;
+  const { fetch, stages, talk } = args;
 
   return (
     fetch?.status === 'success' &&
-    fetch.continueDraft === true &&
-    now - fetch.checkedAt < START_LIMIT_MS &&
-    talk.generationRunId !== undefined &&
+    fetch.generationRunId !== undefined &&
+    fetch.generationRunId === talk.generationRunId &&
+    talk.hasTranscript === true &&
     stages.details.kind === 'missing' &&
     // Details never run while the drafting service is off.
     stages.study.kind !== 'off' &&
@@ -193,7 +194,7 @@ function getProgress(args: {
     Object.values(steps).map((step) => step.state)
   );
 
-  if (states.has('working') || isAboutToDraft(args)) {
+  if (states.has('working') || (!hasDied && isBetweenSteps(args))) {
     return { state: 'working', steps };
   }
 
@@ -215,12 +216,14 @@ export async function loadTalkDraftProgress(
 ) {
   const talk = await loadDraft(ctx, args);
   const talkId = talk._id;
-  const [fetch, study, suggestions, details] = await Promise.all([
-    loadLatestTalkTranscriptFetch(ctx, { talkId }),
-    loadTalkFeature(ctx, { kind: 'study', talkId }),
-    loadSuggestions(ctx, { talk }),
-    loadMcpTalkDraft(ctx, { talkId }),
-  ]);
+  const [fetch, study, suggestions, details, possibleRepeatTalk] =
+    await Promise.all([
+      loadLatestTalkTranscriptFetch(ctx, { talkId }),
+      loadTalkFeature(ctx, { kind: 'study', talkId }),
+      loadSuggestions(ctx, { talk }),
+      loadMcpTalkDraft(ctx, { talkId }),
+      loadPossibleRepeatTalk(ctx, { talk }),
+    ]);
   const stages = getTalkGenerationStages({
     detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
@@ -233,6 +236,9 @@ export async function loadTalkDraftProgress(
   });
 
   return {
+    possibleRepeatEditUrl: possibleRepeatTalk
+      ? buildTalkEditUrl(possibleRepeatTalk._id)
+      : null,
     progress: getProgress({ fetch, now: args.now, stages, talk }),
     suggestions,
     talk: details,

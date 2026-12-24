@@ -6,10 +6,13 @@ import { api, internal } from '../../../_generated/api';
 import { ErrorCodes } from '../../../lib/errors';
 import {
   createConvexTest,
+  holdScheduledFunctions,
   seedVisibilityCatalog,
   signInAs,
   visibilitySlugs,
 } from '../../../test.setup';
+
+holdScheduledFunctions();
 
 const transcriptSecret = 'PRIVATE_TRANSCRIPT_SENTINEL_volt332';
 

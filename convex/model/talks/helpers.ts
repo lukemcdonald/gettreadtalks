@@ -8,6 +8,7 @@ import type { PaginationOptions, WithoutSystemFields } from 'convex/server';
 import { asyncMap } from 'convex-helpers';
 import { getManyVia } from 'convex-helpers/server/relationships';
 
+import { getSiteUrl } from '../../lib/siteUrl';
 import { deleteAll, enrichWithSpeaker, loadUntilFull } from '../../lib/utils';
 import {
   DEFAULT_SEARCH_LIMIT,
@@ -16,6 +17,10 @@ import {
 } from '../search/helpers';
 import { searchPublishedSpeakers, searchSpeakers } from '../speakers/helpers';
 import { talkFormats } from './validators';
+
+export function buildTalkEditUrl(talkId: Id<'talks'>) {
+  return `${getSiteUrl()}/manage/talks/${talkId}`;
+}
 
 function publishedTalksQuery(ctx: QueryCtx) {
   return ctx.db

@@ -171,6 +171,7 @@ async function upsertTalk(
   if (existing) {
     await ctx.db.patch(existing._id, {
       ...fields,
+      ...(existing.mediaUrl === talk.mediaUrl ? {} : { mediaId: undefined }),
       format,
       updatedAt: Date.now(),
     });
