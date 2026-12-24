@@ -39,6 +39,7 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 - PDFs and OG images can't read tokens either: hex constants at the top of their file (`study-guide-document.tsx`, `src/lib/og/share-image.tsx`).
 - Reuse the shared component instead of copying its classes: `VideoFrame` (never restyled per route), `FeaturedVideoCard`, `SectionHeading`, `MetadataGroup`, `ManageTable`, `ArchiveBackLink`.
 - Only video and hero frames are lifted; everything else is flat `background` or `card`. One font, Inter; hierarchy comes from size and weight.
+- `AiSurface` is the one dark panel in both themes: it nests the `dark` class so tokens resolve dark. Never paste dark colors.
 - One `h1` per page, section titles `h2`, card titles one level below their container. Never skip levels; metadata labels are not headings.
 - Admin content is edited on full pages (`EditorShell`), never in an overlay; Add speaker's `FormSheet` is the one exception. Edit sits in the sidebar's Actions, never beside the title.
 - No visible breadcrumbs (keep the JSON-LD ones), no Updated column, and only a status dot on mobile manage rows.

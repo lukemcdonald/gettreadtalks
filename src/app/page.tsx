@@ -6,6 +6,7 @@ import { HeroSection } from '@/components/hero';
 import { JsonLd } from '@/components/json-ld';
 import { Container, Section } from '@/components/ui';
 import { site } from '@/configs/site';
+import { AiBanner } from '@/features/ai/components/ai-banner';
 import { SpeakerCard } from '@/features/speakers/components/speaker-card';
 import { loadFeaturedSpeakers } from '@/features/speakers/queries/load-featured-speakers';
 import { buildSpeakersPath } from '@/features/speakers/utils';
@@ -75,6 +76,12 @@ export default async function HomePage() {
               />
             ))}
           </FeaturedGrid>
+        </Container>
+      </Section>
+
+      <Section spacing="xl">
+        <Container>
+          <AiBanner />
         </Container>
       </Section>
 
