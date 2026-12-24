@@ -118,7 +118,7 @@ export const seriesSample: SampleConversation = {
 
 export const trackSample: SampleConversation = {
   answer: 'Done. I marked it finished and added it to your favorites:',
-  note: 'You sign in the first time you save something.',
+  note: 'You sign in the first time.',
   question: 'I finished that one. Save it to my favorites too.',
   results: [boastingOnlyInTheCross],
 };

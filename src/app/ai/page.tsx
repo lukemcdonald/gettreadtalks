@@ -7,7 +7,11 @@ import { Link } from '@/components/ui/link';
 import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
-import { findSample } from '@/features/ai/sample-conversations';
+import {
+  findSample,
+  planSample,
+  seriesSample,
+} from '@/features/ai/sample-conversations';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
@@ -27,10 +31,7 @@ const PROMPT_GROUPS = [
   },
   {
     heading: 'Plan',
-    prompts: [
-      'Plan five days of listening on marriage.',
-      'Walk me through the Five Solas series.',
-    ],
+    prompts: [planSample.question, seriesSample.question],
   },
   {
     heading: 'Keep track',
@@ -131,8 +132,8 @@ export default function AiPage() {
 
         <PageRow heading="Search free. Sign in to save.">
           <p>
-            Searching needs no account. The first time you save a favorite or
-            finish a talk, your app asks you to sign in to TREAD Talks and
+            Searching needs no account. The first time you use your favorites or
+            finished talks, your app asks you to sign in to TREAD Talks and
             approve it.
           </p>
         </PageRow>
