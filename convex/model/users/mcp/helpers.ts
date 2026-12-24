@@ -6,6 +6,7 @@ import { ConvexError } from 'convex/values';
 
 import { components } from '../../../_generated/api';
 import { getSiteUrl } from '../../../lib/siteUrl';
+import { isAdmin } from '../../auth/helpers';
 
 /**
  * A talk as the user MCP tools return it: slugs to chain the next call and a
@@ -102,6 +103,23 @@ export async function requireUserForMcp(
 
   if (!user) {
     throw new ConvexError('This TREAD Talks account no longer exists.');
+  }
+
+  return user;
+}
+
+/**
+ * Require the admin role for an MCP call. Scopes only narrow a connection and
+ * anyone can grant them, so the role is read from the user on every call.
+ */
+export async function requireAdminForMcp(
+  ctx: QueryCtx,
+  args: { userId: Id<'users'> }
+) {
+  const user = await requireUserForMcp(ctx, args);
+
+  if (!isAdmin(user)) {
+    throw new ConvexError('Only TREAD Talks admins can use this tool.');
   }
 
   return user;

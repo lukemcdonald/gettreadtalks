@@ -9,6 +9,12 @@ import { v } from 'convex/values';
 import { components, internal } from './_generated/api';
 import { getSiteUrl } from './lib/siteUrl';
 import {
+  mcpSpeakerMatches,
+  mcpTalkDraft,
+  mcpTopicList,
+} from './model/talks/mcp/validators';
+import { talkFormat } from './model/talks/validators';
+import {
   mcpFavorites,
   mcpFinishedTalks,
   mcpTalkFavorited,
@@ -29,16 +35,38 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
   clientMetadataDocumentHosts: ['claude.ai'],
   consentUrl: `${getSiteUrl()}/connect`,
   instructions:
-    "Read and change the signed-in user's TREAD Talks favorites and finished talks. Find talks with the public TREAD Talks catalog tools (search_talks, get_talk), then pass their speaker and talk slugs here. Every write is safe to repeat.",
+    "Read and change the signed-in user's TREAD Talks favorites and finished talks. Find talks with the public TREAD Talks catalog tools (search_talks, get_talk), then pass their speaker and talk slugs here. Every write is safe to repeat. Admins can also turn a sermon link into a draft talk: find the speaker with find_speakers and topics with list_all_topics, then call create_talk_draft and share the edit link it returns.",
   name: 'tread-talks-account',
   scopes: {
     'favorites:read': 'See your favorite talks, speakers, and clips',
     'favorites:write': 'Add and remove your favorite talks',
     'finished:read': 'See the talks you have finished',
     'finished:write': 'Mark talks as finished or not finished',
+    'talks:read': 'Look up speakers and topics for new talks (admins only)',
+    'talks:write': 'Create draft talks (admins only)',
   },
   title: 'TREAD Talks account',
   tools: {
+    create_talk_draft: tool({
+      annotations: { destructiveHint: false, idempotentHint: true },
+      args: {
+        format: v.optional(talkFormat),
+        mediaUrl: v.string(),
+        scripture: v.optional(v.string()),
+        speakerSlug: v.optional(v.string()),
+        title: v.string(),
+        topicSlugs: v.optional(v.array(v.string())),
+      },
+      description:
+        'Admins only. Create a draft talk from a sermon link and return its edit link. It is never published. mediaUrl is the video or audio link, and scripture is a reference such as "Matthew 1:18-25". Take speakerSlug from find_speakers and topicSlugs from list_all_topics, and leave out anything you are unsure of. The site drafts the transcript, summary, and study itself. If a talk for this link already exists it is returned unchanged with created: false.',
+      handler: async (ctx, args, user): Promise<Infer<typeof mcpTalkDraft>> =>
+        await ctx.runMutation(
+          internal.model.talks.mcp.mutations.createTalkDraftForMcp,
+          { ...args, userId: user.userId }
+        ),
+      returns: mcpTalkDraft,
+      scope: 'talks:write',
+    }),
     favorite_talk: tool({
       annotations: { destructiveHint: false, idempotentHint: true },
       args: talkArgs,
@@ -55,6 +83,23 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
       returns: mcpTalkFavorited,
       scope: 'favorites:write',
     }),
+    find_speakers: tool({
+      annotations: { readOnlyHint: true },
+      args: { name: v.string() },
+      description:
+        'Admins only. Find speakers by first or last name (up to 10), including speakers with no published talks. Returns names and the slugs create_talk_draft takes.',
+      handler: async (
+        ctx,
+        args,
+        user
+      ): Promise<Infer<typeof mcpSpeakerMatches>> =>
+        await ctx.runQuery(
+          internal.model.talks.mcp.queries.searchSpeakersForMcp,
+          { ...args, userId: user.userId }
+        ),
+      returns: mcpSpeakerMatches,
+      scope: 'talks:read',
+    }),
     finish_talk: tool({
       annotations: { destructiveHint: false, idempotentHint: true },
       args: talkArgs,
@@ -70,6 +115,18 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         ),
       returns: mcpTalkFinished,
       scope: 'finished:write',
+    }),
+    list_all_topics: tool({
+      annotations: { readOnlyHint: true },
+      args: {},
+      description:
+        'Admins only. List every topic, including topics with no talks yet. Returns titles and the slugs create_talk_draft takes.',
+      handler: async (ctx, _args, user): Promise<Infer<typeof mcpTopicList>> =>
+        await ctx.runQuery(internal.model.talks.mcp.queries.listTopicsForMcp, {
+          userId: user.userId,
+        }),
+      returns: mcpTopicList,
+      scope: 'talks:read',
     }),
     list_my_favorites: tool({
       annotations: { readOnlyHint: true },
