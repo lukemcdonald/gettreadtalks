@@ -14,6 +14,7 @@ import { createTool, McpServer } from '@convex-dev/mcp';
 
 import { components, internal } from './_generated/api';
 import { getSiteUrl } from './lib/siteUrl';
+import { fetchMediaId } from './model/talks/mediaId';
 import { mcpAccountTools } from './model/users/mcp/tools';
 
 const tool = createTool<Id<'users'>>();
@@ -37,11 +38,21 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
   tools: {
     create_talk: tool({
       ...mcpAccountTools.create_talk,
-      handler: async (ctx, args, user): Promise<Infer<typeof mcpTalkDraft>> =>
-        await ctx.runMutation(
+      handler: async (ctx, args, user): Promise<Infer<typeof mcpTalkDraft>> => {
+        const { userId } = user;
+
+        await ctx.runQuery(
+          internal.model.users.mcp.queries.checkTalkDraftRequestForMcp,
+          { mediaUrl: args.mediaUrl, userId }
+        );
+
+        const mediaId = await fetchMediaId(args.mediaUrl);
+
+        return await ctx.runMutation(
           internal.model.users.mcp.mutations.createTalkDraftForMcp,
-          { ...args, userId: user.userId }
-        ),
+          { ...args, mediaId: mediaId ?? undefined, userId }
+        );
+      },
     }),
     favorite_talk: tool({
       ...mcpAccountTools.favorite_talk,
