@@ -15,7 +15,8 @@ import {
   FormSheetBody,
   FormSheetShell,
 } from '@/components/ui';
-import { getSpeakerMatch, getSpeakerName } from '@/features/speakers/utils';
+import { getSpeakerMatch } from '@/convex/model/speakers/nameMatch';
+import { getSpeakerName } from '@/features/speakers/utils';
 import { getVisibleTalkSuggestions } from '@/features/talks/components/talk-detail-suggestions';
 import { formatTalkFormat } from '@/features/talks/utils';
 

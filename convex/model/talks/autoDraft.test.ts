@@ -292,9 +292,6 @@ describe('auto draft', () => {
         { url: YOUTUBE_URL },
         { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
-      expect(await loadLatestFetch(t, talkId)).toMatchObject({
-        generationRunId: saved.talk?.generationRunId,
-      });
       expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
     });

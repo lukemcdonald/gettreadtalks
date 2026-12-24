@@ -640,7 +640,10 @@ describe('draft talk tools', () => {
     role: 'admin' | 'user' = 'admin'
   ) {
     const t = createConvexTest();
-    const { userId } = await signInAs(t, { email: 'luke@example.test', role });
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role,
+    });
     const seeded = await t.run(async (ctx) => {
       const hopeId = await insertTopic(ctx, { slug: 'hope', title: 'Hope' });
       const promisesId = await insertTopic(ctx, {
@@ -678,6 +681,7 @@ describe('draft talk tools', () => {
 
     return {
       ...seeded,
+      asUser,
       getDraft: (toolArgs?: Record<string, unknown>) =>
         callDraftTool('get_draft_talk', toolArgs),
       insertFetch: (
@@ -857,36 +861,58 @@ describe('draft talk tools', () => {
     expect(structuredContent.suggestions).toBeNull();
   });
 
-  it('keeps a new talk working between its transcript and its first draft', async () => {
-    serveMediaIdApi();
-    const { t, userId } = await seedDraft();
-    const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
-    const callTalkTool = async (
-      name: string,
-      toolArgs: Record<string, unknown>
-    ) => {
-      const { body } = await callTool(t, { apiKey, name, toolArgs });
-      return body.result.structuredContent;
-    };
-    const created = await callTalkTool('create_talk', {
-      mediaUrl: 'https://vimeo.com/123456789',
-    });
-    const { talkId } = created.talk;
-    const run = await t.run(
-      async (ctx) => await ctx.db.query('talkTranscriptFetches').first()
-    );
-    await t.mutation(internal.talks.completeTalkTranscriptFetch, {
-      runId: run?._id as Id<'talkTranscriptFetches'>,
-      status: 'success',
-      talkId,
-      text: 'A transcript.',
+  describe('between the transcript and the first draft', () => {
+    async function finishTranscript(t: ConvexTest) {
+      await t.run(async (ctx) => {
+        const run = await ctx.db
+          .query('talkTranscriptFetches')
+          .order('desc')
+          .first();
+        await ctx.runMutation(internal.talks.completeTalkTranscriptFetch, {
+          runId: run?._id as Id<'talkTranscriptFetches'>,
+          status: 'success',
+          talkId: run?.talkId as Id<'talks'>,
+          text: 'A transcript.',
+        });
+      });
+    }
+
+    it('keeps a new talk working', async () => {
+      serveMediaIdApi();
+      const { getDraft, t, userId } = await seedDraft();
+      const apiKey = await createApiKey(t, {
+        scopes: ['content:write'],
+        userId,
+      });
+      const created = await callTool(t, {
+        apiKey,
+        name: 'create_talk',
+        toolArgs: { mediaUrl: 'https://vimeo.com/123456789' },
+      });
+      await finishTranscript(t);
+
+      const { structuredContent } = await getDraft({
+        talk: created.body.result.structuredContent.talk.talkId,
+      });
+
+      expect(structuredContent.progress).toMatchObject({
+        state: 'working',
+        steps: { summary: { state: 'not_run' }, transcript: { state: 'done' } },
+      });
     });
 
-    const { progress } = await callTalkTool('get_draft_talk', { talk: talkId });
+    it('keeps a talk working after the admin confirms its transcript cost', async () => {
+      const { asUser, getDraft, insertFetch, t, talkId } = await seedDraft();
+      await insertFetch({ errorCode: 'NEEDS_CONFIRMATION', status: 'failed' });
+      await asUser.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      await finishTranscript(t);
 
-    expect(progress).toMatchObject({
-      state: 'working',
-      steps: { summary: { state: 'not_run' }, transcript: { state: 'done' } },
+      const { structuredContent } = await getDraft();
+
+      expect(structuredContent.progress.state).toBe('working');
     });
   });
 
@@ -900,7 +926,7 @@ describe('draft talk tools', () => {
         detailSuggestions: {
           format: 'sermon',
           scripture: 'Matthew 1:18-25',
-          speakerName: 'Philip Anthony Mitchell',
+          speakerName: 'Pastor Philip Anthony Mitchell',
           status: 'ready',
           title: 'God With Us',
           topicIds: [hopeId],
@@ -914,7 +940,7 @@ describe('draft talk tools', () => {
     expect(structuredContent.suggestions).toEqual({
       format: 'sermon',
       scripture: 'Matthew 1:18-25',
-      speakerName: 'Philip Anthony Mitchell',
+      speakerName: 'Pastor Philip Anthony Mitchell',
       speakerSlug: 'philip-anthony-mitchell',
       title: 'God With Us',
       topics: ['hope'],
@@ -1094,22 +1120,33 @@ describe('draft talk tools', () => {
     expect(await loadTalk()).toMatchObject({ title: '' });
   });
 
-  it.each([
-    { name: 'a published talk', toolArgs: {} },
-    { name: 'an unknown talk', toolArgs: { talk: 'nope' } },
-  ])('refuses $name', async ({ toolArgs }) => {
-    const { getDraft, loadTalk, updateDraft } = await seedDraft({
-      slug: 'grace',
-      status: 'published',
-      title: 'Grace',
+  it('refuses a published talk', async () => {
+    const { getDraft, loadTalk, speakerId, t, talkId, updateDraft } =
+      await seedDraft({ slug: 'grace', status: 'published', title: 'Grace' });
+    // A talk that could be saved, so only its status can be the reason.
+    await t.run(async (ctx) => {
+      await ctx.db.patch('talks', talkId, { speakerId });
     });
 
-    const read = await getDraft(toolArgs);
-    const write = await updateDraft({ format: 'sermon', ...toolArgs });
+    const results = [await getDraft(), await updateDraft({ format: 'sermon' })];
 
-    expect([read.isError, write.isError]).toEqual([true, true]);
+    expect(results.map((result) => result.content[0].text)).toEqual([
+      expect.stringContaining('already published'),
+      expect.stringContaining('already published'),
+    ]);
     const unchanged = await loadTalk();
     expect(unchanged?.format).toBeUndefined();
+  });
+
+  it('refuses an unknown talk', async () => {
+    const { getDraft, updateDraft } = await seedDraft();
+
+    const results = [
+      await getDraft({ talk: 'nope' }),
+      await updateDraft({ format: 'sermon', talk: 'nope' }),
+    ];
+
+    expect(results.map((result) => result.isError)).toEqual([true, true]);
   });
 
   it('refuses a user who is not an admin without saying whether the talk exists', async () => {

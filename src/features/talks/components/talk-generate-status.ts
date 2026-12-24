@@ -9,12 +9,6 @@ import {
 } from '@/convex/model/talks/generationStatus';
 import { formatTranscriptFetchFailure } from '@/features/talks/utils';
 
-export type {
-  TalkGenerationStage,
-  TalkGenerationStageKind,
-  TalkGenerationStatus,
-} from '@/convex/model/talks/generationStatus';
-
 export const TALK_GENERATION_STAGE_LABEL = {
   draft: 'Draft',
   failed: 'Failed',

@@ -55,6 +55,7 @@ import type * as model_search_queries from "../model/search/queries.js";
 import type * as model_speakers_helpers from "../model/speakers/helpers.js";
 import type * as model_speakers_index from "../model/speakers/index.js";
 import type * as model_speakers_mutations from "../model/speakers/mutations.js";
+import type * as model_speakers_nameMatch from "../model/speakers/nameMatch.js";
 import type * as model_speakers_queries from "../model/speakers/queries.js";
 import type * as model_speakers_validators from "../model/speakers/validators.js";
 import type * as model_talkFeatures_helpers from "../model/talkFeatures/helpers.js";
@@ -68,6 +69,7 @@ import type * as model_talkFeatures_validators from "../model/talkFeatures/valid
 import type * as model_talks_autoDraft from "../model/talks/autoDraft.js";
 import type * as model_talks_details_prompt from "../model/talks/details/prompt.js";
 import type * as model_talks_detailsSuggest from "../model/talks/detailsSuggest.js";
+import type * as model_talks_generateMessages from "../model/talks/generateMessages.js";
 import type * as model_talks_generationStatus from "../model/talks/generationStatus.js";
 import type * as model_talks_helpers from "../model/talks/helpers.js";
 import type * as model_talks_index from "../model/talks/index.js";
@@ -156,6 +158,7 @@ declare const fullApi: ApiFromModules<{
   "model/speakers/helpers": typeof model_speakers_helpers;
   "model/speakers/index": typeof model_speakers_index;
   "model/speakers/mutations": typeof model_speakers_mutations;
+  "model/speakers/nameMatch": typeof model_speakers_nameMatch;
   "model/speakers/queries": typeof model_speakers_queries;
   "model/speakers/validators": typeof model_speakers_validators;
   "model/talkFeatures/helpers": typeof model_talkFeatures_helpers;
@@ -169,6 +172,7 @@ declare const fullApi: ApiFromModules<{
   "model/talks/autoDraft": typeof model_talks_autoDraft;
   "model/talks/details/prompt": typeof model_talks_details_prompt;
   "model/talks/detailsSuggest": typeof model_talks_detailsSuggest;
+  "model/talks/generateMessages": typeof model_talks_generateMessages;
   "model/talks/generationStatus": typeof model_talks_generationStatus;
   "model/talks/helpers": typeof model_talks_helpers;
   "model/talks/index": typeof model_talks_index;

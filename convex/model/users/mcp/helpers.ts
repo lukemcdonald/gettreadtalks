@@ -10,6 +10,7 @@ import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
+import { buildTalkEditUrl } from '../../talks/helpers';
 
 // Speaker search lists first-name matches first, so read past them to reach last names.
 const MAX_SPEAKER_SUGGESTIONS = 25;
@@ -115,7 +116,6 @@ async function loadTopics(ctx: QueryCtx, args: { names: string[] }) {
   };
 }
 
-/** Throws `refusal` with the choices when a speaker or topic is unknown. */
 export async function loadSpeakerAndTopics(
   ctx: QueryCtx,
   args: { refusal: string; speaker?: string; topics?: string[] }
@@ -133,6 +133,33 @@ export async function loadSpeakerAndTopics(
   }
 
   return { speaker: speakerResult.speaker, topics: topicsResult.topics };
+}
+
+/** Refuses a title the speaker already has, since both talks would share one address. */
+export async function assertTitleIsFree(
+  ctx: QueryCtx,
+  args: {
+    refusal: string;
+    slug: string;
+    speakerId?: Id<'speakers'>;
+    talkId?: Id<'talks'>;
+  }
+) {
+  const { refusal, slug, speakerId, talkId } = args;
+  const sameTitleTalk =
+    speakerId && slug
+      ? await loadTalkBySpeakerAndSlug(ctx, {
+          excludeId: talkId,
+          slug,
+          speakerId,
+        })
+      : null;
+
+  if (sameTitleTalk) {
+    throw new ConvexError(
+      `${refusal} This speaker already has a talk with this title. Give the user its edit page: ${buildTalkEditUrl(sameTitleTalk._id)}`
+    );
+  }
 }
 
 /**

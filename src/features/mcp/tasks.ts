@@ -63,7 +63,6 @@ const draftReplySchema = z.object({
 type DraftReply = z.infer<typeof draftReplySchema>;
 type TaskRequest = z.infer<typeof taskRequestSchema>;
 
-/** Whether this is a `create_talk` call from a client that can follow a task. */
 export function canAnswerWithTask(message: unknown) {
   return createTalkCallSchema.safeParse(message).success;
 }
@@ -147,7 +146,6 @@ async function parseDraftReply(response: Response) {
   return draftReplySchema.safeParse(body).data ?? null;
 }
 
-/** Turns a `create_talk` reply into a task while its drafting is still running. */
 export async function toCreatedTask(response: Response) {
   const reply = await parseDraftReply(response);
   const draft = reply?.result.structuredContent;
@@ -158,9 +156,8 @@ export async function toCreatedTask(response: Response) {
 }
 
 /**
- * Answers a client that is following a task. `callDraftTool` sends the request
- * on as a `get_draft_talk` call, so every check passes the same sign-in, scope,
- * and admin checks as the tool.
+ * `callDraftTool` sends the request on as a `get_draft_talk` call, so it passes
+ * the same sign-in, scope, and admin checks as the tool.
  */
 export async function answerTaskRequest(
   request: Request,

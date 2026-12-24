@@ -11,23 +11,20 @@ import type {
 } from './validators';
 import type { Infer, ObjectType } from 'convex/values';
 
-import { getManyVia, getOneFrom } from 'convex-helpers/server/relationships';
 import { ConvexError } from 'convex/values';
 
-import {
-  getOrThrow,
-  loadTalkBySpeakerAndSlug,
-  slugify,
-} from '../../../lib/utils';
+import { getOrThrow, slugify } from '../../../lib/utils';
+import { getSpeakerMatch } from '../../speakers/nameMatch';
 import {
   loadTalkFeature,
   toTalkFeatureProgress,
 } from '../../talkFeatures/helpers';
 import { getTalkGenerationStages } from '../../talks/generationStatus';
-import { buildTalkEditUrl } from '../../talks/helpers';
+import { buildTalkEditUrl, enrichWithTopics } from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';
 import {
+  assertTitleIsFree,
   formatSpeakerName,
   loadPossibleRepeatTalk,
   loadSpeakerAndTopics,
@@ -54,7 +51,6 @@ const STEP_STATES = {
   waiting: 'needs_admin',
 } as const satisfies Record<TalkGenerationStageKind, StepState>;
 
-/** Finds a draft by its ID or its edit link. */
 async function loadDraft(ctx: QueryCtx, args: { talk: string }) {
   const reference = args.talk.trim();
   const id = reference.match(/\/manage\/talks\/(?<id>[^/?#]+)/u)?.groups?.id;
@@ -76,28 +72,11 @@ async function loadDraft(ctx: QueryCtx, args: { talk: string }) {
   return talk;
 }
 
-async function loadTopics(ctx: QueryCtx, args: { talkId: Id<'talks'> }) {
-  const topics = await getManyVia(
-    ctx.db,
-    'talksOnTopics',
-    'topicId',
-    'by_talkId',
-    args.talkId,
-    'talkId'
-  );
-
-  return topics.filter((topic) => topic !== null);
-}
-
-/** A draft's saved details as the MCP tools return them. */
-export async function loadMcpTalkDraft(
-  ctx: QueryCtx,
-  args: { talkId: Id<'talks'> }
-) {
+async function loadMcpTalkDraft(ctx: QueryCtx, args: { talkId: Id<'talks'> }) {
   const talk = await getOrThrow(ctx, { id: args.talkId, table: 'talks' });
-  const [speaker, topics] = await Promise.all([
+  const [speaker, [enriched]] = await Promise.all([
     talk.speakerId ? ctx.db.get('speakers', talk.speakerId) : null,
-    loadTopics(ctx, args),
+    enrichWithTopics(ctx, { talks: [talk] }),
   ]);
 
   return {
@@ -110,7 +89,7 @@ export async function loadMcpTalkDraft(
     status: 'draft' as const,
     talkId: talk._id,
     title: talk.title || null,
-    topics: topics.map((topic) => topic.slug),
+    topics: enriched?.topicSlugs ?? [],
   };
 }
 
@@ -121,8 +100,8 @@ async function loadSuggestions(ctx: QueryCtx, args: { talk: Doc<'talks'> }) {
     return null;
   }
 
-  const [speaker, topics] = await Promise.all([
-    getOneFrom(ctx.db, 'speakers', 'by_slug', slugify(suggestions.speakerName)),
+  const [speakers, topics] = await Promise.all([
+    ctx.db.query('speakers').collect(),
     Promise.all(
       (suggestions.topicIds ?? []).map((topicId) =>
         ctx.db.get('topics', topicId)
@@ -130,11 +109,13 @@ async function loadSuggestions(ctx: QueryCtx, args: { talk: Doc<'talks'> }) {
     ),
   ]);
 
+  const match = getSpeakerMatch(speakers, suggestions.speakerName);
+
   return {
     format: suggestions.format ?? null,
     scripture: suggestions.scripture ?? null,
     speakerName: suggestions.speakerName ?? null,
-    speakerSlug: speaker?.slug ?? null,
+    speakerSlug: match?.speaker?.slug ?? null,
     title: suggestions.title ?? null,
     topics: topics.flatMap((topic) => topic?.slug ?? []),
   };
@@ -250,19 +231,17 @@ type DraftField = NonNullable<
 >[number];
 
 interface DraftChange {
-  /** What the update would store, or undefined when the field was left out. */
   next: string | undefined;
   saved: string | null | undefined;
   /** The saved value as the refusal shows it, when it is stored as an ID. */
   savedLabel?: string | null;
 }
 
-/** The changes that would replace a saved value the call does not name in `replace`. */
 function formatUnapprovedChanges(args: {
   changes: Record<DraftField, DraftChange>;
   replace: DraftField[];
 }) {
-  return (['title', 'speaker', 'scripture', 'format', 'topics'] as const)
+  return (Object.keys(args.changes) as DraftField[])
     .filter((field) => {
       const { next, saved } = args.changes[field];
 
@@ -293,28 +272,6 @@ function getNextSlug(args: { talk: Doc<'talks'>; title: string }) {
     : talk.slug;
 }
 
-async function assertTitleIsFree(
-  ctx: QueryCtx,
-  args: { slug: string; speakerId?: Id<'speakers'>; talkId: Id<'talks'> }
-) {
-  const { slug, speakerId, talkId } = args;
-  const sameTitleTalk =
-    speakerId && slug
-      ? await loadTalkBySpeakerAndSlug(ctx, {
-          excludeId: talkId,
-          slug,
-          speakerId,
-        })
-      : null;
-
-  if (sameTitleTalk) {
-    throw new ConvexError(
-      `${NOTHING_SAVED} This speaker already has a talk with this title: ${buildTalkEditUrl(sameTitleTalk._id)}`
-    );
-  }
-}
-
-/** Saves approved details to a draft, or changes nothing and says why. */
 export async function updateTalkDraft(
   ctx: MutationCtx,
   args: ObjectType<typeof mcpTalkDraftUpdateArgs>
@@ -361,6 +318,7 @@ export async function updateTalkDraft(
 
   const slug = getNextSlug({ talk, title: title ?? talk.title });
   await assertTitleIsFree(ctx, {
+    refusal: NOTHING_SAVED,
     slug,
     speakerId: speaker?._id ?? talk.speakerId,
     talkId: talk._id,

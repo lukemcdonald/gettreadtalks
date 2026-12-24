@@ -1,13 +1,14 @@
 import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
-import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
+import { slugify } from '../../../lib/utils';
 import { buildTalkEditUrl } from '../../talks/helpers';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
 import { loadTalkDraftProgress, updateTalkDraft } from './drafts';
 import {
-  loadSpeakerAndTopics,
+  assertTitleIsFree,
   loadRepeatTalk,
+  loadSpeakerAndTopics,
   requireAdminForMcp,
   requireTalkDraftRequest,
   requireUserForMcp,
@@ -21,6 +22,8 @@ import {
   mcpTalkFavorited,
   mcpTalkFinished,
 } from './validators';
+
+const NOT_CREATED = 'No talk was created.';
 
 const mcpTalkSlugs = {
   speakerSlug: v.string(),
@@ -48,23 +51,17 @@ export const createTalkDraftForMcp = internalMutation({
     }
 
     const { speaker, topics } = await loadSpeakerAndTopics(ctx, {
-      refusal: 'No talk was created.',
+      refusal: NOT_CREATED,
       speaker: args.speaker,
       topics: args.topics,
     });
     const scripture = args.scripture?.trim() || undefined;
     const title = args.title?.trim() || undefined;
-    const slug = slugify(title);
-    const sameTitleTalk =
-      speaker && slug
-        ? await loadTalkBySpeakerAndSlug(ctx, { slug, speakerId: speaker._id })
-        : null;
-
-    if (sameTitleTalk) {
-      throw new ConvexError(
-        `This speaker already has a talk with this title, so no talk was created. Give the user its edit page: ${buildTalkEditUrl(sameTitleTalk._id)}`
-      );
-    }
+    await assertTitleIsFree(ctx, {
+      refusal: NOT_CREATED,
+      slug: slugify(title),
+      speakerId: speaker?._id,
+    });
 
     const talkId = await insertTalkAndStartGeneration(ctx, {
       format: args.format,

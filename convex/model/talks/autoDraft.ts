@@ -6,15 +6,13 @@ import { v } from 'convex/values';
 import { internal } from '../../_generated/api';
 import { internalAction, internalMutation } from '../../_generated/server';
 import { getOrThrow } from '../../lib/utils';
-import {
-  saveGeneratedTalkStudy,
-  STUDY_GENERATE_MESSAGES,
-} from '../talkFeatures/study/generate';
+import { saveGeneratedTalkStudy } from '../talkFeatures/study/generate';
 import { saveSuggestedTalkDetails } from './detailsSuggest';
 import {
-  saveGeneratedTalkSummary,
+  STUDY_GENERATE_MESSAGES,
   SUMMARY_GENERATE_MESSAGES,
-} from './summaryGenerate';
+} from './generateMessages';
+import { saveGeneratedTalkSummary } from './summaryGenerate';
 import { TALK_DRAFT_PENDING } from './validators';
 
 type DraftStep = 'study' | 'summary';

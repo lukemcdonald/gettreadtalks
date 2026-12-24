@@ -1,19 +1,18 @@
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
+import {
+  STUDY_GENERATE_MESSAGES,
+  SUMMARY_GENERATE_MESSAGES,
+} from './generateMessages';
 import { TALK_DRAFT_PENDING } from './validators';
 
-const TALK_SERVICE_OFF_TEXT = new Set([
-  'Study service is not configured.',
-  'Summary service is not configured.',
+const TALK_SERVICE_OFF_TEXT = new Set<string>([
+  STUDY_GENERATE_MESSAGES.TOKEN_MISSING,
+  SUMMARY_GENERATE_MESSAGES.TOKEN_MISSING,
 ]);
 
-const TALK_DRAFT_STATUS_TEXT = new Set([
-  ...TALK_SERVICE_OFF_TEXT,
-  'Study service returned an error.',
-  'Summary service returned an error.',
-  'This study has already been reviewed.',
-  'This summary has already been edited.',
-  NO_TRANSCRIPT_SOURCE_MESSAGE,
+const TALK_DRAFT_STATUS_TEXT = new Set<string>([
+  ...Object.values(STUDY_GENERATE_MESSAGES),
+  ...Object.values(SUMMARY_GENERATE_MESSAGES),
   TALK_DRAFT_PENDING,
 ]);
 
@@ -224,7 +223,6 @@ function getDetailsStage(
   }
 }
 
-/** Where each background step stands, from the markers stored on the talk. */
 export function getTalkGenerationStages({
   detailSuggestions,
   draftStudy,
