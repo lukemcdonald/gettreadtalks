@@ -1,81 +1,62 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 
-import { CenteredLayout } from '@/components/layouts';
 import { PageHeader } from '@/components/page-header';
-import { CodeBlock } from '@/components/ui';
+import { Button, Container, Section } from '@/components/ui';
+import { Link } from '@/components/ui/link';
+import { AiSurface } from '@/features/ai/components/ai-surface';
+import { ConnectSteps } from '@/features/ai/components/connect-steps';
+import { SampleConversation } from '@/features/ai/components/sample-conversation';
+import { findSample } from '@/features/ai/sample-conversations';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
 const MCP_URL = buildAbsoluteUrl('/mcp');
 const PAGE_DESCRIPTION =
-  'Connect Claude, ChatGPT, or Cursor to search talks and keep up with your favorites.';
-const PAGE_TITLE = 'Ask AI about TREAD talks';
+  'Connect TREAD Talks to Claude, ChatGPT or Cursor. Then just ask.';
+const PAGE_TITLE = 'Ask AI for your next talk';
 
-const MCP_CONFIG = `{
-  "mcpServers": {
-    "gettreadtalks": {
-      "url": "${MCP_URL}"
-    }
-  }
-}`;
-
-const EXAMPLE_PROMPTS = [
-  'Find a talk on suffering.',
-  'What has Paul Washer preached on prayer?',
-  'Show me the On Death and Dying collection.',
-] as const;
-
-const TOOL_GROUPS = [
+const PROMPT_GROUPS = [
   {
-    heading: 'Search',
-    tools: [
-      {
-        name: 'search_talks',
-        summary: 'Talks by text, speaker, or topic.',
-      },
+    heading: 'Find',
+    prompts: [
+      'Find a clip about joy.',
+      'What has John Piper preached on the gospel?',
+      'I’m anxious about tomorrow. What should I hear?',
     ],
   },
   {
-    heading: 'Get',
-    tools: [
-      {
-        name: 'get_talk',
-        summary: 'One talk with speaker, topics, collection, and clips.',
-      },
-      {
-        name: 'get_collection',
-        summary: 'One collection and its talks.',
-      },
-      {
-        name: 'get_clip',
-        summary: 'One clip with speaker and parent talk.',
-      },
+    heading: 'Plan',
+    prompts: [
+      'Plan five days of listening on marriage.',
+      'Walk me through the Five Solas series.',
     ],
   },
   {
-    heading: 'List',
-    tools: [
-      {
-        name: 'list_speakers',
-        summary: 'Speakers with published talks or clips.',
-      },
-      {
-        name: 'list_topics',
-        summary: 'Topics with published talks.',
-      },
-      {
-        name: 'list_collections',
-        summary: 'Collections with published talks.',
-      },
-      {
-        name: 'list_clips',
-        summary: 'Clips by text or speaker.',
-      },
+    heading: 'Keep track',
+    prompts: [
+      'Save that talk to my favorites.',
+      'Mark it finished.',
+      'What have I finished lately?',
     ],
   },
 ] as const;
 
-const ACCOUNT_TOOLS = [
+const TOOLS = [
+  { name: 'search_talks', summary: 'Talks by text, speaker, or topic.' },
+  {
+    name: 'get_talk',
+    summary: 'One talk with speaker, topics, collection, and clips.',
+  },
+  { name: 'get_collection', summary: 'One collection and its talks.' },
+  { name: 'get_clip', summary: 'One clip with speaker and parent talk.' },
+  {
+    name: 'list_speakers',
+    summary: 'Speakers with published talks or clips.',
+  },
+  { name: 'list_topics', summary: 'Topics with published talks.' },
+  { name: 'list_collections', summary: 'Collections with published talks.' },
+  { name: 'list_clips', summary: 'Clips by text or speaker.' },
   {
     name: 'list_my_favorites',
     summary: 'Your favorite talks, speakers, and clips.',
@@ -92,14 +73,6 @@ const ACCOUNT_TOOLS = [
     name: 'finish_talk / unfinish_talk',
     summary: 'Mark a talk finished or not finished.',
   },
-  {
-    name: 'create_talk',
-    summary: 'Create a draft talk from a link. Admins only.',
-  },
-  {
-    name: 'get_draft_talk / update_draft_talk',
-    summary: 'Check on a draft talk and save its details. Admins only.',
-  },
 ] as const;
 
 export const metadata: Metadata = buildPageMetadata({
@@ -108,77 +81,104 @@ export const metadata: Metadata = buildPageMetadata({
   title: PAGE_TITLE,
 });
 
-function AiPageContent() {
+export default function AiPage() {
   return (
-    <>
-      <section className="space-y-3">
-        <CodeBlock
-          code={MCP_CONFIG}
-          copyLabel="Copy MCP config"
-          copyTestId="copy-mcp-url"
-        />
-        <div className="text-muted-foreground space-y-1 text-sm">
-          <p>Claude: Customize → Connectors → custom connector.</p>
-          <p>ChatGPT: Settings → Apps → Developer Mode, then add the URL.</p>
+    <Section render={<article />} spacing="xl">
+      <Container className="space-y-12 lg:space-y-20">
+        <AiSurface>
+          <div className="grid gap-6 lg:grid-cols-5 lg:items-center lg:gap-14">
+            <div className="space-y-6 lg:col-span-2">
+              <PageHeader
+                description={PAGE_DESCRIPTION}
+                size="lg"
+                title={PAGE_TITLE}
+              />
+              <Button render={<Link href="#connect" />} size="lg">
+                Set it up
+              </Button>
+            </div>
+            <div className="bg-background/85 rounded-2xl p-4 sm:p-6 lg:col-span-3">
+              <SampleConversation conversation={findSample} />
+            </div>
+          </div>
+        </AiSurface>
+
+        <PageRow
+          description="Use your own words. These are a start."
+          heading="Just ask"
+        >
+          <div className="grid gap-8 sm:grid-cols-3">
+            {PROMPT_GROUPS.map(({ heading, prompts }) => (
+              <div className="space-y-3" key={heading}>
+                <h3 className="font-semibold">{heading}</h3>
+                <ul className="space-y-3">
+                  {prompts.map((prompt) => (
+                    <li key={prompt}>“{prompt}”</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </PageRow>
+
+        <PageRow
+          description="Copy the address. Add it to your app."
+          heading="Connect once"
+          id="connect"
+        >
+          <ConnectSteps mcpUrl={MCP_URL} />
+        </PageRow>
+
+        <PageRow heading="Search free. Sign in to save.">
           <p>
-            Cursor: paste into <code>.cursor/mcp.json</code> or{' '}
-            <code>~/.cursor/mcp.json</code>.
+            Searching needs no account. The first time you save a favorite or
+            finish a talk, your app asks you to sign in to TREAD Talks and
+            approve it.
           </p>
-        </div>
-      </section>
+        </PageRow>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Example prompts</h2>
-        <ul className="list-disc space-y-1 pl-5">
-          {EXAMPLE_PROMPTS.map((prompt) => (
-            <li key={prompt}>{prompt}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Tools</h2>
-        {TOOL_GROUPS.map((group) => (
-          <div className="space-y-1" key={group.heading}>
-            <h3 className="text-sm font-medium">{group.heading}</h3>
-            <ul className="list-none space-y-1 pl-0 text-sm">
-              {group.tools.map((tool) => (
-                <li key={tool.name}>
-                  <code>{tool.name}</code> {tool.summary}
+        <PageRow heading="Under the hood">
+          <details>
+            <summary className="cursor-pointer font-medium">
+              See every tool
+            </summary>
+            <ul className="mt-4 space-y-2 text-sm">
+              {TOOLS.map(({ name, summary }) => (
+                <li key={name}>
+                  <code>{name}</code>{' '}
+                  <span className="text-muted-foreground">{summary}</span>
                 </li>
               ))}
             </ul>
-          </div>
-        ))}
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">
-          Your favorites and finished talks
-        </h2>
-        <p className="text-sm">
-          Searching needs no sign-in. The first time you use one of these tools,
-          your agent opens a TREAD Talks page where you sign in and approve what
-          it may do.
-        </p>
-        <ul className="list-none space-y-1 pl-0 text-sm">
-          {ACCOUNT_TOOLS.map((tool) => (
-            <li key={tool.name}>
-              <code>{tool.name}</code> {tool.summary}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+          </details>
+        </PageRow>
+      </Container>
+    </Section>
   );
 }
 
-export default function AiPage() {
+interface PageRowProps {
+  children: ReactNode;
+  description?: string;
+  heading: string;
+  id?: string;
+}
+
+function PageRow({ children, description, heading, id }: PageRowProps) {
   return (
-    <CenteredLayout
-      content={<AiPageContent />}
-      header={<PageHeader description={PAGE_DESCRIPTION} title={PAGE_TITLE} />}
-      render={<article />}
-    />
+    <section
+      className="grid scroll-mt-24 gap-4 lg:grid-cols-3 lg:gap-8"
+      id={id}
+    >
+      <header className="space-y-2">
+        <h2 className="text-2xl font-semibold tracking-tight text-balance">
+          {heading}
+        </h2>
+        {!!description && (
+          <p className="text-muted-foreground">{description}</p>
+        )}
+      </header>
+      <div className="min-w-0 lg:col-span-2">{children}</div>
+    </section>
   );
 }

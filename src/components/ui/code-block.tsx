@@ -32,7 +32,7 @@ export function CodeBlock({
 
   return (
     <div className="relative">
-      <pre className="bg-muted overflow-x-auto rounded-lg p-3 pr-20 text-sm">
+      <pre className="bg-muted rounded-lg p-3 pr-20 text-xs wrap-anywhere whitespace-pre-wrap sm:text-sm">
         <code>{code}</code>
       </pre>
       <Button
