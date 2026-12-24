@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { api, internal } from './_generated/api';
+import { api, components, internal } from './_generated/api';
 import { mcp } from './mcp';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
@@ -189,9 +189,46 @@ describe('user MCP server', () => {
     const result = await callTool(t, { name: 'list_my_favorites' });
 
     expect(result.status).toBe(401);
+    // Agents start sign-in from this address, so it must be the site's.
     expect(result.headers.get('WWW-Authenticate')).toContain(
-      '/.well-known/oauth-protected-resource'
+      'https://www.gettreadtalks.com/.well-known/oauth-protected-resource'
     );
+  });
+
+  it('refuses a key issued for another address', async () => {
+    const t = createConvexTest();
+    const { userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+
+    async function callWithKeyFor(resource: string) {
+      const apiKey = `mcp_key_${resource}`;
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(apiKey)
+      );
+      const hash = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0')
+      ).join('');
+      await t.mutation(components.mcp.grants.createApiKey, {
+        hash,
+        name: 'Sample key',
+        resource,
+        scopes: ['favorites:read'],
+        userId,
+      });
+
+      return await callTool(t, { apiKey, name: 'list_my_favorites' });
+    }
+
+    const current = await callWithKeyFor('https://www.gettreadtalks.com/mcp');
+    const previous = await callWithKeyFor(
+      'https://test-deployment.convex.site/mcp'
+    );
+
+    expect(current.status).toBe(200);
+    expect(previous.status).toBe(401);
   });
 
   it('keeps one favorite when favorite_talk repeats, and unfavorite_talk removes it', async () => {
@@ -374,7 +411,7 @@ describe('create_talk', () => {
         slug: 'philip-anthony-mitchell',
       }),
     }));
-    const apiKey = await createApiKey(t, { scopes: ['talks:write'], userId });
+    const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
 
     return {
       ...seeded,

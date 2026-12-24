@@ -13,7 +13,7 @@ type ConsumeMcpRateLimit = (request: Request) => Promise<McpRateLimitResult>;
 
 const MCP_CORS_HEADERS = {
   'Access-Control-Allow-Headers':
-    'Accept, Authorization, Content-Type, Last-Event-ID, MCP-Protocol-Version, MCP-Session-Id',
+    'Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Method, Mcp-Name, MCP-Protocol-Version, MCP-Session-Id',
   'Access-Control-Allow-Methods': 'DELETE, GET, OPTIONS, POST',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Expose-Headers': 'MCP-Session-Id, WWW-Authenticate',
@@ -34,7 +34,7 @@ export function buildMcpRateLimitKey(request: Request, secret?: string) {
   return sha256Hex(`mcp:${secret}:${ip}`);
 }
 
-export function withMcpCors(response: Response) {
+function withMcpCors(response: Response) {
   const headers = new Headers(response.headers);
 
   for (const [key, value] of Object.entries(MCP_CORS_HEADERS)) {
@@ -46,6 +46,10 @@ export function withMcpCors(response: Response) {
     status: response.status,
     statusText: response.statusText,
   });
+}
+
+export function handleMcpPreflight() {
+  return withMcpCors(new Response(null, { status: 204 }));
 }
 
 export function getMcpLimiterUnavailableResult(): McpRateLimitResult {

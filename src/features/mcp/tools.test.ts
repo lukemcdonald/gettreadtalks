@@ -537,3 +537,45 @@ describe('createTreadMcpHandler', () => {
     expect(body).toMatch(/200.{0,20}character/iu);
   });
 });
+
+describe('tool list', () => {
+  it('lists catalog and account tools before sign-in', async () => {
+    const handler = createTreadMcpHandler(createCatalog());
+    const response = await handler(
+      new Request('https://www.gettreadtalks.com/mcp', {
+        body: JSON.stringify({ id: 1, jsonrpc: '2.0', method: 'tools/list' }),
+        headers: {
+          Accept: 'application/json, text/event-stream',
+          'Content-Type': 'application/json',
+          'MCP-Protocol-Version': '2025-06-18',
+        },
+        method: 'POST',
+      })
+    );
+    const text = await response.text();
+    const { result } = JSON.parse(text.slice(text.indexOf('{'))) as {
+      result: { tools: { inputSchema: unknown; name: string }[] };
+    };
+
+    expect(result.tools.map((tool) => tool.name).toSorted()).toEqual([
+      'create_talk',
+      'favorite_talk',
+      'finish_talk',
+      'get_clip',
+      'get_collection',
+      'get_talk',
+      'list_clips',
+      'list_collections',
+      'list_my_favorites',
+      'list_my_finished_talks',
+      'list_speakers',
+      'list_topics',
+      'search_talks',
+      'unfavorite_talk',
+      'unfinish_talk',
+    ]);
+    expect(
+      result.tools.find((tool) => tool.name === 'favorite_talk')?.inputSchema
+    ).toMatchObject({ required: ['speakerSlug', 'talkSlug'] });
+  });
+});

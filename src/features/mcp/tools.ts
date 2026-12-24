@@ -1,9 +1,16 @@
 import type { SpeakerRecord, TalkRecord } from './format';
 
-import { createMcpHandler, McpServer } from '@modelcontextprotocol/server';
+import { toJsonSchema } from '@convex-dev/mcp';
+import {
+  createMcpHandler,
+  fromJsonSchema,
+  McpServer,
+} from '@modelcontextprotocol/server';
+import { v } from 'convex/values';
 import { z } from 'zod';
 
 import { talkFormats } from '@/convex/model/talks/validators';
+import { mcpAccountTools } from '@/convex/model/users/mcp/tools';
 import { buildClipPath } from '@/features/clips/utils';
 import { buildCollectionPath } from '@/features/collections/utils';
 import { buildTalkPath } from '@/features/talks/utils';
@@ -385,6 +392,27 @@ export async function loadClip(
   });
 }
 
+const accountToolListings = Object.entries(mcpAccountTools).map(
+  ([name, { annotations, args, description, returns }]) => ({
+    config: {
+      annotations,
+      description,
+      inputSchema: fromJsonSchema(toJsonSchema(v.object(args))),
+      outputSchema: fromJsonSchema(toJsonSchema(returns)),
+    },
+    name,
+  })
+);
+
+/** Lists the account tools for everyone. Calls to them go to Convex before reaching this server. */
+function listAccountTools(server: McpServer) {
+  for (const { config, name } of accountToolListings) {
+    server.registerTool(name, config, () =>
+      toolResult({ error: 'Sign in to TREAD Talks to use this tool.' }, true)
+    );
+  }
+}
+
 function registerMcpTools(server: McpServer, catalog: McpCatalog) {
   server.registerTool(
     'search_talks',
@@ -488,11 +516,12 @@ export function createTreadMcpHandler(catalog: McpCatalog) {
       },
       {
         instructions:
-          'Public read-only catalog of TREAD Talks at gettreadtalks.com. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Only published sermons, clips, speakers, topics, and collections are available.',
+          "TREAD Talks at gettreadtalks.com: a public catalog of published sermons, clips, speakers, topics, and collections, plus tools for the user's own account. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Catalog tools need no sign-in. Favorites, finished talks, and create_talk ask the user to sign in the first time; call them when the user asks and let the app show the sign-in. Pass them the speaker and talk slugs from the catalog tools. Favorite and finished changes are safe to repeat. Only TREAD Talks admins can use create_talk.",
       }
     );
 
     registerMcpTools(server, catalog);
+    listAccountTools(server);
 
     return server;
   });

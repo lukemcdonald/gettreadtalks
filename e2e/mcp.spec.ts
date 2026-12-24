@@ -91,7 +91,7 @@ function getFirstHit(result: Record<string, unknown>, key: string) {
 }
 
 test(
-  'MCP / Initialize advertises the catalog',
+  'MCP / Initialize advertises every tool',
   { tag: '@smoke' },
   async ({ request }) => {
     const initialized = await mcpRpc(request, 'initialize', {
@@ -110,11 +110,14 @@ test(
 
     expect(toolNames).toEqual(
       expect.arrayContaining([
+        'create_talk',
+        'favorite_talk',
         'get_clip',
         'get_collection',
         'get_talk',
         'list_clips',
         'list_collections',
+        'list_my_favorites',
         'list_speakers',
         'list_topics',
         'search_talks',
@@ -162,4 +165,30 @@ test('MCP / Catalog tools return canonical urls', async ({ request }) => {
   });
   const clipResult = clip.clip as { url?: string };
   expectSiteUrl(clipResult.url, '/clips/');
+});
+
+test('MCP / Account tools ask for sign-in', async ({ request }) => {
+  const response = await request.post('/mcp', {
+    data: {
+      id: 1,
+      jsonrpc: '2.0',
+      method: 'tools/call',
+      params: { arguments: {}, name: 'list_my_favorites' },
+    },
+    headers: MCP_HEADERS,
+  });
+
+  expect(response.status()).toBe(401);
+  expect(response.headers()['www-authenticate']).toContain(
+    '/.well-known/oauth-protected-resource'
+  );
+
+  const discovery = await request.get(
+    '/.well-known/oauth-protected-resource/mcp',
+    { headers: MCP_HEADERS }
+  );
+  expect(discovery.status()).toBe(200);
+  expect(await discovery.json()).toMatchObject({
+    resource: expect.stringMatching(/\/mcp$/u),
+  });
 });
