@@ -1,14 +1,13 @@
-import { fetchMutation, fetchQuery } from 'convex/nextjs';
+import { fetchQuery } from 'convex/nextjs';
 
 import { api } from '@/convex/_generated/api';
 import { loadClips } from '@/features/clips/queries/load-clips';
 import { loadCollectionBySlug } from '@/features/collections/queries/load-collection-by-slug';
 import { loadCollections } from '@/features/collections/queries/load-collections';
+import { createAccountForwarder } from '@/features/mcp/account';
+import { consumeMcpRateLimit } from '@/features/mcp/consume-rate-limit';
 import {
-  buildMcpRateLimitKey,
   createMcpRateLimitedHandler,
-  getMcpLimiterUnavailableResult,
-  mcpLimiterToken,
   withMcpCors,
 } from '@/features/mcp/rate-limit';
 import { createTreadMcpHandler } from '@/features/mcp/tools';
@@ -30,26 +29,8 @@ const mcpHandler = createTreadMcpHandler({
   loadTopicsWithCounts,
 });
 
-async function consumeMcpRateLimit(request: Request) {
-  const secret = process.env.MCP_LIMITER_SECRET;
-  const token = await mcpLimiterToken(secret);
-
-  if (!token) {
-    return getMcpLimiterUnavailableResult();
-  }
-
-  try {
-    return await fetchMutation(api.model.auth.rateLimiter.checkMcp, {
-      key: buildMcpRateLimitKey(request, secret),
-      token,
-    });
-  } catch {
-    return getMcpLimiterUnavailableResult();
-  }
-}
-
 const handleMcpRequest = createMcpRateLimitedHandler(
-  mcpHandler,
+  createAccountForwarder(mcpHandler),
   consumeMcpRateLimit
 );
 

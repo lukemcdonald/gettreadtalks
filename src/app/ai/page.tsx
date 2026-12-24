@@ -7,10 +7,8 @@ import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
 const MCP_URL = buildAbsoluteUrl('/mcp');
-// Convex serves HTTP actions on the deployment's .convex.site origin.
-const ACCOUNT_MCP_URL = `${(process.env.NEXT_PUBLIC_CONVEX_URL ?? '').replace(/\.convex\.cloud\/?$/u, '.convex.site')}/mcp`;
 const PAGE_DESCRIPTION =
-  'Connect Claude, ChatGPT, or Cursor to search talks, speakers, topics, collections, and clips.';
+  'Connect Claude, ChatGPT, or Cursor to search talks and keep up with your favorites.';
 const PAGE_TITLE = 'Ask AI about TREAD talks';
 
 const MCP_CONFIG = `{
@@ -116,7 +114,7 @@ function AiPageContent() {
           copyTestId="copy-mcp-url"
         />
         <div className="text-muted-foreground space-y-1 text-sm">
-          <p>Claude: Customize → Connectors → custom connector. No sign-in.</p>
+          <p>Claude: Customize → Connectors → custom connector.</p>
           <p>ChatGPT: Settings → Apps → Developer Mode, then add the URL.</p>
           <p>
             Cursor: paste into <code>.cursor/mcp.json</code> or{' '}
@@ -155,15 +153,10 @@ function AiPageContent() {
           Your favorites and finished talks
         </h2>
         <p className="text-sm">
-          A second server lets an agent read and change your own favorites and
-          finished talks. Add it as another custom connector. Your agent opens a
-          TREAD Talks page where you sign in and choose what it may do.
+          Searching needs no sign-in. The first time you use one of these tools,
+          your agent opens a TREAD Talks page where you sign in and approve what
+          it may do.
         </p>
-        <CodeBlock
-          code={ACCOUNT_MCP_URL}
-          copyLabel="Copy account MCP URL"
-          copyTestId="copy-account-mcp-url"
-        />
         <ul className="list-none space-y-1 pl-0 text-sm">
           {ACCOUNT_TOOLS.map((tool) => (
             <li key={tool.name}>

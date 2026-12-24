@@ -13,7 +13,7 @@ type ConsumeMcpRateLimit = (request: Request) => Promise<McpRateLimitResult>;
 
 const MCP_CORS_HEADERS = {
   'Access-Control-Allow-Headers':
-    'Accept, Authorization, Content-Type, Last-Event-ID, MCP-Protocol-Version, MCP-Session-Id',
+    'Accept, Authorization, Content-Type, Last-Event-ID, Mcp-Method, Mcp-Name, MCP-Protocol-Version, MCP-Session-Id',
   'Access-Control-Allow-Methods': 'DELETE, GET, OPTIONS, POST',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Expose-Headers': 'MCP-Session-Id, WWW-Authenticate',

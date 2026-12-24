@@ -189,8 +189,9 @@ describe('user MCP server', () => {
     const result = await callTool(t, { name: 'list_my_favorites' });
 
     expect(result.status).toBe(401);
+    // Agents start sign-in from this address, so it must be the site's.
     expect(result.headers.get('WWW-Authenticate')).toContain(
-      '/.well-known/oauth-protected-resource'
+      'https://www.gettreadtalks.com/.well-known/oauth-protected-resource'
     );
   });
 
@@ -374,7 +375,7 @@ describe('create_talk', () => {
         slug: 'philip-anthony-mitchell',
       }),
     }));
-    const apiKey = await createApiKey(t, { scopes: ['talks:write'], userId });
+    const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
 
     return {
       ...seeded,
