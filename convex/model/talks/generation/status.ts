@@ -1,9 +1,6 @@
-import { hasTalkTranscriptSource } from '../../lib/videoUrl';
-import {
-  STUDY_GENERATE_MESSAGES,
-  SUMMARY_GENERATE_MESSAGES,
-} from './generateMessages';
-import { TALK_DRAFT_PENDING } from './validators';
+import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
+import { TALK_DRAFT_PENDING } from '../validators';
+import { STUDY_GENERATE_MESSAGES, SUMMARY_GENERATE_MESSAGES } from './messages';
 
 const TALK_SERVICE_OFF_TEXT = new Set<string>([
   STUDY_GENERATE_MESSAGES.TOKEN_MISSING,

@@ -6,7 +6,7 @@ import { ConvexError, v } from 'convex/values';
 
 import { internal } from '../../../_generated/api';
 import { action } from '../../../_generated/server';
-import { STUDY_GENERATE_MESSAGES } from '../../talks/generateMessages';
+import { STUDY_GENERATE_MESSAGES } from '../../talks/generation/messages';
 import { TALK_SUMMARY_MODEL } from '../../talks/summary/prompt';
 import { loadTranscriptForGenerate } from '../../talks/transcriptFetch';
 import { buildTalkStudyPrompt, TALK_STUDY_SYSTEM_PROMPT } from './prompt';

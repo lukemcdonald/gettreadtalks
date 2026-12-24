@@ -1,12 +1,12 @@
 import type {
   TalkGenerationStageKind,
   TalkGenerationStatus,
-} from '@/convex/model/talks/generationStatus';
+} from '@/convex/model/talks/generation/status';
 
 import {
   getTalkGenerationStatus,
   isTalkDraftStatus,
-} from '@/convex/model/talks/generationStatus';
+} from '@/convex/model/talks/generation/status';
 import { formatTranscriptFetchFailure } from '@/features/talks/utils';
 
 export const TALK_GENERATION_STAGE_LABEL = {

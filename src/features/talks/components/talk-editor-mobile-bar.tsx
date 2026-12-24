@@ -1,7 +1,7 @@
 'use client';
 
 import type { EditorSaveState } from '@/components/editor-shell';
-import type { TalkGenerationStatus } from '@/convex/model/talks/generationStatus';
+import type { TalkGenerationStatus } from '@/convex/model/talks/generation/status';
 import type { ReactNode } from 'react';
 
 import { EditorSaveIndicator } from '@/components/editor-shell';

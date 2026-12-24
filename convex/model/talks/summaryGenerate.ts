@@ -12,7 +12,7 @@ import {
   hasReviewedTalkFeature,
   loadTalkFeature,
 } from '../talkFeatures/helpers';
-import { SUMMARY_GENERATE_MESSAGES } from './generateMessages';
+import { SUMMARY_GENERATE_MESSAGES } from './generation/messages';
 import {
   buildTalkSummaryPrompt,
   TALK_SUMMARY_MODEL,

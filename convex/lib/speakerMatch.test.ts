@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getSpeakerMatch } from './nameMatch';
+import { getSpeakerMatch } from './speakerMatch';
 
 describe('getSpeakerMatch', () => {
   const speakers = [

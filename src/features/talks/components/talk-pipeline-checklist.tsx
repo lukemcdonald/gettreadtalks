@@ -5,7 +5,7 @@ import type {
   TalkGenerationStage,
   TalkGenerationStageKind,
   TalkGenerationStatus,
-} from '@/convex/model/talks/generationStatus';
+} from '@/convex/model/talks/generation/status';
 import type { TalkNextStep } from '@/features/talks/components/talk-generate-status';
 import type { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import type { EditTalkTab } from '@/features/talks/utils';

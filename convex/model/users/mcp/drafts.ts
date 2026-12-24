@@ -4,7 +4,7 @@ import type {
   TalkGenerationStage,
   TalkGenerationStageKind,
   TalkGenerationStatus,
-} from '../../talks/generationStatus';
+} from '../../talks/generation/status';
 import type {
   mcpTalkDraftProgress,
   mcpTalkDraftUpdateArgs,
@@ -13,13 +13,13 @@ import type { Infer, ObjectType } from 'convex/values';
 
 import { ConvexError } from 'convex/values';
 
+import { getSpeakerMatch } from '../../../lib/speakerMatch';
 import { getOrThrow, slugify } from '../../../lib/utils';
-import { getSpeakerMatch } from '../../speakers/nameMatch';
 import {
   loadTalkFeature,
   toTalkFeatureProgress,
 } from '../../talkFeatures/helpers';
-import { getTalkGenerationStatus } from '../../talks/generationStatus';
+import { getTalkGenerationStatus } from '../../talks/generation/status';
 import { buildTalkEditUrl, enrichWithTopics } from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';

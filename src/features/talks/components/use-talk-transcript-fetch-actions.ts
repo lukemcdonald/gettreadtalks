@@ -6,7 +6,7 @@ import { useQuery } from 'convex/react';
 import { useEffect, useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
-import { isTranscriptSourceUnsupported } from '@/convex/model/talks/generationStatus';
+import { isTranscriptSourceUnsupported } from '@/convex/model/talks/generation/status';
 import { isTranscriptFetchCoolingDown } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 

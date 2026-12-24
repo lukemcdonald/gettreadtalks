@@ -1,4 +1,4 @@
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
+import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '../summary/prompt';
 
 /** A talk stores these in place of a draft, so progress is read by matching them. */
 export const STUDY_GENERATE_MESSAGES = {

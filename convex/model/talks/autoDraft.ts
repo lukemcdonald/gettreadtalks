@@ -11,7 +11,7 @@ import { saveSuggestedTalkDetails } from './detailsSuggest';
 import {
   STUDY_GENERATE_MESSAGES,
   SUMMARY_GENERATE_MESSAGES,
-} from './generateMessages';
+} from './generation/messages';
 import { saveGeneratedTalkSummary } from './summaryGenerate';
 import { TALK_DRAFT_PENDING } from './validators';
 
