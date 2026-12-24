@@ -1,0 +1,152 @@
+---
+title: AI Banner and AI Page - Plan
+type: feat
+date: 2026-12-24
+artifact_contract: ce-unified-plan/v1
+product_contract_source: ce-plan-bootstrap
+execution: code
+---
+
+# AI Banner and AI Page - Plan
+
+## Goal Capsule
+
+- **Objective:** A visitor can see what asking an AI app about TREAD Talks gets them, and can connect their app without reading developer documentation.
+- **Means:** A dark tabs banner on the homepage and a rebuilt `/ai` page that share one look (KTD1, KTD2).
+- **Authority:** Linear VOLTA-671 and Luke's approval of the tabs mockup, then this plan, then `AGENTS.md`.
+- **Execution profile:** One pull request.
+- **Stop conditions:** Stop if the banner needs edits to `src/components/ui/primitives/` or raw color values.
+
+---
+
+## Product Contract
+
+### Summary
+
+The homepage gets a full-width, rounded, dark banner with a sunrise background. Four vertical tabs change a panel that shows a sample question and answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and technical details in a closed section.
+
+### Problem Frame
+
+`/ai` opens with a block of JSON and a list of tool names, so it reads like developer documentation. The homepage does not mention the connector at all. A visitor has no way to learn what they could ask.
+
+### Key Decisions
+
+- **Dark banner with vertical tabs** (session-settled: user-approved, chosen over a simple banner and over prompt cards: visitors see the result before any setup). Governs R1, R2, R3.
+- **Sample answers read as chat text with links** (session-settled: user-directed, chosen over cards with speaker photos: the connector returns text, so cards would overpromise). Governs R4.
+- **Joyful prompts lead** (session-settled: user-directed, chosen over mostly suffering and grief prompts). Governs R5.
+- **Short, punchy titles and copy on `/ai`** (session-settled: user-directed, chosen over the current documentation tone). Governs R6.
+
+### Requirements
+
+**Homepage banner**
+
+- R1. The banner sits between Featured Talks and Featured Speakers, full container width, rounded, and dark in both site themes, with a background image.
+- R2. Four tabs (Find a talk, Plan your listening, Follow a series, Keep track) each show a sample question and answer in the panel, by click and by keyboard.
+- R3. Switching tabs does not move the content below the banner, and one button leads to `/ai`.
+
+**Shared content**
+
+- R4. Sample answers are plain text with links to real talks, clips and collections on the site.
+- R5. Prompts lead with joy. At most one prompt is about anxiety, and none is about suffering or death.
+
+**AI page**
+
+- R6. `/ai` has a new title, short headings, and the banner's dark look at the top with a sample conversation.
+- R7. A visitor can copy the connector address, shown in full on a phone, and follow steps for Claude, ChatGPT or Cursor.
+- R8. The page says that searching needs no sign-in and that favorites and finished talks ask for it the first time.
+- R9. Tool names stay available in a closed section, and the JSON config sits in the Cursor steps where it is pasted. `create_talk` is not listed, because only admins can use it.
+
+### Scope Boundaries
+
+- No change to the connector or its tools.
+- No analytics events for the banner. The hero buttons have none, and connector use is already tracked. Reconsider if Luke wants click counts.
+- No automatic check that the linked talks still exist. A renamed talk would show as a normal 404 and the fix is one line. Reconsider if slugs change often.
+
+#### Deferred to Follow-Up Work
+
+- Real talk cards inside chats, using MCP Apps.
+- A Joy topic in the catalog, so real answers match the sample.
+
+### Sources
+
+- Approved mockups: `/home/user/mock` (machine-local, best effort). A missing prototype is not a blocker, and these requirements govern any disagreement.
+- Claude setup steps: https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp.md
+- ChatGPT setup steps: https://mcptest.io/learn/connect-mcp-server-to-chatgpt and https://fastero.com/blog/chatgpt-mcp. These are third-party guides and disagree on which paid plans qualify.
+
+---
+
+## Planning Contract
+
+### Key Technical Decisions
+
+- KTD1. **Scope the site's own dark tokens to the banner with the `dark` class.** `src/assets/theme.css` defines every dark token under `.dark`, so a nested `dark` container is dark in both themes with no raw colors.
+- KTD2. **One shared surface component and one sample conversation component.** Both pages use them, so the look cannot drift. They live in a new `src/features/ai/components`, per the presentational component rule.
+- KTD3. **Use the COSS `Tabs` wrapper in vertical orientation.** It supplies roles and arrow-key focus. The banner passes `activateOnFocus`, because the default waits for Enter or Space. The phone grid is layout only, so Up and Down step through the tabs in order. Styling goes through `className`, and the primitive stays untouched.
+- KTD4. **Reserve the panel height with a minimum height from the spacing scale.** The longest sample has five links, so a minimum height is enough. Stacking all panels would fight the browser's `hidden` rule.
+- KTD5. **Use the native `details` element for technical details.** It needs no JavaScript and keeps the Collapsible primitive excluded.
+- KTD6. **Keep sample content in one static data file with paths from the existing path helpers.** The samples are marketing copy, so they do not need a database read.
+
+### Assumptions
+
+- The sunrise illustration from the mockup ships as the background until Luke supplies a photo.
+- The page title is "Ask AI for your next talk".
+- The ChatGPT steps say a paid plan is needed and do not name one, because the sources disagree on which.
+
+### Risks
+
+- The setup steps have not been tried in the real apps. The pull request says so.
+
+---
+
+## Implementation Units
+
+### U1. Shared surface, sample conversation and content
+
+- **Goal:** Build the pieces both pages use.
+- **Requirements:** R1, R4, R5 (KTD1, KTD2, KTD6)
+- **Dependencies:** None
+- **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-sunrise.jpg`
+- **Approach:** The surface renders the image, a gradient made from the background token, and its children. The conversation renders a question bubble, one line of answer, and a list of links.
+- **Patterns to follow:** `src/components/hero/hero-section.tsx`
+- **Test scenarios:** Test expectation: none -- static presentation with no logic.
+- **Verification:** Both themes show the same dark surface with readable text.
+
+### U2. Homepage banner
+
+- **Goal:** Put the tabs banner on the homepage.
+- **Requirements:** R1, R2, R3 (KTD3, KTD4)
+- **Dependencies:** U1
+- **Files:** `src/features/ai/components/ai-banner.tsx`, `src/app/page.tsx`
+- **Approach:** Tabs sit in a 2 by 2 grid on phones and a vertical list on desktop, where each also shows one line of description. One button to `/ai` follows the tabs on desktop and the panel on phones.
+- **Test scenarios:** Test expectation: none -- tab behavior belongs to the vendor primitive, and `docs/agents/testing.md` rules out testing the framework.
+- **Verification:** In a browser at 390 and 1280 pixels, every tab changes the panel by click and arrow key, content below stays put, every sample link opens a real page, and the button opens `/ai`.
+
+### U3. AI page
+
+- **Goal:** Rebuild `/ai`.
+- **Requirements:** R4, R5, R6, R7, R8, R9 (KTD2, KTD5)
+- **Dependencies:** U1
+- **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/components/ui/code-block.tsx`
+- **Approach:**
+  1. Dark opening with the `h1`, one sentence, and a sample conversation.
+  2. Prompts to try, in three short groups.
+  3. The address with its copy button, then tabs for each app.
+  4. Sign-in note.
+  5. Closed technical details with the tool names.
+- **Test scenarios:** The existing `e2e/ai.spec.ts` still finds the `copy-mcp-url` control on the visible address.
+- **Verification:** One `h1`, section titles are `h2`, and the full address is readable at 390 pixels.
+
+---
+
+## Verification Contract
+
+- `pnpm style`, `pnpm check`, `pnpm typecheck`, `pnpm test`, `pnpm run audit:code`, `pnpm exec fallow audit --base origin/main`
+- Browser check of `/` and `/ai` at 390 and 1280 pixels, in light and dark.
+- Each sample link on the live site opens a page with no `NEXT_HTTP_ERROR_FALLBACK;404` marker and a heading that matches the sample. Status 200 proves nothing here, because missing talks also answer 200.
+
+## Definition of Done
+
+- R1 to R9 hold in the browser check.
+- The verification commands pass, or a failure is shown to exist on `main` already.
+- `AGENTS.md` gains one line for the dark surface rule.
+- No abandoned code or mockup files are in the diff.
