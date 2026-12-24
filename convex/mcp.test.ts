@@ -354,7 +354,7 @@ describe('create_talk', () => {
     scripture: 'Matthew 1:18–25',
     speaker: 'Philip Anthony Mitchell',
     title: 'God With Us',
-    topics: ['Hope', 'promises'],
+    topics: ['Hope', 'Promises of God'],
   };
 
   async function seedCreateTalk(role: 'admin' | 'user' = 'admin') {
@@ -486,6 +486,24 @@ describe('create_talk', () => {
     expect(second.content[0].text).toContain(
       first.structuredContent.talk.editUrl
     );
+    expect(await loadTalks()).toHaveLength(1);
+  });
+
+  it.each([
+    'https://www.youtube.com/live/HJRECCqWQTE',
+    'https://youtu.be/HJRECCqWQTE?si=another-share',
+    'https://youtube.com/watch?v=HJRECCqWQTE&t=30s',
+  ])('finds the video when the site saved it as %s', async (storedUrl) => {
+    const { createTalk, loadTalks, speakerId, t } = await seedCreateTalk();
+    const talkId = await t.run(
+      async (ctx) =>
+        await insertTalk(ctx, { mediaUrl: storedUrl, slug: 'saved', speakerId })
+    );
+
+    const result = await createTalk({ mediaUrl });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain(`/manage/talks/${talkId}`);
     expect(await loadTalks()).toHaveLength(1);
   });
 

@@ -41,21 +41,20 @@ export function normalizeMediaUrl(url: string) {
   return id ? buildYouTubeWatchUrl(id) : mediaUrl;
 }
 
-export function listMediaUrlForms(url: string) {
-  const mediaUrl = url.trim();
-  const id = getYouTubeId(mediaUrl);
+/** Lists how a stored link to the same YouTube video can start; tracking may follow the ID. */
+export function listYouTubeUrlPrefixes(url: string) {
+  const id = getYouTubeId(url.trim());
 
   if (!id) {
-    return [mediaUrl];
+    return [];
   }
 
   return [
-    ...new Set([
-      mediaUrl,
-      buildYouTubeWatchUrl(id),
-      `https://youtu.be/${id}`,
-      `https://www.youtube.com/live/${id}`,
-    ]),
+    buildYouTubeWatchUrl(id),
+    `https://www.youtube.com/live/${id}`,
+    `https://youtu.be/${id}`,
+    `https://youtube.com/live/${id}`,
+    `https://youtube.com/watch?v=${id}`,
   ];
 }
 

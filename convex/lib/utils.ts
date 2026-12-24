@@ -102,11 +102,7 @@ export async function loadTalkBySpeakerAndSlug(
  */
 export async function talkSlugExistsForSpeaker(
   ctx: QueryCtx | MutationCtx,
-  args: {
-    excludeId?: Id<'talks'>;
-    slug: string;
-    speakerId: Id<'speakers'>;
-  }
+  args: Parameters<typeof loadTalkBySpeakerAndSlug>[1]
 ) {
   return (await loadTalkBySpeakerAndSlug(ctx, args)) !== null;
 }

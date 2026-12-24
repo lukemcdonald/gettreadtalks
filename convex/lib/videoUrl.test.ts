@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getVideoId,
   hasTalkTranscriptSource,
-  listMediaUrlForms,
+  listYouTubeUrlPrefixes,
   normalizeMediaUrl,
 } from './videoUrl';
 
@@ -43,19 +43,13 @@ describe('hasTalkTranscriptSource', () => {
   });
 });
 
-describe('media URL forms', () => {
-  it('treats YouTube links as one video, whatever tracking they carry', () => {
+describe('normalizeMediaUrl', () => {
+  it('drops tracking from YouTube links', () => {
     const url = 'https://youtu.be/HJRECCqWQTE?si=abc';
 
     expect(normalizeMediaUrl(url)).toBe(
       'https://www.youtube.com/watch?v=HJRECCqWQTE'
     );
-    expect(listMediaUrlForms(url)).toEqual([
-      url,
-      'https://www.youtube.com/watch?v=HJRECCqWQTE',
-      'https://youtu.be/HJRECCqWQTE',
-      'https://www.youtube.com/live/HJRECCqWQTE',
-    ]);
   });
 
   it.each([
@@ -64,6 +58,6 @@ describe('media URL forms', () => {
     'https://example.com/talk.mp3',
   ])('leaves %s as given', (url) => {
     expect(normalizeMediaUrl(` ${url} `)).toBe(url);
-    expect(listMediaUrlForms(url)).toEqual([url]);
+    expect(listYouTubeUrlPrefixes(url)).toEqual([]);
   });
 });

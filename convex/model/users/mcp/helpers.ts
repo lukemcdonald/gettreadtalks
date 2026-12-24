@@ -7,7 +7,7 @@ import { ConvexError } from 'convex/values';
 import { components } from '../../../_generated/api';
 import { getSiteUrl } from '../../../lib/siteUrl';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
-import { listMediaUrlForms } from '../../../lib/videoUrl';
+import { listYouTubeUrlPrefixes } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
 
@@ -50,15 +50,21 @@ export async function loadTalkByMediaUrl(
   ctx: QueryCtx,
   args: { mediaUrl: string }
 ) {
-  const matches = await Promise.all(
-    listMediaUrlForms(args.mediaUrl).map(
-      async (mediaUrl) =>
+  const matches = await Promise.all([
+    ctx.db
+      .query('talks')
+      .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', args.mediaUrl.trim()))
+      .first(),
+    ...listYouTubeUrlPrefixes(args.mediaUrl).map(
+      async (prefix) =>
         await ctx.db
           .query('talks')
-          .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
+          .withIndex('by_mediaUrl', (q) =>
+            q.gte('mediaUrl', prefix).lt('mediaUrl', `${prefix}\uFFFF`)
+          )
           .first()
-    )
-  );
+    ),
+  ]);
 
   return matches.find((talk) => talk !== null) ?? null;
 }
