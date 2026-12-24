@@ -6,10 +6,7 @@ import { loadCollectionBySlug } from '@/features/collections/queries/load-collec
 import { loadCollections } from '@/features/collections/queries/load-collections';
 import { createAccountForwarder } from '@/features/mcp/account';
 import { consumeMcpRateLimit } from '@/features/mcp/consume-rate-limit';
-import {
-  createMcpRateLimitedHandler,
-  withMcpCors,
-} from '@/features/mcp/rate-limit';
+import { createMcpRateLimitedHandler } from '@/features/mcp/rate-limit';
 import { createTreadMcpHandler } from '@/features/mcp/tools';
 import { loadSpeakers } from '@/features/speakers/queries/load-speakers';
 import { loadTalkBySlug } from '@/features/talks/queries/load-talk-by-slug';
@@ -34,9 +31,7 @@ const handleMcpRequest = createMcpRateLimitedHandler(
   consumeMcpRateLimit
 );
 
-export function OPTIONS() {
-  return withMcpCors(new Response(null, { status: 204 }));
-}
+export { handleMcpPreflight as OPTIONS } from '@/features/mcp/rate-limit';
 
 export {
   handleMcpRequest as DELETE,

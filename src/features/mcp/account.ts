@@ -1,6 +1,6 @@
 import { mcpAccountTools } from '@/convex/model/users/mcp/tools';
 
-/** Every header the Convex MCP component reads. Cookies, Origin, and the client IP stay here. */
+/** What the Convex MCP component reads, except Origin: it refuses browser origins it does not know. */
 const FORWARDED_HEADERS = [
   'Accept',
   'Authorization',

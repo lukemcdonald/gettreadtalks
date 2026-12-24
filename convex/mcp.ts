@@ -22,7 +22,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
   clientMetadataDocumentHosts: ['claude.ai'],
   consentUrl: `${getSiteUrl()}/connect`,
   instructions:
-    "Search TREAD Talks, a catalog of Christ centered sermons, and read or change the signed-in user's favorites and finished talks. Find talks with search_talks or get_talk, then pass their speaker and talk slugs to the account tools. Favorite and finished changes are safe to repeat. TREAD Talks admins can also create a draft talk from a link with create_talk.",
+    "Search TREAD Talks, a catalog of Christ centered sermons, and read or change the signed-in user's favorites and finished talks. Search and lookup tools need no sign-in, so call them without a token. Sign in only for favorites, finished talks, and create_talk. Find talks with search_talks or get_talk, then pass their speaker and talk slugs to the account tools. Favorite and finished changes are safe to repeat. TREAD Talks admins can also create a draft talk from a link with create_talk.",
   name: 'tread-talks',
   scopes: {
     'content:write': 'Create and edit draft content (TREAD Talks admins only)',
@@ -31,7 +31,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
     'finished:read': 'See the talks you have finished',
     'finished:write': 'Mark talks as finished or not finished',
   },
-  // Agents use the site's /mcp, which forwards here. Tokens are tied to it.
+  // Tokens only work at this address, so changing it signs everyone out.
   siteUrl: getSiteUrl(),
   title: 'TREAD Talks',
   tools: {
