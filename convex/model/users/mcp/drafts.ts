@@ -19,7 +19,7 @@ import {
   loadTalkFeature,
   toTalkFeatureProgress,
 } from '../../talkFeatures/helpers';
-import { getTalkGenerationStages } from '../../talks/generationStatus';
+import { getTalkGenerationStatus } from '../../talks/generationStatus';
 import { buildTalkEditUrl, enrichWithTopics } from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';
@@ -205,7 +205,7 @@ export async function loadTalkDraftProgress(
       loadMcpTalkDraft(ctx, { talkId }),
       loadPossibleRepeatTalk(ctx, { talk }),
     ]);
-  const stages = getTalkGenerationStages({
+  const stages = getTalkGenerationStatus({
     detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
     draftSummary: talk.draftSummary,

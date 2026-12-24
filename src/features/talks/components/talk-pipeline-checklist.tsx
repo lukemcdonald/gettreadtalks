@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui';
 import {
   TALK_GENERATION_STAGE_LABEL,
-  getTalkGenerationStatus,
+  getTalkGenerationStatusForViewer,
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import { formatErrorMessage } from '@/services/errors';
@@ -120,7 +120,7 @@ export function getTalkPipeline({
   }
 
   const hasTranscript = Boolean(transcript);
-  const stages = getTalkGenerationStatus({
+  const stages = getTalkGenerationStatusForViewer({
     detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
     draftSummary: talk.draftSummary,

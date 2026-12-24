@@ -38,7 +38,7 @@ execution: code
 **Check progress**
 
 - R2. `get_draft_talk` reports one overall state: `working`, `finished`, `failed`, `needs_admin` or `stopped` (nothing is running and some steps never ran, such as after a cancel).
-- R3. It also reports each step (transcript, summary, study, details) with a plain reason when one failed. A failed step does not hide the results of the others.
+- R3. It also reports each step (transcript, summary, study, and details, which produces the suggestions) with a plain reason when one failed. A failed step does not hide the results of the others.
 - R4. Work that died without reporting is not called `working` forever.
 - R5. Checking writes nothing, schedules nothing and spends no credits.
 
@@ -82,11 +82,11 @@ execution: code
 ### Key Technical Decisions
 
 - KTD1. **Two tools rather than one status tool, one read tool and one write tool.** Progress and suggestions are always wanted together, and reading and writing need different annotations.
-- KTD2. **Reuse the editor's stage rules.** `getTalkGenerationStatus` turns stored markers into stages for the site. Its rules move to `convex/model/talks/generationStatus.ts`. The site keeps its function, which adds cost and retry text in the viewer's time zone. The chat and editor then cannot disagree about a step.
+- KTD2. **Reuse the editor's stage rules.** `getTalkGenerationStatus` turns stored markers into stages. It moves to `convex/model/talks/generationStatus.ts`. The site wraps it in `getTalkGenerationStatusForViewer`, which adds cost and retry text in the viewer's time zone. The chat and editor then cannot disagree about a step.
 - KTD3. **The overall state is derived, not stored.** No step is marked while a run moves from one to the next, and a task that read `stopped` there would end early. So a transcript fetch stores the `generationRunId` that drafts from it, and the draft counts as `working` until its details arrive or the run is canceled. A transcript the admin retries on its own has no run, so it never stays `working`. Work counts as running for 15 minutes after the transcript fetch was last checked, since a Convex action stops at 10 minutes (R4). The tool handler passes the time in, because Convex queries should not read the clock.
 - KTD4. **`replace` lists fields instead of being one yes or no.** A model that sends several fields after "change the title" cannot overwrite the others by accident.
 - KTD5. **Share the write, not the wrapper.** The body of `updateTalk` becomes a plain function that both callers use after their own admin check, as `insertTalkAndStartGeneration` does.
-- KTD6. **A generated slug follows a replaced title** when the talk has never been published and its slug still matches the old title. Otherwise the draft would publish under the wrong address. A speaker who already has a talk at that slug is refused with that talk's edit link.
+- KTD6. **A generated slug follows a replaced title** when the talk has no publish date and its slug still matches the old title. A draft given a publish date ahead of time keeps its slug. Otherwise the draft would publish under the wrong address. A speaker who already has a talk at that slug is refused with that talk's edit link.
 - KTD7. **Return the suggested speaker name.** The ticket says speakers are not suggested, but the site now does it. It is returned with the matching speaker's slug or null, and is saved only when the admin approves it.
 - KTD8. **No new permission.** `content:write` already covers draft content, so nobody has to approve again.
 
@@ -111,7 +111,7 @@ execution: code
 - **Requirements:** R2, R3
 - **Files:** `convex/model/talks/generationStatus.ts` (new), `src/features/talks/components/talk-generate-status.ts`, `src/features/talks/utils.ts`
 - **Approach:** Move the rules without changing behavior (KTD2).
-- **Test scenarios:** `src/features/talks/components/talk-generate-status.test.ts` passes unchanged.
+- **Test scenarios:** `src/features/talks/components/talk-generate-status.test.ts` passes with only the new name.
 
 ### U2. Share the talk update
 
@@ -124,7 +124,7 @@ execution: code
 
 - **Requirements:** R1 to R11
 - **Dependencies:** U1, U2
-- **Files:** `convex/model/users/mcp/{drafts,helpers,mutations,queries,tools,validators}.ts`, `convex/mcp.ts`, `convex/mcp.test.ts`
+- **Files:** `convex/model/users/mcp/{drafts,helpers,mutations,queries,tools,validators}.ts`, `convex/model/talks/{mutations,schema,transcriptFetch}.ts` (store the run ID, KTD3), `convex/mcp.ts`, `convex/mcpDrafts.test.ts`, `convex/test.mcp.ts`
 - **Test scenarios:** each state from stored data, including the gap between steps, stalled work and a cancel; partial failure still returns suggestions; checking changes no rows and schedules nothing; ID and edit link; save into blank fields; refusal then `replace`; unknown speaker and topic; repeated title for a speaker; slug follows a replaced title; published talk; non-admin; missing permission.
 
 ### U4. List the tools
@@ -136,8 +136,15 @@ execution: code
 
 - **Requirements:** R12 to R14
 - **Dependencies:** U3
-- **Files:** `src/features/mcp/tasks.ts` (new), `src/features/mcp/account.ts`, `src/features/mcp/tools.ts`, `convex/model/talks/{mutations,schema,transcriptFetch}.ts`
+- **Files:** `src/features/mcp/tasks.ts` (new), `src/features/mcp/account.ts`, `src/features/mcp/tools.ts`
 - **Test scenarios:** task only for a client that supports it and only while work runs; each end state returns the draft; an unreadable draft ends with its reason; sign-in challenge passes through; missing task ID; cancel and update; no early end between steps.
+
+### U6. Keep an open editor in step
+
+- **Requirements:** R7, R8
+- **Files:** `src/features/talks/components/use-talk-editor.ts`, `src/app/manage/(editor)/talks/[talkId]/_components/talk-editor-container.tsx`
+- **Approach:** The chat is now a second writer to the fields the editor saves. The details form follows the live talk and topics and keeps unsaved edits, so saving from a tab opened earlier cannot erase details approved in the chat.
+- **Test scenarios:** details saved elsewhere are sent along with the unsaved edit; a talk that arrives during a save leaves nothing unsaved.
 
 ---
 

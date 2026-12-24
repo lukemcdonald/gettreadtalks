@@ -82,9 +82,8 @@ async function forwardToConvex(request: Request) {
 }
 
 /**
- * Sends account tool calls to Convex, signed in or not, so its sign-in and
- * permission challenges reach the client as is. The catalog answers the rest.
- * A client that supports tasks also hears back when a new draft is ready.
+ * Sends account tool calls and task requests to Convex, signed in or not, so its
+ * sign-in and permission challenges reach the client. The catalog answers the rest.
  */
 export function createAccountForwarder(
   handleCatalog: (request: Request) => Promise<Response>

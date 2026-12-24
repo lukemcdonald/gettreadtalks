@@ -223,7 +223,7 @@ function getDetailsStage(
   }
 }
 
-export function getTalkGenerationStages({
+export function getTalkGenerationStatus({
   detailSuggestions,
   draftStudy,
   draftSummary,

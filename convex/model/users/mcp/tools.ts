@@ -37,7 +37,7 @@ export const mcpAccountTools = {
       'Leave out any detail you do not know instead of guessing: title; speaker (full name or slug, and it must already be on TREAD Talks); scripture (the main passage, such as Matthew 1:18-25); format; topics (up to 3 names or slugs that already exist).',
       'An unknown speaker or topic creates nothing and returns the choices.',
       'If possibleRepeatEditUrl is set, the draft was created, but an earlier talk may be the same video: warn the user and give them both edit links to compare.',
-      'The transcript, summary, study questions, and suggested details are drafted in the background over a few minutes. Give the user editUrl right away. If this call started a background task, its result arrives on its own when the drafting ends or needs the admin, so do not check in the meantime. Otherwise tell the user they can ask you to check, and use get_draft_talk with talkId when they do.',
+      'The transcript, summary, study questions, and suggested details are drafted in the background over a few minutes. If this call returns the draft, give the user editUrl right away, tell them they can ask you to check, and use get_draft_talk with talkId when they do. If it starts a background task instead, the draft arrives on its own when the drafting ends or needs the admin, so do not check in the meantime, and give the user editUrl then.',
       'When the drafting ends, tell the user what finished or needs them, show the suggestions, ask which to keep, and save those with update_draft_talk. If it needs the user, offer to check again after they act, since no second result arrives.',
     ].join(' '),
     returns: mcpTalkDraftProgress,

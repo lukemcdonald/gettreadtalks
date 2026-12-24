@@ -2,7 +2,7 @@ import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import { describe, expect, it } from '@/test';
 
 import {
-  getTalkGenerationStatus,
+  getTalkGenerationStatusForViewer,
   getTalkNextStep,
   getTalkSummaryEditorValue,
   shouldOpenTalkStudyPreview,
@@ -12,9 +12,11 @@ const youtube = 'https://www.youtube.com/watch?v=jNQXAC9IVRw';
 const audio = 'https://example.com/talk.mp3';
 
 function status(
-  overrides: Partial<Parameters<typeof getTalkGenerationStatus>[0]> = {}
+  overrides: Partial<
+    Parameters<typeof getTalkGenerationStatusForViewer>[0]
+  > = {}
 ) {
-  return getTalkGenerationStatus({
+  return getTalkGenerationStatusForViewer({
     fetch: null,
     hasTranscript: false,
     mediaUrl: youtube,
@@ -79,7 +81,7 @@ describe('shouldOpenTalkStudyPreview', () => {
   });
 });
 
-describe('getTalkGenerationStatus', () => {
+describe('getTalkGenerationStatusForViewer', () => {
   it('keeps study waiting while the summary is generating after a ready transcript', () => {
     expect(
       status({

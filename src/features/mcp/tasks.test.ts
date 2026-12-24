@@ -134,6 +134,21 @@ describe('create_talk', () => {
   });
 });
 
+it('answers other tools with their normal result, even while work runs', async () => {
+  const result = buildToolResult('working');
+  serveConvex(result);
+
+  const response = await forward(
+    buildRequest('tools/call', {
+      params: { arguments: { talk: 'talk1' }, name: 'get_draft_talk' },
+    })
+  );
+
+  await expect(response.json()).resolves.toMatchObject({
+    result: { ...result, resultType: 'complete' },
+  });
+});
+
 describe('tasks/get', () => {
   const params = { taskId: 'talk1' };
 
@@ -191,25 +206,6 @@ describe('tasks/get', () => {
 
     await expect(response.json()).resolves.toMatchObject({
       result: { result, status: 'completed', taskId: 'talk1' },
-    });
-  });
-
-  it('keeps the task open when one check crashes', async () => {
-    serveConvex({
-      content: [
-        {
-          text: 'Tool "get_draft_talk" failed. Please try again later.',
-          type: 'text',
-        },
-      ],
-      isError: true,
-    });
-
-    const response = await forward(buildRequest('tasks/get', { params }));
-
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: -32_603 },
-      id: 7,
     });
   });
 

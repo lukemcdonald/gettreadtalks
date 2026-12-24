@@ -4,7 +4,7 @@ import type {
 } from '@/convex/model/talks/generationStatus';
 
 import {
-  getTalkGenerationStages,
+  getTalkGenerationStatus,
   isTalkDraftStatus,
 } from '@/convex/model/talks/generationStatus';
 import { formatTranscriptFetchFailure } from '@/features/talks/utils';
@@ -52,17 +52,17 @@ export function shouldOpenTalkStudyPreview({
 }
 
 /** The shared stages, with transcript cost and retry times in the viewer's time zone. */
-export function getTalkGenerationStatus({
+export function getTalkGenerationStatusForViewer({
   fetch,
   ...delegated
-}: Omit<Parameters<typeof getTalkGenerationStages>[0], 'fetch'> & {
+}: Omit<Parameters<typeof getTalkGenerationStatus>[0], 'fetch'> & {
   fetch:
     | (Parameters<typeof formatTranscriptFetchFailure>[0] & {
         status?: string;
       })
     | null;
 }): TalkGenerationStatus {
-  return getTalkGenerationStages({
+  return getTalkGenerationStatus({
     ...delegated,
     fetch: fetch && {
       ...fetch,

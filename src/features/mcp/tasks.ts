@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
-/**
- * MCP tasks let a chat hear back about work that outlives the call that started
- * it: the client keeps asking until the task ends, then gives the model the result.
- * https://modelcontextprotocol.io/extensions/tasks/overview
- *
- * The draft talk is the task, so its ID is the task ID and nothing else is stored.
- */
+// https://modelcontextprotocol.io/extensions/tasks/overview
+/** Lets a chat hear back about work that outlives its call. The draft talk ID is the task ID, so nothing else is stored. */
 export const TASKS_EXTENSION = 'io.modelcontextprotocol/tasks';
 
 const INTERNAL_ERROR = -32_603;
