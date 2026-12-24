@@ -1,23 +1,27 @@
 import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
-import { slugify } from '../../../lib/utils';
+import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import {
   hasTalkTranscriptSource,
   normalizeMediaUrl,
 } from '../../../lib/videoUrl';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
-import { talkFormat } from '../../talks/validators';
 import {
   buildTalkEditUrl,
-  getTalkByMediaUrl,
-  getTalkBySpeakerAndSlug,
+  formatSpeakerName,
+  loadSpeakerAndTopics,
+  loadTalkByMediaUrl,
   requireAdminForMcp,
   requireUserForMcp,
-  resolveSpeakerAndTopics,
   setUserTalkRowBySlugs,
 } from './helpers';
-import { mcpTalkDraft, mcpTalkFavorited, mcpTalkFinished } from './validators';
+import {
+  mcpTalkDraft,
+  mcpTalkDraftArgs,
+  mcpTalkFavorited,
+  mcpTalkFinished,
+} from './validators';
 
 const mcpTalkSlugs = {
   speakerSlug: v.string(),
@@ -25,20 +29,8 @@ const mcpTalkSlugs = {
   userId: v.id('users'),
 };
 
-/**
- * Create a draft talk for the account MCP tools from a link and any details
- * the admin gave. Speakers and topics are matched by name or slug.
- */
 export const createTalkDraftForMcp = internalMutation({
-  args: {
-    format: v.optional(talkFormat),
-    mediaUrl: v.string(),
-    scripture: v.optional(v.string()),
-    speaker: v.optional(v.string()),
-    title: v.optional(v.string()),
-    topics: v.optional(v.array(v.string())),
-    userId: v.id('users'),
-  },
+  args: { ...mcpTalkDraftArgs, userId: v.id('users') },
   handler: async (ctx, args) => {
     await requireAdminForMcp(ctx, { userId: args.userId });
 
@@ -48,7 +40,7 @@ export const createTalkDraftForMcp = internalMutation({
       );
     }
 
-    const sameLinkTalk = await getTalkByMediaUrl(ctx, {
+    const sameLinkTalk = await loadTalkByMediaUrl(ctx, {
       mediaUrl: args.mediaUrl,
     });
 
@@ -58,14 +50,14 @@ export const createTalkDraftForMcp = internalMutation({
       );
     }
 
-    const { speaker, topics } = await resolveSpeakerAndTopics(ctx, args);
+    const { speaker, topics } = await loadSpeakerAndTopics(ctx, args);
     const mediaUrl = normalizeMediaUrl(args.mediaUrl);
     const scripture = args.scripture?.trim() || undefined;
     const title = args.title?.trim() || undefined;
     const slug = slugify(title);
     const sameTitleTalk =
       speaker && slug
-        ? await getTalkBySpeakerAndSlug(ctx, { slug, speakerId: speaker._id })
+        ? await loadTalkBySpeakerAndSlug(ctx, { slug, speakerId: speaker._id })
         : null;
 
     if (sameTitleTalk) {
@@ -90,9 +82,7 @@ export const createTalkDraftForMcp = internalMutation({
         format: args.format ?? null,
         mediaUrl,
         scripture: scripture ?? null,
-        speakerName: speaker
-          ? `${speaker.firstName} ${speaker.lastName}`
-          : null,
+        speakerName: speaker ? formatSpeakerName(speaker) : null,
         status: 'draft' as const,
         title: title ?? null,
         topics: topics.map((topic) => topic.slug),

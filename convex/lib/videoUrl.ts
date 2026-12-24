@@ -41,7 +41,6 @@ export function normalizeMediaUrl(url: string) {
   return id ? buildYouTubeWatchUrl(id) : mediaUrl;
 }
 
-/** Lists the ways a talk may already store this link, for exact index lookups. */
 export function listMediaUrlForms(url: string) {
   const mediaUrl = url.trim();
   const id = getYouTubeId(mediaUrl);

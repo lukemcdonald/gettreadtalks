@@ -6,13 +6,19 @@ import { ConvexError } from 'convex/values';
 
 import { components } from '../../../_generated/api';
 import { getSiteUrl } from '../../../lib/siteUrl';
-import { slugify } from '../../../lib/utils';
+import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import { listMediaUrlForms } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
 
 // Speaker search lists first-name matches first, so read past them to reach last names.
 const MAX_SPEAKER_SUGGESTIONS = 25;
+
+export function formatSpeakerName(
+  speaker: Pick<Doc<'speakers'>, 'firstName' | 'lastName'>
+) {
+  return `${speaker.firstName} ${speaker.lastName}`;
+}
 
 /**
  * A talk as the user MCP tools return it: slugs to chain the next call and a
@@ -28,7 +34,7 @@ export function buildMcpTalk(args: {
     : `/talks/${talk.slug}`;
 
   return {
-    speakerName: speaker ? `${speaker.firstName} ${speaker.lastName}` : null,
+    speakerName: speaker ? formatSpeakerName(speaker) : null,
     speakerSlug: speaker?.slug ?? null,
     talkSlug: talk.slug,
     title: talk.title,
@@ -40,22 +46,7 @@ export function buildTalkEditUrl(talkId: Id<'talks'>) {
   return `${getSiteUrl()}/manage/talks/${talkId}`;
 }
 
-/** Talk slugs are unique per speaker, so look within the speaker's talks. */
-export async function getTalkBySpeakerAndSlug(
-  ctx: QueryCtx,
-  args: { slug: string; speakerId: Id<'speakers'> }
-) {
-  const speakerTalks = await ctx.db
-    .query('talks')
-    .withIndex('by_speakerId_and_status', (q) =>
-      q.eq('speakerId', args.speakerId)
-    )
-    .collect();
-
-  return speakerTalks.find((talk) => talk.slug === args.slug) ?? null;
-}
-
-export async function getTalkByMediaUrl(
+export async function loadTalkByMediaUrl(
   ctx: QueryCtx,
   args: { mediaUrl: string }
 ) {
@@ -72,7 +63,7 @@ export async function getTalkByMediaUrl(
   return matches.find((talk) => talk !== null) ?? null;
 }
 
-async function resolveSpeaker(ctx: QueryCtx, args: { name?: string }) {
+async function loadSpeaker(ctx: QueryCtx, args: { name?: string }) {
   const name = args.name?.trim();
 
   if (!name) {
@@ -95,17 +86,19 @@ async function resolveSpeaker(ctx: QueryCtx, args: { name?: string }) {
     queryText: name,
   });
   const suggestions = matches
-    .map((match) => `${match.firstName} ${match.lastName} (${match.slug})`)
+    .map((match) => `${formatSpeakerName(match)} (${match.slug})`)
     .join(', ');
-  const closest = suggestions ? ` Close matches: ${suggestions}.` : '';
+  const closest = suggestions
+    ? ` Close matches: ${suggestions}. Use one only if it is the same person.`
+    : '';
 
   return {
-    problem: `No speaker matches "${name}".${closest} Use one of these only if it is the same person. Otherwise leave speaker out, and the admin can add the speaker on the edit page.`,
+    problem: `No speaker matches "${name}".${closest} Otherwise leave speaker out, and the admin can add the speaker on the edit page.`,
     speaker: null,
   };
 }
 
-async function resolveTopics(ctx: QueryCtx, args: { names: string[] }) {
+async function loadTopics(ctx: QueryCtx, args: { names: string[] }) {
   const names = args.names.map((name) => name.trim()).filter(Boolean);
 
   if (names.length === 0) {
@@ -143,14 +136,13 @@ async function resolveTopics(ctx: QueryCtx, args: { names: string[] }) {
   };
 }
 
-/** Reports every unknown name at once, so the model can fix the call in one retry. */
-export async function resolveSpeakerAndTopics(
+export async function loadSpeakerAndTopics(
   ctx: QueryCtx,
   args: { speaker?: string; topics?: string[] }
 ) {
   const [speakerResult, topicsResult] = await Promise.all([
-    resolveSpeaker(ctx, { name: args.speaker }),
-    resolveTopics(ctx, { names: args.topics ?? [] }),
+    loadSpeaker(ctx, { name: args.speaker }),
+    loadTopics(ctx, { names: args.topics ?? [] }),
   ]);
   const problems = [speakerResult.problem, topicsResult.problem].filter(
     (problem) => problem !== null
@@ -187,7 +179,7 @@ export async function setUserTalkRowBySlugs(
     args.speakerSlug
   );
   const talk = speaker
-    ? await getTalkBySpeakerAndSlug(ctx, {
+    ? await loadTalkBySpeakerAndSlug(ctx, {
         slug: args.talkSlug,
         speakerId: speaker._id,
       })
@@ -237,7 +229,6 @@ export async function requireUserForMcp(
   return user;
 }
 
-/** Reads the role on every call, because a connection keeps its scopes after a role change. */
 export async function requireAdminForMcp(
   ctx: QueryCtx,
   args: { userId: Id<'users'> }

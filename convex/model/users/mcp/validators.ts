@@ -22,6 +22,15 @@ export const mcpFavorites = v.object({
 
 export const mcpFinishedTalks = v.object({ talks: v.array(mcpTalk) });
 
+export const mcpTalkDraftArgs = {
+  format: v.optional(talkFormat),
+  mediaUrl: v.string(),
+  scripture: v.optional(v.string()),
+  speaker: v.optional(v.string()),
+  title: v.optional(v.string()),
+  topics: v.optional(v.array(v.string())),
+};
+
 export const mcpTalkDraft = v.object({
   talk: v.object({
     editUrl: v.string(),

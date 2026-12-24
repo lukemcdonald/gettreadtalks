@@ -8,11 +8,11 @@ import { v } from 'convex/values';
 
 import { components, internal } from './_generated/api';
 import { getSiteUrl } from './lib/siteUrl';
-import { talkFormat } from './model/talks/validators';
 import {
   mcpFavorites,
   mcpFinishedTalks,
   mcpTalkDraft,
+  mcpTalkDraftArgs,
   mcpTalkFavorited,
   mcpTalkFinished,
 } from './model/users/mcp/validators';
@@ -48,14 +48,7 @@ export const mcp = new McpServer<Id<'users'>>(components.mcp, {
         idempotentHint: false,
         openWorldHint: true,
       },
-      args: {
-        format: v.optional(talkFormat),
-        mediaUrl: v.string(),
-        scripture: v.optional(v.string()),
-        speaker: v.optional(v.string()),
-        title: v.optional(v.string()),
-        topics: v.optional(v.array(v.string())),
-      },
+      args: mcpTalkDraftArgs,
       description: [
         'Create a draft talk on TREAD Talks from a link. Admins only. Use it only when the user asks to create or add a talk. It never publishes.',
         'Only mediaUrl is required: the full link to the talk, such as a YouTube video.',
