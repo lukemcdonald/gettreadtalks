@@ -9,25 +9,27 @@ export interface SampleConversation {
   results: { href: string; speaker: string; title: string }[];
 }
 
-const buildSampleTalk = (
-  speaker: string,
-  speakerSlug: string,
-  title: string,
-  slug: string
-) => ({
-  href: buildTalkPath({ slug, speaker: { slug: speakerSlug } }),
-  speaker,
+interface SampleTalk {
+  slug: string;
+  speaker: { name: string; slug: string };
+  title: string;
+}
+
+const johnPiper = { name: 'John Piper', slug: 'john-piper' };
+const voddieBaucham = { name: 'Voddie Baucham', slug: 'voddie-baucham' };
+
+const toResult = ({ slug, speaker, title }: SampleTalk) => ({
+  href: buildTalkPath({ slug, speaker }),
+  speaker: speaker.name,
   title,
 });
 
-const boastingOnlyInTheCross = buildSampleTalk(
-  'John Piper',
-  'john-piper',
-  'Boasting Only in the Cross',
-  'boasting-only-in-the-cross'
-);
+const boastingOnlyInTheCross = toResult({
+  slug: 'boasting-only-in-the-cross',
+  speaker: johnPiper,
+  title: 'Boasting Only in the Cross',
+});
 
-/** Sample answers shaped like real AI replies: text with links, not cards. */
 export const findSample: SampleConversation = {
   answer: 'Here’s a clip and two talks to go with that joy:',
   question: 'I’m full of joy today. What should I listen to?',
@@ -36,16 +38,15 @@ export const findSample: SampleConversation = {
       href: buildClipPath({
         slug: 'your-invincible-joy-is-as-close-as-the-risen-christ',
       }),
-      speaker: 'John Piper',
+      speaker: johnPiper.name,
       title: 'Your Invincible Joy is as Close as the Risen Christ',
     },
     boastingOnlyInTheCross,
-    buildSampleTalk(
-      'Martin Loyd-Jones',
-      'martin-loyd-jones',
-      'The Gift of God',
-      'the-gift-of-god'
-    ),
+    toResult({
+      slug: 'the-gift-of-god',
+      speaker: { name: 'Martin Loyd-Jones', slug: 'martin-loyd-jones' },
+      title: 'The Gift of God',
+    }),
   ],
 };
 
@@ -54,36 +55,31 @@ export const planSample: SampleConversation = {
   isOrdered: true,
   question: 'Plan five days of listening on marriage.',
   results: [
-    buildSampleTalk(
-      'Voddie Baucham',
-      'voddie-baucham',
-      'Love and Marriage: In the Beginning',
-      'love-and-marriage-in-the-beginning'
-    ),
-    buildSampleTalk(
-      'Voddie Baucham',
-      'voddie-baucham',
-      'Love and Marriage: The Better Half',
-      'love-and-marriage-the-better-half'
-    ),
-    buildSampleTalk(
-      'Voddie Baucham',
-      'voddie-baucham',
-      'Love and Marriage: The Other Half',
-      'love-and-marriage-the-other-half'
-    ),
-    buildSampleTalk(
-      'Voddie Baucham',
-      'voddie-baucham',
-      'Love and Marriage: True Love',
-      'love-and-marriage-true-love'
-    ),
-    buildSampleTalk(
-      'Jay Adams',
-      'jay-adams',
-      'Jesus Cares About Your Marriage',
-      'jesus-cares-about-your-marriage'
-    ),
+    toResult({
+      slug: 'love-and-marriage-in-the-beginning',
+      speaker: voddieBaucham,
+      title: 'Love and Marriage: In the Beginning',
+    }),
+    toResult({
+      slug: 'love-and-marriage-the-better-half',
+      speaker: voddieBaucham,
+      title: 'Love and Marriage: The Better Half',
+    }),
+    toResult({
+      slug: 'love-and-marriage-the-other-half',
+      speaker: voddieBaucham,
+      title: 'Love and Marriage: The Other Half',
+    }),
+    toResult({
+      slug: 'love-and-marriage-true-love',
+      speaker: voddieBaucham,
+      title: 'Love and Marriage: True Love',
+    }),
+    toResult({
+      slug: 'jesus-cares-about-your-marriage',
+      speaker: { name: 'Jay Adams', slug: 'jay-adams' },
+      title: 'Jesus Cares About Your Marriage',
+    }),
   ],
 };
 
@@ -92,36 +88,31 @@ export const seriesSample: SampleConversation = {
   isOrdered: true,
   question: 'Walk me through the Five Solas series.',
   results: [
-    buildSampleTalk(
-      'Michael Mahoney',
-      'michael-mahoney',
-      'The Glory of God (Soli Deo Gloria)',
-      'the-glory-of-god-soli-deo-gloria'
-    ),
-    buildSampleTalk(
-      'Austin Duncan',
-      'austin-duncan',
-      'The Word of God (Sola Scriptura)',
-      'the-word-of-god-sola-scriptura'
-    ),
-    buildSampleTalk(
-      'Paul Twiss',
-      'paul-twiss',
-      'The Grace of God (Sola Gratia)',
-      'the-grace-of-god-sola-gratia'
-    ),
-    buildSampleTalk(
-      'Mike Riccardi',
-      'mike-riccardi',
-      'The Gospel of God (Sola Fide)',
-      'the-gospel-of-god-sola-fide'
-    ),
-    buildSampleTalk(
-      'Nathan Busenitz',
-      'nathan-busenitz',
-      'The Work of God (Solus Christus)',
-      'the-work-of-god-solus-christus'
-    ),
+    toResult({
+      slug: 'the-glory-of-god-soli-deo-gloria',
+      speaker: { name: 'Michael Mahoney', slug: 'michael-mahoney' },
+      title: 'The Glory of God (Soli Deo Gloria)',
+    }),
+    toResult({
+      slug: 'the-word-of-god-sola-scriptura',
+      speaker: { name: 'Austin Duncan', slug: 'austin-duncan' },
+      title: 'The Word of God (Sola Scriptura)',
+    }),
+    toResult({
+      slug: 'the-grace-of-god-sola-gratia',
+      speaker: { name: 'Paul Twiss', slug: 'paul-twiss' },
+      title: 'The Grace of God (Sola Gratia)',
+    }),
+    toResult({
+      slug: 'the-gospel-of-god-sola-fide',
+      speaker: { name: 'Mike Riccardi', slug: 'mike-riccardi' },
+      title: 'The Gospel of God (Sola Fide)',
+    }),
+    toResult({
+      slug: 'the-work-of-god-solus-christus',
+      speaker: { name: 'Nathan Busenitz', slug: 'nathan-busenitz' },
+      title: 'The Work of God (Solus Christus)',
+    }),
   ],
 };
 
