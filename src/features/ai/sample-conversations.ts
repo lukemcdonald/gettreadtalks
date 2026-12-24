@@ -61,9 +61,9 @@ export const planSample: SampleConversation = {
       title: 'Love and Marriage: In the Beginning',
     }),
     toResult({
-      slug: 'love-and-marriage-the-better-half',
+      slug: 'love-and-marriage-true-love',
       speaker: voddieBaucham,
-      title: 'Love and Marriage: The Better Half',
+      title: 'Love and Marriage: True Love',
     }),
     toResult({
       slug: 'love-and-marriage-the-other-half',
@@ -71,9 +71,9 @@ export const planSample: SampleConversation = {
       title: 'Love and Marriage: The Other Half',
     }),
     toResult({
-      slug: 'love-and-marriage-true-love',
+      slug: 'love-and-marriage-the-better-half',
       speaker: voddieBaucham,
-      title: 'Love and Marriage: True Love',
+      title: 'Love and Marriage: The Better Half',
     }),
     toResult({
       slug: 'jesus-cares-about-your-marriage',
