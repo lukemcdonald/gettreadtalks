@@ -579,3 +579,54 @@ describe('tool list', () => {
     ).toMatchObject({ required: ['speakerSlug', 'talkSlug'] });
   });
 });
+
+describe('subscriptions', () => {
+  function buildRequest(method: string, params: Record<string, unknown> = {}) {
+    return new Request('https://www.gettreadtalks.com/mcp', {
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: '2.0',
+        method,
+        params: {
+          ...params,
+          _meta: {
+            'io.modelcontextprotocol/clientCapabilities': {},
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+          },
+        },
+      }),
+      headers: {
+        Accept: 'application/json, text/event-stream',
+        'Content-Type': 'application/json',
+        'MCP-Protocol-Version': '2026-07-28',
+        'Mcp-Method': method,
+      },
+      method: 'POST',
+    });
+  }
+
+  it('does not offer tool list updates', async () => {
+    const handler = createTreadMcpHandler(createCatalog());
+
+    const response = await handler(buildRequest('server/discover'));
+
+    await expect(response.json()).resolves.toMatchObject({
+      result: { capabilities: { tools: { listChanged: false } } },
+    });
+  });
+
+  it('ends a subscription request instead of holding it open', async () => {
+    const handler = createTreadMcpHandler(createCatalog());
+
+    const response = await handler(
+      buildRequest('subscriptions/listen', {
+        notifications: { toolsListChanged: true },
+      })
+    );
+
+    // Reading the whole body hangs if the stream stays open.
+    await expect(response.text()).resolves.toContain(
+      'Subscription limit reached'
+    );
+  });
+});

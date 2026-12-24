@@ -508,23 +508,29 @@ function registerMcpTools(server: McpServer, catalog: McpCatalog) {
 }
 
 export function createTreadMcpHandler(catalog: McpCatalog) {
-  const mcpHandler = createMcpHandler(() => {
-    const server = new McpServer(
-      {
-        name: 'gettreadtalks',
-        version: '1.0.0',
-      },
-      {
-        instructions:
-          "TREAD Talks at gettreadtalks.com: a public catalog of published sermons, clips, speakers, topics, and collections, plus tools for the user's own account. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Catalog tools need no sign-in. Favorites, finished talks, and create_talk ask the user to sign in the first time; call them when the user asks and let the app show the sign-in. Pass them the speaker and talk slugs from the catalog tools. Favorite and finished changes are safe to repeat. Only TREAD Talks admins can use create_talk.",
-      }
-    );
+  const mcpHandler = createMcpHandler(
+    () => {
+      const server = new McpServer(
+        {
+          name: 'gettreadtalks',
+          version: '1.0.0',
+        },
+        {
+          // The tool list only changes on deploy, so clients have nothing to listen for.
+          capabilities: { tools: { listChanged: false } },
+          instructions:
+            "TREAD Talks at gettreadtalks.com: a public catalog of published sermons, clips, speakers, topics, and collections, plus tools for the user's own account. Prefer search_talks, then get_talk. Always share canonical https://www.gettreadtalks.com URLs. Catalog tools need no sign-in. Favorites, finished talks, and create_talk ask the user to sign in the first time; call them when the user asks and let the app show the sign-in. Pass them the speaker and talk slugs from the catalog tools. Favorite and finished changes are safe to repeat. Only TREAD Talks admins can use create_talk.",
+        }
+      );
 
-    registerMcpTools(server, catalog);
-    listAccountTools(server);
+      registerMcpTools(server, catalog);
+      listAccountTools(server);
 
-    return server;
-  });
+      return server;
+    },
+    // A subscription would hold the function open until it times out.
+    { maxSubscriptions: 0 }
+  );
 
   return (request: Request) => mcpHandler.fetch(request);
 }
