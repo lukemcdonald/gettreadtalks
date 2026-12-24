@@ -12,11 +12,16 @@ import {
 } from '../../_generated/server';
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
-import { buildTalkEditUrl } from '../users/mcp/helpers';
+import { buildTalkEditUrl } from './helpers';
 
 const MEDIA_ID_API_URL = 'https://transcripts.lukemcdonald.com/api/media-id';
 const MEDIA_ID_TIMEOUT_MS = 5000;
 const BACKFILL_PAGE_SIZE = 50;
+
+interface TalkLink {
+  mediaUrl: string;
+  talkId: Id<'talks'>;
+}
 
 /**
  * The transcripts service's ID for a link, the same for every link form of one
@@ -58,17 +63,14 @@ export async function fetchMediaId(mediaUrl: string) {
 
 export async function scheduleTalkMediaIdFetch(
   ctx: MutationCtx,
-  args: { mediaUrl: string; talkId: Id<'talks'> }
+  args: TalkLink
 ) {
   if (hasTalkTranscriptSource(args.mediaUrl)) {
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkMediaId, args);
   }
 }
 
-async function fetchAndSaveTalkMediaId(
-  ctx: ActionCtx,
-  args: { mediaUrl: string; talkId: Id<'talks'> }
-) {
+async function fetchAndSaveTalkMediaId(ctx: ActionCtx, args: TalkLink) {
   const mediaId = await fetchMediaId(args.mediaUrl);
 
   if (mediaId) {
@@ -86,7 +88,6 @@ export const fetchTalkMediaId = internalAction({
   returns: v.null(),
 });
 
-/** Saves nothing when the talk's link changed during the lookup. */
 export const saveTalkMediaId = internalMutation({
   args: { mediaId: v.string(), mediaUrl: v.string(), talkId: v.id('talks') },
   handler: async (ctx, { mediaId, mediaUrl, talkId }) => {
@@ -122,11 +123,7 @@ export const listTalksWithoutMediaId = internalQuery({
   }),
 });
 
-/**
- * Looks up every talk without a media ID, a page at a time. Safe to repeat: a
- * failed lookup stays empty for the next run. Run it with
- * `npx convex run talks:backfillTalkMediaIds`.
- */
+/** Run by hand, and safe to repeat: `npx convex run talks:backfillTalkMediaIds`. */
 export const backfillTalkMediaIds = internalAction({
   args: { cursor: v.optional(v.string()) },
   handler: async (ctx, { cursor }) => {
@@ -137,7 +134,7 @@ export const backfillTalkMediaIds = internalAction({
     }: {
       continueCursor: string;
       isDone: boolean;
-      talks: { mediaUrl: string; talkId: Id<'talks'> }[];
+      talks: TalkLink[];
     } = await ctx.runQuery(internal.talks.listTalksWithoutMediaId, {
       paginationOpts: { cursor: cursor ?? null, numItems: BACKFILL_PAGE_SIZE },
     });
@@ -160,7 +157,7 @@ export const backfillTalkMediaIds = internalAction({
   returns: v.null(),
 });
 
-/** Groups of talks that share a media ID, for a person to review: `npx convex run talks:listRepeatTalks`. */
+/** Run by hand after the backfill: `npx convex run talks:listRepeatTalks`. */
 export const listRepeatTalks = internalQuery({
   args: {},
   handler: async (ctx) => {

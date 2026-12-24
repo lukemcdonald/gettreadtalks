@@ -58,8 +58,16 @@ describe('fetchMediaId', () => {
     );
   });
 
-  it('returns null when the service fails', async () => {
-    serveMediaIdApi();
+  it.each([
+    {
+      name: 'an error status',
+      respond: () => new Response(null, { status: 500 }),
+    },
+    { name: 'a network error', respond: () => HttpResponse.error() },
+    { name: 'a reply that is not JSON', respond: () => new Response('<html>') },
+    { name: 'a reply without an ID', respond: () => HttpResponse.json({}) },
+  ])('returns null after $name', async ({ respond }) => {
+    serveMediaIdApi({}, respond);
 
     await expect(fetchMediaId(SHORT_URL)).resolves.toBeNull();
   });

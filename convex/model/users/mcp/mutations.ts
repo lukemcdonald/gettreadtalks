@@ -2,9 +2,9 @@ import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
+import { buildTalkEditUrl } from '../../talks/helpers';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
 import {
-  buildTalkEditUrl,
   formatSpeakerName,
   loadSpeakerAndTopics,
   loadTalkForLink,
@@ -40,7 +40,7 @@ export const createTalkDraftForMcp = internalMutation({
 
     if (repeatTalk) {
       throw new ConvexError(
-        `A talk for this link already exists, so no talk was created. Give the user its edit page: ${buildTalkEditUrl(repeatTalk._id)}`
+        `A talk for this link already exists, so no talk was created. If the user wants a different talk from the same video, they can add it on the site. Otherwise give them its edit page: ${buildTalkEditUrl(repeatTalk._id)}`
       );
     }
 

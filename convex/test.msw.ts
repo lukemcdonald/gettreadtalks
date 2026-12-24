@@ -42,9 +42,10 @@ export function serveTranscriptsApi(
   return requests;
 }
 
-/** Answers with the ID mapped to each link, or a 500 for a link that has none. */
+/** Answers with the ID mapped to each link. A link that has none gets `respondWithout`, a 500 by default. */
 export function serveMediaIdApi(
-  mediaIds: Record<string, string> = {}
+  mediaIds: Record<string, string> = {},
+  respondWithout: () => Response = () => new Response(null, { status: 500 })
 ): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
 
@@ -56,9 +57,7 @@ export function serveMediaIdApi(
 
       requests.push(recorded);
 
-      return mediaId
-        ? HttpResponse.json({ mediaId })
-        : HttpResponse.json({ code: 'PROVIDER_ERROR' }, { status: 500 });
+      return mediaId ? HttpResponse.json({ mediaId }) : respondWithout();
     })
   );
 

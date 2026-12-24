@@ -264,7 +264,7 @@ const createTalkArgs = {
   topicIds: v.optional(v.array(v.id('topics'))),
 };
 
-/** Inserts a talk and starts drafting its content from the media URL. Callers check for admin access first. Without a `mediaId`, it is looked up in the background. */
+/** Inserts a talk and starts drafting its content from the media URL. Callers check for admin access first. */
 export async function insertTalkAndStartGeneration(
   ctx: MutationCtx,
   args: ObjectType<typeof createTalkArgs> & { mediaId?: string }

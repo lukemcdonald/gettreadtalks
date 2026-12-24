@@ -42,10 +42,6 @@ export function buildMcpTalk(args: {
   };
 }
 
-export function buildTalkEditUrl(talkId: Id<'talks'>) {
-  return `${getSiteUrl()}/manage/talks/${talkId}`;
-}
-
 async function loadSpeaker(ctx: QueryCtx, args: { name?: string }) {
   const name = args.name?.trim();
 
