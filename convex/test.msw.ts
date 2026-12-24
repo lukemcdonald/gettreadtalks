@@ -5,6 +5,8 @@ import { server, unhandledRequests } from '../src/test/msw';
 const TRANSCRIPTS_API_URL =
   'https://transcripts.lukemcdonald.com/api/transcripts';
 
+const MEDIA_ID_API_URL = 'https://transcripts.lukemcdonald.com/api/media-id';
+
 /** The `ai` package pins this route and its spec version; an SDK bump that changes the format fails these fixtures. */
 const AI_GATEWAY_URL = 'https://ai-gateway.vercel.sh/v4/ai/language-model';
 
@@ -34,6 +36,28 @@ export function serveTranscriptsApi(
       requests.push(recorded);
 
       return respond(recorded.body);
+    })
+  );
+
+  return requests;
+}
+
+/** Answers with the ID mapped to each link. A link that has none gets `respondWithout`, a 500 by default. */
+export function serveMediaIdApi(
+  mediaIds: Record<string, string> = {},
+  respondWithout: () => Response = () => new Response(null, { status: 500 })
+): RecordedRequest[] {
+  const requests: RecordedRequest[] = [];
+
+  server.use(
+    http.post(MEDIA_ID_API_URL, async ({ request }) => {
+      const recorded = await toRecordedRequest(request);
+      const { url } = recorded.body as { url: string };
+      const mediaId = mediaIds[url];
+
+      requests.push(recorded);
+
+      return mediaId ? HttpResponse.json({ mediaId }) : respondWithout();
     })
   );
 

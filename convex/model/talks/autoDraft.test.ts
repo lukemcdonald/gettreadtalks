@@ -6,7 +6,11 @@ import { vi } from 'vitest';
 
 import { api, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { serveAiGateway, serveTranscriptsApi } from '../../test.msw';
+import {
+  serveAiGateway,
+  serveMediaIdApi,
+  serveTranscriptsApi,
+} from '../../test.msw';
 import { createConvexTest, signInAs } from '../../test.setup';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from './test.factory';
@@ -148,6 +152,7 @@ async function withDraftNetwork(
   vi.useFakeTimers();
   replyWith(SUCCESS_REPLY);
   serveAiGateway(GATEWAY_REPLIES);
+  serveMediaIdApi();
 
   try {
     await run(await seedAdmin());

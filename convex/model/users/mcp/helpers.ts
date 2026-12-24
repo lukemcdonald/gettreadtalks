@@ -7,6 +7,7 @@ import { ConvexError } from 'convex/values';
 import { components } from '../../../_generated/api';
 import { getSiteUrl } from '../../../lib/siteUrl';
 import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
+import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
 
@@ -39,10 +40,6 @@ export function buildMcpTalk(args: {
     title: talk.title,
     url: `${getSiteUrl()}${path}`,
   };
-}
-
-export function buildTalkEditUrl(talkId: Id<'talks'>) {
-  return `${getSiteUrl()}/manage/talks/${talkId}`;
 }
 
 async function loadSpeaker(ctx: QueryCtx, args: { name?: string }) {
@@ -224,6 +221,48 @@ export async function requireAdminForMcp(
   }
 
   return user;
+}
+
+/**
+ * The talk that already has a link's video, and a talk that only might. An ID
+ * that is itself a web address names a page, which can hold several videos.
+ */
+export async function loadTalksForLink(
+  ctx: QueryCtx,
+  args: { mediaId?: string; mediaUrl: string }
+) {
+  const { mediaId, mediaUrl } = args;
+  const sameLinkTalk = await ctx.db
+    .query('talks')
+    .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
+    .first();
+
+  if (sameLinkTalk || !mediaId) {
+    return { possibleRepeatTalk: null, repeatTalk: sameLinkTalk };
+  }
+
+  const sameIdTalk = await ctx.db
+    .query('talks')
+    .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
+    .first();
+
+  return hasTalkTranscriptSource(mediaId)
+    ? { possibleRepeatTalk: sameIdTalk, repeatTalk: null }
+    : { possibleRepeatTalk: null, repeatTalk: sameIdTalk };
+}
+
+/** What a draft request must pass before anything is looked up or created. */
+export async function requireTalkDraftRequest(
+  ctx: QueryCtx,
+  args: { mediaUrl: string; userId: Id<'users'> }
+) {
+  await requireAdminForMcp(ctx, { userId: args.userId });
+
+  if (!hasTalkTranscriptSource(args.mediaUrl)) {
+    throw new ConvexError(
+      'mediaUrl must be a full web address that starts with http:// or https://.'
+    );
+  }
 }
 
 /**

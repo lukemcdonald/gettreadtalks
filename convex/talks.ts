@@ -9,6 +9,13 @@ export {
   suggestTalkDetails,
 } from './model/talks/detailsSuggest';
 export {
+  backfillTalkMediaIds,
+  fetchTalkMediaId,
+  listRepeatTalks,
+  listTalksWithoutMediaId,
+  saveTalkMediaId,
+} from './model/talks/mediaId';
+export {
   fetchTalkTranscript,
   insertPendingTalkTranscriptFetch,
   isTalkTranscriptFetchPending,

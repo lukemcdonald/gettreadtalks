@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { api, components, internal } from './_generated/api';
 import { mcp } from './mcp';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
 import { insertTopic } from './model/topics/test.factory';
+import { serveMediaIdApi } from './test.msw';
 import {
   createConvexTest,
   holdScheduledFunctions,
@@ -383,6 +384,11 @@ describe('create_talk', () => {
   // A new draft schedules a transcript fetch, which must not reach the network.
   holdScheduledFunctions();
 
+  // Every lookup fails unless a test serves IDs, so these drafts also prove an outage does not block.
+  beforeEach(() => {
+    serveMediaIdApi();
+  });
+
   const mediaUrl = 'https://youtu.be/HJRECCqWQTE';
   const sermon = {
     format: 'sermon',
@@ -525,16 +531,51 @@ describe('create_talk', () => {
     expect(await loadTalks()).toHaveLength(1);
   });
 
+  it('returns the existing edit link for another link to the same video', async () => {
+    const otherUrl = 'https://www.youtube.com/watch?v=HJRECCqWQTE&t=30s';
+    const mediaId = 'youtube:HJRECCqWQTE';
+    serveMediaIdApi({ [mediaUrl]: mediaId, [otherUrl]: mediaId });
+    const { createTalk, loadTalks } = await seedCreateTalk();
+    const first = await createTalk({ mediaUrl });
+
+    const second = await createTalk({ mediaUrl: otherUrl });
+
+    expect(second.isError).toBe(true);
+    expect(second.content[0].text).toContain(
+      first.structuredContent.talk.editUrl
+    );
+    expect(await loadTalks()).toMatchObject([{ mediaId, mediaUrl }]);
+  });
+
+  it('creates a draft with a warning when the shared ID is only a web address', async () => {
+    const page = 'https://church.example/watch';
+    serveMediaIdApi({ [`${page}#1`]: page, [`${page}#2`]: page });
+    const { createTalk, loadTalks } = await seedCreateTalk();
+
+    const first = await createTalk({ mediaUrl: `${page}#1` });
+    const second = await createTalk({ mediaUrl: `${page}#2` });
+
+    expect(first.structuredContent.possibleRepeatEditUrl).toBeNull();
+    expect(second.structuredContent.possibleRepeatEditUrl).toBe(
+      first.structuredContent.talk.editUrl
+    );
+
+    expect(await loadTalks()).toHaveLength(2);
+  });
+
   it('refuses a link that is not a web address', async () => {
+    const lookups = serveMediaIdApi();
     const { createTalk, loadTalks } = await seedCreateTalk();
 
     const result = await createTalk({ mediaUrl: 'not a link' });
 
     expect(result.isError).toBe(true);
+    expect(lookups).toEqual([]);
     expect(await loadTalks()).toEqual([]);
   });
 
   it('refuses a user who is not an admin without naming catalog choices', async () => {
+    const lookups = serveMediaIdApi();
     const { createTalk, loadTalks } = await seedCreateTalk('user');
 
     const result = await createTalk({ ...sermon, topics: ['unknown'] });
@@ -542,6 +583,7 @@ describe('create_talk', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('Only TREAD Talks admins');
     expect(result.content[0].text).not.toContain('promises');
+    expect(lookups).toEqual([]);
     expect(await loadTalks()).toEqual([]);
   });
 

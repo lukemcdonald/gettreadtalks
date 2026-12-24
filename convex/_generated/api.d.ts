@@ -70,6 +70,7 @@ import type * as model_talks_details_prompt from "../model/talks/details/prompt.
 import type * as model_talks_detailsSuggest from "../model/talks/detailsSuggest.js";
 import type * as model_talks_helpers from "../model/talks/helpers.js";
 import type * as model_talks_index from "../model/talks/index.js";
+import type * as model_talks_mediaId from "../model/talks/mediaId.js";
 import type * as model_talks_mutations from "../model/talks/mutations.js";
 import type * as model_talks_queries from "../model/talks/queries.js";
 import type * as model_talks_summary_prompt from "../model/talks/summary/prompt.js";
@@ -168,6 +169,7 @@ declare const fullApi: ApiFromModules<{
   "model/talks/detailsSuggest": typeof model_talks_detailsSuggest;
   "model/talks/helpers": typeof model_talks_helpers;
   "model/talks/index": typeof model_talks_index;
+  "model/talks/mediaId": typeof model_talks_mediaId;
   "model/talks/mutations": typeof model_talks_mutations;
   "model/talks/queries": typeof model_talks_queries;
   "model/talks/summary/prompt": typeof model_talks_summary_prompt;

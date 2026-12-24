@@ -26,6 +26,8 @@ export const talkFields = {
   generationRunId: v.optional(v.string()),
   /** Set when a talkTranscripts row exists, so listings skip reading transcript text. */
   hasTranscript: v.optional(v.boolean()),
+  /** The transcripts service's ID for the link, shared by every link form of one video. */
+  mediaId: v.optional(v.string()),
   mediaUrl: v.string(),
   publishedAt: v.optional(v.number()),
   scripture: v.optional(v.string()),
@@ -88,6 +90,7 @@ export const talkTables = {
       'status',
       'publishedAt',
     ])
+    .index('by_mediaId', ['mediaId'])
     .index('by_mediaUrl', ['mediaUrl'])
     .index('by_slug', ['slug'])
     .index('by_speakerId_and_status', ['speakerId', 'status'])

@@ -32,6 +32,7 @@ export const mcpTalkDraftArgs = {
 };
 
 export const mcpTalkDraft = v.object({
+  possibleRepeatEditUrl: v.nullable(v.string()),
   talk: v.object({
     editUrl: v.string(),
     format: v.nullable(talkFormat),

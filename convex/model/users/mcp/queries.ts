@@ -8,10 +8,25 @@ import {
   listUserFavoriteTalks,
   listUserFinishedTalks,
 } from '../helpers';
-import { buildMcpTalk, requireUserForMcp } from './helpers';
+import {
+  buildMcpTalk,
+  requireTalkDraftRequest,
+  requireUserForMcp,
+} from './helpers';
 import { mcpFavorites, mcpFinishedTalks } from './validators';
 
 const MCP_LIST_LIMIT = 100;
+
+/** Refuses a draft request before `create_talk` sends its link anywhere. */
+export const checkTalkDraftRequestForMcp = internalQuery({
+  args: { mediaUrl: v.string(), userId: v.id('users') },
+  handler: async (ctx, args) => {
+    await requireTalkDraftRequest(ctx, args);
+
+    return null;
+  },
+  returns: v.null(),
+});
 
 /**
  * A user's favorite talks, speakers, and clips for the user MCP tools.
