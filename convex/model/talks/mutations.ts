@@ -1,6 +1,7 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
+import type { ObjectType } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -243,85 +244,95 @@ async function startTalkGenerationRun(
   });
 }
 
+const createTalkArgs = {
+  ...v
+    .object(talkFields)
+    .pick(
+      'collectionId',
+      'collectionOrder',
+      'featured',
+      'format',
+      'mediaUrl',
+      'publishedAt',
+      'scripture',
+      'speakerId'
+    ).fields,
+  slug: v.optional(v.string()),
+  status: v.optional(statusType),
+  title: v.optional(v.string()),
+  topicIds: v.optional(v.array(v.id('topics'))),
+};
+
+/** Inserts a talk and starts drafting its content from the media URL. Callers check for admin access first. */
+export async function insertTalkAndStartGeneration(
+  ctx: MutationCtx,
+  args: ObjectType<typeof createTalkArgs>
+) {
+  const { publishedAt: requestedPublishedAt, topicIds, ...talkArgs } = args;
+  const title = talkArgs.title?.trim() ?? '';
+  const slug = slugify(talkArgs.slug?.trim() || title);
+
+  if (
+    slug &&
+    talkArgs.speakerId &&
+    (await talkSlugExistsForSpeaker(ctx, {
+      slug,
+      speakerId: talkArgs.speakerId,
+    }))
+  ) {
+    throwDuplicateSlug(
+      'Talk with this title already exists for this speaker',
+      talkArgs.slug?.trim() ? 'slug' : 'title'
+    );
+  }
+
+  const status = talkArgs.status ?? 'draft';
+  const publishedAt = publishedAtForTalk({
+    requestedPublishedAt,
+    status,
+  });
+
+  if (status === 'published') {
+    await assertTalkPublishable(ctx, {
+      talk: { ...talkArgs, slug, title },
+    });
+  }
+
+  const talkId = await ctx.db.insert('talks', {
+    ...talkArgs,
+    publishedAt,
+    slug,
+    status,
+    title,
+  });
+
+  if (topicIds !== undefined) {
+    await setTalkTopics(ctx, {
+      talkId,
+      topicIds,
+    });
+  }
+
+  // Talks with a media URL draft the transcript, summary, and study in the background.
+  if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
+    await startTalkGenerationRun(ctx, {
+      mediaUrl: talkArgs.mediaUrl,
+      talkId,
+    });
+  }
+
+  return talkId;
+}
+
 /**
  * Create a new talk.
  */
 export const createTalk = mutation({
-  args: {
-    ...v
-      .object(talkFields)
-      .pick(
-        'collectionId',
-        'collectionOrder',
-        'featured',
-        'format',
-        'mediaUrl',
-        'publishedAt',
-        'scripture',
-        'speakerId'
-      ).fields,
-    slug: v.optional(v.string()),
-    status: v.optional(statusType),
-    title: v.optional(v.string()),
-    topicIds: v.optional(v.array(v.id('topics'))),
-  },
+  args: createTalkArgs,
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    const { publishedAt: requestedPublishedAt, topicIds, ...talkArgs } = args;
-    const title = talkArgs.title?.trim() ?? '';
-    const slug = slugify(talkArgs.slug?.trim() || title);
-
-    if (
-      slug &&
-      talkArgs.speakerId &&
-      (await talkSlugExistsForSpeaker(ctx, {
-        slug,
-        speakerId: talkArgs.speakerId,
-      }))
-    ) {
-      throwDuplicateSlug(
-        'Talk with this title already exists for this speaker',
-        talkArgs.slug?.trim() ? 'slug' : 'title'
-      );
-    }
-
-    const status = talkArgs.status ?? 'draft';
-    const publishedAt = publishedAtForTalk({
-      requestedPublishedAt,
-      status,
-    });
-
-    if (status === 'published') {
-      await assertTalkPublishable(ctx, {
-        talk: { ...talkArgs, slug, title },
-      });
-    }
-
-    const talkId = await ctx.db.insert('talks', {
-      ...talkArgs,
-      publishedAt,
-      slug,
-      status,
-      title,
-    });
-
-    if (topicIds !== undefined) {
-      await setTalkTopics(ctx, {
-        talkId,
-        topicIds,
-      });
-    }
-
-    // Talks with a media URL draft the transcript, summary, and study in the background.
-    if (hasTalkTranscriptSource(talkArgs.mediaUrl)) {
-      await startTalkGenerationRun(ctx, {
-        mediaUrl: talkArgs.mediaUrl,
-        talkId,
-      });
-    }
-
-    return talkId;
+    return await insertTalkAndStartGeneration(ctx, args);
   },
   returns: v.id('talks'),
 });
