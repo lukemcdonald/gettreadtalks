@@ -5,6 +5,7 @@ import { Link } from '@/components/ui/link';
 import { cn } from '@/utils';
 
 import { GridList } from './grid-list';
+import { SectionIntro } from './section-intro';
 
 interface NavItem {
   href: string;
@@ -46,16 +47,7 @@ export function FeaturedGrid({
     >
       <header className={cn(stickyClass)}>
         <div className="space-y-6">
-          <div className="text-muted-foreground space-y-3">
-            <h2 className="text-xs font-semibold tracking-wide uppercase">
-              {title}
-            </h2>
-            {!!description && (
-              <div className="text-sm leading-relaxed sm:text-base">
-                {description}
-              </div>
-            )}
-          </div>
+          <SectionIntro description={description} title={title} />
 
           {!!quickLinks && quickLinks.length > 0 && (
             <div className="space-y-3">

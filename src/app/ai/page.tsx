@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { PageHeader } from '@/components/page-header';
+import { SectionIntro } from '@/components/section-intro';
 import { Button, Container, Section } from '@/components/ui';
 import { Link } from '@/components/ui/link';
 import { AiSurface } from '@/features/ai/components/ai-surface';
@@ -110,8 +111,11 @@ export default function AiPage() {
         </AiSurface>
 
         <PageRow
-          description="These are a start."
-          lead="Use your own words."
+          description={
+            <>
+              <strong>Use your own words.</strong> These are a start.
+            </>
+          }
           heading="Just ask"
         >
           <div className="grid gap-8 sm:grid-cols-3">
@@ -129,8 +133,11 @@ export default function AiPage() {
         </PageRow>
 
         <PageRow
-          description="Then add it to your app."
-          lead="Copy the address."
+          description={
+            <>
+              <strong>Copy the address.</strong> Then add it to your app.
+            </>
+          }
           heading="Connect once"
           id="connect"
         >
@@ -138,9 +145,12 @@ export default function AiPage() {
         </PageRow>
 
         <PageRow
-          description="Sign in to save."
+          description={
+            <>
+              <strong>Search free.</strong> Sign in to save.
+            </>
+          }
           heading="Your account"
-          lead="Search free."
         >
           <p>
             Searching needs no account. The first time you use your favorites or
@@ -150,8 +160,11 @@ export default function AiPage() {
         </PageRow>
 
         <PageRow
-          description="Every tool your app can use."
-          lead="Curious how it works?"
+          description={
+            <>
+              <strong>Curious how it works?</strong> The tools your app can use.
+            </>
+          }
           heading="Under the hood"
         >
           <dl className="divide-y border-y">
@@ -175,25 +188,19 @@ export default function AiPage() {
 
 interface PageRowProps {
   children: ReactNode;
-  description: string;
+  description: ReactNode;
   heading: string;
   id?: string;
-  lead: string;
 }
 
-function PageRow({ children, description, heading, id, lead }: PageRowProps) {
+function PageRow({ children, description, heading, id }: PageRowProps) {
   return (
     <section
       className="grid scroll-mt-24 gap-4 lg:grid-cols-12 lg:gap-8"
       id={id}
     >
-      <header className="text-muted-foreground space-y-3 lg:col-span-3">
-        <h2 className="text-xs font-semibold tracking-wide uppercase">
-          {heading}
-        </h2>
-        <p className="text-sm leading-relaxed text-pretty sm:text-base">
-          <strong>{lead}</strong> {description}
-        </p>
+      <header className="lg:col-span-3">
+        <SectionIntro description={description} title={heading} />
       </header>
       <div className="min-w-0 lg:col-span-9">{children}</div>
     </section>

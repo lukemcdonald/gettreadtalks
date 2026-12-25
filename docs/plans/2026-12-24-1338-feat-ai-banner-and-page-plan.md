@@ -89,7 +89,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - KTD4. **Reserve the panel height with a minimum height from the spacing scale.** On desktop the tab list sets the height and the panel stretches to it, so the minimum only matters on smaller screens. Stacking all panels would fight the browser's `hidden` rule.
 - KTD5. **Show the tools as a description list with divided rows** (session-settled: user-directed, chosen over a closed section: Luke asked for a clean, stacked list).
 - KTD6. **Keep sample content in one static data file with paths from the existing path helpers.** The samples are marketing copy, so they do not need a database read.
-- KTD7. **The left column of each `/ai` row matches the homepage's section intros** (session-settled: user-directed): a small uppercase label, then a bold lead and one sentence, as in `src/components/featured-grid.tsx`.
+- KTD7. **The left column of each `/ai` row matches the homepage's section intros** (session-settled: user-directed): a small uppercase label, then a bold lead and one sentence. Both use `src/components/section-intro.tsx`, so they cannot drift.
 
 ### Assumptions
 
@@ -132,7 +132,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Goal:** Rebuild `/ai`.
 - **Requirements:** R4, R5, R6, R7, R8, R9 (KTD2, KTD5)
 - **Dependencies:** U1
-- **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/components/ui/code-block.tsx`
+- **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
 - **Approach:**
   1. Dark opening with the `h1`, one sentence, a button that jumps to the setup steps, and a sample conversation.
   2. Prompts to try, in three short groups.
