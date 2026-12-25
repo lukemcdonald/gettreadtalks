@@ -48,7 +48,12 @@ export function SampleTabsList({ className, tabs }: SampleTabsProps) {
 
 export function SampleTabsPanel({ className, tabs }: SampleTabsProps) {
   return (
-    <div className={cn('bg-background/85 rounded-2xl p-4 sm:p-6', className)}>
+    <div
+      className={cn(
+        'bg-background/60 rounded-2xl p-4 backdrop-blur-lg sm:p-6',
+        className
+      )}
+    >
       {tabs.map(({ conversations, value }) => (
         <TabsContent className="space-y-6" key={value} value={value}>
           {conversations.map((conversation) => (
