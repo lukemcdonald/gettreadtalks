@@ -57,9 +57,9 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 **AI page**
 
 - R6. `/ai` has a new title that covers more than talks, short headings, prompts about talks, speakers, topics and series, and the banner's dark look at the top with three clickable sample conversations.
-- R7. A visitor can copy the connector address, shown on one line without `https://` but copied in full, and follow steps for Claude, ChatGPT or Cursor.
+- R7. A visitor can copy what their app needs in step 0, then follow the steps: the connector address (shown without `https://` but copied in full) for Claude and ChatGPT, or the config for Cursor.
 - R8. The sample conversation says that saving something asks for sign-in the first time. There is no separate account section (session-settled: user-directed).
-- R9. Tool names are shown in an open list with a line between rows, and the JSON config sits in the Cursor steps where it is pasted. `create_talk` is not listed, because only admins can use it.
+- R9. Tool names are shown in an open list with a line between rows, and the JSON config is step 0 of the Cursor steps. `create_talk` is not listed, because only admins can use it.
 
 ### Scope Boundaries
 
@@ -137,7 +137,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Approach:**
   1. Dark opening with the `h1` at the banner's title size and one sentence, aligned to the top. Three filled tabs below it (Find a talk, Meet a speaker, Follow a series) each open a two-step sample conversation (session-settled: user-directed, chosen over one fixed conversation). No button, because the setup steps are on the same page (session-settled: user-directed).
   2. Prompts to try, in three groups of divided rows that match the tool list. Clicking a prompt copies it (session-settled: user-directed).
-  3. The address as a copy line in the left column, with tabs for each app and numbered, divided steps beside it (session-settled: user-directed, chosen over a full-width address box).
+  3. Tabs for each app with numbered, divided steps. Step 0 copies what that app needs: the address, or the full config for Cursor (session-settled: user-directed, chosen over a full-width address box and a copy line in the left column).
   4. The tool list.
 - **Test scenarios:** Clicking a prompt copies its text without the quote marks and announces it. The existing `e2e/ai.spec.ts` still finds the `copy-mcp-url` control on the visible address.
 - **Verification:** One `h1`, section titles are `h2`, and the address stays on one line from 320 to 1280 pixels.

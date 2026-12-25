@@ -12,7 +12,7 @@ interface CopyLineProps {
   text: string;
 }
 
-/** A full-width line of text that copies on click. */
+/** A full-width line that copies on click. The children must say so, visibly or not. */
 export function CopyLine({ children, testId, text }: CopyLineProps) {
   const { copied, copy } = useCopy();
   const Icon = copied ? CheckIcon : CopyIcon;
@@ -26,7 +26,6 @@ export function CopyLine({ children, testId, text }: CopyLineProps) {
         type="button"
       >
         <span className="min-w-0 text-pretty wrap-anywhere select-text">
-          <span className="sr-only">Copy </span>
           {children}
         </span>
         <Icon

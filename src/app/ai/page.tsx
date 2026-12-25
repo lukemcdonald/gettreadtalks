@@ -160,7 +160,9 @@ export default function AiPage() {
                   <ul className="divide-y">
                     {prompts.map((prompt) => (
                       <li key={prompt}>
-                        <CopyLine text={prompt}>“{prompt}”</CopyLine>
+                        <CopyLine text={prompt}>
+                          <span className="sr-only">Copy </span>“{prompt}”
+                        </CopyLine>
                       </li>
                     ))}
                   </ul>
@@ -171,16 +173,9 @@ export default function AiPage() {
         </PageRow>
 
         <PageRow
-          aside={
-            <div className="border-y text-sm">
-              <CopyLine testId="copy-mcp-url" text={MCP_URL}>
-                {MCP_URL.replace('https://', '')}
-              </CopyLine>
-            </div>
-          }
           description={
             <>
-              <strong>Copy the address.</strong> Then add it to your app.
+              <strong>Pick your app.</strong> Then follow the steps.
             </>
           }
           heading="Connect once"
@@ -216,18 +211,16 @@ export default function AiPage() {
 }
 
 interface PageRowProps {
-  aside?: ReactNode;
   children: ReactNode;
   description: ReactNode;
   heading: string;
 }
 
-function PageRow({ aside, children, description, heading }: PageRowProps) {
+function PageRow({ children, description, heading }: PageRowProps) {
   return (
     <section className="grid gap-4 lg:grid-cols-12 lg:gap-8">
-      <header className="space-y-4 lg:col-span-3">
+      <header className="lg:col-span-3">
         <SectionIntro description={description} title={heading} />
-        {aside}
       </header>
       <div className="min-w-0 lg:col-span-9">{children}</div>
     </section>
