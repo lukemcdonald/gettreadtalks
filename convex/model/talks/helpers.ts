@@ -32,7 +32,6 @@ export async function loadTalkWithSameMedia(
   args: { excludeId?: Id<'talks'>; mediaId?: string; mediaUrl: string }
 ) {
   const { excludeId, mediaId, mediaUrl } = args;
-  // Two rows are enough to get past the excluded talk.
   const sameLinkTalks = await ctx.db
     .query('talks')
     .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))

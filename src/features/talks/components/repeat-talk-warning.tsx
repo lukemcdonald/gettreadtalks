@@ -26,12 +26,10 @@ export type FetchRepeatTalk = (
 
 const CHECK_DELAY_MS = 500;
 
-export interface RepeatTalkWarningProps {
+interface RepeatTalkWarningProps {
   control: Control<TalkFormData>;
-  /** Leave out to pause the check and hide the warning. */
   fetchRepeatTalk?: FetchRepeatTalk;
   speakers: SpeakerListItem[];
-  /** The talk being edited, which is never its own repeat. */
   talkId?: TalkId;
 }
 
