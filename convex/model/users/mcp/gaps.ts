@@ -42,48 +42,72 @@ const INCOMPLETE_NOTICE =
 
 const STALLED_MESSAGE = `No progress for over ${RUN_LIMIT_MS / 60_000} minutes. The admin can cancel it on the edit page and start it again.`;
 
+type StageKind = TalkGenerationStage['kind'];
+type RunningKind = Extract<StageKind, 'fetching' | 'generating' | 'waiting'>;
+type RestingKind = Exclude<StageKind, RunningKind | 'ready' | 'saved'>;
+
+const SAVED_STEP = { message: null, state: 'saved' } as const satisfies Step;
+
+const RESTING_STATES = {
+  draft: 'needs_review',
+  failed: 'failed',
+  missing: 'missing',
+  off: 'failed',
+  unavailable: 'not_possible',
+} as const satisfies Record<RestingKind, Step['state']>;
+
+function isRunningKind(kind: StageKind): kind is RunningKind {
+  return kind === 'fetching' || kind === 'generating' || kind === 'waiting';
+}
+
+function toRunningStep(args: {
+  hasDied: boolean;
+  isSaved: boolean;
+  message: string | null;
+}): Step {
+  const { hasDied, isSaved, message } = args;
+
+  if (!hasDied) {
+    return { message, state: 'working' };
+  }
+
+  return isSaved ? SAVED_STEP : { message: STALLED_MESSAGE, state: 'stalled' };
+}
+
+function toRestingStep(
+  kind: RestingKind,
+  args: { isQueued: boolean; message: string | null }
+): Step {
+  const { isQueued, message } = args;
+
+  if (isQueued && kind === 'missing') {
+    return { message, state: 'working' };
+  }
+
+  if (isQueued && (kind === 'failed' || kind === 'off')) {
+    return { message: null, state: 'working' };
+  }
+
+  return { message, state: RESTING_STATES[kind] };
+}
+
 function toGapStep(
   stage: TalkGenerationStage,
   args: { hasDied: boolean; isQueued: boolean; isSaved: boolean }
 ): Step {
   const { hasDied, isQueued, isSaved } = args;
+  const { kind } = stage;
   const message = stage.message ?? null;
 
-  switch (stage.kind) {
-    case 'ready':
-    case 'saved': {
-      return { message: null, state: 'saved' };
-    }
-    case 'draft': {
-      return { message, state: 'needs_review' };
-    }
-    case 'fetching':
-    case 'generating':
-    case 'waiting': {
-      if (!hasDied) {
-        return { message, state: 'working' };
-      }
-
-      return isSaved
-        ? { message: null, state: 'saved' }
-        : { message: STALLED_MESSAGE, state: 'stalled' };
-    }
-    case 'unavailable': {
-      return { message, state: 'not_possible' };
-    }
-    case 'failed':
-    case 'off': {
-      return isQueued
-        ? { message: null, state: 'working' }
-        : { message, state: 'failed' };
-    }
-    case 'missing': {
-      return { message, state: isQueued ? 'working' : 'missing' };
-    }
-    default: {
-      return stage.kind satisfies never;
-    }
+  if (kind === 'ready' || kind === 'saved') {
+    return SAVED_STEP;
   }
+
+  if (isRunningKind(kind)) {
+    return toRunningStep({ hasDied, isSaved, message });
+  }
+
+  return toRestingStep(kind, { isQueued, message });
 }
 
 function getSaved(args: {
@@ -121,6 +145,27 @@ function getMissing(args: {
   );
 }
 
+function getRunState(args: {
+  fetch: Doc<'talkTranscriptFetches'> | null;
+  now: number;
+  stages: TalkGenerationStatus;
+  talk: Doc<'talks'>;
+}) {
+  const { fetch, now, stages, talk } = args;
+  const hasDied = hasRunDied({ fetch, now });
+  const isRunLive =
+    !hasDied &&
+    fetch?.generationRunId !== undefined &&
+    fetch.generationRunId === talk.generationRunId;
+
+  return {
+    hasDied,
+    isFetching: isRunLive && fetch.status === 'pending',
+    isMovingOn: !hasDied && isBetweenSteps({ fetch, stages, talk }),
+    isWritingSummary: isRunLive && stages.summary.kind === 'generating',
+  };
+}
+
 function buildGapSteps(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
   now: number;
@@ -128,15 +173,11 @@ function buildGapSteps(args: {
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
 }): Pick<TalkGaps, 'study' | 'summary' | 'transcript'> {
-  const { fetch, now, saved, stages, talk } = args;
-  const hasDied = hasRunDied({ fetch, now });
-  const isRunLive =
-    !hasDied &&
-    fetch?.generationRunId !== undefined &&
-    fetch.generationRunId === talk.generationRunId;
-  const isFetching = isRunLive && fetch?.status === 'pending';
-  const isWritingSummary = isRunLive && stages.summary.kind === 'generating';
-  const isMovingOn = !hasDied && isBetweenSteps({ fetch, stages, talk });
+  const { saved, stages } = args;
+  const { hasDied, isFetching, isMovingOn, isWritingSummary } =
+    getRunState(args);
+  const isNext = (stage: TalkGenerationStage) =>
+    isMovingOn && stage.kind === 'missing';
   const isStudyHidden = stages.study.kind === 'saved' && !saved.study;
 
   return {
@@ -144,15 +185,12 @@ function buildGapSteps(args: {
       ? { message: null, state: 'needs_review' }
       : toGapStep(stages.study, {
           hasDied,
-          isQueued:
-            isFetching ||
-            isWritingSummary ||
-            (isMovingOn && stages.study.kind === 'missing'),
+          isQueued: isFetching || isWritingSummary || isNext(stages.study),
           isSaved: saved.study,
         }),
     summary: toGapStep(stages.summary, {
       hasDied,
-      isQueued: isFetching || (isMovingOn && stages.summary.kind === 'missing'),
+      isQueued: isFetching || isNext(stages.summary),
       isSaved: saved.summary,
     }),
     transcript:
