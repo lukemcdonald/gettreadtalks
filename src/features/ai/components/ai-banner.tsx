@@ -67,7 +67,7 @@ export function AiBanner() {
             ))}
           </TabsList>
         </div>
-        <div className="bg-background/85 min-h-93 rounded-2xl p-4 sm:min-h-68 sm:p-6 lg:col-span-3 lg:row-span-2 lg:min-h-0 lg:self-center">
+        <div className="bg-background/85 min-h-93 rounded-2xl p-4 sm:min-h-68 sm:p-6 lg:col-span-3 lg:row-span-2 lg:self-center xl:min-h-0">
           {TABS.map(({ conversation, value }) => (
             <TabsContent key={value} value={value}>
               <SampleConversation conversation={conversation} />
