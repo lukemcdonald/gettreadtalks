@@ -37,7 +37,7 @@ type Progress = Infer<typeof mcpTalkDraftProgress>['progress'];
 type StepState = Progress['steps']['transcript']['state'];
 
 /** Longer than a Convex action can run, so work still marked as running after this has died. */
-const RUN_LIMIT_MS = 15 * 60 * 1000;
+export const RUN_LIMIT_MS = 15 * 60 * 1000;
 
 const NOTHING_SAVED = 'Nothing was saved.';
 
@@ -54,7 +54,6 @@ const STEP_STATES = {
   waiting: 'needs_admin',
 } as const satisfies Record<TalkGenerationStageKind, StepState>;
 
-/** Finds a talk by its ID or edit link, whatever its status. */
 export async function loadTalkByIdOrEditUrl(
   ctx: QueryCtx,
   args: { talk: string }
@@ -202,7 +201,6 @@ function getProgress(args: {
   return { state: states.has('not_run') ? 'stopped' : 'finished', steps };
 }
 
-/** Whether a talk's work has shown no progress for longer than it can run. */
 export function hasRunDied(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
   now: number;

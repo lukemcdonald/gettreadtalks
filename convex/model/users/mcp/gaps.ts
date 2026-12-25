@@ -23,6 +23,7 @@ import {
   isBetweenSteps,
   loadTalkByIdOrEditUrl,
   loadTalkStages,
+  RUN_LIMIT_MS,
 } from './drafts';
 import { buildMcpTalk } from './helpers';
 
@@ -32,7 +33,6 @@ type Step = TalkGaps['transcript'];
 
 const PAGE_SIZE = 25;
 
-/** Drafts first, since most have no publish date to sort by. */
 const LIST_ORDER = ['draft', 'published'] as const satisfies StatusType[];
 
 /** A placeholder topic. Renaming it on the site changes its slug. */
@@ -41,8 +41,7 @@ const UNCATEGORIZED_TOPIC_SLUG = 'uncategorized';
 const INCOMPLETE_NOTICE =
   'Incomplete: there may be more talks to check. Say so to the user, and call again with cursor set to continueCursor to go on.';
 
-const STALLED_MESSAGE =
-  'No progress for over 15 minutes. The admin can cancel it on the edit page and start it again.';
+const STALLED_MESSAGE = `No progress for over ${RUN_LIMIT_MS / 60_000} minutes. The admin can cancel it on the edit page and start it again.`;
 
 function toStep(
   stage: TalkGenerationStage,
@@ -86,7 +85,6 @@ function toStep(
   }
 }
 
-/** What the site can use now, whatever a run in progress is doing. */
 function getSaved(args: {
   stages: TalkGenerationStatus;
   study: Doc<'talkFeatures'> | null;
@@ -127,10 +125,9 @@ function toSteps(args: {
   isSaved: ReturnType<typeof getSaved>;
   now: number;
   stages: TalkGenerationStatus;
-  study: Doc<'talkFeatures'> | null;
   talk: Doc<'talks'>;
 }): Pick<TalkGaps, 'study' | 'summary' | 'transcript'> {
-  const { fetch, isSaved, now, stages, study, talk } = args;
+  const { fetch, isSaved, now, stages, talk } = args;
   const hasDied = hasRunDied({ fetch, now });
   const isRunLive =
     !hasDied &&
@@ -140,8 +137,7 @@ function toSteps(args: {
   const isWritingSummary = isRunLive && stages.summary.kind === 'generating';
   const isMovingOn = !hasDied && isBetweenSteps({ fetch, stages, talk });
   // The public site hides a legacy study until an admin saves it.
-  const isStudyHidden =
-    stages.study.kind === 'saved' && study?.status === 'draft';
+  const isStudyHidden = stages.study.kind === 'saved' && !isSaved.study;
 
   return {
     study: isStudyHidden
@@ -186,7 +182,7 @@ async function loadTalkGaps(
   const { speakerName, url } = buildMcpTalk({ speaker, talk });
 
   return {
-    ...toSteps({ fetch, isSaved, now, stages, study, talk }),
+    ...toSteps({ fetch, isSaved, now, stages, talk }),
     editUrl: buildTalkEditUrl(talk._id),
     format: talk.format ?? null,
     missing: getMissing({ isSaved, talk, topicSlugs }),
@@ -231,7 +227,6 @@ export async function loadOneTalkGaps(
   return await loadTalkGaps(ctx, { now: args.now, talk });
 }
 
-/** One page of one status. Talks that do not match are dropped, so a page can be short. */
 export async function loadTalkGapsPage(
   ctx: QueryCtx,
   args: {

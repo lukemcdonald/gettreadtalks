@@ -1,4 +1,7 @@
-import { paginationOptsValidator } from 'convex/server';
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from 'convex/server';
 import { v } from 'convex/values';
 
 import { internalQuery } from '../../../_generated/server';
@@ -135,9 +138,5 @@ export const listTalkGapsForMcp = internalQuery({
 
     return await loadTalkGapsPage(ctx, delegated);
   },
-  returns: v.object({
-    continueCursor: v.string(),
-    isDone: v.boolean(),
-    page: v.array(mcpTalkGaps),
-  }),
+  returns: paginationResultValidator(mcpTalkGaps),
 });
