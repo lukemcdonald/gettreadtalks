@@ -1,3 +1,4 @@
+import { FooterAffiliate } from '@/components/site-footer/footer-affiliate';
 import { FooterColumn } from '@/components/site-footer/footer-column';
 import { FooterLink } from '@/components/site-footer/footer-link';
 import { site } from '@/configs/site';
@@ -30,6 +31,8 @@ export function FooterNav() {
         </FooterLink>
         <FooterLink href="https://www.logos.com/">Bible Study Tools</FooterLink>
       </FooterColumn>
+
+      <FooterAffiliate />
     </div>
   );
 }
