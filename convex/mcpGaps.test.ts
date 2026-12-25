@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
 import { insertTalkOnTopic, insertTopic } from './model/topics/test.factory';
+import { listContentGaps } from './model/users/mcp/gaps';
 import { callTool, createApiKey } from './test.mcp';
 import { createConvexTest, signInAs } from './test.setup';
 
@@ -259,12 +260,46 @@ describe('list_content_gaps states', () => {
       },
     },
     {
-      expected: { summary: 'saved' },
+      expected: { study: 'saved', summary: 'saved' },
       missing: [],
-      name: 'a stalled rewrite left the saved summary in place',
+      name: 'a stalled rewrite left the saved summary and study in place',
       seed: {
         fetch: { ...run, checkedAt: Date.now() - 20 * MINUTE_MS },
-        talk: { ...run, draftSummary: 'pending' },
+        talk: { ...run, draftStudy: 'pending', draftSummary: 'pending' },
+      },
+    },
+    {
+      expected: { study: 'missing', summary: 'missing', transcript: 'stalled' },
+      missing: ['transcript', 'summary', 'study'],
+      name: 'a run died while fetching the transcript',
+      seed: {
+        fetch: {
+          ...run,
+          checkedAt: Date.now() - 20 * MINUTE_MS,
+          status: 'pending',
+        },
+        study: undefined,
+        talk: { ...run, hasTranscript: undefined, summary: undefined },
+      },
+    },
+    {
+      expected: { study: 'missing', summary: 'missing' },
+      missing: ['summary', 'study'],
+      name: 'a run died between steps',
+      seed: {
+        fetch: { ...run, checkedAt: Date.now() - 20 * MINUTE_MS },
+        study: undefined,
+        talk: { ...run, summary: undefined },
+      },
+    },
+    {
+      expected: { study: 'missing', summary: 'missing' },
+      missing: ['summary', 'study'],
+      name: 'the latest transcript belongs to another run',
+      seed: {
+        fetch: { generationRunId: 'other' },
+        study: undefined,
+        talk: { ...run, summary: undefined },
       },
     },
   ])('reports $name', async ({ expected, missing, seed }) => {
@@ -470,6 +505,66 @@ describe('list_content_gaps lists', () => {
     expect(getTitles(second)).toEqual(['Published']);
   });
 
+  it('continues through a long list of drafts, then published talks', async () => {
+    const { addTalk, listGaps } = await seedGaps();
+    await addTalk({ talk: { title: 'Published' } });
+
+    for (let index = 0; index < 30; index += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- creation order sets the list order
+      await addTalk({ talk: { status: 'draft', title: `Draft ${index}` } });
+    }
+
+    const first = await listGaps();
+    const second = await listGaps({ cursor: first.continueCursor });
+
+    expect(getTitles(first)).toHaveLength(25);
+    expect(getTitles(second)).toEqual([
+      'Draft 4',
+      'Draft 3',
+      'Draft 2',
+      'Draft 1',
+      'Draft 0',
+      'Published',
+    ]);
+    expect(second.continueCursor).toBeNull();
+  });
+
+  it('reads past complete talks to find one that needs work', async () => {
+    const { addTalk, listGaps } = await seedGaps();
+    await addTalk({ talk: { publishedAt: 1, title: 'Needs work' } });
+
+    for (let index = 0; index < 26; index += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one transaction each
+      await addTalk({
+        ...complete,
+        talk: { ...complete.talk, publishedAt: 2 },
+      });
+    }
+
+    const gaps = await listGaps();
+
+    expect(getTitles(gaps)).toEqual(['Needs work']);
+    expect(gaps.continueCursor).toBeNull();
+  });
+
+  it('says the list is incomplete when it stops before finding any talk', async () => {
+    let reads = 0;
+
+    const gaps = await listContentGaps(() => {
+      reads += 1;
+
+      return Promise.resolve({
+        continueCursor: String(reads),
+        isDone: false,
+        page: [],
+      });
+    }, {});
+
+    expect(gaps.talks).toEqual([]);
+    expect(gaps.continueCursor).toBe(`draft:${reads}`);
+    expect(gaps.notice).toContain('Incomplete');
+  });
+
   it('skips no talk when listed gaps are fixed between pages', async () => {
     const { addTalk, listGaps, t } = await seedGaps();
 
@@ -524,6 +619,21 @@ describe('list_content_gaps for one talk', () => {
     expect(url).toContain('/talks/john-bunyan/grace-abounding');
     expect(await listGaps({ talk: editUrl })).toEqual(byId);
     expect(await listGaps({ talk: `${url}?tab=study` })).toEqual(byId);
+    expect(await listGaps({ talk: ` ${url} ` })).toEqual(byId);
+  });
+
+  it('ignores the list filters', async () => {
+    const { addTalk, listGaps } = await seedGaps();
+    const talk = await addTalk(complete);
+
+    const { talks } = await listGaps({
+      cursor: 'nope',
+      missing: ['summary'],
+      status: 'draft',
+      talk,
+    });
+
+    expect(talks).toMatchObject([{ missing: [], talkId: talk }]);
   });
 
   it('refuses a talk it cannot find', async () => {

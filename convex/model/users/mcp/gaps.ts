@@ -79,8 +79,11 @@ function toStep(
         ? { message: null, state: 'working' }
         : { message, state: 'failed' };
     }
-    default: {
+    case 'missing': {
       return { message, state: isQueued ? 'working' : 'missing' };
+    }
+    default: {
+      return stage.kind satisfies never;
     }
   }
 }
@@ -196,7 +199,7 @@ async function loadTalkGaps(
 
 async function loadTalkByPublicUrl(ctx: QueryCtx, args: { talk: string }) {
   const { speakerSlug, talkSlug } =
-    args.talk.match(/\/talks\/(?<speakerSlug>[^/?#]+)\/(?<talkSlug>[^/?#]+)/u)
+    args.talk.match(/\/talks\/(?<speakerSlug>[^/?#]+)\/(?<talkSlug>[^/?#\s]+)/u)
       ?.groups ?? {};
   const speaker = speakerSlug
     ? await getOneFrom(ctx.db, 'speakers', 'by_slug', speakerSlug)

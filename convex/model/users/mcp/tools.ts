@@ -81,7 +81,7 @@ export const mcpAccountTools = {
       'To check one talk, draft or published, give talk: its talkId, edit link, or gettreadtalks.com link. The other filters are then ignored, and an empty missing list means nothing is missing.',
       'If notice is set, the list is incomplete, even when talks is empty: pass that on, never give a total, and call again with cursor set to continueCursor and the same filters. Talks can change between calls, so match them by talkId.',
       'transcript, summary, and study each have a state: saved; missing (never made); working (being made now); stalled (started, but nothing is happening); needs_review (a draft the admin must save on the edit page); failed; needs_admin (the admin must confirm a cost); or not_possible (this link cannot be transcribed). message gives the reason when there is one. Topics count as missing when the only one is Uncategorized. Scripture counts only for sermons and talks with no format.',
-      'Checking starts no work and costs nothing. To carry on with a draft, use get_draft_talk with its talkId; it calls a needs_review summary done and a not_possible step failed. For a published talk, give the user editUrl.',
+      'Checking starts no work and costs nothing. To carry on with a draft, use get_draft_talk with its talkId; it calls a needs_review step done and a not_possible step failed. For a published talk, give the user editUrl.',
     ].join(' '),
     returns: mcpContentGaps,
     scope: 'content:write',
