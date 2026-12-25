@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "audit:code": "fallow audit && fallow health --score --hotspots --summary",
+    "audit:code": "fallow audit && fallow --health-baseline .fallow-baselines/health.json --baseline-mode identity --summary",
+    "audit:baseline": "fallow health --save-baseline .fallow-baselines/health.json --baseline-mode identity",
     "build": "next build",
     "build:vercel": "bash scripts/vercel-build.sh",
     "check": "ultracite check .",

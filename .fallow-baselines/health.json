@@ -1,0 +1,596 @@
+{
+  "kind": "health",
+  "finding_counts": {
+    "convex/emails.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/lib/sentry.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "convex/lib/sort.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "convex/model/clips/mutations.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/clips/queries.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/collections/mutations.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/speakers/mutations.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/speakers/queries.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talkFeatures/study/generate.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/autoDraft.ts": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "convex/model/talks/mutations.ts": {
+      "crap_critical": {
+        "count": 3
+      },
+      "crap_moderate": {
+        "count": 7
+      }
+    },
+    "convex/model/talks/queries.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_high": {
+        "count": 3
+      }
+    },
+    "convex/model/talks/summaryGenerate.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/transcriptFetch.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/topics/mutations.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/topics/queries.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts": {
+      "crap_critical": {
+        "count": 2
+      },
+      "crap_high": {
+        "count": 3
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/helpers.ts": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "convex/model/users/mcp/mutations.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mutations.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/account/page.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/clips/_components/clips-content.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/speakers/[speakerSlug]/_components/speaker-content-sections.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/speakers/[speakerSlug]/_components/speaker-hero.tsx": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/app/talks/[speakerSlug]/[talkSlug]/_components/talk-content-sections.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/editor-shell/use-unsaved-changes-guard.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/error-boundary.tsx": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "src/components/error-fallback.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/layouts/sidebars-layout.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/media-embed/media-embed.tsx": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/components/media-embed/media/use-media-tracking.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/mcp/components/consent-card-view.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/speakers/components/edit-speaker-form.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/actions/update-talk.ts": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "src/features/talks/components/talk-media-card.tsx": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/study-guide-markdown.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/users/actions/delete-account.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/webmcp/tools.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    }
+  },
+  "identity_finding_counts": {
+    "convex/emails.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/lib/sentry.ts\u0000parseSentryDsn": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/lib/sentry.ts\u0000reportSentryException": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/lib/sort.ts\u0000<arrow>": {
+      "crap_moderate": {
+        "count": 2
+      }
+    },
+    "convex/model/clips/mutations.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/clips/queries.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/collections/mutations.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/speakers/mutations.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/speakers/queries.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talkFeatures/study/generate.ts\u0000generateTalkStudy": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/autoDraft.ts\u0000draftStep": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/autoDraft.ts\u0000handler": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000applyTalkSlugUpdate": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000applyTalkUpdateFollowUps": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000assertTalkPublishable": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000handler": {
+      "crap_critical": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000insertTalkAndStartGeneration": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000isTalkGenerationPending": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000normalizeTalkUpdates": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000saveTalkUpdate": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/mutations.ts\u0000startTalkGenerationRun": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/queries.ts\u0000handler": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/queries.ts\u0000listPublishedTalksForFormat": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/queries.ts\u0000pageTalksFromSource": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/queries.ts\u0000result": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/summaryGenerate.ts\u0000toTalkSummarySource": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/talks/transcriptFetch.ts\u0000toTranscriptFetchResult": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/topics/mutations.ts\u0000handler": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/topics/queries.ts\u0000<arrow>": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000getProgress": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000isBetweenSteps": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000loadDraft": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000loadMcpTalkDraft": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000loadSuggestions": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/drafts.ts\u0000updateTalkDraft": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/helpers.ts\u0000buildMcpTalk": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/helpers.ts\u0000loadTopics": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/helpers.ts\u0000setUserTalkRowBySlugs": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mcp/mutations.ts\u0000handler": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "convex/model/users/mutations.ts\u0000handler": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/account/page.tsx\u0000AccountPage": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/clips/_components/clips-content.tsx\u0000ClipsContent": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/speakers/[speakerSlug]/_components/speaker-content-sections.tsx\u0000SpeakerContentSections": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/app/speakers/[speakerSlug]/_components/speaker-hero.tsx\u0000SpeakerHero": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/app/talks/[speakerSlug]/[talkSlug]/_components/talk-content-sections.tsx\u0000TalkReadingSections": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/editor-shell/use-unsaved-changes-guard.ts\u0000getGuardedHref": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/error-boundary.tsx\u0000getCapturedError": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/error-boundary.tsx\u0000toError": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/error-fallback.tsx\u0000ErrorFallback": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/layouts/sidebars-layout.tsx\u0000SidebarsLayout": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/components/media-embed/media-embed.tsx\u0000MediaEmbed": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/components/media-embed/media/use-media-tracking.ts\u0000handlePause": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/mcp/components/consent-card-view.tsx\u0000ConsentRequest": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/speakers/components/edit-speaker-form.tsx\u0000EditSpeakerForm": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/actions/update-talk.ts\u0000toUpdateTalkInput": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/actions/update-talk.ts\u0000updateTalkAction": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/components/talk-media-card.tsx\u0000TalkMediaIcon": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/talks/study-guide-markdown.ts\u0000wrapLooseText": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/features/users/actions/delete-account.ts\u0000deleteAccount": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/features/webmcp/tools.ts\u0000execute": {
+      "crap_moderate": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": [
+    "src/features/talks/hooks/use-toggle-talk-featured.ts:hidden coupling",
+    "src/app/clips/[clipSlug]/page.tsx:hidden coupling",
+    "src/app/collections/page.tsx:hidden coupling",
+    "src/app/speakers/page.tsx:hidden coupling",
+    "src/app/topics/page.tsx:hidden coupling",
+    "src/features/topics/actions/create-topic.ts:hidden coupling",
+    "src/features/collections/actions/create-collection.ts:hidden coupling",
+    "src/app/talks/[speakerSlug]/[talkSlug]/page.tsx:hidden coupling",
+    "convex/model/talks/transcriptFetch.ts:hidden coupling",
+    "src/features/speakers/actions/update-speaker.ts:hidden coupling",
+    "src/features/talks/components/talk-card.tsx:hidden coupling",
+    "src/app/talks/page.tsx:hidden coupling",
+    "src/features/collections/actions/update-collection.ts:hidden coupling",
+    "src/features/users/components/unfinish-talk-button.tsx:hidden coupling",
+    "src/features/talks/components/feature-talk-button.tsx:hidden coupling",
+    "src/features/talks/actions/update-talk.ts:hidden coupling",
+    "src/app/speakers/[speakerSlug]/page.tsx:hidden coupling",
+    "src/app/topics/[topicSlug]/page.tsx:hidden coupling",
+    "src/app/account/finished/page.tsx:hidden coupling",
+    "src/features/users/components/favorite-talk-button.tsx:hidden coupling",
+    "convex/model/clips/queries.ts:hidden coupling",
+    "src/features/users/components/finish-talk-button.tsx:hidden coupling",
+    "src/app/collections/_components/collections-sidebar.tsx:hidden coupling",
+    "src/features/talks/queries/load-talks-by-topics.ts:hidden coupling",
+    "src/features/users/components/favorite-speaker-button.tsx:hidden coupling",
+    "src/features/topics/components/topic-actions-menu.tsx:hidden coupling",
+    "src/app/clips/page.tsx:hidden coupling",
+    "convex/model/collections/queries.ts:hidden coupling",
+    "src/features/clips/components/clip-card.tsx:hidden coupling",
+    "src/features/users/components/unfavorite-buttons.tsx:hidden coupling",
+    "src/app/topics/_components/topics-sidebar.tsx:hidden coupling",
+    "src/app/talks/_components/talks-sidebar.tsx:hidden coupling",
+    "src/features/talks/utils.test.ts:hidden coupling",
+    "src/components/media-embed/media/use-media-tracking.ts:hidden coupling",
+    "src/features/speakers/components/speaker-actions-menu.tsx:hidden coupling",
+    "src/app/account/favorites/page.tsx:hidden coupling",
+    "src/features/users/components/register-form.tsx:hidden coupling",
+    "src/components/layouts/sidebars-layout.tsx:hidden coupling",
+    "src/components/layouts/sidebar-layout.tsx:hidden coupling",
+    "src/features/talks/queries/load-random-talks-by-speaker.ts:hidden coupling",
+    "src/features/users/components/email-form.tsx:hidden coupling",
+    "src/features/users/components/profile-form.tsx:hidden coupling",
+    "src/features/clips/actions/create-clip.ts:hidden coupling",
+    "src/app/about/page.tsx:hidden coupling",
+    "src/features/clips/actions/update-clip.ts:hidden coupling",
+    "src/features/speakers/actions/create-speaker.ts:hidden coupling",
+    "src/components/skeletons/editorial-profile-hero-skeleton.tsx:hidden coupling",
+    "src/features/speakers/queries/load-featured-speakers.ts:hidden coupling",
+    "src/features/talks/queries/load-featured-talks.ts:hidden coupling",
+    "src/app/collections/[collectionSlug]/page.tsx:hidden coupling",
+    "src/features/speakers/components/speaker-card.tsx:hidden coupling",
+    "src/features/users/hooks/use-toggle-talk-favorited.ts:hidden coupling",
+    "src/features/users/hooks/use-toggle-talk-finished.ts:hidden coupling",
+    "src/features/talks/actions/create-talk.ts:hidden coupling",
+    "src/features/speakers/components/share-speaker-button.tsx:hidden coupling",
+    "src/features/talks/components/share-talk-button.tsx:hidden coupling",
+    "src/features/topics/actions/update-topic.ts:hidden coupling",
+    "src/features/users/components/reset-password-form.tsx:hidden coupling",
+    "convex/model/talks/validators.ts:hidden coupling",
+    "src/app/beliefs/page.tsx:hidden coupling",
+    "src/features/users/components/delete-account-form.tsx:hidden coupling",
+    "src/features/users/hooks/use-toggle-speaker-favorited.ts:hidden coupling",
+    "src/features/users/components/login-form.tsx:hidden coupling",
+    "src/app/speakers/_components/speakers-sidebar.tsx:hidden coupling",
+    "src/features/users/components/forgot-password-form.tsx:hidden coupling",
+    "convex/model/talks/transcript/fetch.test.ts:hidden coupling",
+    "convex/model/talks/autoDraft.test.ts:hidden coupling",
+    "src/app/speakers/[speakerSlug]/_components/speaker-hero-skeleton.tsx:hidden coupling",
+    "src/app/talks/[speakerSlug]/[talkSlug]/_components/talk-json-ld.test.ts:hidden coupling",
+    "convex/model/talks/queries.test.ts:hidden coupling",
+    "convex/model/speakers/queries.test.ts:hidden coupling"
+  ],
+  "file_lines_categories": true
+}

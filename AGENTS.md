@@ -6,7 +6,7 @@ TREAD Talks: a faith-based talks platform (Next.js App Router + Convex). Greenfi
 
 - Package manager: **pnpm**
 - Before marking a task complete: `pnpm style` and `pnpm typecheck`
-- After meaningful TS/JS changes: `pnpm run audit:code`
+- After meaningful TS/JS changes: `pnpm run audit:code` (changed-file audit plus the full fallow pass, gated by the health baseline in `.fallow-baselines/`). Run `pnpm audit:baseline` only after removing existing complexity, never to hide new findings
 - Before opening a PR: `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm exec fallow audit --base origin/main`
 
 ## Never
