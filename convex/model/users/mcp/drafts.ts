@@ -54,11 +54,20 @@ const STEP_STATES = {
   waiting: 'needs_admin',
 } as const satisfies Record<TalkGenerationStageKind, StepState>;
 
-async function loadDraft(ctx: QueryCtx, args: { talk: string }) {
+/** Finds a talk by its ID or edit link, whatever its status. */
+export async function loadTalkByIdOrEditUrl(
+  ctx: QueryCtx,
+  args: { talk: string }
+) {
   const reference = args.talk.trim();
   const id = reference.match(/\/manage\/talks\/(?<id>[^/?#]+)/u)?.groups?.id;
   const talkId = ctx.db.normalizeId('talks', id ?? reference);
-  const talk = talkId ? await ctx.db.get('talks', talkId) : null;
+
+  return talkId ? await ctx.db.get('talks', talkId) : null;
+}
+
+async function loadDraft(ctx: QueryCtx, args: { talk: string }) {
+  const talk = await loadTalkByIdOrEditUrl(ctx, args);
 
   if (!talk) {
     throw new ConvexError(
@@ -137,7 +146,7 @@ function toStep(stage: TalkGenerationStage, args: { hasDied: boolean }) {
  * No step is marked while a run moves from one to the next, and details come
  * last. A transcript fetched on its own has no run, so nothing follows it.
  */
-function isBetweenSteps(args: {
+export function isBetweenSteps(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
@@ -162,8 +171,8 @@ function getProgress(args: {
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
 }): Progress {
-  const { fetch, now, stages } = args;
-  const hasDied = fetch !== null && now - fetch.checkedAt > RUN_LIMIT_MS;
+  const { stages } = args;
+  const hasDied = hasRunDied(args);
   const steps = {
     details: toStep(stages.details, { hasDied }),
     // A waiting study is queued behind the summary, not waiting on the admin.
@@ -193,25 +202,25 @@ function getProgress(args: {
   return { state: states.has('not_run') ? 'stopped' : 'finished', steps };
 }
 
-/** Reads only: checking on a draft never starts work or spends credits. */
-export async function loadTalkDraftProgress(
+/** Whether a talk's work has shown no progress for longer than it can run. */
+export function hasRunDied(args: {
+  fetch: Doc<'talkTranscriptFetches'> | null;
+  now: number;
+}) {
+  const { fetch, now } = args;
+
+  return fetch !== null && now - fetch.checkedAt > RUN_LIMIT_MS;
+}
+
+export async function loadTalkStages(
   ctx: QueryCtx,
-  args: { now: number; talk: string }
+  args: { talk: Doc<'talks'> }
 ) {
-  const talk = await loadDraft(ctx, args);
-  const talkId = talk._id;
-  const [fetch, study, suggestions, details, possibleRepeatTalk] =
-    await Promise.all([
-      loadLatestTalkTranscriptFetch(ctx, { talkId }),
-      loadTalkFeature(ctx, { kind: 'study', talkId }),
-      loadSuggestions(ctx, { talk }),
-      loadMcpTalkDraft(ctx, { talkId }),
-      loadTalkWithSameMedia(ctx, {
-        excludeId: talkId,
-        mediaId: talk.mediaId,
-        mediaUrl: talk.mediaUrl,
-      }),
-    ]);
+  const { talk } = args;
+  const [fetch, study] = await Promise.all([
+    loadLatestTalkTranscriptFetch(ctx, { talkId: talk._id }),
+    loadTalkFeature(ctx, { kind: 'study', talkId: talk._id }),
+  ]);
   const stages = getTalkGenerationStatus({
     detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
@@ -222,6 +231,28 @@ export async function loadTalkDraftProgress(
     study: toTalkFeatureProgress(study),
     summary: talk.summary,
   });
+
+  return { fetch, stages, study };
+}
+
+/** Reads only: checking on a draft never starts work or spends credits. */
+export async function loadTalkDraftProgress(
+  ctx: QueryCtx,
+  args: { now: number; talk: string }
+) {
+  const talk = await loadDraft(ctx, args);
+  const talkId = talk._id;
+  const [{ fetch, stages }, suggestions, details, possibleRepeatTalk] =
+    await Promise.all([
+      loadTalkStages(ctx, { talk }),
+      loadSuggestions(ctx, { talk }),
+      loadMcpTalkDraft(ctx, { talkId }),
+      loadTalkWithSameMedia(ctx, {
+        excludeId: talkId,
+        mediaId: talk.mediaId,
+        mediaUrl: talk.mediaUrl,
+      }),
+    ]);
 
   return {
     possibleRepeatEditUrl: possibleRepeatTalk
