@@ -5,6 +5,7 @@ import { SectionIntro } from '@/components/section-intro';
 import { Container, Section } from '@/components/ui';
 import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
+import { CopyLine } from '@/features/ai/components/copy-line';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
 import {
   seriesSample,
@@ -92,7 +93,7 @@ export default function AiPage() {
       <Container className="space-y-12 lg:space-y-20">
         <AiSurface preload>
           <div className="grid gap-6 lg:grid-cols-5 lg:gap-10">
-            <div className="space-y-3 lg:col-span-2 lg:self-center">
+            <div className="space-y-3 lg:col-span-2">
               <h1 className="text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
                 {PAGE_TITLE}
               </h1>
@@ -110,26 +111,39 @@ export default function AiPage() {
         <PageRow
           description={
             <>
-              <strong>Use your own words.</strong> These are a start.
+              <strong>Use your own words.</strong> Or copy one of these.
             </>
           }
           heading="Just ask"
         >
-          <div className="grid gap-8 sm:grid-cols-3">
+          <dl className="divide-y border-y">
             {PROMPT_GROUPS.map(({ heading, prompts }) => (
-              <div className="space-y-3" key={heading}>
-                <h3 className="font-semibold">{heading}</h3>
-                <ul className="space-y-3">
-                  {prompts.map((prompt) => (
-                    <li key={prompt}>“{prompt}”</li>
-                  ))}
-                </ul>
+              <div className="grid sm:grid-cols-5 sm:gap-4" key={heading}>
+                <dt className="pt-3 font-semibold sm:col-span-2 sm:pb-3">
+                  {heading}
+                </dt>
+                <dd className="sm:col-span-3">
+                  <ul className="divide-y">
+                    {prompts.map((prompt) => (
+                      <li key={prompt}>
+                        <CopyLine text={prompt}>“{prompt}”</CopyLine>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </PageRow>
 
         <PageRow
+          aside={
+            <div className="border-y text-sm">
+              <CopyLine testId="copy-mcp-url" text={MCP_URL}>
+                {MCP_URL.replace('https://', '')}
+              </CopyLine>
+            </div>
+          }
           description={
             <>
               <strong>Copy the address.</strong> Then add it to your app.
@@ -183,16 +197,18 @@ export default function AiPage() {
 }
 
 interface PageRowProps {
+  aside?: ReactNode;
   children: ReactNode;
   description: ReactNode;
   heading: string;
 }
 
-function PageRow({ children, description, heading }: PageRowProps) {
+function PageRow({ aside, children, description, heading }: PageRowProps) {
   return (
     <section className="grid gap-4 lg:grid-cols-12 lg:gap-8">
-      <header className="lg:col-span-3">
+      <header className="space-y-4 lg:col-span-3">
         <SectionIntro description={description} title={heading} />
+        {aside}
       </header>
       <div className="min-w-0 lg:col-span-9">{children}</div>
     </section>

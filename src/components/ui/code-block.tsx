@@ -1,34 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useCopy } from '@/hooks/use-copy';
 
 import { Button } from './primitives/button';
 
 interface CodeBlockProps {
   code: string;
   copyLabel?: string;
-  copyTestId?: string;
 }
 
-export function CodeBlock({
-  code,
-  copyLabel = 'Copy code',
-  copyTestId,
-}: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
+export function CodeBlock({ code, copyLabel = 'Copy code' }: CodeBlockProps) {
+  const { copied, copy } = useCopy();
   const label = copied ? 'Copied' : copyLabel;
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      window.setTimeout(() => {
-        setCopied(false);
-      }, 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <div className="relative">
@@ -38,8 +21,7 @@ export function CodeBlock({
       <Button
         aria-label={label}
         className="absolute top-2 right-2"
-        data-testid={copyTestId}
-        onClick={handleCopy}
+        onClick={() => copy(code)}
         size="xs"
         type="button"
         variant="outline"

@@ -57,7 +57,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 **AI page**
 
 - R6. `/ai` has a new title that covers more than talks, short headings, prompts about talks, speakers, topics and series, and the banner's dark look at the top with a sample conversation.
-- R7. A visitor can copy the connector address, shown in full on a phone, and follow steps for Claude, ChatGPT or Cursor.
+- R7. A visitor can copy the connector address, shown on one line without `https://` but copied in full, and follow steps for Claude, ChatGPT or Cursor.
 - R8. The page says that searching needs no sign-in and that favorites and finished talks ask for it the first time.
 - R9. Tool names are shown in an open list with a line between rows, and the JSON config sits in the Cursor steps where it is pasted. `create_talk` is not listed, because only admins can use it.
 
@@ -133,15 +133,15 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Goal:** Rebuild `/ai`.
 - **Requirements:** R4, R5, R6, R7, R8, R9 (KTD2, KTD5)
 - **Dependencies:** U1
-- **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
+- **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/features/ai/components/copy-line.tsx`, `src/hooks/use-copy.ts`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
 - **Approach:**
-  1. Dark opening with the `h1` at the banner's title size, one sentence, and a two-step sample conversation that fills the height. No button, because the setup steps are on the same page (session-settled: user-directed).
-  2. Prompts to try, in three short groups.
-  3. The address with its copy button, then tabs for each app.
+  1. Dark opening with the `h1` at the banner's title size, one sentence, both aligned to the top as in the banner, and a two-step sample conversation that fills the height. No button, because the setup steps are on the same page (session-settled: user-directed).
+  2. Prompts to try, in three groups of divided rows that match the tool list. Clicking a prompt copies it (session-settled: user-directed).
+  3. The address as a copy line in the left column, with tabs for each app and numbered, divided steps beside it (session-settled: user-directed, chosen over a full-width address box).
   4. Sign-in note.
   5. The tool list.
-- **Test scenarios:** The existing `e2e/ai.spec.ts` still finds the `copy-mcp-url` control on the visible address.
-- **Verification:** One `h1`, section titles are `h2`, and the full address is readable at 390 pixels.
+- **Test scenarios:** Clicking a prompt copies its text without the quote marks and announces it. The existing `e2e/ai.spec.ts` still finds the `copy-mcp-url` control on the visible address.
+- **Verification:** One `h1`, section titles are `h2`, and the address stays on one line from 320 to 1280 pixels.
 
 ---
 
