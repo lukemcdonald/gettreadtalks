@@ -1,22 +1,31 @@
 /// <reference types="vitest/globals" />
 
+import type { FetchRepeatTalk } from './repeat-talk-warning';
 import type { TalkId } from '@/features/talks/types';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { act, describe, expect, it, render, screen, waitFor } from '@/test';
 
 import { CreateTalkForm } from './create-talk-form';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=aaa';
 
-function renderForm() {
+const CREATED = {
+  data: { talkId: 'talks:new' as TalkId },
+  success: true,
+} as const;
+
+function renderForm({
+  created = Promise.resolve(CREATED),
+  fetchRepeatTalk = () => Promise.resolve(null),
+}: {
+  created?: Promise<typeof CREATED>;
+  fetchRepeatTalk?: FetchRepeatTalk;
+} = {}) {
   const calls: unknown[][] = [];
 
-  function createTalkAction(...args: unknown[]) {
+  async function createTalkAction(...args: unknown[]) {
     calls.push(args);
-    return Promise.resolve({
-      data: { talkId: 'talks:new' as TalkId },
-      success: true as const,
-    });
+    return await created;
   }
 
   return {
@@ -24,6 +33,7 @@ function renderForm() {
       <CreateTalkForm
         collections={[]}
         createTalkAction={createTalkAction}
+        fetchRepeatTalk={fetchRepeatTalk}
         speakers={[]}
         topics={[]}
       />,
@@ -55,6 +65,43 @@ describe('CreateTalkForm', () => {
       title: '',
     });
     expect(router.replace).toHaveBeenCalledWith('/manage/talks/talks:new');
+  });
+
+  it('saves during a check and does not report the new talk as a repeat', async () => {
+    const check = Promise.withResolvers<Awaited<ReturnType<FetchRepeatTalk>>>();
+    const created = Promise.withResolvers<typeof CREATED>();
+    let checks = 0;
+    const { calls, click, type } = renderForm({
+      created: created.promise,
+      fetchRepeatTalk: async () => {
+        checks += 1;
+        return await check.promise;
+      },
+    });
+
+    await type(screen.getByLabelText(/Media URL/u), MEDIA_URL);
+    await waitFor(() => {
+      expect(checks).toBe(1);
+    });
+    await click(screen.getByTestId('editor-save'));
+    expect(calls).toHaveLength(1);
+
+    await act(async () => {
+      check.resolve({
+        _id: 'talks:new' as TalkId,
+        slug: '',
+        status: 'draft',
+        title: '',
+      });
+      await check.promise;
+    });
+    expect(screen.queryByTestId('repeat-talk-warning')).toBeNull();
+
+    await act(async () => {
+      created.resolve(CREATED);
+      await created.promise;
+    });
+    expect(await screen.findByText('Talk created')).toBeVisible();
   });
 
   it('requires only the media URL', async () => {

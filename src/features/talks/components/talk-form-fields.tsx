@@ -2,7 +2,9 @@
 
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
+import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
+import type { TalkId } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
 import type { Control, UseFormReturn, UseFormSetValue } from 'react-hook-form';
 
@@ -21,6 +23,7 @@ import {
 import { talkFormats } from '@/convex/model/talks/validators';
 import { CollectionSelectField } from '@/features/collections/components/collection-select-field';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
+import { RepeatTalkWarning } from '@/features/talks/components/repeat-talk-warning';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicField } from '@/features/topics/components/topic-field';
 
@@ -40,10 +43,13 @@ interface TalkCollectionFieldsProps {
 
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
+  /** Leave out while a new talk is being saved, so it is not reported as its own repeat. */
+  fetchRepeatTalk?: FetchRepeatTalk;
   form: UseFormReturn<TalkFormData>;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
   publicPath?: string;
   speakers: SpeakerListItem[];
+  talkId?: TalkId;
   topics: TopicListItem[];
 }
 
@@ -96,10 +102,12 @@ function TalkCollectionFields({
 
 export function TalkFormFields({
   collections,
+  fetchRepeatTalk,
   form,
   onSpeakerCreated,
   publicPath,
   speakers,
+  talkId,
   topics,
 }: TalkFormFieldsProps) {
   const { control, setValue } = form;
@@ -112,6 +120,13 @@ export function TalkFormFields({
         name="mediaUrl"
         placeholder="https://example.com/audio.mp3"
         required
+      />
+
+      <RepeatTalkWarning
+        control={control}
+        fetchRepeatTalk={fetchRepeatTalk}
+        speakers={speakers}
+        talkId={talkId}
       />
 
       <TextField

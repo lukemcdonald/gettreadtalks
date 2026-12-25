@@ -2,6 +2,7 @@
 
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerListItem } from '@/features/speakers/types';
+import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkTranscriptDraft } from '@/features/talks/components/talk-transcript-editor';
 import type {
   TalkEditorLive,
@@ -61,6 +62,7 @@ const FORM_ID = 'talk-editor-form';
 
 export interface TalkEditorProps extends TalkEditorServerActions {
   collections: CollectionListItem[];
+  fetchRepeatTalk: FetchRepeatTalk;
   hasTranscript?: boolean;
   live: TalkEditorLive;
   /** Renders the transcript editor, which loads the saved text when it mounts. */
@@ -76,6 +78,7 @@ export interface TalkEditorProps extends TalkEditorServerActions {
 export function TalkEditor({
   collections,
   destroyTalkAction,
+  fetchRepeatTalk,
   hasTranscript = false,
   live,
   publishTalkAction,
@@ -256,9 +259,11 @@ export function TalkEditor({
               <FormError error={summary.form.formState.errors.root} />
               <TalkFormFields
                 collections={collections}
+                fetchRepeatTalk={fetchRepeatTalk}
                 form={details.form}
                 publicPath={publicPath}
                 speakers={speakers}
+                talkId={talk._id}
                 topics={topics}
               />
               <TalkSummaryFields form={summary.form} />

@@ -158,6 +158,7 @@ function renderEditor({
       <TalkEditor
         {...actions}
         collections={[]}
+        fetchRepeatTalk={() => Promise.resolve(null)}
         live={buildLive(editorTalk)}
         renderTranscriptEditor={(draft) => (
           <TalkTranscriptEditor
