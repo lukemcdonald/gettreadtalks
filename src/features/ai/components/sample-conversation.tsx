@@ -2,15 +2,13 @@ import type { SampleConversation as SampleConversationData } from '@/features/ai
 import type { Route } from 'next';
 
 import { Link } from '@/components/ui/link';
-import { cn } from '@/utils';
 
 interface SampleConversationProps {
   conversation: SampleConversationData;
 }
 
 export function SampleConversation({ conversation }: SampleConversationProps) {
-  const { answer, isOrdered, note, question, results } = conversation;
-  const List = isOrdered ? 'ol' : 'ul';
+  const { answer, question, results } = conversation;
 
   return (
     <div className="flex flex-col gap-4">
@@ -18,13 +16,8 @@ export function SampleConversation({ conversation }: SampleConversationProps) {
         {question}
       </p>
       <p>{answer}</p>
-      <List
-        className={cn(
-          'space-y-3 pl-5',
-          isOrdered ? 'list-decimal' : 'list-disc'
-        )}
-      >
-        {results.map(({ href, speaker, title }) => (
+      <ul className="list-disc space-y-3 pl-5">
+        {results.map(({ detail, href, title }) => (
           <li key={href}>
             <Link
               className="font-medium underline underline-offset-4"
@@ -32,11 +25,10 @@ export function SampleConversation({ conversation }: SampleConversationProps) {
             >
               {title}
             </Link>
-            <span className="text-muted-foreground"> by {speaker}</span>
+            <span className="text-muted-foreground"> {detail}</span>
           </li>
         ))}
-      </List>
-      {!!note && <p className="text-muted-foreground text-sm">{note}</p>}
+      </ul>
     </div>
   );
 }

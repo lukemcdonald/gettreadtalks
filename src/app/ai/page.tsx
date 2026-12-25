@@ -8,30 +8,34 @@ import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
 import {
-  findSample,
-  planSample,
   seriesSample,
+  speakerSample,
+  talkSample,
 } from '@/features/ai/sample-conversations';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
 const MCP_URL = buildAbsoluteUrl('/mcp');
 const PAGE_DESCRIPTION =
-  'Connect TREAD Talks to Claude, ChatGPT or Cursor. Then just ask.';
-const PAGE_TITLE = 'Ask AI for your next talk';
+  'Talks, clips, speakers, topics and series. Connect Claude, ChatGPT or Cursor, then just ask.';
+const PAGE_TITLE = 'Explore the library with AI';
 
 const PROMPT_GROUPS = [
   {
     heading: 'Find',
     prompts: [
       'Find a clip about joy.',
-      'What has John Piper preached on the gospel?',
+      'Plan five days of listening on marriage.',
       'I’m anxious about tomorrow. What should I hear?',
     ],
   },
   {
-    heading: 'Plan',
-    prompts: [planSample.question, seriesSample.question],
+    heading: 'Explore',
+    prompts: [
+      speakerSample.question,
+      seriesSample.question,
+      'What topics can I explore?',
+    ],
   },
   {
     heading: 'Keep track',
@@ -99,7 +103,7 @@ export default function AiPage() {
               </Button>
             </div>
             <div className="bg-background/85 rounded-2xl p-4 sm:p-6 lg:col-span-3">
-              <SampleConversation conversation={findSample} />
+              <SampleConversation conversation={talkSample} />
             </div>
           </div>
         </AiSurface>

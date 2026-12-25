@@ -13,7 +13,7 @@ execution: code
 
 - **Objective:** A visitor can see what asking an AI app about TREAD Talks gets them, and can connect their app without reading developer documentation.
 - **Means:** A dark tabs banner on the homepage and a rebuilt `/ai` page that share one look (KTD1, KTD2).
-- **Authority:** Linear VOLTA-671 and Luke's approval of the tabs mockup, then this plan, then `AGENTS.md`.
+- **Authority:** Linear VOLTA-671, then this plan (which records Luke's later changes to the approved mockup), then `AGENTS.md`.
 - **Execution profile:** One pull request.
 - **Stop conditions:** Stop if the banner needs edits to `src/components/ui/primitives/` or raw color values.
 
@@ -23,7 +23,7 @@ execution: code
 
 ### Summary
 
-The homepage gets a full-width, rounded, dark banner with a sunrise background. Four vertical tabs change a panel that shows a sample question and answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and technical details in a closed section.
+The homepage gets a full-width, rounded, dark banner with a sunrise background. Three vertical tabs (talks, speakers, series) change a panel that shows a sample question and a three-item answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and technical details in a closed section.
 
 ### Problem Frame
 
@@ -34,6 +34,8 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Dark banner with vertical tabs** (session-settled: user-approved, chosen over a simple banner and over prompt cards: visitors see the result before any setup). Governs R1, R2, R3.
 - **Sample answers read as chat text with links** (session-settled: user-directed, chosen over cards with speaker photos: the connector returns text, so cards would overpromise). Governs R4.
 - **Joyful prompts lead** (session-settled: user-directed, chosen over mostly suffering and grief prompts). Governs R5.
+- **Three tabs and a shorter banner** (session-settled: user-directed, chosen over four tabs with up to five links: the content did not earn the height). Governs R2, R3.
+- **The copy covers more than talks** (session-settled: user-directed, chosen over talk-only wording: people can also ask about speakers, topics, clips and series). Governs R2, R6.
 - **Short, punchy titles and copy on `/ai`** (session-settled: user-directed, chosen over the current documentation tone). Governs R6.
 
 ### Requirements
@@ -41,17 +43,17 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 **Homepage banner**
 
 - R1. The banner sits between Featured Talks and Featured Speakers, full container width, rounded, and dark in both site themes, with a background image.
-- R2. Four tabs (Find a talk, Plan your listening, Follow a series, Keep track) each show a sample question and answer in the panel, by click and by keyboard.
-- R3. Switching tabs does not move the content below the banner, and one button leads to `/ai`.
+- R2. Three tabs (Find a talk, Meet a speaker, Follow a series) each show a sample question and a three-item answer in the panel, by click and by keyboard. The banner's title and sentence name more than talks.
+- R3. The banner is as short as its content allows, switching tabs does not move the content below it, and one button leads to `/ai`.
 
 **Shared content**
 
-- R4. Sample answers are plain text with links to real talks, clips and collections on the site.
+- R4. Sample answers are plain text with links to real talks, clips, speakers and collections on the site.
 - R5. Prompts lead with joy. At most one prompt is about anxiety, and none is about suffering or death.
 
 **AI page**
 
-- R6. `/ai` has a new title, short headings, and the banner's dark look at the top with a sample conversation.
+- R6. `/ai` has a new title that covers more than talks, short headings, prompts about talks, speakers, topics and series, and the banner's dark look at the top with a sample conversation.
 - R7. A visitor can copy the connector address, shown in full on a phone, and follow steps for Claude, ChatGPT or Cursor.
 - R8. The page says that searching needs no sign-in and that favorites and finished talks ask for it the first time.
 - R9. Tool names stay available in a closed section, and the JSON config sits in the Cursor steps where it is pasted. `create_talk` is not listed, because only admins can use it.
@@ -81,15 +83,16 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 
 - KTD1. **Scope the site's own dark tokens to the banner with the `dark` class.** `src/assets/theme.css` defines every dark token under `.dark`, so a nested `dark` container is dark in both themes with no raw colors.
 - KTD2. **One shared surface component and one sample conversation component.** Both pages use them, so the look cannot drift. They live in a new `src/features/ai/components`, per the presentational component rule.
-- KTD3. **Use the COSS `Tabs` wrapper in vertical orientation.** It supplies roles and arrow-key focus. The banner passes `activateOnFocus`, because the default waits for Enter or Space. The phone grid is layout only, so Up and Down step through the tabs in order. Styling goes through `className`, and the primitive stays untouched.
-- KTD4. **Reserve the panel height with a minimum height from the spacing scale.** The longest sample has five links, so a minimum height is enough. Stacking all panels would fight the browser's `hidden` rule.
+- KTD3. **Use the COSS `Tabs` wrapper in vertical orientation.** It supplies roles and arrow-key focus. The banner passes `activateOnFocus`, because the default waits for Enter or Space. The phone row is layout only, so Up and Down step through the tabs in order. Styling goes through `className`, and the primitive stays untouched.
+- KTD4. **Reserve the panel height with a minimum height from the spacing scale.** Every sample has three items, so a small minimum height is enough. Stacking all panels would fight the browser's `hidden` rule.
 - KTD5. **Use the native `details` element for technical details.** It needs no JavaScript and keeps the Collapsible primitive excluded.
 - KTD6. **Keep sample content in one static data file with paths from the existing path helpers.** The samples are marketing copy, so they do not need a database read.
 
 ### Assumptions
 
 - The sunrise illustration from the mockup ships as the background until Luke supplies a photo.
-- The page title is "Ask AI for your next talk".
+- The page title and the banner title are both "Explore the library with AI".
+- Favorites and finished talks leave the banner and stay on `/ai`, where the sign-in note sits beside them.
 - The ChatGPT steps say a paid plan is needed and do not name one, because the sources disagree on which.
 
 ### Risks
@@ -117,7 +120,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Requirements:** R1, R2, R3 (KTD3, KTD4)
 - **Dependencies:** U1
 - **Files:** `src/features/ai/components/ai-banner.tsx`, `src/app/page.tsx`
-- **Approach:** Tabs sit in a 2 by 2 grid on phones and a vertical list on desktop, where each also shows one line of description. One button to `/ai` follows the tabs on desktop and the panel on phones.
+- **Approach:** Tabs sit in a row of three on phones and a vertical list on desktop. One button to `/ai` follows the tabs on desktop and the panel on phones.
 - **Test scenarios:** Test expectation: none -- tab behavior belongs to the vendor primitive, and `docs/agents/testing.md` rules out testing the framework.
 - **Verification:** In a browser at 390 and 1280 pixels, every tab changes the panel by click and arrow key, content below stays put, every sample link opens a real page, and the button opens `/ai`.
 
