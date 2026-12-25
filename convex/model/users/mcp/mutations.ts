@@ -1,13 +1,15 @@
 import { ConvexError, v } from 'convex/values';
 
 import { internalMutation } from '../../../_generated/server';
-import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
+import { slugify } from '../../../lib/utils';
 import { buildTalkEditUrl } from '../../talks/helpers';
 import { insertTalkAndStartGeneration } from '../../talks/mutations';
+import { loadTalkDraftProgress, updateTalkDraft } from './drafts';
 import {
-  formatSpeakerName,
+  assertTitleIsFree,
+  loadRepeatTalk,
   loadSpeakerAndTopics,
-  loadTalksForLink,
+  requireAdminForMcp,
   requireTalkDraftRequest,
   requireUserForMcp,
   setUserTalkRowBySlugs,
@@ -15,9 +17,13 @@ import {
 import {
   mcpTalkDraft,
   mcpTalkDraftArgs,
+  mcpTalkDraftProgress,
+  mcpTalkDraftUpdateArgs,
   mcpTalkFavorited,
   mcpTalkFinished,
 } from './validators';
+
+const NOT_CREATED = 'No talk was created.';
 
 const mcpTalkSlugs = {
   speakerSlug: v.string(),
@@ -36,10 +42,7 @@ export const createTalkDraftForMcp = internalMutation({
 
     const { mediaId } = args;
     const mediaUrl = args.mediaUrl.trim();
-    const { possibleRepeatTalk, repeatTalk } = await loadTalksForLink(ctx, {
-      mediaId,
-      mediaUrl,
-    });
+    const repeatTalk = await loadRepeatTalk(ctx, { mediaId, mediaUrl });
 
     if (repeatTalk) {
       throw new ConvexError(
@@ -47,20 +50,18 @@ export const createTalkDraftForMcp = internalMutation({
       );
     }
 
-    const { speaker, topics } = await loadSpeakerAndTopics(ctx, args);
+    const { speaker, topics } = await loadSpeakerAndTopics(ctx, {
+      refusal: NOT_CREATED,
+      speaker: args.speaker,
+      topics: args.topics,
+    });
     const scripture = args.scripture?.trim() || undefined;
     const title = args.title?.trim() || undefined;
-    const slug = slugify(title);
-    const sameTitleTalk =
-      speaker && slug
-        ? await loadTalkBySpeakerAndSlug(ctx, { slug, speakerId: speaker._id })
-        : null;
-
-    if (sameTitleTalk) {
-      throw new ConvexError(
-        `This speaker already has a talk with this title, so no talk was created. Give the user its edit page: ${buildTalkEditUrl(sameTitleTalk._id)}`
-      );
-    }
+    await assertTitleIsFree(ctx, {
+      refusal: NOT_CREATED,
+      slug: slugify(title),
+      speakerId: speaker?._id,
+    });
 
     const talkId = await insertTalkAndStartGeneration(ctx, {
       format: args.format,
@@ -73,23 +74,9 @@ export const createTalkDraftForMcp = internalMutation({
       topicIds: topics.map((topic) => topic._id),
     });
 
-    return {
-      possibleRepeatEditUrl: possibleRepeatTalk
-        ? buildTalkEditUrl(possibleRepeatTalk._id)
-        : null,
-      talk: {
-        editUrl: buildTalkEditUrl(talkId),
-        format: args.format ?? null,
-        mediaUrl,
-        scripture: scripture ?? null,
-        speakerName: speaker ? formatSpeakerName(speaker) : null,
-        status: 'draft' as const,
-        title: title ?? null,
-        topics: topics.map((topic) => topic.slug),
-      },
-    };
+    return await loadTalkDraftProgress(ctx, { now: Date.now(), talk: talkId });
   },
-  returns: mcpTalkDraft,
+  returns: mcpTalkDraftProgress,
 });
 
 /**
@@ -129,4 +116,19 @@ export const setTalkFinishedForMcp = internalMutation({
     return { finished, talk };
   },
   returns: mcpTalkFinished,
+});
+
+/**
+ * Save details an admin approved to a draft talk. Never publishes, and never
+ * replaces a value the call does not name in `replace`.
+ */
+export const updateTalkDraftForMcp = internalMutation({
+  args: { ...mcpTalkDraftUpdateArgs, userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const { userId, ...update } = args;
+    await requireAdminForMcp(ctx, { userId });
+
+    return { talk: await updateTalkDraft(ctx, update) };
+  },
+  returns: mcpTalkDraft,
 });

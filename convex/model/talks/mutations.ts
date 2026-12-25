@@ -231,6 +231,7 @@ async function startTalkGenerationRun(
   const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
+    generationRunId,
     jobId: job?.jobId,
     talkId,
   });
@@ -408,7 +409,7 @@ export const unpublishTalk = mutation({
   returns: v.null(),
 });
 
-/** Turns updateTalk arguments into a patch; null clears the speaker, since an undefined field is dropped. */
+/** Turns update arguments into a patch. Null clears the speaker. An undefined field is dropped, or the patch would erase it. */
 function normalizeTalkUpdates({
   format,
   rest,
@@ -420,7 +421,9 @@ function normalizeTalkUpdates({
   speakerId: Id<'speakers'> | null | undefined;
   status: Doc<'talks'>['status'] | undefined;
 }) {
-  const updates: Partial<Doc<'talks'>> = { ...rest };
+  const updates: Partial<Doc<'talks'>> = Object.fromEntries(
+    Object.entries(rest).filter(([, value]) => value !== undefined)
+  );
   if (speakerId !== undefined) {
     updates.speakerId = speakerId ?? undefined;
   }
@@ -467,77 +470,86 @@ async function applyTalkUpdateFollowUps(
   }
 }
 
+const updateTalkArgs = {
+  collectionId: v.optional(v.id('collections')),
+  collectionOrder: v.optional(v.number()),
+  featured: v.optional(v.boolean()),
+  format: v.optional(v.union(v.null(), talkFormat)),
+  mediaUrl: v.optional(v.string()),
+  publishedAt: v.optional(v.union(v.null(), v.number())),
+  scripture: v.optional(v.string()),
+  slug: v.optional(v.string()),
+  speakerId: v.optional(v.union(v.null(), v.id('speakers'))),
+  status: v.optional(statusType),
+  summary: v.optional(v.string()),
+  talkId: v.id('talks'),
+  title: v.optional(v.string()),
+  topicIds: v.optional(v.array(v.id('topics'))),
+};
+
+/** Changes the given fields and leaves the rest. Callers check for admin access first. */
+export async function saveTalkUpdate(
+  ctx: MutationCtx,
+  args: ObjectType<typeof updateTalkArgs>
+) {
+  const {
+    format,
+    publishedAt: requestedPublishedAt,
+    slug: rawSlug,
+    speakerId,
+    status,
+    summary,
+    talkId,
+    topicIds,
+    ...rest
+  } = args;
+
+  const updates = normalizeTalkUpdates({ format, rest, speakerId, status });
+  const talk = await getOrThrow(ctx, {
+    id: talkId,
+    table: 'talks',
+  });
+
+  if (rawSlug !== undefined || !talk.slug) {
+    await applyTalkSlugUpdate(ctx, {
+      rawSlug: rawSlug ?? talk.slug,
+      speakerId: speakerId === undefined ? talk.speakerId : updates.speakerId,
+      talk,
+      title: updates.title ?? talk.title,
+      updates,
+    });
+  }
+
+  if ((updates.status ?? talk.status) === 'published') {
+    await assertTalkPublishable(ctx, { talk: { ...talk, ...updates } });
+  }
+
+  updates.publishedAt = publishedAtForTalk({
+    currentPublishedAt: talk.publishedAt,
+    requestedPublishedAt,
+    status: updates.status ?? talk.status,
+    wasPublished: talk.status === 'published',
+  });
+  updates.updatedAt = Date.now();
+
+  if (summary !== undefined) {
+    Object.assign(updates, getTalkSummaryPatch(talk, summary));
+  }
+
+  await ctx.db.patch(talkId, updates);
+  await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
+}
+
 /**
  * Update an existing talk.
  */
 export const updateTalk = mutation({
-  args: {
-    collectionId: v.optional(v.id('collections')),
-    collectionOrder: v.optional(v.number()),
-    featured: v.optional(v.boolean()),
-    format: v.optional(v.union(v.null(), talkFormat)),
-    mediaUrl: v.optional(v.string()),
-    publishedAt: v.optional(v.union(v.null(), v.number())),
-    scripture: v.optional(v.string()),
-    slug: v.optional(v.string()),
-    speakerId: v.optional(v.union(v.null(), v.id('speakers'))),
-    status: v.optional(statusType),
-    summary: v.optional(v.string()),
-    talkId: v.id('talks'),
-    title: v.optional(v.string()),
-    topicIds: v.optional(v.array(v.id('topics'))),
-  },
+  args: updateTalkArgs,
   handler: async (ctx, args) => {
-    const {
-      format,
-      publishedAt: requestedPublishedAt,
-      slug: rawSlug,
-      speakerId,
-      status,
-      summary,
-      talkId,
-      topicIds,
-      ...rest
-    } = args;
-
     await requireAdmin(ctx);
+    await saveTalkUpdate(ctx, args);
 
-    const updates = normalizeTalkUpdates({ format, rest, speakerId, status });
-    const talk = await getOrThrow(ctx, {
-      id: talkId,
-      table: 'talks',
-    });
-
-    if (rawSlug !== undefined || !talk.slug) {
-      await applyTalkSlugUpdate(ctx, {
-        rawSlug: rawSlug ?? talk.slug,
-        speakerId: speakerId === undefined ? talk.speakerId : updates.speakerId,
-        talk,
-        title: updates.title ?? talk.title,
-        updates,
-      });
-    }
-
-    if ((updates.status ?? talk.status) === 'published') {
-      await assertTalkPublishable(ctx, { talk: { ...talk, ...updates } });
-    }
-
-    updates.publishedAt = publishedAtForTalk({
-      currentPublishedAt: talk.publishedAt,
-      requestedPublishedAt,
-      status: updates.status ?? talk.status,
-      wasPublished: talk.status === 'published',
-    });
-    updates.updatedAt = Date.now();
-
-    if (summary !== undefined) {
-      Object.assign(updates, getTalkSummaryPatch(talk, summary));
-    }
-
-    await ctx.db.patch(talkId, updates);
-    await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
-
-    return talkId;
+    return args.talkId;
   },
   returns: v.id('talks'),
 });
@@ -852,6 +864,7 @@ export const createTalkTranscriptFetch = mutation({
         (await createTalkGenerationRunId(ctx, { talkId })))
       : undefined;
 
+    await ctx.db.patch(runId, { generationRunId });
     await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
       ...(confirmCost ? { confirm: true, continueDraft } : {}),
       ...(generationRunId ? { generationRunId } : {}),

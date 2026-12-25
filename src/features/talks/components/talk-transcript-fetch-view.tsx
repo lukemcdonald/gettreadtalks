@@ -5,11 +5,11 @@ import type { TalkTranscriptFetch as TranscriptFetch } from '@/features/talks/ty
 import { useState } from 'react';
 
 import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
+import { isTranscriptFetchAwaitingConfirmation } from '@/convex/model/talks/generation/status';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
 import {
   formatTranscriptFetchFailure,
   hasTalkTranscriptSource,
-  isTranscriptFetchAwaitingConfirmation,
 } from '@/features/talks/utils';
 import { formatErrorMessage } from '@/services/errors';
 

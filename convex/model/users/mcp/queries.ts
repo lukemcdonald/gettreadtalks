@@ -8,12 +8,18 @@ import {
   listUserFavoriteTalks,
   listUserFinishedTalks,
 } from '../helpers';
+import { loadTalkDraftProgress } from './drafts';
 import {
   buildMcpTalk,
+  requireAdminForMcp,
   requireTalkDraftRequest,
   requireUserForMcp,
 } from './helpers';
-import { mcpFavorites, mcpFinishedTalks } from './validators';
+import {
+  mcpFavorites,
+  mcpFinishedTalks,
+  mcpTalkDraftProgress,
+} from './validators';
 
 const MCP_LIST_LIMIT = 100;
 
@@ -81,4 +87,21 @@ export const listUserFinishedTalksForMcp = internalQuery({
     };
   },
   returns: mcpFinishedTalks,
+});
+
+/**
+ * A draft talk's progress, saved details, and suggestions for the admin MCP
+ * tools. `now` comes from the caller, since a query should not read the clock.
+ */
+export const getTalkDraftForMcp = internalQuery({
+  args: { now: v.number(), talk: v.string(), userId: v.id('users') },
+  handler: async (ctx, args) => {
+    await requireAdminForMcp(ctx, { userId: args.userId });
+
+    return await loadTalkDraftProgress(ctx, {
+      now: args.now,
+      talk: args.talk,
+    });
+  },
+  returns: mcpTalkDraftProgress,
 });

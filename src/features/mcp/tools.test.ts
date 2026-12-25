@@ -563,6 +563,7 @@ describe('tool list', () => {
       'finish_talk',
       'get_clip',
       'get_collection',
+      'get_draft_talk',
       'get_talk',
       'list_clips',
       'list_collections',
@@ -573,6 +574,7 @@ describe('tool list', () => {
       'search_talks',
       'unfavorite_talk',
       'unfinish_talk',
+      'update_draft_talk',
     ]);
     expect(
       result.tools.find((tool) => tool.name === 'favorite_talk')?.inputSchema
@@ -580,7 +582,7 @@ describe('tool list', () => {
   });
 });
 
-describe('subscriptions', () => {
+describe('protocol support', () => {
   function buildRequest(method: string, params: Record<string, unknown> = {}) {
     return new Request('https://www.gettreadtalks.com/mcp', {
       body: JSON.stringify({
@@ -612,6 +614,20 @@ describe('subscriptions', () => {
 
     await expect(response.json()).resolves.toMatchObject({
       result: { capabilities: { tools: { listChanged: false } } },
+    });
+  });
+
+  it('tells clients that it can report back on tasks', async () => {
+    const handler = createTreadMcpHandler(createCatalog());
+
+    const response = await handler(buildRequest('server/discover'));
+
+    await expect(response.json()).resolves.toMatchObject({
+      result: {
+        capabilities: {
+          extensions: { 'io.modelcontextprotocol/tasks': {} },
+        },
+      },
     });
   });
 

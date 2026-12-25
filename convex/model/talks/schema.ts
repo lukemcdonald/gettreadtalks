@@ -62,6 +62,8 @@ export const talkTranscriptFetchFields = {
   continueDraft: v.optional(v.boolean()),
   cost: v.optional(talkTranscriptFetchCost),
   errorCode: v.optional(talkTranscriptFetchErrorCode),
+  /** The generation run that drafts from this transcript. Unset when nothing follows the fetch. */
+  generationRunId: v.optional(v.string()),
   /** Set while the transcripts service is still generating; the run resumes this job. */
   jobId: v.optional(v.string()),
   message: v.optional(v.string()),

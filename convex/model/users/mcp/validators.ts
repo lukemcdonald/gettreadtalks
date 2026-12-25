@@ -1,3 +1,4 @@
+import { literals } from 'convex-helpers/validators';
 import { v } from 'convex/values';
 
 import { talkFormat } from '../../talks/validators';
@@ -31,19 +32,59 @@ export const mcpTalkDraftArgs = {
   topics: v.optional(v.array(v.string())),
 };
 
-export const mcpTalkDraft = v.object({
-  possibleRepeatEditUrl: v.nullable(v.string()),
-  talk: v.object({
-    editUrl: v.string(),
-    format: v.nullable(talkFormat),
-    mediaUrl: v.string(),
-    scripture: v.nullable(v.string()),
-    speakerName: v.nullable(v.string()),
-    status: v.literal('draft'),
-    title: v.nullable(v.string()),
-    topics: v.array(v.string()),
-  }),
+const mcpTalkDraftDetails = v.object({
+  createdAt: v.string(),
+  editUrl: v.string(),
+  format: v.nullable(talkFormat),
+  mediaUrl: v.string(),
+  scripture: v.nullable(v.string()),
+  speakerName: v.nullable(v.string()),
+  status: v.literal('draft'),
+  talkId: v.id('talks'),
+  title: v.nullable(v.string()),
+  topics: v.array(v.string()),
 });
+
+export const mcpTalkDraft = v.object({ talk: mcpTalkDraftDetails });
+
+const mcpTalkDraftStep = v.object({
+  message: v.nullable(v.string()),
+  state: literals('done', 'failed', 'needs_admin', 'not_run', 'working'),
+});
+
+export const mcpTalkDraftProgress = v.object({
+  possibleRepeatEditUrl: v.nullable(v.string()),
+  progress: v.object({
+    state: literals('failed', 'finished', 'needs_admin', 'stopped', 'working'),
+    steps: v.object({
+      details: mcpTalkDraftStep,
+      study: mcpTalkDraftStep,
+      summary: mcpTalkDraftStep,
+      transcript: mcpTalkDraftStep,
+    }),
+  }),
+  suggestions: v.nullable(
+    v.object({
+      format: v.nullable(talkFormat),
+      scripture: v.nullable(v.string()),
+      speakerName: v.nullable(v.string()),
+      speakerSlug: v.nullable(v.string()),
+      title: v.nullable(v.string()),
+      topics: v.array(v.string()),
+    })
+  ),
+  talk: mcpTalkDraftDetails,
+});
+
+const { mediaUrl: _mediaUrl, ...mcpTalkDetailArgs } = mcpTalkDraftArgs;
+
+export const mcpTalkDraftUpdateArgs = {
+  ...mcpTalkDetailArgs,
+  replace: v.optional(
+    v.array(literals('format', 'scripture', 'speaker', 'title', 'topics'))
+  ),
+  talk: v.string(),
+};
 
 export const mcpTalkFavorited = v.object({
   favorited: v.boolean(),

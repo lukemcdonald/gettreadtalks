@@ -6,19 +6,10 @@ import { ConvexError, v } from 'convex/values';
 
 import { internal } from '../../../_generated/api';
 import { action } from '../../../_generated/server';
-import {
-  NO_TRANSCRIPT_SOURCE_MESSAGE,
-  TALK_SUMMARY_MODEL,
-} from '../../talks/summary/prompt';
+import { STUDY_GENERATE_MESSAGES } from '../../talks/generation/messages';
+import { TALK_SUMMARY_MODEL } from '../../talks/summary/prompt';
 import { loadTranscriptForGenerate } from '../../talks/transcriptFetch';
 import { buildTalkStudyPrompt, TALK_STUDY_SYSTEM_PROMPT } from './prompt';
-
-export const STUDY_GENERATE_MESSAGES = {
-  ALREADY_REVIEWED: 'This study has already been reviewed.',
-  NO_TRANSCRIPT_SOURCE: NO_TRANSCRIPT_SOURCE_MESSAGE,
-  TOKEN_MISSING: 'Study service is not configured.',
-  UPSTREAM_ERROR: 'Study service returned an error.',
-} as const;
 
 const talkStudyGenerateErrorCode = v.union(
   v.literal('ALREADY_REVIEWED'),

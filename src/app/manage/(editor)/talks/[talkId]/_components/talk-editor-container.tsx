@@ -14,14 +14,19 @@ import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-t
 import { useMutation } from '@/hooks';
 
 export function TalkEditorContainer({
-  talk,
+  talk: loadedTalk,
   ...delegated
 }: Omit<
   TalkEditorProps,
   'live' | 'renderTranscriptEditor' | 'transcriptFetchControls'
 >) {
-  const talkId = talk._id;
+  const talkId = loadedTalk._id;
   const liveTalk = useQuery(api.talks.getTalk, { id: talkId });
+  const liveTopics = useQuery(api.talks.listTalkTopics, { talkId });
+  const talk =
+    liveTalk && liveTopics
+      ? { ...liveTalk, topicIds: liveTopics.map((topic) => topic._id) }
+      : loadedTalk;
   const transcript = useQuery(api.talks.getTalkTranscript, { talkId });
   const study = useQuery(api.talkFeatures.getTalkFeature, {
     kind: 'study',

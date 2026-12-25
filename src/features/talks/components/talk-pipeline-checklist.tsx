@@ -5,8 +5,8 @@ import type {
   TalkGenerationStage,
   TalkGenerationStageKind,
   TalkGenerationStatus,
-  TalkNextStep,
-} from '@/features/talks/components/talk-generate-status';
+} from '@/convex/model/talks/generation/status';
+import type { TalkNextStep } from '@/features/talks/components/talk-generate-status';
 import type { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
 import type { EditTalkTab } from '@/features/talks/utils';
 import type { FunctionReturnType } from 'convex/server';
@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui';
 import {
   TALK_GENERATION_STAGE_LABEL,
-  getTalkGenerationStatus,
+  getTalkGenerationStatusForViewer,
   getTalkNextStep,
 } from '@/features/talks/components/talk-generate-status';
 import { formatErrorMessage } from '@/services/errors';
@@ -120,7 +120,7 @@ export function getTalkPipeline({
   }
 
   const hasTranscript = Boolean(transcript);
-  const stages = getTalkGenerationStatus({
+  const stages = getTalkGenerationStatusForViewer({
     detailSuggestions: talk.detailSuggestions,
     draftStudy: talk.draftStudy,
     draftSummary: talk.draftSummary,

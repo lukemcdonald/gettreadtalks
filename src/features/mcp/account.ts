@@ -1,5 +1,12 @@
 import { mcpAccountTools } from '@/convex/model/users/mcp/tools';
 
+import {
+  answerTaskRequest,
+  canAnswerWithTask,
+  parseTaskRequest,
+  toCreatedTask,
+} from './tasks';
+
 /** What the Convex MCP component reads, except Origin: it refuses browser origins it does not know. */
 const FORWARDED_HEADERS = [
   'Accept',
@@ -75,8 +82,8 @@ async function forwardToConvex(request: Request) {
 }
 
 /**
- * Sends account tool calls to Convex, signed in or not, so its sign-in and
- * permission challenges reach the client as is. The catalog answers the rest.
+ * Sends account tool calls and task requests to Convex, signed in or not, so its
+ * sign-in and permission challenges reach the client. The catalog answers the rest.
  */
 export function createAccountForwarder(
   handleCatalog: (request: Request) => Promise<Response>
@@ -96,8 +103,21 @@ export function createAccountForwarder(
         .json()
         .catch(() => null);
 
+      const taskRequest = parseTaskRequest(body);
+
+      if (taskRequest) {
+        return await answerTaskRequest(request, {
+          callDraftTool: forwardToConvex,
+          taskRequest,
+        });
+      }
+
       if ([body].flat().some(isAccountToolCall)) {
-        return await forwardToConvex(request);
+        const response = await forwardToConvex(request);
+
+        return canAnswerWithTask(body)
+          ? await toCreatedTask(response)
+          : response;
       }
     }
 

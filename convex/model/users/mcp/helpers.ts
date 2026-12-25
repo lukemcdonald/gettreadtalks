@@ -10,6 +10,7 @@ import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
+import { buildTalkEditUrl } from '../../talks/helpers';
 
 // Speaker search lists first-name matches first, so read past them to reach last names.
 const MAX_SPEAKER_SUGGESTIONS = 25;
@@ -117,7 +118,7 @@ async function loadTopics(ctx: QueryCtx, args: { names: string[] }) {
 
 export async function loadSpeakerAndTopics(
   ctx: QueryCtx,
-  args: { speaker?: string; topics?: string[] }
+  args: { refusal: string; speaker?: string; topics?: string[] }
 ) {
   const [speakerResult, topicsResult] = await Promise.all([
     loadSpeaker(ctx, { name: args.speaker }),
@@ -128,10 +129,37 @@ export async function loadSpeakerAndTopics(
   );
 
   if (problems.length > 0) {
-    throw new ConvexError(`No talk was created. ${problems.join(' ')}`);
+    throw new ConvexError(`${args.refusal} ${problems.join(' ')}`);
   }
 
   return { speaker: speakerResult.speaker, topics: topicsResult.topics };
+}
+
+/** Refuses a title the speaker already has, since both talks would share one address. */
+export async function assertTitleIsFree(
+  ctx: QueryCtx,
+  args: {
+    refusal: string;
+    slug: string;
+    speakerId?: Id<'speakers'>;
+    talkId?: Id<'talks'>;
+  }
+) {
+  const { refusal, slug, speakerId, talkId } = args;
+  const sameTitleTalk =
+    speakerId && slug
+      ? await loadTalkBySpeakerAndSlug(ctx, {
+          excludeId: talkId,
+          slug,
+          speakerId,
+        })
+      : null;
+
+  if (sameTitleTalk) {
+    throw new ConvexError(
+      `${refusal} This speaker already has a talk with this title. Give the user its edit page: ${buildTalkEditUrl(sameTitleTalk._id)}`
+    );
+  }
 }
 
 /**
@@ -216,7 +244,7 @@ export async function requireAdminForMcp(
 
   if (!isAdmin(user)) {
     throw new ConvexError(
-      'Only TREAD Talks admins can create talks. Do not retry.'
+      'Only TREAD Talks admins can create, read, or edit draft talks. Do not retry.'
     );
   }
 
@@ -224,10 +252,10 @@ export async function requireAdminForMcp(
 }
 
 /**
- * The talk that already has a link's video, and a talk that only might. An ID
- * that is itself a web address names a page, which can hold several videos.
+ * The talk that already has a link's video. An ID that is itself a web address
+ * names a page, which can hold several videos, so it only counts as a possible repeat.
  */
-export async function loadTalksForLink(
+export async function loadRepeatTalk(
   ctx: QueryCtx,
   args: { mediaId?: string; mediaUrl: string }
 ) {
@@ -237,18 +265,33 @@ export async function loadTalksForLink(
     .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
     .first();
 
-  if (sameLinkTalk || !mediaId) {
-    return { possibleRepeatTalk: null, repeatTalk: sameLinkTalk };
+  if (sameLinkTalk || !mediaId || hasTalkTranscriptSource(mediaId)) {
+    return sameLinkTalk;
   }
 
-  const sameIdTalk = await ctx.db
+  return await ctx.db
     .query('talks')
     .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
     .first();
+}
 
-  return hasTalkTranscriptSource(mediaId)
-    ? { possibleRepeatTalk: sameIdTalk, repeatTalk: null }
-    : { possibleRepeatTalk: null, repeatTalk: sameIdTalk };
+/** Another talk that shares a saved talk's media ID, so it may be the same video. */
+export async function loadPossibleRepeatTalk(
+  ctx: QueryCtx,
+  args: { talk: Doc<'talks'> }
+) {
+  const { _id: talkId, mediaId } = args.talk;
+
+  if (!mediaId) {
+    return null;
+  }
+
+  const talks = await ctx.db
+    .query('talks')
+    .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
+    .take(2);
+
+  return talks.find((talk) => talk._id !== talkId) ?? null;
 }
 
 /** What a draft request must pass before anything is looked up or created. */

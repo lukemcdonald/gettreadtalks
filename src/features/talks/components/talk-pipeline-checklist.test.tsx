@@ -1,14 +1,16 @@
 import { describe, expect, it, render, screen, vi, within } from '@/test';
 
-import { getTalkGenerationStatus } from './talk-generate-status';
+import { getTalkGenerationStatusForViewer } from './talk-generate-status';
 import { TalkPipelineChecklist } from './talk-pipeline-checklist';
 
 const onShowTab = vi.fn();
 
 function renderChecklist(
-  overrides: Partial<Parameters<typeof getTalkGenerationStatus>[0]> = {}
+  overrides: Partial<
+    Parameters<typeof getTalkGenerationStatusForViewer>[0]
+  > = {}
 ) {
-  const stages = getTalkGenerationStatus({
+  const stages = getTalkGenerationStatusForViewer({
     fetch: { status: 'success' },
     hasTranscript: true,
     mediaUrl: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',

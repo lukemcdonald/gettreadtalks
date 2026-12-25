@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { api, components, internal } from './_generated/api';
+import { api, components } from './_generated/api';
 import { mcp } from './mcp';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
-import { insertTopic } from './model/topics/test.factory';
+import { callTool, createApiKey, insertSpeakerAndTopics } from './test.mcp';
 import { serveMediaIdApi } from './test.msw';
 import {
   createConvexTest,
@@ -24,44 +24,10 @@ async function seedTalk(t: ConvexTest) {
   });
 }
 
-async function createApiKey(
-  t: ConvexTest,
-  args: { scopes?: string[]; userId: string }
-) {
-  const { apiKey } = await t.action(internal.mcp.createApiKeyForUser, args);
-  return apiKey;
-}
-
-async function callTool(
-  t: ConvexTest,
-  args: { apiKey?: string; name: string; toolArgs?: Record<string, unknown> }
-) {
-  const response = await t.fetch('/mcp', {
-    body: JSON.stringify({
-      id: 1,
-      jsonrpc: '2.0',
-      method: 'tools/call',
-      params: { arguments: args.toolArgs ?? {}, name: args.name },
-    }),
-    headers: {
-      ...(args.apiKey ? { Authorization: `Bearer ${args.apiKey}` } : {}),
-      'Content-Type': 'application/json',
-      'MCP-Protocol-Version': '2025-06-18',
-    },
-    method: 'POST',
-  });
-  const text = await response.text();
-
-  return {
-    body: text ? JSON.parse(text) : null,
-    headers: response.headers,
-    status: response.status,
-  };
-}
-
 describe('user MCP server', () => {
-  it('passes the component lint', () => {
-    expect(mcp.lint()).toEqual([]);
+  it('passes the component lint apart from the shared draft permission', () => {
+    // Reading a draft shares the draft permission, so an admin approves it once.
+    expect(mcp.lint()).toEqual([expect.stringContaining('"get_draft_talk"')]);
   });
 
   it('resolves the signed-in Convex Auth user on the consent functions', async () => {
@@ -405,22 +371,12 @@ describe('create_talk', () => {
       email: 'luke@example.test',
       role,
     });
-    const seeded = await t.run(async (ctx) => ({
-      hopeId: await insertTopic(ctx, { slug: 'hope', title: 'Hope' }),
-      promisesId: await insertTopic(ctx, {
-        slug: 'promises',
-        title: 'Promises of God',
-      }),
-      speakerId: await insertSpeaker(ctx, {
-        firstName: 'Philip Anthony',
-        lastName: 'Mitchell',
-        slug: 'philip-anthony-mitchell',
-      }),
-    }));
+    const seeded = await t.run(insertSpeakerAndTopics);
     const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
 
     return {
       ...seeded,
+      apiKey,
       createTalk: async (toolArgs: Record<string, unknown>) => {
         const { body } = await callTool(t, {
           apiKey,
@@ -453,7 +409,9 @@ describe('create_talk', () => {
       status: 'draft',
       title: 'God With Us',
     });
+    expect(result.structuredContent.progress.state).toBe('working');
     expect(result.structuredContent.talk).toEqual({
+      createdAt: new Date(draft?._creationTime ?? 0).toISOString(),
       editUrl: expect.stringMatching(
         new RegExp(`^https://.+/manage/talks/${draft?._id}$`, 'u')
       ),
@@ -462,6 +420,7 @@ describe('create_talk', () => {
       scripture: 'Matthew 1:18–25',
       speakerName: 'Philip Anthony Mitchell',
       status: 'draft',
+      talkId: draft?._id,
       title: 'God With Us',
       topics: ['hope', 'promises'],
     });
@@ -550,7 +509,7 @@ describe('create_talk', () => {
   it('creates a draft with a warning when the shared ID is only a web address', async () => {
     const page = 'https://church.example/watch';
     serveMediaIdApi({ [`${page}#1`]: page, [`${page}#2`]: page });
-    const { createTalk, loadTalks } = await seedCreateTalk();
+    const { apiKey, createTalk, loadTalks, t } = await seedCreateTalk();
 
     const first = await createTalk({ mediaUrl: `${page}#1` });
     const second = await createTalk({ mediaUrl: `${page}#2` });
@@ -560,6 +519,14 @@ describe('create_talk', () => {
       first.structuredContent.talk.editUrl
     );
 
+    const later = await callTool(t, {
+      apiKey,
+      name: 'get_draft_talk',
+      toolArgs: { talk: second.structuredContent.talk.talkId },
+    });
+    expect(later.body.result.structuredContent.possibleRepeatEditUrl).toBe(
+      first.structuredContent.talk.editUrl
+    );
     expect(await loadTalks()).toHaveLength(2);
   });
 

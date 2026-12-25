@@ -12,22 +12,15 @@ import {
   hasReviewedTalkFeature,
   loadTalkFeature,
 } from '../talkFeatures/helpers';
+import { SUMMARY_GENERATE_MESSAGES } from './generation/messages';
 import {
   buildTalkSummaryPrompt,
-  NO_TRANSCRIPT_SOURCE_MESSAGE,
   TALK_SUMMARY_MODEL,
   TALK_SUMMARY_SYSTEM_PROMPT,
   talkSummaryOutputSchema,
 } from './summary/prompt';
 import { loadTranscriptForGenerate } from './transcriptFetch';
 import { TALK_DRAFT_PENDING } from './validators';
-
-export const SUMMARY_GENERATE_MESSAGES = {
-  ALREADY_REVIEWED: 'This summary has already been edited.',
-  NO_TRANSCRIPT_SOURCE: NO_TRANSCRIPT_SOURCE_MESSAGE,
-  TOKEN_MISSING: 'Summary service is not configured.',
-  UPSTREAM_ERROR: 'Summary service returned an error.',
-} as const;
 
 const talkSummaryGenerateErrorCode = v.union(
   v.literal('ALREADY_REVIEWED'),
