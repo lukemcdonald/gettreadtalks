@@ -136,7 +136,7 @@ export default function AiPage() {
               <SampleTabsList tabs={SAMPLE_TABS} />
             </div>
             <SampleTabsPanel
-              className="min-h-196 sm:min-h-138 lg:col-span-3 xl:min-h-124"
+              className="min-h-196 sm:min-h-138 lg:col-span-3 lg:min-h-156 xl:min-h-134"
               tabs={SAMPLE_TABS}
             />
           </Tabs>

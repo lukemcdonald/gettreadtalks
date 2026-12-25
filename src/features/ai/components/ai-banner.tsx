@@ -60,7 +60,7 @@ export function AiBanner() {
         </div>
         <SampleTabsList className="lg:col-span-2" tabs={TABS} />
         <SampleTabsPanel
-          className="min-h-110 sm:min-h-68 lg:col-span-3"
+          className="min-h-110 sm:min-h-68 lg:col-span-3 lg:min-h-80"
           tabs={TABS}
         />
         <Link

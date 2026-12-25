@@ -21,7 +21,6 @@ export function AiSurface({ children, preload }: AiSurfaceProps) {
           src="/images/ai-light.webp"
         />
         <div className="bg-primary/80 absolute inset-0 mix-blend-multiply" />
-        <div className="to-background/60 absolute inset-0 hidden bg-linear-to-b from-transparent lg:block" />
         <div className="to-background lg:from-background absolute inset-0 bg-linear-to-b from-transparent lg:bg-linear-to-r lg:to-transparent" />
       </div>
       {children}
