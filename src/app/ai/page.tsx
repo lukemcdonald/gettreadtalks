@@ -9,7 +9,6 @@ import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
 import {
-  planSample,
   seriesSample,
   speakerSample,
   talkSample,
@@ -27,7 +26,7 @@ const PROMPT_GROUPS = [
     heading: 'Find',
     prompts: [
       'Find a clip about joy.',
-      planSample.question,
+      'Plan five days of listening on marriage.',
       'I’m anxious about tomorrow. What should I hear?',
     ],
   },

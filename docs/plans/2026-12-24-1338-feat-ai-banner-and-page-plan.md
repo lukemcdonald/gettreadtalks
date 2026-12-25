@@ -23,7 +23,7 @@ execution: code
 
 ### Summary
 
-The homepage gets a full-width, rounded, dark banner with a sunrise background. Five vertical tabs change a panel that shows a sample question and a short answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and an open list of tools.
+The homepage gets a full-width, rounded, dark banner with a sunrise background. Four vertical tabs change a panel that shows a sample question and a short answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and an open list of tools.
 
 ### Problem Frame
 
@@ -34,7 +34,8 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Dark banner with vertical tabs** (session-settled: user-approved, chosen over a simple banner and over prompt cards: visitors see the result before any setup). Governs R1, R2, R3.
 - **Sample answers read as chat text with links** (session-settled: user-directed, chosen over cards with speaker photos: the connector returns text, so cards would overpromise). Governs R4.
 - **Joyful prompts lead** (session-settled: user-directed, chosen over mostly suffering and grief prompts). Governs R5.
-- **Five filled tabs, each with a one-line description** (session-settled: user-directed, chosen over three plain text tabs: Luke preferred the filled style with its original options and asked to add speakers). Governs R2.
+- **Four filled tabs, each with a one-line description** (session-settled: user-directed, chosen over three plain text tabs, then over five filled tabs with Plan your listening). Governs R2.
+- **The banner closes the homepage, below Featured Speakers** (session-settled: user-directed, chosen over between the two featured sections). Governs R1.
 - **A shorter banner** (session-settled: user-directed: the content did not earn the height). Governs R3.
 - **A text link into setup** (session-settled: user-directed, chosen over a red button: the button drew too much attention). Governs R3.
 - **The copy covers more than talks** (session-settled: user-directed, chosen over talk-only wording: people can also ask about speakers, topics, clips and series). Governs R2, R6.
@@ -44,8 +45,8 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 
 **Homepage banner**
 
-- R1. The banner sits between Featured Talks and Featured Speakers, full container width, rounded, and dark in both site themes, with a background image.
-- R2. Five filled tabs (Find a talk, Meet a speaker, Plan your listening, Follow a series, Keep track) each show a sample question and a short answer in the panel, by click and by keyboard. On desktop each tab also shows one line of description. The banner's title and sentence name more than talks.
+- R1. The banner sits below Featured Speakers, full container width, rounded, and dark in both site themes, with a background image.
+- R2. Four filled tabs (Find a talk, Meet a speaker, Follow a series, Keep track) each show a sample question and a short answer in the panel, by click and by keyboard. On desktop each tab also shows one line of description. The banner's title and sentence name more than talks.
 - R3. The banner is as short as its content allows, switching tabs does not move the content below it, and one quiet text link leads to `/ai`.
 
 **Shared content**
@@ -123,7 +124,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Requirements:** R1, R2, R3 (KTD3, KTD4)
 - **Dependencies:** U1
 - **Files:** `src/features/ai/components/ai-banner.tsx`, `src/app/page.tsx`
-- **Approach:** On desktop the title and the `/ai` link share the top row, with the tab list and the panel at equal height below, so five tabs do not add a second stack of height. On phones the tabs wrap as short labels, and the link follows the panel.
+- **Approach:** On desktop the title and the `/ai` link share the top row, with the tab list and the panel at equal height below, so the tabs do not add a second stack of height. On phones the tabs wrap as short labels, and the link follows the panel.
 - **Test scenarios:** Test expectation: none -- tab behavior belongs to the vendor primitive, and `docs/agents/testing.md` rules out testing the framework.
 - **Verification:** In a browser at 390 and 1280 pixels, every tab changes the panel by click and arrow key, content below stays put, every sample link opens a real page, and the link opens `/ai`.
 

@@ -81,12 +81,6 @@ export default async function HomePage() {
 
       <Section spacing="xl">
         <Container>
-          <AiBanner />
-        </Container>
-      </Section>
-
-      <Section spacing="xl">
-        <Container>
           <FeaturedGrid
             columns={{ default: 1, lg: 3, md: 3, sm: 2, xl: 3 }}
             description="Have you listened to one of these faithful ministers of the Gospel?"
@@ -112,6 +106,12 @@ export default async function HomePage() {
               />
             ))}
           </FeaturedGrid>
+        </Container>
+      </Section>
+
+      <Section spacing="xl">
+        <Container>
+          <AiBanner />
         </Container>
       </Section>
     </>

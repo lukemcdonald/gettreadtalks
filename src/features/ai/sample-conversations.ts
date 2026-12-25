@@ -52,43 +52,6 @@ export const talkSample: SampleConversation = {
   ],
 };
 
-export const planSample: SampleConversation = {
-  answer: 'One talk a day:',
-  question: 'Plan five days of listening on marriage.',
-  results: [
-    toTalkResult({
-      slug: 'love-and-marriage-in-the-beginning',
-      speaker: 'Voddie Baucham',
-      speakerSlug: 'voddie-baucham',
-      title: 'Love and Marriage: In the Beginning',
-    }),
-    toTalkResult({
-      slug: 'love-and-marriage-the-better-half',
-      speaker: 'Voddie Baucham',
-      speakerSlug: 'voddie-baucham',
-      title: 'Love and Marriage: The Better Half',
-    }),
-    toTalkResult({
-      slug: 'love-and-marriage-the-other-half',
-      speaker: 'Voddie Baucham',
-      speakerSlug: 'voddie-baucham',
-      title: 'Love and Marriage: The Other Half',
-    }),
-    toTalkResult({
-      slug: 'love-and-marriage-true-love',
-      speaker: 'Voddie Baucham',
-      speakerSlug: 'voddie-baucham',
-      title: 'Love and Marriage: True Love',
-    }),
-    toTalkResult({
-      slug: 'jesus-cares-about-your-marriage',
-      speaker: 'Jay Adams',
-      speakerSlug: 'jay-adams',
-      title: 'Jesus Cares About Your Marriage',
-    }),
-  ],
-};
-
 export const speakerSample: SampleConversation = {
   answer: 'Three speakers, each with a talk to start with:',
   question: 'Who teaches on prayer?',

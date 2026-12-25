@@ -3,7 +3,6 @@ import { ArrowRightIcon } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { Link } from '@/components/ui/link';
 import {
-  planSample,
   seriesSample,
   speakerSample,
   talkSample,
@@ -25,12 +24,6 @@ const TABS = [
     description: 'See who teaches on what.',
     label: 'Meet a speaker',
     value: 'speaker',
-  },
-  {
-    conversation: planSample,
-    description: 'Turn a subject into a few days of talks.',
-    label: 'Plan your listening',
-    value: 'plan',
   },
   {
     conversation: seriesSample,
