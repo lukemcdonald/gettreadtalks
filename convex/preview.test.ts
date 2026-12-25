@@ -6,6 +6,36 @@ import { createConvexTest } from './test.setup';
 const EMAIL = 'preview-admin@example.com';
 const PASSWORD = 'preview-password-123';
 
+describe('preview.seedContent', () => {
+  beforeEach(() => {
+    vi.stubEnv('SITE_URL', 'https://tread-preview.vercel.app');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps the same featured affiliate links after running twice', async () => {
+    const t = createConvexTest();
+
+    await t.mutation(internal.preview.seedContent, {});
+    const firstRun = await t.query(
+      api.affiliateLinks.listFeaturedAffiliateLinks,
+      {}
+    );
+    await t.mutation(internal.preview.seedContent, {});
+    const secondRun = await t.query(
+      api.affiliateLinks.listFeaturedAffiliateLinks,
+      {}
+    );
+
+    expect(firstRun).toHaveLength(2);
+    expect(secondRun.map((link) => link._id)).toEqual(
+      firstRun.map((link) => link._id)
+    );
+  });
+});
+
 describe('preview.seedPreviewUser', () => {
   beforeEach(() => {
     vi.stubEnv('PREVIEW_USER_EMAIL', EMAIL);

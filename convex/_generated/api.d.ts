@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as affiliateLinks from "../affiliateLinks.js";
 import type * as auth from "../auth.js";
 import type * as clips from "../clips.js";
 import type * as collections from "../collections.js";
@@ -36,6 +37,8 @@ import type * as lib_validators_query from "../lib/validators/query.js";
 import type * as lib_validators_shared from "../lib/validators/shared.js";
 import type * as lib_videoUrl from "../lib/videoUrl.js";
 import type * as mcp from "../mcp.js";
+import type * as model_affiliateLinks_index from "../model/affiliateLinks/index.js";
+import type * as model_affiliateLinks_queries from "../model/affiliateLinks/queries.js";
 import type * as model_affiliateLinks_validators from "../model/affiliateLinks/validators.js";
 import type * as model_auth_helpers from "../model/auth/helpers.js";
 import type * as model_auth_index from "../model/auth/index.js";
@@ -111,6 +114,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  affiliateLinks: typeof affiliateLinks;
   auth: typeof auth;
   clips: typeof clips;
   collections: typeof collections;
@@ -139,6 +143,8 @@ declare const fullApi: ApiFromModules<{
   "lib/validators/shared": typeof lib_validators_shared;
   "lib/videoUrl": typeof lib_videoUrl;
   mcp: typeof mcp;
+  "model/affiliateLinks/index": typeof model_affiliateLinks_index;
+  "model/affiliateLinks/queries": typeof model_affiliateLinks_queries;
   "model/affiliateLinks/validators": typeof model_affiliateLinks_validators;
   "model/auth/helpers": typeof model_auth_helpers;
   "model/auth/index": typeof model_auth_index;

@@ -203,6 +203,27 @@ export const PREVIEW_TRANSCRIPTS = {
   },
 };
 
+export const PREVIEW_AFFILIATE_LINKS = {
+  SAMPLE_APP: {
+    affiliate: 'Example Store',
+    featured: true,
+    imageUrl: '/images/affiliate-links/esv-bible.jpg',
+    slug: 'sample-app',
+    title: 'Sample App',
+    type: 'app' as const,
+    url: 'https://example.com/sample-app',
+  },
+  SAMPLE_BOOK: {
+    affiliate: 'Example Store',
+    featured: true,
+    imageUrl: '/images/affiliate-links/holiness-of-god.jpg',
+    slug: 'sample-book',
+    title: 'Sample Book',
+    type: 'book' as const,
+    url: 'https://example.com/sample-book',
+  },
+};
+
 export const PREVIEW_CLIPS = {
   NO_CONDEMNATION: {
     description: PLACEHOLDER_DESCRIPTION,

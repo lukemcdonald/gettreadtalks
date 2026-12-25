@@ -26,8 +26,9 @@
 # 4. Vercel Deployment Protection: testers use Vercel SSO, or a shareable link.
 #
 # Preview backends start empty. After deploy this script seeds fixture
-# speakers, talks, topics, and collections (and the preview user if those
-# env vars are set) before `pnpm build` so homepage prerender is not empty.
+# speakers, talks, topics, collections, and affiliate links (and the preview
+# user if those env vars are set) before `pnpm build` so homepage prerender is
+# not empty.
 # The user seed verifies the email without sending one and makes the user admin.
 
 set -euo pipefail
