@@ -10,15 +10,15 @@ interface AiSurfaceProps {
 export function AiSurface({ children, preload }: AiSurfaceProps) {
   return (
     <div className="dark bg-background text-foreground ring-border relative isolate overflow-hidden rounded-3xl px-4 pt-40 pb-4 ring-1 sm:px-8 sm:pb-8 lg:p-14">
-      <div className="bg-background absolute top-0 right-0 -z-10 h-72 w-full lg:h-full lg:w-3/5">
+      <div className="bg-background absolute top-0 right-0 -z-10 h-72 w-full lg:h-full lg:w-1/2">
         <Image
           alt=""
-          className="object-cover opacity-80 lg:object-bottom"
+          className="object-cover opacity-80"
           fetchPriority={preload ? 'high' : undefined}
           fill
           preload={preload}
-          sizes="(max-width: 1023px) 100vw, 768px"
-          src="/images/ai-spotlight.jpg"
+          sizes="(max-width: 1023px) 100vw, 640px"
+          src="/images/ai-light.webp"
         />
         <div className="bg-primary/80 absolute inset-0 mix-blend-multiply" />
         <div className="to-background/60 absolute inset-0 hidden bg-linear-to-b from-transparent lg:block" />

@@ -23,7 +23,7 @@ execution: code
 
 ### Summary
 
-The homepage gets a full-width, rounded, dark banner with a spotlight photo tinted brand red. Four vertical tabs change a panel that shows a sample question and a short answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and an open list of tools.
+The homepage gets a full-width, rounded, dark banner with a spotlight image tinted brand red. Four vertical tabs change a panel that shows a sample question and a short answer. `/ai` opens with the same dark look, then gives prompts to try, setup steps per app, and an open list of tools.
 
 ### Problem Frame
 
@@ -94,7 +94,7 @@ The homepage gets a full-width, rounded, dark banner with a spotlight photo tint
 
 ### Assumptions
 
-- Luke supplied the background photo (Mads Schmidt Rasmussen, Unsplash, `v0PWN7Z38ag`). It gets a softened brand red tint, with no orange (session-settled: user-directed). `public/images/ai-sunrise.jpg` stays in the repo as the backup (session-settled: user-directed).
+- Luke supplied the background image, a figure of Jesus in a crown of thorns under a beam of light (session-settled: user-directed, replacing the plain spotlight photo by Mads Schmidt Rasmussen on Unsplash). It is stored as a compressed grayscale WebP. It gets a softened brand red tint, with no orange (session-settled: user-directed). `public/images/ai-sunrise.jpg` stays in the repo as the backup (session-settled: user-directed).
 - The page title and the banner title are both "Explore the library with AI".
 - The Keep track sample carries a line about signing in, so favorites do not look anonymous.
 - The ChatGPT steps say a paid plan is needed and do not name one, because the sources disagree on which.
@@ -112,7 +112,7 @@ The homepage gets a full-width, rounded, dark banner with a spotlight photo tint
 - **Goal:** Build the pieces both pages use.
 - **Requirements:** R1, R4, R5 (KTD1, KTD2, KTD6)
 - **Dependencies:** None
-- **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/components/sample-tabs.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-spotlight.jpg`, `public/images/ai-sunrise.jpg` (backup, unused)
+- **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/components/sample-tabs.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-light.webp`, `public/images/ai-sunrise.jpg` (backup, unused)
 - **Approach:** The surface renders a black and white photo, a `primary` tint in `mix-blend-multiply` over a dark base, a gradient made from the background token, and its children. On desktop the photo fills the right side and fades out toward the text. It also darkens toward the bottom, and the chat sits straight on it with no box (session-settled: user-directed, chosen over a contained panel). The conversation renders a question bubble, one line of answer, and a list of points, most of them links. An answer can open with a linked talk and end with a closing line. The filled tab list and panel are shared, and each tab holds one or more conversations.
 - **Patterns to follow:** `src/components/hero/hero-section.tsx`
 - **Test scenarios:** Test expectation: none -- static presentation with no logic.
