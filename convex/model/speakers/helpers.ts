@@ -11,12 +11,11 @@ import { filterSpeakersWithPublicContent } from '../../lib/filters';
 import { paginateArray } from '../../lib/utils';
 import {
   LIST_SEARCH_LIMIT,
+  UNFILTERED_SEARCH_MULTIPLIER,
   normalizeSearchQuery,
   searchPhrases,
   uniqueById,
 } from '../search/helpers';
-
-const UNFILTERED_SEARCH_MULTIPLIER = 3;
 
 function publishedSpeakersQuery(ctx: QueryCtx) {
   return ctx.db.query('speakers').withIndex('by_lastName').order('asc');
