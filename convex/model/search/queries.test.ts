@@ -7,6 +7,7 @@ import {
   visibilitySlugs,
 } from '../../test.setup';
 import { insertClip } from '../clips/test.factory';
+import { insertCollection } from '../collections/test.factory';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from '../talks/test.factory';
 
@@ -191,6 +192,47 @@ describe('searchSite', () => {
 
     expect(result.clips.map((clip) => clip.slug)).toEqual([
       'clip-fill-visible',
+    ]);
+  });
+
+  it('returns published collections, reading past unpublished ones to fill the limit', async () => {
+    const t = createConvexTest();
+    await t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+
+      await insertCollection(ctx, {
+        slug: 'collection-empty',
+        title: 'CollectionFill',
+      });
+      const draftCollectionId = await insertCollection(ctx, {
+        slug: 'collection-draft',
+        title: 'CollectionFill',
+      });
+      const publishedCollectionId = await insertCollection(ctx, {
+        slug: 'collection-published',
+        title: 'Also CollectionFill visible',
+      });
+
+      await insertTalk(ctx, {
+        collectionId: draftCollectionId,
+        slug: 'collection-draft-talk',
+        speakerId,
+        status: 'draft',
+      });
+      await insertTalk(ctx, {
+        collectionId: publishedCollectionId,
+        slug: 'collection-published-talk',
+        speakerId,
+      });
+    });
+
+    const result = await t.query(api.search.searchSite, {
+      limit: 1,
+      query: 'CollectionFill',
+    });
+
+    expect(result.collections.map((collection) => collection.slug)).toEqual([
+      'collection-published',
     ]);
   });
 });
