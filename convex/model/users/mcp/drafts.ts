@@ -27,6 +27,7 @@ import {
 } from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';
+import { RUN_LIMIT_MS } from './constants';
 import {
   assertTitleIsFree,
   formatSpeakerName,
@@ -35,9 +36,6 @@ import {
 
 type Progress = Infer<typeof mcpTalkDraftProgress>['progress'];
 type StepState = Progress['steps']['transcript']['state'];
-
-/** Longer than a Convex action can run, so work still marked as running after this has died. */
-export const RUN_LIMIT_MS = 15 * 60 * 1000;
 
 const NOTHING_SAVED = 'Nothing was saved.';
 

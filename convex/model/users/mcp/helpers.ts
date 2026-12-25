@@ -135,6 +135,26 @@ export async function loadSpeakerAndTopics(
   return { speaker: speakerResult.speaker, topics: topicsResult.topics };
 }
 
+export async function loadTalkBySlugs(
+  ctx: QueryCtx,
+  args: { speakerSlug: string; talkSlug: string }
+) {
+  const speaker = await getOneFrom(
+    ctx.db,
+    'speakers',
+    'by_slug',
+    args.speakerSlug
+  );
+  const talk = speaker
+    ? await loadTalkBySpeakerAndSlug(ctx, {
+        slug: args.talkSlug,
+        speakerId: speaker._id,
+      })
+    : null;
+
+  return { speaker, talk };
+}
+
 /** Refuses a title the speaker already has, since both talks would share one address. */
 export async function assertTitleIsFree(
   ctx: QueryCtx,
@@ -179,18 +199,7 @@ export async function setUserTalkRowBySlugs(
   }
 ) {
   const { present, table, userId } = args;
-  const speaker = await getOneFrom(
-    ctx.db,
-    'speakers',
-    'by_slug',
-    args.speakerSlug
-  );
-  const talk = speaker
-    ? await loadTalkBySpeakerAndSlug(ctx, {
-        slug: args.talkSlug,
-        speakerId: speaker._id,
-      })
-    : null;
+  const { speaker, talk } = await loadTalkBySlugs(ctx, args);
   const existing = talk
     ? await ctx.db
         .query(table)

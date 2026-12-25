@@ -283,6 +283,16 @@ describe('list_content_gaps states', () => {
       },
     },
     {
+      expected: { study: 'working', summary: 'working' },
+      missing: ['summary', 'study'],
+      name: 'the transcript just landed and the summary is about to start',
+      seed: {
+        fetch: run,
+        study: undefined,
+        talk: { ...run, summary: undefined },
+      },
+    },
+    {
       expected: { study: 'missing', summary: 'missing' },
       missing: ['summary', 'study'],
       name: 'a run died between steps',
@@ -464,29 +474,6 @@ describe('list_content_gaps lists', () => {
     ).toEqual(['summary', 'study']);
   });
 
-  it('continues across drafts and published talks without repeats', async () => {
-    const { addTalk, listGaps } = await seedGaps();
-    const titles = Array.from({ length: 30 }, (_, index) => `Talk ${index}`);
-
-    for (const [index, title] of titles.entries()) {
-      // oxlint-disable-next-line no-await-in-loop -- creation order sets the list order
-      await addTalk({
-        talk: { status: index < 10 ? 'draft' : 'published', title },
-      });
-    }
-
-    const first = await listGaps();
-    const second = await listGaps({ cursor: first.continueCursor });
-
-    expect(first.talks).toHaveLength(25);
-    expect(first.notice).toContain('Incomplete');
-    expect(second.talks).toHaveLength(5);
-    expect(second).toMatchObject({ continueCursor: null, notice: null });
-    expect([...getTitles(first), ...getTitles(second)].toSorted()).toEqual(
-      titles.toSorted()
-    );
-  });
-
   it('moves on to published talks when drafts fill the page exactly', async () => {
     const { addTalk, listGaps } = await seedGaps();
 
@@ -503,6 +490,32 @@ describe('list_content_gaps lists', () => {
     expect(first.talks).toHaveLength(25);
     expect(first.notice).toContain('Incomplete');
     expect(getTitles(second)).toEqual(['Published']);
+  });
+
+  it('continues a status-filtered list with its cursor', async () => {
+    const { addTalk, listGaps } = await seedGaps();
+    await addTalk({ talk: { title: 'Published' } });
+
+    for (let index = 0; index < 30; index += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- creation order sets the list order
+      await addTalk({ talk: { status: 'draft', title: `Draft ${index}` } });
+    }
+
+    const first = await listGaps({ status: 'draft' });
+    const second = await listGaps({
+      cursor: first.continueCursor,
+      status: 'draft',
+    });
+
+    expect(getTitles(first)).toHaveLength(25);
+    expect(getTitles(second)).toEqual([
+      'Draft 4',
+      'Draft 3',
+      'Draft 2',
+      'Draft 1',
+      'Draft 0',
+    ]);
+    expect(second).toMatchObject({ continueCursor: null, notice: null });
   });
 
   it('continues through a long list of drafts, then published talks', async () => {

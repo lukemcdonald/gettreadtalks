@@ -26,7 +26,6 @@ async function seedTalk(t: ConvexTest) {
 
 describe('user MCP server', () => {
   it('passes the component lint apart from the shared draft permission', () => {
-    // Reading drafts and gaps shares the draft permission, so an admin approves it once.
     expect(mcp.lint()).toEqual([
       expect.stringContaining('"get_draft_talk"'),
       expect.stringContaining('"list_content_gaps"'),

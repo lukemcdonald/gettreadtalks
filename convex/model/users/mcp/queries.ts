@@ -14,7 +14,7 @@ import {
   listUserFinishedTalks,
 } from '../helpers';
 import { loadTalkDraftProgress } from './drafts';
-import { loadOneTalkGaps, loadTalkGapsPage } from './gaps';
+import { loadTalkGapsByReference, loadTalkGapsPage } from './gaps';
 import {
   buildMcpTalk,
   requireAdminForMcp,
@@ -117,9 +117,10 @@ export const getTalkDraftForMcp = internalQuery({
 export const getTalkGapsForMcp = internalQuery({
   args: { now: v.number(), talk: v.string(), userId: v.id('users') },
   handler: async (ctx, args) => {
-    await requireAdminForMcp(ctx, { userId: args.userId });
+    const { userId, ...delegated } = args;
+    await requireAdminForMcp(ctx, { userId });
 
-    return await loadOneTalkGaps(ctx, { now: args.now, talk: args.talk });
+    return await loadTalkGapsByReference(ctx, delegated);
   },
   returns: mcpTalkGaps,
 });

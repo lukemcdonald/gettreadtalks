@@ -9,23 +9,22 @@ import type { mcpContentGaps, mcpTalkGaps } from './validators';
 import type { PaginationOptions, PaginationResult } from 'convex/server';
 import type { Infer } from 'convex/values';
 
-import { getOneFrom } from 'convex-helpers/server/relationships';
 import { ConvexError } from 'convex/values';
 
-import { loadFullPage, loadTalkBySpeakerAndSlug } from '../../../lib/utils';
+import { loadFullPage } from '../../../lib/utils';
 import {
   buildTalkEditUrl,
   enrichWithTopics,
   talksByStatusQuery,
 } from '../../talks/helpers';
+import { RUN_LIMIT_MS } from './constants';
 import {
   hasRunDied,
   isBetweenSteps,
   loadTalkByIdOrEditUrl,
   loadTalkStages,
-  RUN_LIMIT_MS,
 } from './drafts';
-import { buildMcpTalk } from './helpers';
+import { buildMcpTalk, loadTalkBySlugs } from './helpers';
 
 export type TalkGaps = Infer<typeof mcpTalkGaps>;
 type ContentGaps = Infer<typeof mcpContentGaps>;
@@ -43,7 +42,7 @@ const INCOMPLETE_NOTICE =
 
 const STALLED_MESSAGE = `No progress for over ${RUN_LIMIT_MS / 60_000} minutes. The admin can cancel it on the edit page and start it again.`;
 
-function toStep(
+function toGapStep(
   stage: TalkGenerationStage,
   args: { hasDied: boolean; isQueued: boolean; isSaved: boolean }
 ): Step {
@@ -61,7 +60,6 @@ function toStep(
     case 'fetching':
     case 'generating':
     case 'waiting': {
-      // Only a study waits here, behind the summary.
       if (!hasDied) {
         return { message, state: 'working' };
       }
@@ -103,17 +101,17 @@ function getSaved(args: {
 }
 
 function getMissing(args: {
-  isSaved: ReturnType<typeof getSaved>;
+  saved: ReturnType<typeof getSaved>;
   talk: Doc<'talks'>;
   topicSlugs: string[];
 }) {
-  const { isSaved, talk, topicSlugs } = args;
+  const { saved, talk, topicSlugs } = args;
   const isSermon = (talk.format ?? 'sermon') === 'sermon';
   const isMissing = {
-    transcript: !isSaved.transcript,
+    transcript: !saved.transcript,
     // oxlint-disable-next-line sort-keys -- the order an admin works in
-    summary: !isSaved.summary,
-    study: !isSaved.study,
+    summary: !saved.summary,
+    study: !saved.study,
     topics: topicSlugs.every((slug) => slug === UNCATEGORIZED_TOPIC_SLUG),
     scripture: isSermon && !talk.scripture?.trim(),
   } satisfies Record<TalkGaps['missing'][number], boolean>;
@@ -123,14 +121,14 @@ function getMissing(args: {
   );
 }
 
-function toSteps(args: {
+function buildGapSteps(args: {
   fetch: Doc<'talkTranscriptFetches'> | null;
-  isSaved: ReturnType<typeof getSaved>;
   now: number;
+  saved: ReturnType<typeof getSaved>;
   stages: TalkGenerationStatus;
   talk: Doc<'talks'>;
 }): Pick<TalkGaps, 'study' | 'summary' | 'transcript'> {
-  const { fetch, isSaved, now, stages, talk } = args;
+  const { fetch, now, saved, stages, talk } = args;
   const hasDied = hasRunDied({ fetch, now });
   const isRunLive =
     !hasDied &&
@@ -139,37 +137,35 @@ function toSteps(args: {
   const isFetching = isRunLive && fetch?.status === 'pending';
   const isWritingSummary = isRunLive && stages.summary.kind === 'generating';
   const isMovingOn = !hasDied && isBetweenSteps({ fetch, stages, talk });
-  // The public site hides a legacy study until an admin saves it.
-  const isStudyHidden = stages.study.kind === 'saved' && !isSaved.study;
+  const isStudyHidden = stages.study.kind === 'saved' && !saved.study;
 
   return {
     study: isStudyHidden
       ? { message: null, state: 'needs_review' }
-      : toStep(stages.study, {
+      : toGapStep(stages.study, {
           hasDied,
           isQueued:
             isFetching ||
             isWritingSummary ||
             (isMovingOn && stages.study.kind === 'missing'),
-          isSaved: isSaved.study,
+          isSaved: saved.study,
         }),
-    summary: toStep(stages.summary, {
+    summary: toGapStep(stages.summary, {
       hasDied,
       isQueued: isFetching || (isMovingOn && stages.summary.kind === 'missing'),
-      isSaved: isSaved.summary,
+      isSaved: saved.summary,
     }),
     transcript:
       stages.transcript.kind === 'waiting'
         ? { message: stages.transcript.message ?? null, state: 'needs_admin' }
-        : toStep(stages.transcript, {
+        : toGapStep(stages.transcript, {
             hasDied,
             isQueued: false,
-            isSaved: isSaved.transcript,
+            isSaved: saved.transcript,
           }),
   };
 }
 
-/** Reads the raw talk: the shared speaker helpers strip the fields that hold failures. */
 async function loadTalkGaps(
   ctx: QueryCtx,
   args: { now: number; talk: Doc<'talks'> }
@@ -181,14 +177,14 @@ async function loadTalkGaps(
       talk.speakerId ? ctx.db.get('speakers', talk.speakerId) : null,
       enrichWithTopics(ctx, { talks: [talk] }),
     ]);
-  const isSaved = getSaved({ stages, study, talk });
+  const saved = getSaved({ stages, study, talk });
   const { speakerName, url } = buildMcpTalk({ speaker, talk });
 
   return {
-    ...toSteps({ fetch, isSaved, now, stages, talk }),
+    ...buildGapSteps({ fetch, now, saved, stages, talk }),
     editUrl: buildTalkEditUrl(talk._id),
     format: talk.format ?? null,
-    missing: getMissing({ isSaved, talk, topicSlugs }),
+    missing: getMissing({ saved, talk, topicSlugs }),
     speakerName,
     status: talk.status,
     talkId: talk._id,
@@ -201,19 +197,17 @@ async function loadTalkByPublicUrl(ctx: QueryCtx, args: { talk: string }) {
   const { speakerSlug, talkSlug } =
     args.talk.match(/\/talks\/(?<speakerSlug>[^/?#]+)\/(?<talkSlug>[^/?#\s]+)/u)
       ?.groups ?? {};
-  const speaker = speakerSlug
-    ? await getOneFrom(ctx.db, 'speakers', 'by_slug', speakerSlug)
-    : null;
 
-  return speaker && talkSlug
-    ? await loadTalkBySpeakerAndSlug(ctx, {
-        slug: talkSlug,
-        speakerId: speaker._id,
-      })
-    : null;
+  if (!speakerSlug || !talkSlug) {
+    return null;
+  }
+
+  const { talk } = await loadTalkBySlugs(ctx, { speakerSlug, talkSlug });
+
+  return talk;
 }
 
-export async function loadOneTalkGaps(
+export async function loadTalkGapsByReference(
   ctx: QueryCtx,
   args: { now: number; talk: string }
 ) {
@@ -257,14 +251,12 @@ export async function loadTalkGapsPage(
       return row.missing.some((item) => missing.includes(item));
     }
 
-    // A complete draft still needs publishing, and a new chat must be able to find it.
     return status === 'draft' || row.missing.length > 0;
   };
 
   return { continueCursor, isDone, page: rows.filter(isListed) };
 }
 
-/** A cursor names the status being read, then the Convex cursor within it. */
 function parseCursor(args: { cursor?: string; status?: StatusType }) {
   const { cursor, status } = args;
 
