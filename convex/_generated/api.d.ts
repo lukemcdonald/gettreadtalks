@@ -91,6 +91,7 @@ import type * as model_topics_queries from "../model/topics/queries.js";
 import type * as model_users_helpers from "../model/users/helpers.js";
 import type * as model_users_index from "../model/users/index.js";
 import type * as model_users_mcp_drafts from "../model/users/mcp/drafts.js";
+import type * as model_users_mcp_gaps from "../model/users/mcp/gaps.js";
 import type * as model_users_mcp_helpers from "../model/users/mcp/helpers.js";
 import type * as model_users_mcp_mutations from "../model/users/mcp/mutations.js";
 import type * as model_users_mcp_queries from "../model/users/mcp/queries.js";
@@ -197,6 +198,7 @@ declare const fullApi: ApiFromModules<{
   "model/users/helpers": typeof model_users_helpers;
   "model/users/index": typeof model_users_index;
   "model/users/mcp/drafts": typeof model_users_mcp_drafts;
+  "model/users/mcp/gaps": typeof model_users_mcp_gaps;
   "model/users/mcp/helpers": typeof model_users_mcp_helpers;
   "model/users/mcp/mutations": typeof model_users_mcp_mutations;
   "model/users/mcp/queries": typeof model_users_mcp_queries;

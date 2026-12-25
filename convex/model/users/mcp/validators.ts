@@ -1,6 +1,7 @@
 import { literals } from 'convex-helpers/validators';
 import { v } from 'convex/values';
 
+import { statusType } from '../../../lib/validators';
 import { talkFormat } from '../../talks/validators';
 
 export const mcpTalk = v.object({
@@ -85,6 +86,55 @@ export const mcpTalkDraftUpdateArgs = {
   ),
   talk: v.string(),
 };
+
+const mcpTalkGap = literals(
+  'transcript',
+  'summary',
+  'study',
+  'topics',
+  'scripture'
+);
+
+export const mcpContentGapsArgs = {
+  cursor: v.optional(v.string()),
+  missing: v.optional(v.array(mcpTalkGap)),
+  status: v.optional(statusType),
+  talk: v.optional(v.string()),
+};
+
+const mcpTalkGapStep = v.object({
+  message: v.nullable(v.string()),
+  state: literals(
+    'failed',
+    'missing',
+    'needs_admin',
+    'needs_review',
+    'not_possible',
+    'saved',
+    'stalled',
+    'working'
+  ),
+});
+
+export const mcpTalkGaps = v.object({
+  editUrl: v.string(),
+  format: v.nullable(talkFormat),
+  missing: v.array(mcpTalkGap),
+  speakerName: v.nullable(v.string()),
+  status: statusType,
+  study: mcpTalkGapStep,
+  summary: mcpTalkGapStep,
+  talkId: v.id('talks'),
+  title: v.nullable(v.string()),
+  transcript: mcpTalkGapStep,
+  url: v.nullable(v.string()),
+});
+
+export const mcpContentGaps = v.object({
+  continueCursor: v.nullable(v.string()),
+  notice: v.nullable(v.string()),
+  talks: v.array(mcpTalkGaps),
+});
 
 export const mcpTalkFavorited = v.object({
   favorited: v.boolean(),

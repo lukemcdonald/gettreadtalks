@@ -567,6 +567,7 @@ describe('tool list', () => {
       'get_talk',
       'list_clips',
       'list_collections',
+      'list_content_gaps',
       'list_my_favorites',
       'list_my_finished_talks',
       'list_speakers',

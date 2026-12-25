@@ -244,7 +244,7 @@ export async function requireAdminForMcp(
 
   if (!isAdmin(user)) {
     throw new ConvexError(
-      'Only TREAD Talks admins can create, read, or edit draft talks. Do not retry.'
+      'Only TREAD Talks admins can use the tools for draft talks and content gaps. Do not retry.'
     );
   }
 

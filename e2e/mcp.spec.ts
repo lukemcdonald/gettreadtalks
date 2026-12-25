@@ -118,6 +118,7 @@ test(
         'get_talk',
         'list_clips',
         'list_collections',
+        'list_content_gaps',
         'list_my_favorites',
         'list_speakers',
         'list_topics',
