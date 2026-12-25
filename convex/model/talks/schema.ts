@@ -96,6 +96,8 @@ export const talkTables = {
     .index('by_mediaUrl', ['mediaUrl'])
     .index('by_slug', ['slug'])
     .index('by_speakerId_and_status', ['speakerId', 'status'])
+    // Not a redundant prefix: orders drafts by creation, which by_status_and_publishedAt cannot.
+    .index('by_status', ['status'])
     .index('by_status_and_publishedAt', ['status', 'publishedAt'])
     .searchIndex('search_title', {
       filterFields: ['status'],

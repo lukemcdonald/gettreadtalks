@@ -1,6 +1,8 @@
 import { v } from 'convex/values';
 
 import {
+  mcpContentGaps,
+  mcpContentGapsArgs,
   mcpFavorites,
   mcpFinishedTalks,
   mcpTalkDraft,
@@ -62,12 +64,26 @@ export const mcpAccountTools = {
     args: { talk: v.string() },
     description: [
       'Check on a draft talk: how its background work is going, its saved details, and the suggested details. Admins only.',
-      'Takes the talkId or editUrl from create_talk. If you have neither, ask the user for the edit link.',
+      'Takes the talkId or editUrl from create_talk. If you have neither, find the draft with list_content_gaps.',
       'progress.state is working (nothing to do yet), finished, failed (a step failed; the other results are still usable), needs_admin (the admin must act on the edit page), or stopped (nothing is running and some steps never ran; the admin can start them on the edit page). Each step gives a message when there is a reason to pass on.',
       'talk holds what is saved. suggestions holds ideas that are not saved, or null when there are none; speakerSlug is null when that speaker is not on TREAD Talks.',
       'Show the suggestions to the user and ask which to keep, then save those with update_draft_talk. Checking starts no work and costs nothing, but check when the user asks instead of repeatedly.',
     ].join(' '),
     returns: mcpTalkDraftProgress,
+    scope: 'content:write',
+  },
+  list_content_gaps: {
+    annotations: { readOnlyHint: true },
+    args: mcpContentGapsArgs,
+    description: [
+      'List draft and published talks that still need work, what each one is missing, and why. Admins only. Use it for questions such as which talks have no summary, or to find a draft when you have no link.',
+      'Leave every filter out to list all drafts and any published talk that is missing something. status keeps only drafts or only published talks. missing keeps talks that lack any of the items you name. Drafts come first, newest created first, then published talks, newest published first.',
+      'To check one talk, draft or published, give talk: its talkId, edit link, or gettreadtalks.com link. The other filters are then ignored, and an empty missing list means nothing is missing.',
+      'If notice is set, the list is incomplete, even when talks is empty: pass that on, never give a total, and call again with cursor set to continueCursor and the same filters. Talks can change between calls, so match them by talkId.',
+      'transcript, summary, and study each have a state: saved; missing (never made); working (being made now); stalled (started, but nothing is happening); needs_review (a draft the admin must save on the edit page); failed; needs_admin (the admin must confirm a cost); or not_possible (this link cannot be transcribed). message gives the reason when there is one. Topics count as missing when the only one is Uncategorized. Scripture counts only for sermons and talks with no format.',
+      'Checking starts no work and costs nothing. To carry on with a draft, use get_draft_talk with its talkId; it calls a needs_review step done, a not_possible step failed, and a stalled step not_run. For a stalled step the admin must use Cancel generation on the edit page before starting it again. For a published talk, give the user editUrl.',
+    ].join(' '),
+    returns: mcpContentGaps,
     scope: 'content:write',
   },
   list_my_favorites: {

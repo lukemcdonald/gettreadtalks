@@ -1,7 +1,12 @@
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from 'convex/server';
 import { v } from 'convex/values';
 
 import { internalQuery } from '../../../_generated/server';
 import { getSiteUrl } from '../../../lib/siteUrl';
+import { statusType } from '../../../lib/validators';
 import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
@@ -9,6 +14,7 @@ import {
   listUserFinishedTalks,
 } from '../helpers';
 import { loadTalkDraftProgress } from './drafts';
+import { loadTalkGapsByReference, loadTalkGapsPage } from './gaps';
 import {
   buildMcpTalk,
   requireAdminForMcp,
@@ -16,9 +22,11 @@ import {
   requireUserForMcp,
 } from './helpers';
 import {
+  mcpContentGapsArgs,
   mcpFavorites,
   mcpFinishedTalks,
   mcpTalkDraftProgress,
+  mcpTalkGaps,
 } from './validators';
 
 const MCP_LIST_LIMIT = 100;
@@ -104,4 +112,32 @@ export const getTalkDraftForMcp = internalQuery({
     });
   },
   returns: mcpTalkDraftProgress,
+});
+
+export const getTalkGapsForMcp = internalQuery({
+  args: { now: v.number(), talk: v.string(), userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const { userId, ...delegated } = args;
+    await requireAdminForMcp(ctx, { userId });
+
+    return await loadTalkGapsByReference(ctx, delegated);
+  },
+  returns: mcpTalkGaps,
+});
+
+export const listTalkGapsForMcp = internalQuery({
+  args: {
+    missing: mcpContentGapsArgs.missing,
+    now: v.number(),
+    paginationOpts: paginationOptsValidator,
+    status: statusType,
+    userId: v.id('users'),
+  },
+  handler: async (ctx, args) => {
+    const { userId, ...delegated } = args;
+    await requireAdminForMcp(ctx, { userId });
+
+    return await loadTalkGapsPage(ctx, delegated);
+  },
+  returns: paginationResultValidator(mcpTalkGaps),
 });
