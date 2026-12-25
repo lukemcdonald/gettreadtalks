@@ -47,10 +47,10 @@ export function SearchCommandField({
   return (
     <label className={cn('relative', className)}>
       <CommandInput
-        aria-label="Search talks, speakers, topics, and clips"
+        aria-label="Search talks, speakers, topics, and more"
         autoFocus={autoFocus}
         className={cn(isLoading && '*:data-[slot=autocomplete-input]:pe-9')}
-        placeholder="Search talks, speakers, topics, and clips"
+        placeholder="Search talks, speakers, topics, and more"
         ref={ref}
       />
       {isLoading ? (

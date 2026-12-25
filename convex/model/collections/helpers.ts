@@ -9,7 +9,11 @@ import { getAll } from 'convex-helpers/server/relationships';
 
 import { filterCollectionsWithPublishedTalks } from '../../lib/filters';
 import { paginateArray } from '../../lib/utils';
-import { LIST_SEARCH_LIMIT, normalizeSearchQuery } from '../search/helpers';
+import {
+  LIST_SEARCH_LIMIT,
+  UNFILTERED_SEARCH_MULTIPLIER,
+  normalizeSearchQuery,
+} from '../search/helpers';
 import { listTalksForCollection } from '../talks/helpers';
 
 function publishedCollectionsQuery(ctx: QueryCtx) {
@@ -43,6 +47,20 @@ export async function searchCollections(ctx: QueryCtx, args: SearchArgs) {
     .query('collections')
     .withSearchIndex('search_title', (q) => q.search('title', args.queryText))
     .take(args.limit);
+}
+
+export async function searchPublishedCollections(
+  ctx: QueryCtx,
+  args: SearchArgs
+) {
+  const published = await filterCollectionsWithPublishedTalks(ctx, {
+    collections: await searchCollections(ctx, {
+      limit: args.limit * UNFILTERED_SEARCH_MULTIPLIER,
+      queryText: args.queryText,
+    }),
+  });
+
+  return published.slice(0, args.limit);
 }
 
 export async function loadSpeakersForTalks(

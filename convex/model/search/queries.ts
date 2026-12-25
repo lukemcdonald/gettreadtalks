@@ -6,6 +6,7 @@ import { v } from 'convex/values';
 import { query } from '../../_generated/server';
 import { enrichWithSpeaker } from '../../lib/utils';
 import { enrichClipsWithSpeaker, searchPublishedClips } from '../clips/helpers';
+import { searchPublishedCollections } from '../collections/helpers';
 import { searchPublishedSpeakers } from '../speakers/helpers';
 import { searchPublishedTalksByTitleOrSpeaker } from '../talks/helpers';
 import { searchPublishedTopics } from '../topics/helpers';
@@ -22,6 +23,12 @@ const searchClipValidator = v.object({
   description: v.optional(v.string()),
   slug: v.string(),
   speaker: v.nullable(searchResultSpeakerValidator),
+  title: v.string(),
+});
+
+const searchCollectionValidator = v.object({
+  _id: v.id('collections'),
+  slug: v.string(),
   title: v.string(),
 });
 
@@ -49,6 +56,7 @@ const searchTopicValidator = v.object({
 
 export const emptySiteSearch = {
   clips: [],
+  collections: [],
   speakers: [],
   talks: [],
   topics: [],
@@ -115,8 +123,12 @@ export const searchSite = query({
     }
 
     const limit = normalizeSearchLimit(args.limit);
-    const [clips, speakers, talks, topics] = await Promise.all([
+    const [clips, collections, speakers, talks, topics] = await Promise.all([
       searchPublishedClips(ctx, {
+        limit,
+        queryText,
+      }),
+      searchPublishedCollections(ctx, {
         limit,
         queryText,
       }),
@@ -136,6 +148,11 @@ export const searchSite = query({
 
     return {
       clips: await toSearchClips(ctx, { clips }),
+      collections: collections.map((collection) => ({
+        _id: collection._id,
+        slug: collection.slug,
+        title: collection.title,
+      })),
       speakers: speakers.map((speaker) => ({
         _id: speaker._id,
         firstName: speaker.firstName,
@@ -153,6 +170,7 @@ export const searchSite = query({
   },
   returns: v.object({
     clips: v.array(searchClipValidator),
+    collections: v.array(searchCollectionValidator),
     speakers: v.array(searchSpeakerValidator),
     talks: v.array(searchTalkValidator),
     topics: v.array(searchTopicValidator),

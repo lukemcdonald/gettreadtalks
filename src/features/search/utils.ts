@@ -9,6 +9,7 @@ import type {
 
 import { NAVIGATION_LINKS } from '@/components/site-header/constants';
 import { buildClipPath } from '@/features/clips/utils';
+import { buildCollectionPath } from '@/features/collections/utils';
 import { SEARCH_RESULT_TYPES } from '@/features/search/types';
 import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
 import { buildTalkPath } from '@/features/talks/utils';
@@ -24,6 +25,7 @@ export const VIEW_ALL_SEARCH_GROUP = 'view-all';
 
 export const emptySiteSearch: SiteSearchResult = {
   clips: [],
+  collections: [],
   speakers: [],
   talks: [],
   topics: [],
@@ -31,6 +33,8 @@ export const emptySiteSearch: SiteSearchResult = {
 
 const SEARCH_GROUP_LABELS: Record<SearchResultType, string> = {
   clip: 'Clips',
+  collection: 'Collections',
+  page: 'Pages',
   speaker: 'Speakers',
   talk: 'Talks',
   topic: 'Topics',
@@ -123,6 +127,13 @@ export function toSearchHits(result: SiteSearchResult): SearchHit[] {
     type: 'topic' as const,
   }));
 
+  const collections = result.collections.map((collection) => ({
+    href: buildCollectionPath(collection),
+    id: collection._id,
+    title: collection.title,
+    type: 'collection' as const,
+  }));
+
   const clips = result.clips.map((clip) => ({
     href: buildClipPath(clip),
     id: clip._id,
@@ -131,7 +142,7 @@ export function toSearchHits(result: SiteSearchResult): SearchHit[] {
     type: 'clip' as const,
   }));
 
-  return [...talks, ...speakers, ...topics, ...clips];
+  return [...talks, ...speakers, ...topics, ...collections, ...clips];
 }
 
 export function groupSearchHits(hits: SearchHit[]) {
@@ -221,11 +232,14 @@ export function getHeaderSearchState({
   };
 }
 
+/** The search page lists every type except pages, so page hits don't count. */
 function shouldShowViewAllResults(
   hits: SearchHit[],
   limit = SEARCH_DROPDOWN_LIMIT
 ) {
-  return groupSearchHits(hits).some((group) => group.hits.length >= limit);
+  return groupSearchHits(hits).some(
+    (group) => group.type !== 'page' && group.hits.length >= limit
+  );
 }
 
 export function getSearchSelectionAnalytics({

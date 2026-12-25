@@ -2,7 +2,9 @@ export const SEARCH_RESULT_TYPES = [
   'talk',
   'speaker',
   'topic',
+  'collection',
   'clip',
+  'page',
 ] as const;
 
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
@@ -54,6 +56,11 @@ export interface SiteSearchResult {
     description?: string;
     slug: string;
     speaker: SearchSpeaker | null;
+    title: string;
+  }[];
+  collections: {
+    _id: string;
+    slug: string;
     title: string;
   }[];
   speakers: {

@@ -35,6 +35,7 @@ export const adminListArgs = {
 
 export const DEFAULT_SEARCH_LIMIT = 12;
 export const LIST_SEARCH_LIMIT = 100;
+export const UNFILTERED_SEARCH_MULTIPLIER = 3;
 
 /** Clamp a requested limit to 1..LIST_SEARCH_LIMIT. Invalid values use the default. */
 export function normalizeSearchLimit(limit: number | undefined) {

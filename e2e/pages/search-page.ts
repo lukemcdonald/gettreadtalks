@@ -17,7 +17,7 @@ export class SearchPage {
       name: 'Search',
     });
     this.input = page.getByRole('combobox', {
-      name: 'Search talks, speakers, topics, and clips',
+      name: 'Search talks, speakers, topics, and more',
     });
     this.pageSearch = page.getByRole('searchbox', { name: 'Search' });
     this.viewAll = page.getByRole('option', { name: 'View all results' });

@@ -15,7 +15,8 @@ export const ensureStatic = 'shell';
 
 export const metadata: Metadata = buildPageMetadata({
   canonical: buildSearchPath(),
-  description: 'Search published talks, speakers, topics, and clips.',
+  description:
+    'Search published talks, speakers, topics, collections, and clips.',
   title: 'Search',
 });
 
@@ -31,7 +32,7 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
           <Suspense fallback={null}>
             <SearchInput
               label="Search"
-              placeholder="Search talks, speakers, topics, and clips"
+              placeholder="Search talks, speakers, topics, and more"
             />
           </Suspense>
           <Suspense fallback={null}>
@@ -41,7 +42,7 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
       }
       header={
         <PageHeader
-          description="Search published talks, speakers, topics, and clips."
+          description="Search published talks, speakers, topics, collections, and clips."
           size="lg"
           title="Search"
         />

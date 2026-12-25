@@ -6,6 +6,7 @@ import { asyncMap } from 'convex-helpers';
 import { getManyFrom } from 'convex-helpers/server/relationships';
 
 import { filterTopicsWithPublishedTalks } from '../../lib/filters';
+import { UNFILTERED_SEARCH_MULTIPLIER } from '../search/helpers';
 
 export function toTopicUpdates(fields: {
   description?: string;
@@ -19,8 +20,6 @@ export function toTopicUpdates(fields: {
 
   return updates;
 }
-
-const UNFILTERED_SEARCH_MULTIPLIER = 3;
 
 function publishedTopicsQuery(ctx: QueryCtx) {
   return ctx.db.query('topics').withIndex('by_title');

@@ -16,6 +16,15 @@ import {
   toSearchHits,
 } from './utils';
 
+function pageHits(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    href: `/page-${index}`,
+    id: `page-${index}`,
+    title: `Page ${index}`,
+    type: 'page' as const,
+  }));
+}
+
 function cappedTalkHits() {
   return Array.from({ length: SEARCH_DROPDOWN_LIMIT }, (_, index) => ({
     href: `/talks/john-doe/talk-${index}`,
@@ -36,6 +45,13 @@ const result = {
         slug: 'john-doe',
       },
       title: 'Sample Clip: No Condemnation',
+    },
+  ],
+  collections: [
+    {
+      _id: 'collection1',
+      slug: 'grace-abounding',
+      title: 'Grace Abounding',
     },
   ],
   speakers: [
@@ -114,6 +130,12 @@ describe('toSearchHits', () => {
         type: 'topic',
       },
       {
+        href: '/collections/grace-abounding',
+        id: 'collection1',
+        title: 'Grace Abounding',
+        type: 'collection',
+      },
+      {
         href: '/clips/sample-clip-no-condemnation',
         id: 'clip1',
         subtitle: 'John Doe',
@@ -132,6 +154,7 @@ describe('groupSearchHits', () => {
       'Talks',
       'Speakers',
       'Topics',
+      'Collections',
       'Clips',
     ]);
     expect(groups[2]?.hits[0]?.href).toBe('/topics/grace');
@@ -218,6 +241,7 @@ describe('getHeaderSearchState', () => {
       'Talks',
       'Speakers',
       'Topics',
+      'Collections',
       'Clips',
     ]);
   });
@@ -314,6 +338,24 @@ describe('toCommandGroups', () => {
     expect(groups.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
     expect(groups.at(-1)?.items[0]?.href).toBe('/search?search=talk');
     expect(groups.at(-1)?.items[0]?.label).toBe('View all results');
+  });
+});
+
+describe('page hits', () => {
+  it('come after content hits and never add view all on their own', () => {
+    const groups = toCommandGroups(
+      [...pageHits(SEARCH_DROPDOWN_LIMIT), ...toSearchHits(result)],
+      'grace'
+    );
+
+    expect(groups.map((group) => group.value)).toEqual([
+      'Talks',
+      'Speakers',
+      'Topics',
+      'Collections',
+      'Clips',
+      'Pages',
+    ]);
   });
 });
 

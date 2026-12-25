@@ -14,7 +14,7 @@ interface SearchSiteArgs {
 
 export async function searchSite({ limit, query = '' }: SearchSiteArgs) {
   cacheLife('hours');
-  cacheTag('clips', 'speakers', 'talks', 'topics');
+  cacheTag('clips', 'collections', 'speakers', 'talks', 'topics');
 
   const normalizedQuery = normalizeSearchQuery(query);
 

@@ -1,5 +1,12 @@
 type SearchEventSource = 'header' | 'page';
-type SearchResultType = 'clip' | 'speaker' | 'talk' | 'topic' | 'view_all';
+type SearchResultType =
+  | 'clip'
+  | 'collection'
+  | 'page'
+  | 'speaker'
+  | 'talk'
+  | 'topic'
+  | 'view_all';
 
 interface TalkTrackProperties {
   speaker_id?: string;
