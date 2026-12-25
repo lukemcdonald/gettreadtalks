@@ -117,7 +117,7 @@ On Dec 24, 2026, Luke asked a chat which recent talks had no transcript, summary
 | `waiting` on a transcript | `needs_admin` | The cost needs confirming |
 | `waiting` on a study | `working` | Queued behind the summary; `stalled` when that has stalled |
 | `failed`, `off` | `failed` | Passes on the stored message |
-| `unavailable` | `not_possible` | |
+| `unavailable` | `not_possible` |  |
 | `missing` | `missing` | `working` when a live run has yet to reach this step |
 
 A run is live when the latest fetch belongs to the talk's current run and has not stalled. While its transcript is being fetched, an unsaved summary and study are both `working`, even if an older failure is stored. While its summary is being written, so is an unsaved study. Between steps, `isBetweenSteps` in `drafts.ts` already answers this for steps that read `missing`.
