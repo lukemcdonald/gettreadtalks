@@ -74,7 +74,7 @@ export function RepeatTalkWarning({
 
   return (
     // Always mounted, so screen readers announce a warning that arrives later.
-    <output className="block empty:hidden">
+    <output className="block empty:sr-only">
       {repeatTalk ? (
         <Alert data-testid="repeat-talk-warning" role="none" variant="warning">
           <TriangleAlertIcon aria-hidden />

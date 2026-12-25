@@ -530,6 +530,31 @@ describe('create_talk', () => {
     expect(await loadTalks()).toHaveLength(2);
   });
 
+  it('warns about a talk added later with the same link as a draft', async () => {
+    serveMediaIdApi();
+    const { apiKey, createTalk, t } = await seedCreateTalk();
+    const { structuredContent } = await createTalk({ mediaUrl });
+    const otherId = await t.run(
+      async (ctx) =>
+        await ctx.db.insert('talks', {
+          mediaUrl,
+          slug: 'god-with-us',
+          status: 'draft',
+          title: 'God With Us',
+        })
+    );
+
+    const { body } = await callTool(t, {
+      apiKey,
+      name: 'get_draft_talk',
+      toolArgs: { talk: structuredContent.talk.talkId },
+    });
+
+    expect(body.result.structuredContent.possibleRepeatEditUrl).toMatch(
+      new RegExp(`/manage/talks/${otherId}$`, 'u')
+    );
+  });
+
   it('refuses a link that is not a web address', async () => {
     const lookups = serveMediaIdApi();
     const { createTalk, loadTalks } = await seedCreateTalk();

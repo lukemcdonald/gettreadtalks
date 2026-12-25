@@ -235,10 +235,10 @@ describe('fetchRepeatTalk', () => {
   });
 
   it.each([
-    { name: 'never the talk itself', others: 0 },
-    { name: 'the other talk with its link', others: 1 },
-  ])('returns $name for a saved talk', async ({ others }) => {
-    serveMediaIdApi({ [SHORT_URL]: MEDIA_ID });
+    { lookups: 1, name: 'never the talk itself', others: 0 },
+    { lookups: 0, name: 'the other talk with its link', others: 1 },
+  ])('returns $name for a saved talk', async ({ lookups, others }) => {
+    const requests = serveMediaIdApi({ [SHORT_URL]: MEDIA_ID });
     const { asUser, talkIds } = await seedRepeats(
       Array.from({ length: others + 1 }, () => ({
         mediaId: MEDIA_ID,
@@ -252,6 +252,7 @@ describe('fetchRepeatTalk', () => {
     });
 
     expect(repeatTalk?._id).toBe(talkIds[1]);
+    expect(requests).toHaveLength(lookups);
   });
 
   it('refuses anyone but an admin before the lookup', async () => {
