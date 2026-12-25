@@ -171,3 +171,96 @@ describe('talk media ID', () => {
     ]);
   });
 });
+
+describe('fetchRepeatTalk', () => {
+  async function seedRepeats(
+    talks: Parameters<typeof seedTalks>[1],
+    role: 'admin' | 'user' = 'admin'
+  ) {
+    const t = createConvexTest();
+    const talkIds = await seedTalks(t, talks);
+    const { asUser } = await signInAs(t, {
+      email: `${role}@example.test`,
+      role,
+    });
+
+    return { asUser, talkIds };
+  }
+
+  it('finds the talk saved with another link to the same video', async () => {
+    serveMediaIdApi({ [SHORT_URL]: MEDIA_ID });
+    const { asUser, talkIds } = await seedRepeats([
+      { mediaId: OTHER_ID, mediaUrl: OTHER_URL },
+      { mediaId: MEDIA_ID, mediaUrl: LONG_URL, title: 'The Risk of Love' },
+    ]);
+
+    expect(
+      await asUser.action(api.talks.fetchRepeatTalk, { mediaUrl: SHORT_URL })
+    ).toMatchObject({ _id: talkIds[1], title: 'The Risk of Love' });
+  });
+
+  it('finds the same link without a media ID lookup', async () => {
+    const requests = serveMediaIdApi();
+    const { asUser, talkIds } = await seedRepeats([{ mediaUrl: OTHER_URL }]);
+
+    expect(
+      await asUser.action(api.talks.fetchRepeatTalk, {
+        mediaUrl: ` ${OTHER_URL} `,
+      })
+    ).toMatchObject({ _id: talkIds[0] });
+    expect(requests).toEqual([]);
+  });
+
+  it('finds another talk on a page that can hold several videos', async () => {
+    const page = 'https://church.example/watch';
+    serveMediaIdApi({ [`${page}#2`]: page });
+    const { asUser, talkIds } = await seedRepeats([
+      { mediaId: page, mediaUrl: `${page}#1` },
+    ]);
+
+    expect(
+      await asUser.action(api.talks.fetchRepeatTalk, { mediaUrl: `${page}#2` })
+    ).toMatchObject({ _id: talkIds[0] });
+  });
+
+  it('returns null when the lookup fails and no talk has the link', async () => {
+    serveMediaIdApi();
+    const { asUser } = await seedRepeats([
+      { mediaId: MEDIA_ID, mediaUrl: LONG_URL },
+    ]);
+
+    expect(
+      await asUser.action(api.talks.fetchRepeatTalk, { mediaUrl: SHORT_URL })
+    ).toBeNull();
+  });
+
+  it.each([
+    { name: 'never the talk itself', others: 0 },
+    { name: 'the other talk with its link', others: 1 },
+  ])('returns $name for a saved talk', async ({ others }) => {
+    serveMediaIdApi({ [SHORT_URL]: MEDIA_ID });
+    const { asUser, talkIds } = await seedRepeats(
+      Array.from({ length: others + 1 }, () => ({
+        mediaId: MEDIA_ID,
+        mediaUrl: SHORT_URL,
+      }))
+    );
+
+    const repeatTalk = await asUser.action(api.talks.fetchRepeatTalk, {
+      mediaUrl: SHORT_URL,
+      talkId: talkIds[0],
+    });
+
+    expect(repeatTalk?._id).toBe(talkIds[1]);
+  });
+
+  it('refuses anyone but an admin before the lookup', async () => {
+    const requests = serveMediaIdApi({ [SHORT_URL]: MEDIA_ID });
+    const { asUser } = await seedRepeats([], 'user');
+
+    await expect(
+      asUser.action(api.talks.fetchRepeatTalk, { mediaUrl: SHORT_URL })
+    ).rejects.toThrow('Admin access required');
+    expect(requests).toEqual([]);
+  });
+});

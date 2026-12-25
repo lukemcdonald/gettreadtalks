@@ -10,7 +10,9 @@ export {
 } from './model/talks/detailsSuggest';
 export {
   backfillTalkMediaIds,
+  fetchRepeatTalk,
   fetchTalkMediaId,
+  getRepeatTalk,
   listRepeatTalks,
   listTalksWithoutMediaId,
   saveTalkMediaId,
