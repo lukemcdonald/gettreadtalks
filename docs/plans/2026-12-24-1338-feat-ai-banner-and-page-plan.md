@@ -56,9 +56,9 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 
 **AI page**
 
-- R6. `/ai` has a new title that covers more than talks, short headings, prompts about talks, speakers, topics and series, and the banner's dark look at the top with a sample conversation.
+- R6. `/ai` has a new title that covers more than talks, short headings, prompts about talks, speakers, topics and series, and the banner's dark look at the top with three clickable sample conversations.
 - R7. A visitor can copy the connector address, shown on one line without `https://` but copied in full, and follow steps for Claude, ChatGPT or Cursor.
-- R8. The page says that searching needs no sign-in and that favorites and finished talks ask for it the first time.
+- R8. The sample conversation says that saving something asks for sign-in the first time. There is no separate account section (session-settled: user-directed).
 - R9. Tool names are shown in an open list with a line between rows, and the JSON config sits in the Cursor steps where it is pasted. `create_talk` is not listed, because only admins can use it.
 
 ### Scope Boundaries
@@ -85,9 +85,9 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 ### Key Technical Decisions
 
 - KTD1. **Scope the site's own dark tokens to the banner with the `dark` class.** `src/assets/theme.css` defines every dark token under `.dark`, so a nested `dark` container is dark in both themes with no raw colors.
-- KTD2. **One shared surface component and one sample conversation component.** Both pages use them, so the look cannot drift. They live in a new `src/features/ai/components`, per the presentational component rule.
-- KTD3. **Use the COSS `Tabs` wrapper in vertical orientation.** It supplies roles and arrow-key focus. The banner passes `activateOnFocus`, because the default waits for Enter or Space. The phone row is layout only, so Up and Down step through the tabs in order. Styling goes through `className`, and the primitive stays untouched.
-- KTD4. **Reserve the panel height with a minimum height from the spacing scale.** On desktop the tab list sets the height and the panel stretches to it, so the minimum only matters on smaller screens. Stacking all panels would fight the browser's `hidden` rule.
+- KTD2. **One shared surface, one sample conversation and one set of filled tabs.** Both pages use them, so the look cannot drift. They live in a new `src/features/ai/components`, per the presentational component rule.
+- KTD3. **Use the COSS `Tabs` wrapper in vertical orientation.** It supplies roles and arrow-key focus. The shared tab list passes `activateOnFocus`, because the default waits for Enter or Space. The phone row is layout only, so Up and Down step through the tabs in order. Styling goes through `className`, and the primitive stays untouched.
+- KTD4. **Reserve the panel height with a minimum height from the spacing scale.** In the desktop banner the tab list sets the height and the panel stretches to it, so the minimum only matters on smaller screens. `/ai` holds longer conversations and keeps a minimum at every width. Stacking all panels would fight the browser's `hidden` rule.
 - KTD5. **Show the tools as a description list with divided rows** (session-settled: user-directed, chosen over a closed section: Luke asked for a clean, stacked list).
 - KTD6. **Keep sample content in one static data file with paths from the existing path helpers.** The samples are marketing copy, so they do not need a database read.
 - KTD7. **The left column of each `/ai` row matches the homepage's section intros** (session-settled: user-directed): a small uppercase label, then a bold lead and one sentence. Both use `src/components/section-intro.tsx`, so they cannot drift.
@@ -112,8 +112,8 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Goal:** Build the pieces both pages use.
 - **Requirements:** R1, R4, R5 (KTD1, KTD2, KTD6)
 - **Dependencies:** None
-- **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-sunrise.jpg`
-- **Approach:** The surface renders the image, a gradient made from the background token, and its children. The conversation renders a question bubble, one line of answer, and a list of links.
+- **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/components/sample-tabs.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-sunrise.jpg`
+- **Approach:** The surface renders the image, a gradient made from the background token, and its children. The conversation renders a question bubble, one line of answer, and a list of links. The filled tab list and panel are shared, and each tab holds one or more conversations.
 - **Patterns to follow:** `src/components/hero/hero-section.tsx`
 - **Test scenarios:** Test expectation: none -- static presentation with no logic.
 - **Verification:** Both themes show the same dark surface with readable text.
@@ -135,11 +135,10 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Dependencies:** U1
 - **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/features/ai/components/copy-line.tsx`, `src/hooks/use-copy.ts`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
 - **Approach:**
-  1. Dark opening with the `h1` at the banner's title size, one sentence, both aligned to the top as in the banner, and a two-step sample conversation that fills the height. No button, because the setup steps are on the same page (session-settled: user-directed).
+  1. Dark opening with the `h1` at the banner's title size and one sentence, aligned to the top. Three filled tabs below it (Find a talk, Meet a speaker, Follow a series) each open a two-step sample conversation (session-settled: user-directed, chosen over one fixed conversation). No button, because the setup steps are on the same page (session-settled: user-directed).
   2. Prompts to try, in three groups of divided rows that match the tool list. Clicking a prompt copies it (session-settled: user-directed).
   3. The address as a copy line in the left column, with tabs for each app and numbered, divided steps beside it (session-settled: user-directed, chosen over a full-width address box).
-  4. Sign-in note.
-  5. The tool list.
+  4. The tool list.
 - **Test scenarios:** Clicking a prompt copies its text without the quote marks and announces it. The existing `e2e/ai.spec.ts` still finds the `copy-mcp-url` control on the visible address.
 - **Verification:** One `h1`, section titles are `h2`, and the address stays on one line from 320 to 1280 pixels.
 

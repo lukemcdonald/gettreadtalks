@@ -1,6 +1,8 @@
+import type { SampleTab } from './sample-tabs';
+
 import { ArrowRightIcon } from 'lucide-react';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
+import { Tabs } from '@/components/ui';
 import { Link } from '@/components/ui/link';
 import {
   seriesSample,
@@ -10,34 +12,34 @@ import {
 } from '@/features/ai/sample-conversations';
 
 import { AiSurface } from './ai-surface';
-import { SampleConversation } from './sample-conversation';
+import { SampleTabsList, SampleTabsPanel } from './sample-tabs';
 
-const TABS = [
+const TABS: SampleTab[] = [
   {
-    conversation: talkSample,
+    conversations: [talkSample],
     description: 'Describe your day or name a topic.',
     label: 'Find a talk',
     value: 'talk',
   },
   {
-    conversation: speakerSample,
+    conversations: [speakerSample],
     description: 'See who teaches on what.',
     label: 'Meet a speaker',
     value: 'speaker',
   },
   {
-    conversation: seriesSample,
+    conversations: [seriesSample],
     description: 'Hear a whole collection, talk by talk.',
     label: 'Follow a series',
     value: 'series',
   },
   {
-    conversation: trackSample,
+    conversations: [trackSample],
     description: 'Save favorites and mark talks finished.',
     label: 'Keep track',
     value: 'track',
   },
-] as const;
+];
 
 export function AiBanner() {
   return (
@@ -56,33 +58,11 @@ export function AiBanner() {
             just ask.
           </p>
         </div>
-        <TabsList
-          activateOnFocus
-          aria-label="What you can ask"
-          className="w-full flex-wrap gap-2 bg-transparent p-0 *:data-[slot=tab-indicator]:rounded-xl max-lg:data-[orientation=vertical]:flex-row lg:col-span-2 lg:flex-nowrap"
-        >
-          {TABS.map(({ description, label, value }) => (
-            <TabsTrigger
-              className="bg-accent not-data-active:hover:bg-foreground/10 data-active:bg-foreground/15 h-auto flex-col gap-0.5 rounded-xl px-4 py-3 whitespace-normal data-[orientation=vertical]:justify-center max-lg:data-[orientation=vertical]:w-auto sm:h-auto lg:items-start lg:text-left"
-              key={value}
-              value={value}
-            >
-              <span className="text-foreground text-sm font-semibold lg:text-base">
-                {label}
-              </span>
-              <span className="text-foreground/75 hidden text-sm font-normal lg:block">
-                {description}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <div className="bg-background/85 min-h-120 rounded-2xl p-4 sm:min-h-80 sm:p-6 lg:col-span-3">
-          {TABS.map(({ conversation, value }) => (
-            <TabsContent key={value} value={value}>
-              <SampleConversation conversation={conversation} />
-            </TabsContent>
-          ))}
-        </div>
+        <SampleTabsList className="lg:col-span-2" tabs={TABS} />
+        <SampleTabsPanel
+          className="min-h-120 sm:min-h-80 lg:col-span-3"
+          tabs={TABS}
+        />
         <Link
           className="-my-2.5 inline-flex items-center gap-2 justify-self-start py-2.5 font-medium underline-offset-4 hover:underline lg:col-start-5 lg:row-start-1 lg:self-end lg:justify-self-end"
           href="/ai"

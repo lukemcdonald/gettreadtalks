@@ -1,14 +1,20 @@
+import type { SampleTab } from '@/features/ai/components/sample-tabs';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { SectionIntro } from '@/components/section-intro';
-import { Container, Section } from '@/components/ui';
+import { Container, Section, Tabs } from '@/components/ui';
 import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { CopyLine } from '@/features/ai/components/copy-line';
-import { SampleConversation } from '@/features/ai/components/sample-conversation';
 import {
+  SampleTabsList,
+  SampleTabsPanel,
+} from '@/features/ai/components/sample-tabs';
+import {
+  seriesFollowUpSample,
   seriesSample,
+  speakerFollowUpSample,
   speakerSample,
   talkSample,
   trackSample,
@@ -20,6 +26,27 @@ const MCP_URL = buildAbsoluteUrl('/mcp');
 const PAGE_DESCRIPTION =
   'Talks, clips, speakers, topics and series. Connect Claude, ChatGPT or Cursor, then just ask.';
 const PAGE_TITLE = 'Explore the library with AI';
+
+const SAMPLE_TABS: SampleTab[] = [
+  {
+    conversations: [talkSample, trackSample],
+    description: 'Describe your day, then save what helps.',
+    label: 'Find a talk',
+    value: 'talk',
+  },
+  {
+    conversations: [speakerSample, speakerFollowUpSample],
+    description: 'See who teaches on what, then go deeper.',
+    label: 'Meet a speaker',
+    value: 'speaker',
+  },
+  {
+    conversations: [seriesSample, seriesFollowUpSample],
+    description: 'Go talk by talk, in order.',
+    label: 'Follow a series',
+    value: 'series',
+  },
+];
 
 const PROMPT_GROUPS = [
   {
@@ -92,20 +119,27 @@ export default function AiPage() {
     <Section render={<article />} spacing="xl">
       <Container className="space-y-12 lg:space-y-20">
         <AiSurface preload>
-          <div className="grid gap-6 lg:grid-cols-5 lg:gap-10">
-            <div className="space-y-3 lg:col-span-2">
-              <h1 className="text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
-                {PAGE_TITLE}
-              </h1>
-              <p className="text-muted-foreground text-pretty lg:text-lg">
-                {PAGE_DESCRIPTION}
-              </p>
+          <Tabs
+            className="grid gap-6 lg:grid-cols-5 lg:gap-10"
+            defaultValue={SAMPLE_TABS[0].value}
+            orientation="vertical"
+          >
+            <div className="space-y-6 lg:col-span-2 lg:space-y-8">
+              <div className="space-y-3">
+                <h1 className="text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
+                  {PAGE_TITLE}
+                </h1>
+                <p className="text-muted-foreground text-pretty lg:text-lg">
+                  {PAGE_DESCRIPTION}
+                </p>
+              </div>
+              <SampleTabsList tabs={SAMPLE_TABS} />
             </div>
-            <div className="bg-background/85 space-y-6 rounded-2xl p-4 sm:p-6 lg:col-span-3">
-              <SampleConversation conversation={talkSample} />
-              <SampleConversation conversation={trackSample} />
-            </div>
-          </div>
+            <SampleTabsPanel
+              className="min-h-168 sm:min-h-120 lg:col-span-3"
+              tabs={SAMPLE_TABS}
+            />
+          </Tabs>
         </AiSurface>
 
         <PageRow
@@ -152,21 +186,6 @@ export default function AiPage() {
           heading="Connect once"
         >
           <ConnectSteps mcpUrl={MCP_URL} />
-        </PageRow>
-
-        <PageRow
-          description={
-            <>
-              <strong>Search free.</strong> Sign in to save.
-            </>
-          }
-          heading="Your account"
-        >
-          <p>
-            Searching needs no account. The first time you use your favorites or
-            finished talks, your app asks you to sign in to TREAD Talks and
-            approve it.
-          </p>
         </PageRow>
 
         <PageRow

@@ -31,6 +31,13 @@ const boastingInTheCross = toTalkResult({
   title: 'Boasting Only in the Cross',
 });
 
+const wordOfGod = toTalkResult({
+  slug: 'the-word-of-god-sola-scriptura',
+  speaker: 'Austin Duncan',
+  speakerSlug: 'austin-duncan',
+  title: 'The Word of God (Sola Scriptura)',
+});
+
 export const talkSample: SampleConversation = {
   answer: 'Here’s a clip and two talks to go with that joy:',
   question: 'I’m full of joy today. What should I listen to?',
@@ -84,12 +91,7 @@ export const seriesSample: SampleConversation = {
       speakerSlug: 'michael-mahoney',
       title: 'The Glory of God (Soli Deo Gloria)',
     }),
-    toTalkResult({
-      slug: 'the-word-of-god-sola-scriptura',
-      speaker: 'Austin Duncan',
-      speakerSlug: 'austin-duncan',
-      title: 'The Word of God (Sola Scriptura)',
-    }),
+    wordOfGod,
     toTalkResult({
       slug: 'the-grace-of-god-sola-gratia',
       speaker: 'Paul Twiss',
@@ -109,6 +111,25 @@ export const seriesSample: SampleConversation = {
       title: 'The Work of God (Solus Christus)',
     }),
   ],
+};
+
+export const speakerFollowUpSample: SampleConversation = {
+  answer: 'It’s a sermon on Matthew 6:5–18:',
+  question: 'Tell me about the John Piper one.',
+  results: [
+    toTalkResult({
+      slug: 'pray-like-this-hallowed-be-your-name',
+      speaker: 'John Piper',
+      speakerSlug: 'john-piper',
+      title: 'Pray Like This: ‘Hallowed Be Your Name’',
+    }),
+  ],
+};
+
+export const seriesFollowUpSample: SampleConversation = {
+  answer: 'Next in the series:',
+  question: 'What comes after the first one?',
+  results: [wordOfGod],
 };
 
 export const trackSample: SampleConversation = {
