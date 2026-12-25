@@ -14,7 +14,7 @@ describe('SearchCommandField', () => {
   it('focuses the input when the search icon is pressed', async () => {
     const { click } = setup();
     const input = screen.getByRole('combobox', {
-      name: 'Search talks, speakers, topics, and clips',
+      name: 'Search talks, speakers, topics, and more',
     });
     const field = input.closest('label');
 

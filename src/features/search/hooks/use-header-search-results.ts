@@ -4,6 +4,7 @@ import type { SearchHit } from '@/features/search/types';
 
 import { useDebouncedSearchQuery } from '@/features/search/hooks/use-debounced-search-query';
 import { useSearchSite } from '@/features/search/hooks/use-search-site';
+import { getPageHits } from '@/features/search/pages';
 import {
   getHeaderSearchState,
   SEARCH_DROPDOWN_LIMIT,
@@ -22,13 +23,17 @@ export function useHeaderSearchResults(
     debouncedQuery,
     SEARCH_DROPDOWN_LIMIT
   );
-  const hits = toSearchHits(results);
+  const isSignedIn = Boolean(user);
+  const hits = [
+    ...toSearchHits(results),
+    ...getPageHits({ isSignedIn, query: debouncedQuery }),
+  ];
   const hasQuery = value.trim().length > 0;
   const isPending = isLoading || value.trim() !== debouncedQuery;
   const { groups, status } = getHeaderSearchState({
     hits,
     isPending,
-    isSignedIn: Boolean(user),
+    isSignedIn,
     previousHits,
     value,
   });

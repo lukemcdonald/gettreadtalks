@@ -27,7 +27,7 @@ export async function SearchPageResults({
       <Empty>
         <EmptyTitle>Search the library</EmptyTitle>
         <EmptyDescription>
-          Find published talks, speakers, topics, and clips.
+          Find published talks, speakers, topics, collections, and clips.
         </EmptyDescription>
       </Empty>
     );

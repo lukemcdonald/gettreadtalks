@@ -119,7 +119,7 @@ Search covers talks, speakers, topics and clips. Typing "beliefs" or a collectio
 ## Verification Contract
 
 | Gate | Command |
-|---|---|
+| --- | --- |
 | Lint and format | `pnpm style`, then `pnpm check` |
 | Types | `pnpm typecheck` |
 | Tests | `pnpm test` |
