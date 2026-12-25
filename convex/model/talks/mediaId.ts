@@ -236,12 +236,10 @@ export const getRepeatTalk = internalQuery({
   returns: repeatTalkValidator,
 });
 
-/** Another talk that already uses a link or its video, for the talk form's warning. */
 export const fetchRepeatTalk = action({
   args: { mediaUrl: v.string(), talkId: v.optional(v.id('talks')) },
   handler: async (ctx, args): Promise<Infer<typeof repeatTalkValidator>> => {
     const link = { ...args, mediaUrl: args.mediaUrl.trim() };
-    // Runs first because it also keeps everyone but admins from the lookup.
     const sameLinkTalk = await ctx.runQuery(internal.talks.getRepeatTalk, link);
 
     if (sameLinkTalk || !hasTalkTranscriptSource(link.mediaUrl)) {

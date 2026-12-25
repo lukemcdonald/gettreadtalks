@@ -22,11 +22,6 @@ export function buildTalkEditUrl(talkId: Id<'talks'>) {
   return `${getSiteUrl()}/manage/talks/${talkId}`;
 }
 
-/**
- * A talk that already uses a link, or shares its media ID. An ID that is itself
- * a web address names a page that can hold several videos, so a match on one
- * may be a different video.
- */
 export async function loadTalkWithSameMedia(
   ctx: QueryCtx,
   args: { excludeId?: Id<'talks'>; mediaId?: string; mediaUrl: string }

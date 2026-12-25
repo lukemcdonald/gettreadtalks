@@ -251,18 +251,16 @@ export async function requireAdminForMcp(
   return user;
 }
 
-/**
- * The talk that already has a link's video. An ID that is itself a web address
- * is left out, since it may be a different video.
- */
+/** Skips a media ID that is a page address, since a page can hold several videos. */
 export async function loadRepeatTalk(
   ctx: QueryCtx,
   args: { mediaId?: string; mediaUrl: string }
 ) {
   const { mediaId, mediaUrl } = args;
+  const isPageAddress = !!mediaId && hasTalkTranscriptSource(mediaId);
 
   return await loadTalkWithSameMedia(ctx, {
-    mediaId: mediaId && hasTalkTranscriptSource(mediaId) ? undefined : mediaId,
+    mediaId: isPageAddress ? undefined : mediaId,
     mediaUrl,
   });
 }

@@ -43,7 +43,6 @@ interface TalkCollectionFieldsProps {
 
 interface TalkFormFieldsProps {
   collections: CollectionListItem[];
-  /** Leave out while a new talk is being saved, so it is not reported as its own repeat. */
   fetchRepeatTalk?: FetchRepeatTalk;
   form: UseFormReturn<TalkFormData>;
   onSpeakerCreated?: (speakerId: SpeakerId) => void;
