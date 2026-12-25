@@ -9,6 +9,7 @@ import { components, internal } from './_generated/api';
 import { internalMutation } from './_generated/server';
 import { throwForbidden, throwValidationError } from './lib/errors';
 import {
+  PREVIEW_AFFILIATE_LINKS,
   PREVIEW_CLIPS,
   PREVIEW_COLLECTIONS,
   PREVIEW_SPEAKERS,
@@ -21,6 +22,7 @@ import {
 type PreviewRecord<Group> = Group[keyof Group];
 
 const seedContentResultValidator = v.object({
+  affiliateLinkCount: v.number(),
   clipCount: v.number(),
   collectionCount: v.number(),
   speakerCount: v.number(),
@@ -55,6 +57,29 @@ function requireSeedId<Table extends TableNames>(
   }
 
   return id;
+}
+
+async function upsertAffiliateLink(
+  ctx: MutationCtx,
+  args: { affiliateLink: PreviewRecord<typeof PREVIEW_AFFILIATE_LINKS> }
+) {
+  const { affiliateLink } = args;
+  const existing = await getOneFrom(
+    ctx.db,
+    'affiliateLinks',
+    'by_slug',
+    affiliateLink.slug
+  );
+
+  if (existing) {
+    await ctx.db.patch(existing._id, {
+      ...affiliateLink,
+      updatedAt: Date.now(),
+    });
+    return;
+  }
+
+  await ctx.db.insert('affiliateLinks', affiliateLink);
 }
 
 async function upsertSpeaker(
@@ -267,6 +292,11 @@ export const seedContent = internalMutation({
 
     await Promise.all([
       Promise.all(
+        Object.values(PREVIEW_AFFILIATE_LINKS).map(async (affiliateLink) => {
+          await upsertAffiliateLink(ctx, { affiliateLink });
+        })
+      ),
+      Promise.all(
         Object.values(PREVIEW_SPEAKERS).map(async (speaker) => {
           const speakerId = await upsertSpeaker(ctx, { speaker });
           speakerIdsBySlug.set(speaker.slug, speakerId);
@@ -375,6 +405,7 @@ export const seedContent = internalMutation({
     );
 
     return {
+      affiliateLinkCount: Object.values(PREVIEW_AFFILIATE_LINKS).length,
       clipCount: Object.values(PREVIEW_CLIPS).length,
       collectionCount: Object.values(PREVIEW_COLLECTIONS).length,
       speakerCount: Object.values(PREVIEW_SPEAKERS).length,
