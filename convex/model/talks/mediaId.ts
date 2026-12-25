@@ -1,22 +1,35 @@
 import type { Id } from '../../_generated/dataModel';
 import type { ActionCtx, MutationCtx } from '../../_generated/server';
+import type { Infer } from 'convex/values';
 
 import { paginationOptsValidator } from 'convex/server';
 import { v } from 'convex/values';
 
 import { internal } from '../../_generated/api';
 import {
+  action,
   internalAction,
   internalMutation,
   internalQuery,
 } from '../../_generated/server';
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
-import { buildTalkEditUrl } from './helpers';
+import { requireAdmin } from '../auth/helpers';
+import { buildTalkEditUrl, loadTalkWithSameMedia } from './helpers';
 
 const MEDIA_ID_API_URL = 'https://transcripts.lukemcdonald.com/api/media-id';
 const MEDIA_ID_TIMEOUT_MS = 5000;
 const BACKFILL_PAGE_SIZE = 50;
+
+const repeatTalkValidator = v.nullable(
+  v.object({
+    _id: v.id('talks'),
+    slug: v.string(),
+    speakerId: v.optional(v.id('speakers')),
+    status: statusType,
+    title: v.string(),
+  })
+);
 
 interface TalkLink {
   mediaUrl: string;
@@ -195,4 +208,49 @@ export const listRepeatTalks = internalQuery({
       ),
     })
   ),
+});
+
+export const getRepeatTalk = internalQuery({
+  args: {
+    mediaId: v.optional(v.string()),
+    mediaUrl: v.string(),
+    talkId: v.optional(v.id('talks')),
+  },
+  handler: async (ctx, { mediaId, mediaUrl, talkId }) => {
+    await requireAdmin(ctx);
+
+    const talk = await loadTalkWithSameMedia(ctx, {
+      excludeId: talkId,
+      mediaId,
+      mediaUrl,
+    });
+
+    if (!talk) {
+      return null;
+    }
+
+    const { _id, slug, speakerId, status, title } = talk;
+
+    return { _id, slug, speakerId, status, title };
+  },
+  returns: repeatTalkValidator,
+});
+
+export const fetchRepeatTalk = action({
+  args: { mediaUrl: v.string(), talkId: v.optional(v.id('talks')) },
+  handler: async (ctx, args): Promise<Infer<typeof repeatTalkValidator>> => {
+    const link = { ...args, mediaUrl: args.mediaUrl.trim() };
+    const sameLinkTalk = await ctx.runQuery(internal.talks.getRepeatTalk, link);
+
+    if (sameLinkTalk || !hasTalkTranscriptSource(link.mediaUrl)) {
+      return sameLinkTalk;
+    }
+
+    const mediaId = await fetchMediaId(link.mediaUrl);
+
+    return mediaId
+      ? await ctx.runQuery(internal.talks.getRepeatTalk, { ...link, mediaId })
+      : null;
+  },
+  returns: repeatTalkValidator,
 });

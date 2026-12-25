@@ -3,6 +3,7 @@
 import type { CollectionListItem } from '@/features/collections/types';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { createTalkAction as CreateTalkAction } from '@/features/talks/actions/create-talk';
+import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TalkId } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
@@ -25,11 +26,13 @@ import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 export function CreateTalkForm({
   collections,
   createTalkAction,
+  fetchRepeatTalk,
   speakers,
   topics,
 }: {
   collections: CollectionListItem[];
   createTalkAction: typeof CreateTalkAction;
+  fetchRepeatTalk: FetchRepeatTalk;
   speakers: SpeakerListItem[];
   topics: TopicListItem[];
 }) {
@@ -68,6 +71,7 @@ export function CreateTalkForm({
     >
       <TalkFormFields
         collections={collections}
+        fetchRepeatTalk={isPending ? undefined : fetchRepeatTalk}
         form={form}
         speakers={speakers}
         topics={topics}

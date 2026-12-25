@@ -22,6 +22,29 @@ export function buildTalkEditUrl(talkId: Id<'talks'>) {
   return `${getSiteUrl()}/manage/talks/${talkId}`;
 }
 
+export async function loadTalkWithSameMedia(
+  ctx: QueryCtx,
+  args: { excludeId?: Id<'talks'>; mediaId?: string; mediaUrl: string }
+) {
+  const { excludeId, mediaId, mediaUrl } = args;
+  const sameLinkTalks = await ctx.db
+    .query('talks')
+    .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
+    .take(2);
+  const sameLinkTalk = sameLinkTalks.find((talk) => talk._id !== excludeId);
+
+  if (sameLinkTalk || !mediaId) {
+    return sameLinkTalk ?? null;
+  }
+
+  const sameIdTalks = await ctx.db
+    .query('talks')
+    .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
+    .take(2);
+
+  return sameIdTalks.find((talk) => talk._id !== excludeId) ?? null;
+}
+
 function publishedTalksQuery(ctx: QueryCtx) {
   return ctx.db
     .query('talks')

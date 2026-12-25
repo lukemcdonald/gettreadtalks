@@ -10,7 +10,7 @@ import { loadTalkBySpeakerAndSlug, slugify } from '../../../lib/utils';
 import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
-import { buildTalkEditUrl } from '../../talks/helpers';
+import { buildTalkEditUrl, loadTalkWithSameMedia } from '../../talks/helpers';
 
 // Speaker search lists first-name matches first, so read past them to reach last names.
 const MAX_SPEAKER_SUGGESTIONS = 25;
@@ -251,47 +251,18 @@ export async function requireAdminForMcp(
   return user;
 }
 
-/**
- * The talk that already has a link's video. An ID that is itself a web address
- * names a page, which can hold several videos, so it only counts as a possible repeat.
- */
+/** Skips a media ID that is a page address, since a page can hold several videos. */
 export async function loadRepeatTalk(
   ctx: QueryCtx,
   args: { mediaId?: string; mediaUrl: string }
 ) {
   const { mediaId, mediaUrl } = args;
-  const sameLinkTalk = await ctx.db
-    .query('talks')
-    .withIndex('by_mediaUrl', (q) => q.eq('mediaUrl', mediaUrl))
-    .first();
+  const isPageAddress = !!mediaId && hasTalkTranscriptSource(mediaId);
 
-  if (sameLinkTalk || !mediaId || hasTalkTranscriptSource(mediaId)) {
-    return sameLinkTalk;
-  }
-
-  return await ctx.db
-    .query('talks')
-    .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
-    .first();
-}
-
-/** Another talk that shares a saved talk's media ID, so it may be the same video. */
-export async function loadPossibleRepeatTalk(
-  ctx: QueryCtx,
-  args: { talk: Doc<'talks'> }
-) {
-  const { _id: talkId, mediaId } = args.talk;
-
-  if (!mediaId) {
-    return null;
-  }
-
-  const talks = await ctx.db
-    .query('talks')
-    .withIndex('by_mediaId', (q) => q.eq('mediaId', mediaId))
-    .take(2);
-
-  return talks.find((talk) => talk._id !== talkId) ?? null;
+  return await loadTalkWithSameMedia(ctx, {
+    mediaId: isPageAddress ? undefined : mediaId,
+    mediaUrl,
+  });
 }
 
 /** What a draft request must pass before anything is looked up or created. */

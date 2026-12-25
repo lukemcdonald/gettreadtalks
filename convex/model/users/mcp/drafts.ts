@@ -20,13 +20,16 @@ import {
   toTalkFeatureProgress,
 } from '../../talkFeatures/helpers';
 import { getTalkGenerationStatus } from '../../talks/generation/status';
-import { buildTalkEditUrl, enrichWithTopics } from '../../talks/helpers';
+import {
+  buildTalkEditUrl,
+  enrichWithTopics,
+  loadTalkWithSameMedia,
+} from '../../talks/helpers';
 import { saveTalkUpdate } from '../../talks/mutations';
 import { loadLatestTalkTranscriptFetch } from '../../talks/transcriptFetch';
 import {
   assertTitleIsFree,
   formatSpeakerName,
-  loadPossibleRepeatTalk,
   loadSpeakerAndTopics,
 } from './helpers';
 
@@ -203,7 +206,11 @@ export async function loadTalkDraftProgress(
       loadTalkFeature(ctx, { kind: 'study', talkId }),
       loadSuggestions(ctx, { talk }),
       loadMcpTalkDraft(ctx, { talkId }),
-      loadPossibleRepeatTalk(ctx, { talk }),
+      loadTalkWithSameMedia(ctx, {
+        excludeId: talkId,
+        mediaId: talk.mediaId,
+        mediaUrl: talk.mediaUrl,
+      }),
     ]);
   const stages = getTalkGenerationStatus({
     detailSuggestions: talk.detailSuggestions,

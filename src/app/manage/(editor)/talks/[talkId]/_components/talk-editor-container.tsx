@@ -4,7 +4,7 @@ import type { TalkEditorProps } from '@/features/talks/components/talk-editor';
 import type { TalkTranscriptDraft } from '@/features/talks/components/talk-transcript-editor';
 import type { TalkId } from '@/features/talks/types';
 
-import { useQuery } from 'convex/react';
+import { useAction, useQuery } from 'convex/react';
 
 import { api } from '@/convex/_generated/api';
 import { TalkEditor } from '@/features/talks/components/talk-editor';
@@ -18,7 +18,10 @@ export function TalkEditorContainer({
   ...delegated
 }: Omit<
   TalkEditorProps,
-  'live' | 'renderTranscriptEditor' | 'transcriptFetchControls'
+  | 'fetchRepeatTalk'
+  | 'live'
+  | 'renderTranscriptEditor'
+  | 'transcriptFetchControls'
 >) {
   const talkId = loadedTalk._id;
   const liveTalk = useQuery(api.talks.getTalk, { id: talkId });
@@ -39,11 +42,13 @@ export function TalkEditorContainer({
   const transcriptFetch = useTalkTranscriptFetchActions(talkId);
   const start = useMutation(api.talks.startTalkGeneration);
   const cancel = useMutation(api.talks.cancelTalkGeneration);
+  const fetchRepeatTalk = useAction(api.talks.fetchRepeatTalk);
   const updateTranscript = useMutation(api.talks.updateTalkTranscript);
 
   return (
     <TalkEditor
       {...delegated}
+      fetchRepeatTalk={fetchRepeatTalk}
       live={{
         generation: {
           cancel: () => {

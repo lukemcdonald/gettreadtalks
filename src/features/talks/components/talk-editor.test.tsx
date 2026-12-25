@@ -1,5 +1,6 @@
 /// <reference types="vitest/globals" />
 
+import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkEditorLive } from '@/features/talks/components/use-talk-editor';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 import type { ActionResult } from '@/lib/forms/types';
@@ -75,11 +76,13 @@ function loadedPipeline({
 }
 
 function renderEditor({
+  fetchRepeatTalk = () => Promise.resolve(null),
   live: liveData = {},
   responses = {},
   speakers = [],
   ...overrides
 }: TalkOverrides & {
+  fetchRepeatTalk?: FetchRepeatTalk;
   live?: LiveData;
   responses?: Responses;
   speakers?: typeof SPEAKERS;
@@ -158,6 +161,7 @@ function renderEditor({
       <TalkEditor
         {...actions}
         collections={[]}
+        fetchRepeatTalk={fetchRepeatTalk}
         live={buildLive(editorTalk)}
         renderTranscriptEditor={(draft) => (
           <TalkTranscriptEditor
@@ -245,6 +249,20 @@ describe('TalkEditor', () => {
         'A new summary',
       ],
     ]);
+  });
+
+  it('checks for repeats of its video other than the talk itself', async () => {
+    const checks: unknown[] = [];
+    renderEditor({
+      fetchRepeatTalk: (args) => {
+        checks.push(args);
+        return Promise.resolve(null);
+      },
+    });
+
+    await waitFor(() => {
+      expect(checks).toEqual([{ mediaUrl: talk.mediaUrl, talkId: talk._id }]);
+    });
   });
 
   it('asks before leaving with unsaved changes', async () => {
