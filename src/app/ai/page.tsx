@@ -8,6 +8,7 @@ import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
 import {
+  planSample,
   seriesSample,
   speakerSample,
   talkSample,
@@ -25,7 +26,7 @@ const PROMPT_GROUPS = [
     heading: 'Find',
     prompts: [
       'Find a clip about joy.',
-      'Plan five days of listening on marriage.',
+      planSample.question,
       'I’m anxious about tomorrow. What should I hear?',
     ],
   },
@@ -109,7 +110,8 @@ export default function AiPage() {
         </AiSurface>
 
         <PageRow
-          description="Use your own words. These are a start."
+          description="These are a start."
+          lead="Use your own words."
           heading="Just ask"
         >
           <div className="grid gap-8 sm:grid-cols-3">
@@ -127,14 +129,19 @@ export default function AiPage() {
         </PageRow>
 
         <PageRow
-          description="Copy the address. Add it to your app."
+          description="Then add it to your app."
+          lead="Copy the address."
           heading="Connect once"
           id="connect"
         >
           <ConnectSteps mcpUrl={MCP_URL} />
         </PageRow>
 
-        <PageRow heading="Search free. Sign in to save.">
+        <PageRow
+          description="Sign in to save."
+          heading="Your account"
+          lead="Search free."
+        >
           <p>
             Searching needs no account. The first time you use your favorites or
             finished talks, your app asks you to sign in to TREAD Talks and
@@ -142,20 +149,24 @@ export default function AiPage() {
           </p>
         </PageRow>
 
-        <PageRow heading="Under the hood">
-          <details>
-            <summary className="cursor-pointer font-medium">
-              See every tool
-            </summary>
-            <ul className="mt-4 space-y-2 text-sm">
-              {TOOLS.map(({ name, summary }) => (
-                <li key={name}>
-                  <code>{name}</code>{' '}
-                  <span className="text-muted-foreground">{summary}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
+        <PageRow
+          description="Every tool your app can use."
+          lead="Curious how it works?"
+          heading="Under the hood"
+        >
+          <dl className="divide-y border-y">
+            {TOOLS.map(({ name, summary }) => (
+              <div
+                className="grid gap-1 py-3 sm:grid-cols-5 sm:items-baseline sm:gap-4"
+                key={name}
+              >
+                <dt className="font-mono text-sm sm:col-span-2">{name}</dt>
+                <dd className="text-muted-foreground sm:col-span-3">
+                  {summary}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </PageRow>
       </Container>
     </Section>
@@ -164,26 +175,27 @@ export default function AiPage() {
 
 interface PageRowProps {
   children: ReactNode;
-  description?: string;
+  description: string;
   heading: string;
   id?: string;
+  lead: string;
 }
 
-function PageRow({ children, description, heading, id }: PageRowProps) {
+function PageRow({ children, description, heading, id, lead }: PageRowProps) {
   return (
     <section
-      className="grid scroll-mt-24 gap-4 lg:grid-cols-3 lg:gap-8"
+      className="grid scroll-mt-24 gap-4 lg:grid-cols-12 lg:gap-8"
       id={id}
     >
-      <header className="space-y-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-balance">
+      <header className="text-muted-foreground space-y-3 lg:col-span-3">
+        <h2 className="text-xs font-semibold tracking-wide uppercase">
           {heading}
         </h2>
-        {!!description && (
-          <p className="text-muted-foreground">{description}</p>
-        )}
+        <p className="text-sm leading-relaxed text-pretty sm:text-base">
+          <strong>{lead}</strong> {description}
+        </p>
       </header>
-      <div className="min-w-0 lg:col-span-2">{children}</div>
+      <div className="min-w-0 lg:col-span-9">{children}</div>
     </section>
   );
 }

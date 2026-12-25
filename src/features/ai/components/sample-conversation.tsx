@@ -8,7 +8,7 @@ interface SampleConversationProps {
 }
 
 export function SampleConversation({ conversation }: SampleConversationProps) {
-  const { answer, question, results } = conversation;
+  const { answer, note, question, results } = conversation;
 
   return (
     <div className="flex flex-col gap-4">
@@ -29,6 +29,7 @@ export function SampleConversation({ conversation }: SampleConversationProps) {
           </li>
         ))}
       </ul>
+      {!!note && <p className="text-muted-foreground text-sm">{note}</p>}
     </div>
   );
 }
