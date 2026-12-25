@@ -128,6 +128,7 @@ describe('RepeatTalkWarning', () => {
     await clear(input);
     await type(input, SECOND_URL);
     expect(await screen.findByRole('link', { name: 'Second' })).toBeVisible();
+    expect(checked).toEqual([FIRST_URL, SECOND_URL]);
 
     await act(async () => {
       first.resolve({ ...repeatTalk, title: 'First' });
