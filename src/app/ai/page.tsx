@@ -16,8 +16,8 @@ import {
   seriesSample,
   speakerFollowUpSample,
   speakerSample,
+  talkFollowUpSample,
   talkSample,
-  trackSample,
 } from '@/features/ai/sample-conversations';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -29,20 +29,20 @@ const PAGE_TITLE = 'Explore the library with AI';
 
 const SAMPLE_TABS: SampleTab[] = [
   {
-    conversations: [talkSample, trackSample],
-    description: 'Describe your day, then save what helps.',
+    conversations: [talkSample, talkFollowUpSample],
+    description: 'Describe your day. Keep what helps.',
     label: 'Find a talk',
     value: 'talk',
   },
   {
     conversations: [speakerSample, speakerFollowUpSample],
-    description: 'See who teaches on what, then go deeper.',
-    label: 'Meet a speaker',
+    description: 'See who teaches on what. Go deeper.',
+    label: 'Discover a speaker',
     value: 'speaker',
   },
   {
     conversations: [seriesSample, seriesFollowUpSample],
-    description: 'Go talk by talk, in order.',
+    description: 'See it whole. Start where you need.',
     label: 'Follow a series',
     value: 'series',
   },
@@ -136,7 +136,7 @@ export default function AiPage() {
               <SampleTabsList tabs={SAMPLE_TABS} />
             </div>
             <SampleTabsPanel
-              className="min-h-168 sm:min-h-120 lg:col-span-3"
+              className="min-h-196 sm:min-h-138 lg:col-span-3 xl:min-h-124"
               tabs={SAMPLE_TABS}
             />
           </Tabs>

@@ -46,7 +46,7 @@ The homepage gets a full-width, rounded, dark banner with a spotlight photo tint
 **Homepage banner**
 
 - R1. The banner sits below Featured Speakers, full container width, rounded, and dark in both site themes, with a background image.
-- R2. Four filled tabs (Find a talk, Meet a speaker, Follow a series, Keep track) each show a sample question and a short answer in the panel, by click and by keyboard. On desktop each tab also shows one line of description. The banner's title and sentence name more than talks.
+- R2. Four filled tabs (Find a talk, Discover a speaker, Follow a series, Keep track) each show a sample question and a short answer in the panel, by click and by keyboard. On desktop each tab also shows one line of description. The banner's title and sentence name more than talks.
 - R3. The banner is as short as its content allows, switching tabs does not move the content below it, and one quiet text link leads to `/ai`.
 
 **Shared content**
@@ -113,7 +113,7 @@ The homepage gets a full-width, rounded, dark banner with a spotlight photo tint
 - **Requirements:** R1, R4, R5 (KTD1, KTD2, KTD6)
 - **Dependencies:** None
 - **Files:** `src/features/ai/components/ai-surface.tsx`, `src/features/ai/components/sample-conversation.tsx`, `src/features/ai/components/sample-tabs.tsx`, `src/features/ai/sample-conversations.ts`, `public/images/ai-spotlight.jpg`, `public/images/ai-sunrise.jpg` (backup, unused)
-- **Approach:** The surface renders a black and white photo, a `primary` tint in `mix-blend-multiply` over a dark base, a gradient made from the background token, and its children. On desktop the photo fills the right side and fades out toward the text. The conversation renders a question bubble, one line of answer, and a list of links. The filled tab list and panel are shared, and each tab holds one or more conversations.
+- **Approach:** The surface renders a black and white photo, a `primary` tint in `mix-blend-multiply` over a dark base, a gradient made from the background token, and its children. On desktop the photo fills the right side and fades out toward the text. It also darkens toward the bottom, and the chat sits straight on it with no box (session-settled: user-directed, chosen over a contained panel). The conversation renders a question bubble, one line of answer, and a list of points, most of them links. An answer can open with a linked talk and end with a closing line. The filled tab list and panel are shared, and each tab holds one or more conversations.
 - **Patterns to follow:** `src/components/hero/hero-section.tsx`
 - **Test scenarios:** Test expectation: none -- static presentation with no logic.
 - **Verification:** Both themes show the same dark surface with readable text.
@@ -135,7 +135,7 @@ The homepage gets a full-width, rounded, dark banner with a spotlight photo tint
 - **Dependencies:** U1
 - **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/features/ai/components/copy-line.tsx`, `src/hooks/use-copy.ts`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
 - **Approach:**
-  1. Dark opening with the `h1` at the banner's title size and one sentence, aligned to the top. Three filled tabs below it (Find a talk, Meet a speaker, Follow a series) each open a two-step sample conversation (session-settled: user-directed, chosen over one fixed conversation). No button, because the setup steps are on the same page (session-settled: user-directed).
+  1. Dark opening with the `h1` at the banner's title size and one sentence, aligned to the top. Three filled tabs below it (Find a talk, Discover a speaker, Follow a series) each open a two-step sample conversation (session-settled: user-directed, chosen over one fixed conversation). The follow-up answers say something useful drawn from the catalog's own talk summaries, and the three run to roughly the same height (session-settled: user-directed). No button, because the setup steps are on the same page (session-settled: user-directed).
   2. Prompts to try, in three groups of divided rows that match the tool list. Clicking a prompt copies it (session-settled: user-directed).
   3. Tabs for each app with numbered, divided steps. Step 0 copies what that app needs: the address, or the full config for Cursor (session-settled: user-directed, chosen over a full-width address box and a copy line in the left column).
   4. The tool list.

@@ -24,7 +24,7 @@ const TABS: SampleTab[] = [
   {
     conversations: [speakerSample],
     description: 'See who teaches on what.',
-    label: 'Meet a speaker',
+    label: 'Discover a speaker',
     value: 'speaker',
   },
   {
@@ -60,7 +60,7 @@ export function AiBanner() {
         </div>
         <SampleTabsList className="lg:col-span-2" tabs={TABS} />
         <SampleTabsPanel
-          className="min-h-120 sm:min-h-80 lg:col-span-3"
+          className="min-h-110 sm:min-h-68 lg:col-span-3"
           tabs={TABS}
         />
         <Link
