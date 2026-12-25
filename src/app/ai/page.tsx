@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { PageHeader } from '@/components/page-header';
 import { SectionIntro } from '@/components/section-intro';
-import { Button, Container, Section } from '@/components/ui';
-import { Link } from '@/components/ui/link';
+import { Container, Section } from '@/components/ui';
 import { AiSurface } from '@/features/ai/components/ai-surface';
 import { ConnectSteps } from '@/features/ai/components/connect-steps';
 import { SampleConversation } from '@/features/ai/components/sample-conversation';
@@ -12,6 +10,7 @@ import {
   seriesSample,
   speakerSample,
   talkSample,
+  trackSample,
 } from '@/features/ai/sample-conversations';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -92,19 +91,18 @@ export default function AiPage() {
     <Section render={<article />} spacing="xl">
       <Container className="space-y-12 lg:space-y-20">
         <AiSurface preload>
-          <div className="grid gap-6 lg:grid-cols-5 lg:items-center lg:gap-14">
-            <div className="space-y-6 lg:col-span-2">
-              <PageHeader
-                description={PAGE_DESCRIPTION}
-                size="lg"
-                title={PAGE_TITLE}
-              />
-              <Button render={<Link href="#connect" />} size="lg">
-                Set it up
-              </Button>
+          <div className="grid gap-6 lg:grid-cols-5 lg:gap-10">
+            <div className="space-y-3 lg:col-span-2 lg:self-center">
+              <h1 className="text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
+                {PAGE_TITLE}
+              </h1>
+              <p className="text-muted-foreground text-pretty lg:text-lg">
+                {PAGE_DESCRIPTION}
+              </p>
             </div>
-            <div className="bg-background/85 rounded-2xl p-4 sm:p-6 lg:col-span-3">
+            <div className="bg-background/85 space-y-6 rounded-2xl p-4 sm:p-6 lg:col-span-3">
               <SampleConversation conversation={talkSample} />
+              <SampleConversation conversation={trackSample} />
             </div>
           </div>
         </AiSurface>
@@ -138,7 +136,6 @@ export default function AiPage() {
             </>
           }
           heading="Connect once"
-          id="connect"
         >
           <ConnectSteps mcpUrl={MCP_URL} />
         </PageRow>
@@ -189,15 +186,11 @@ interface PageRowProps {
   children: ReactNode;
   description: ReactNode;
   heading: string;
-  id?: string;
 }
 
-function PageRow({ children, description, heading, id }: PageRowProps) {
+function PageRow({ children, description, heading }: PageRowProps) {
   return (
-    <section
-      className="grid scroll-mt-24 gap-4 lg:grid-cols-12 lg:gap-8"
-      id={id}
-    >
+    <section className="grid gap-4 lg:grid-cols-12 lg:gap-8">
       <header className="lg:col-span-3">
         <SectionIntro description={description} title={heading} />
       </header>

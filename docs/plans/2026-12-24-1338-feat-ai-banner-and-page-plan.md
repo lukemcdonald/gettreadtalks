@@ -135,7 +135,7 @@ The homepage gets a full-width, rounded, dark banner with a sunrise background. 
 - **Dependencies:** U1
 - **Files:** `src/app/ai/page.tsx`, `src/features/ai/components/connect-steps.tsx`, `src/components/section-intro.tsx`, `src/components/featured-grid.tsx`, `src/components/ui/code-block.tsx`
 - **Approach:**
-  1. Dark opening with the `h1`, one sentence, a button that jumps to the setup steps, and a sample conversation.
+  1. Dark opening with the `h1` at the banner's title size, one sentence, and a two-step sample conversation that fills the height. No button, because the setup steps are on the same page (session-settled: user-directed).
   2. Prompts to try, in three short groups.
   3. The address with its copy button, then tabs for each app.
   4. Sign-in note.
