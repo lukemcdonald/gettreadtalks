@@ -5,7 +5,13 @@ import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
 import { throwDuplicateSlug, throwValidationError } from '../../lib/errors';
-import { deleteAll, getOrThrow, slugExists, slugify } from '../../lib/utils';
+import {
+  clearNullFields,
+  deleteAll,
+  getOrThrow,
+  slugExists,
+  slugify,
+} from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
 import { speakerRoleType } from './validators';
 
@@ -118,21 +124,21 @@ export const destroySpeaker = mutation({
  */
 export const updateSpeaker = mutation({
   args: {
-    description: v.optional(v.string()),
+    description: v.optional(v.nullable(v.string())),
     featured: v.optional(v.boolean()),
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
-    ministry: v.optional(v.string()),
-    role: v.optional(speakerRoleType),
+    ministry: v.optional(v.nullable(v.string())),
+    role: v.optional(v.nullable(speakerRoleType)),
     slug: v.optional(v.string()),
     speakerId: v.id('speakers'),
-    websiteUrl: v.optional(v.string()),
+    websiteUrl: v.optional(v.nullable(v.string())),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
     const { slug: rawSlug, speakerId, ...rest } = args;
-    const updates: Partial<Doc<'speakers'>> = rest;
+    const updates: Partial<Doc<'speakers'>> = clearNullFields(rest);
 
     const speaker = await getOrThrow(ctx, {
       id: speakerId,

@@ -458,6 +458,25 @@ describe('loadClip', () => {
     expect(body.error).toBe('Clip not found.');
   });
 
+  it('returns a clip that has no parent talk', async () => {
+    const result = await loadClip(
+      { slug: noCondemnationClip.slug },
+      createCatalog({
+        loadClipBySlug: () =>
+          Promise.resolve({
+            clip: noCondemnationClip,
+            speaker: john,
+            talk: null,
+          }),
+      })
+    );
+    const body = parseToolJson(result);
+
+    expect(result.isError).toBe(false);
+    expect(body.clip).toMatchObject({ slug: noCondemnationClip.slug });
+    expect(body.talk).toBeNull();
+  });
+
   it('returns not found when the parent talk is unpublished', async () => {
     const result = await loadClip(
       { slug: 'draft-parent-clip' },

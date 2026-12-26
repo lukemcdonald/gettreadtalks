@@ -425,7 +425,10 @@ export const saveTalkTranscriptFetchJob = internalMutation({
     runId: v.id('talkTranscriptFetches'),
   },
   handler: async (ctx, { jobId, runId }) => {
-    await ctx.db.patch(runId, { checkedAt: Date.now(), jobId });
+    // A changed media URL deletes the run while the service is still answering.
+    if (await ctx.db.get(runId)) {
+      await ctx.db.patch(runId, { checkedAt: Date.now(), jobId });
+    }
 
     return null;
   },

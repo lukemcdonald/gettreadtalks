@@ -888,3 +888,89 @@ describe('generation runs', () => {
     });
   });
 });
+
+describe('changing the media URL during a transcript fetch', () => {
+  async function startLongFetch(
+    { asAdmin, speakerId, t }: Awaited<ReturnType<typeof seedAdmin>>,
+    ...replies: ApiReply[]
+  ) {
+    const requests = replyWith(toProcessingReply(), ...replies);
+    const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
+
+    vi.runOnlyPendingTimers();
+    await t.finishInProgressScheduledFunctions();
+
+    return { requests, talkId };
+  }
+
+  it('drops the running fetch and drafts nothing from it', async () => {
+    await withDraftNetwork(async (seed) => {
+      const { asAdmin, t } = seed;
+      const { requests, talkId } = await startLongFetch(seed, SUCCESS_REPLY);
+
+      await asAdmin.mutation(api.talks.updateTalk, {
+        mediaUrl: AUDIO_URL,
+        talkId,
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(toRequestBodies(requests)).toEqual([{ url: YOUTUBE_URL }]);
+      expect(await loadLatestFetch(t, talkId)).toBeNull();
+      expect(saved.transcript).toBeNull();
+      expect(saved.study).toBeNull();
+      expect(saved.talk?.summary).toBeUndefined();
+      expect(saved.talk?.draftSummary).toBeUndefined();
+    });
+  });
+
+  it('starts the next run on the new URL without the old job', async () => {
+    await withDraftNetwork(async (seed) => {
+      const { asAdmin, t } = seed;
+      const { requests, talkId } = await startLongFetch(seed, SUCCESS_REPLY);
+
+      await asAdmin.mutation(api.talks.updateTalk, {
+        mediaUrl: AUDIO_URL,
+        talkId,
+      });
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(toRequestBodies(requests)).toEqual([
+        { url: YOUTUBE_URL },
+        { url: AUDIO_URL },
+      ]);
+      expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+    });
+  });
+
+  it.each([
+    ['still processing', toProcessingReply()],
+    ['finished', SUCCESS_REPLY],
+  ])('saves nothing when an answer in flight is %s', async (_name, reply) => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await createTalk(asAdmin, speakerId, 'Long Talk');
+
+      serveTranscriptsApi(async () => {
+        await asAdmin.mutation(api.talks.updateTalk, {
+          mediaUrl: AUDIO_URL,
+          talkId,
+        });
+
+        return HttpResponse.json(reply.body, { status: reply.status });
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.mediaUrl).toBe(AUDIO_URL);
+      expect(await loadLatestFetch(t, talkId)).toBeNull();
+      expect(saved.transcript).toBeNull();
+      expect(saved.talk?.draftSummary).toBeUndefined();
+    });
+  });
+});

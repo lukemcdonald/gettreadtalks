@@ -5,7 +5,7 @@ import type { CollectionId } from '../types';
 
 import { api } from '@/convex/_generated/api';
 import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
-import { stripEmptyStrings } from '@/lib/forms/schemas';
+import { blanksToNull, stripEmptyStrings } from '@/lib/forms/schemas';
 import { fetchAuthMutation } from '@/services/auth/server';
 
 import { collectionFormSchema } from '../schemas/collection-form';
@@ -19,12 +19,12 @@ export async function updateCollectionAction(
     mutate: async (input) => {
       await fetchAuthMutation(api.collections.updateCollection, {
         ...stripEmptyStrings(input),
+        ...blanksToNull(input, ['description', 'url']),
         collectionId,
       });
 
       return { collectionId };
     },
     schema: collectionFormSchema,
-    tags: ['collections', 'form-options'],
   });
 }

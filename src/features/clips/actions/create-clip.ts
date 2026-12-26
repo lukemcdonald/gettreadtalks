@@ -20,6 +20,5 @@ export async function createClipAction(data: unknown) {
       ),
     }),
     schema: clipFormSchema,
-    tags: ['clips', 'speakers'],
   });
 }

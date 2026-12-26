@@ -22,6 +22,5 @@ export async function updateTopicAction(data: unknown, topicId: TopicId) {
       return { topicId };
     },
     schema: topicFormSchema,
-    tags: ['topics'],
   });
 }

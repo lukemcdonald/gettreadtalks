@@ -5,11 +5,10 @@ import type { TalkFormData } from '../schemas/talk-form';
 import type { TalkId } from '../types';
 import type { ActionResult } from '@/lib/forms/types';
 
-import { updateTag } from 'next/cache';
-
 import { api } from '@/convex/_generated/api';
 import { parseUtcDate } from '@/convex/lib/publishedAt';
-import { PUBLIC_CONTENT_TAGS } from '@/lib/forms/run-admin-form-action';
+import { refreshContent } from '@/lib/forms/run-admin-form-action';
+import { blanksToNull } from '@/lib/forms/schemas';
 import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
 import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
 
@@ -21,14 +20,18 @@ function toUpdateTalkInput(
   talkId: TalkId,
   summary?: string
 ) {
-  const { format, publishedAt, speakerId, ...talk } = data;
+  const { publishedAt, ...talk } = data;
 
   return {
     ...talk,
     ...(publishedAt ? { publishedAt: parseUtcDate(publishedAt) } : {}),
     ...(summary === undefined ? {} : { summary }),
-    format: format === '' ? null : format,
-    speakerId: speakerId ?? null,
+    ...blanksToNull(talk, [
+      'collectionId',
+      'collectionOrder',
+      'format',
+      'speakerId',
+    ]),
     talkId,
   };
 }
@@ -70,9 +73,7 @@ export async function updateTalkAction(
       toUpdateTalkInput(parsed.data, talkId, summary)
     );
 
-    for (const tag of [...PUBLIC_CONTENT_TAGS, 'form-options']) {
-      updateTag(tag);
-    }
+    refreshContent();
 
     return {
       data: { talkId },

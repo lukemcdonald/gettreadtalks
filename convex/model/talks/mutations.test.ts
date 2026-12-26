@@ -7,6 +7,7 @@ import {
   holdScheduledFunctions,
   signInAs,
 } from '../../test.setup';
+import { insertCollection } from '../collections/test.factory';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
@@ -543,5 +544,53 @@ describe('talk drafts from a media URL', () => {
     const talk = await load();
 
     expect(talk?.speakerId).toBeUndefined();
+  });
+});
+
+describe('talk collection', () => {
+  async function seedTalkInCollection() {
+    const seed = await seedAdminTalk();
+    const { collectionId, talkId } = await seed.t.run(async (ctx) => {
+      const id = await insertCollection(ctx);
+
+      return {
+        collectionId: id,
+        talkId: await insertTalk(ctx, {
+          collectionId: id,
+          collectionOrder: 2,
+          speakerId: await insertSpeaker(ctx, { slug: 'thomas-watson' }),
+        }),
+      };
+    });
+
+    async function load() {
+      return await seed.t.run(async (ctx) => await ctx.db.get('talks', talkId));
+    }
+
+    return { ...seed, collectionId, load, talkId };
+  }
+
+  it('leaves the collection when it and its order are null', async () => {
+    const { asAdmin, load, talkId } = await seedTalkInCollection();
+
+    await asAdmin.mutation(api.talks.updateTalk, {
+      collectionId: null,
+      collectionOrder: null,
+      talkId,
+    });
+    const talk = await load();
+
+    expect(talk?.title).toBe('Grace Abounding');
+    expect(talk?.collectionId).toBeUndefined();
+    expect(talk?.collectionOrder).toBeUndefined();
+  });
+
+  it('stays in the collection when an update leaves it out', async () => {
+    const { asAdmin, collectionId, load, talkId } =
+      await seedTalkInCollection();
+
+    await asAdmin.mutation(api.talks.updateTalk, { talkId, title: 'Grace' });
+
+    expect(await load()).toMatchObject({ collectionId, collectionOrder: 2 });
   });
 });
