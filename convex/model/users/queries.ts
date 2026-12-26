@@ -13,6 +13,12 @@ import {
 } from './helpers';
 import { userRole } from './validators';
 
+const speakerSummaryValidator = v.object({
+  firstName: v.string(),
+  lastName: v.string(),
+  slug: v.string(),
+});
+
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
@@ -174,9 +180,30 @@ export const listUserFavorites = query({
     };
   },
   returns: v.object({
-    clips: v.array(v.any()),
-    speakers: v.array(v.any()),
-    talks: v.array(v.any()),
+    clips: v.array(
+      v.object({
+        _id: v.id('clips'),
+        favoriteId: v.id('userFavoriteClips'),
+        slug: v.string(),
+        title: v.string(),
+      })
+    ),
+    speakers: v.array(
+      speakerSummaryValidator.extend({
+        _id: v.id('speakers'),
+        favoriteId: v.id('userFavoriteSpeakers'),
+      })
+    ),
+    talks: v.array(
+      v.object({
+        _id: v.id('talks'),
+        favoriteId: v.id('userFavoriteTalks'),
+        scripture: v.optional(v.string()),
+        slug: v.string(),
+        speaker: v.nullable(speakerSummaryValidator),
+        title: v.string(),
+      })
+    ),
   }),
 });
 
@@ -198,5 +225,13 @@ export const listUserFinishedTalks = query({
       userId: user._id,
     });
   },
-  returns: v.array(v.any()),
+  returns: v.array(
+    v.object({
+      _id: v.id('talks'),
+      finishedId: v.id('userFinishedTalks'),
+      slug: v.string(),
+      speaker: v.nullable(speakerSummaryValidator),
+      title: v.string(),
+    })
+  ),
 });
