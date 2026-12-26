@@ -73,6 +73,7 @@ convex/migration/data/
 !**/.claude/skills/convex-*
 **/.claude/skills/convex-mcp*
 .context/
+/docs/plans/
 
 # Git worktrees
 .worktrees/
