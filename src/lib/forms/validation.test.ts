@@ -2,7 +2,6 @@ import { ConvexError } from 'convex/values';
 
 import { ErrorCodes } from '@/services/errors/constants';
 import { USER_ERROR_MESSAGE } from '@/services/errors/user-facing';
-import { describe, expect, it } from '@/test';
 
 import { toConvexFormErrors } from './validation';
 

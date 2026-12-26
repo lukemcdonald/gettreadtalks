@@ -1,15 +1,13 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
 import {
   createConvexTest,
   holdScheduledFunctions,
+  insertCollection,
+  insertSpeaker,
+  insertTalk,
   signInAs,
 } from '../../test.setup';
-import { insertCollection } from '../collections/test.factory';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from './test.factory';
 import { talkFormats } from './validators';
 
 holdScheduledFunctions();

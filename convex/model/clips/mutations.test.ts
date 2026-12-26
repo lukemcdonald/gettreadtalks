@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from '../talks/test.factory';
-import { insertClip } from './test.factory';
+import {
+  createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
 

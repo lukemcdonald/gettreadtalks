@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { isSegmentEnabled } from './enabled';
 
 describe('isSegmentEnabled', () => {

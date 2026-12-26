@@ -1,9 +1,9 @@
-/// <reference types="vitest/globals" />
-
 import type { AuthUser } from '@/services/auth/types';
 import type { RenderOptions } from '@/test';
 
-import { describe, expect, it, render, screen, waitFor } from '@/test';
+import { waitFor } from '@testing-library/react';
+
+import { render, screen } from '@/test';
 
 import { MobileNavView } from './mobile-nav-view';
 

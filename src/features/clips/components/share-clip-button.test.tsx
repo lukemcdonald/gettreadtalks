@@ -1,13 +1,6 @@
 import type { Clip } from '@/features/clips/types';
 
-import {
-  describe,
-  expectTracked,
-  expectTrackedTimes,
-  it,
-  render,
-  screen,
-} from '@/test';
+import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
 import { ShareClipButton } from './share-clip-button';
 

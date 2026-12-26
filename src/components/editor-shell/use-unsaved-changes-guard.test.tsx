@@ -1,7 +1,6 @@
-/// <reference types="vitest/globals" />
 // oxlint-disable next/no-html-link-for-pages -- plain anchors stand in for any link the guard must catch
 
-import { afterEach, describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { UnsavedChangesDialog } from './unsaved-changes-dialog';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';

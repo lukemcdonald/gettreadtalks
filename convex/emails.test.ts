@@ -1,11 +1,8 @@
 import { register as registerResend } from '@convex-dev/resend/test';
-import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
 
-import { server } from '../src/test/msw';
 import { components, internal } from './_generated/api';
 import { resend } from './emails';
-import { createConvexTest } from './test.setup';
+import { createConvexTest, http, HttpResponse, server } from './test.setup';
 
 describe('sendWelcomeEmail', () => {
   it('skips non-resend.dev recipients in test mode without throwing', async () => {

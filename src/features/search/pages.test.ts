@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { getPageHits } from './pages';
 
 function searchPages(query: string, isSignedIn = false) {

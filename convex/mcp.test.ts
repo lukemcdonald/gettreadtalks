@@ -1,14 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-
 import { api, components } from './_generated/api';
 import { mcp } from './mcp';
-import { insertSpeaker } from './model/speakers/test.factory';
-import { insertTalk } from './model/talks/test.factory';
-import { callTool, createApiKey, insertSpeakerAndTopics } from './test.mcp';
-import { serveMediaIdApi } from './test.msw';
 import {
+  callTool,
+  createApiKey,
   createConvexTest,
   holdScheduledFunctions,
+  insertSpeaker,
+  insertSpeakerAndTopics,
+  insertTalk,
+  serveMediaIdApi,
   signInAs,
   TEST_PASSWORD,
 } from './test.setup';

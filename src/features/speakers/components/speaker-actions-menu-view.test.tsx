@@ -1,9 +1,7 @@
-/// <reference types="vitest/globals" />
-
 import type { Speaker } from '@/features/speakers/types';
 
 import { buildSpeakerPath } from '@/features/speakers/utils';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { SpeakerActionsMenuView } from './speaker-actions-menu-view';
 

@@ -6,6 +6,34 @@ import core from 'ultracite/oxlint/core';
 import next from 'ultracite/oxlint/next';
 import react from 'ultracite/oxlint/react';
 
+const siteImports = {
+  paths: [
+    {
+      importNames: ['default', 'forwardRef', 'memo', 'useCallback', 'useMemo'],
+      message:
+        'React Compiler is on: no memo/useMemo/useCallback, ref is a prop (no forwardRef), and import types by name instead of React.*.',
+      name: 'react',
+    },
+    {
+      message: 'Use Link from @/components/ui/link.',
+      name: 'next/link',
+    },
+  ],
+  patterns: [
+    {
+      group: ['../../**', '../../*'],
+      message: 'Use the @/ alias instead of climbing two or more directories.',
+    },
+  ],
+};
+
+// Some landmines rules skip `vi`, `it`, `describe` and `waitFor` when a local file re-exports them.
+const vitestGlobals = {
+  allowImportNames: ['Mock'],
+  message: 'Use the Vitest globals: describe, it, expect, vi and the hooks.',
+  name: 'vitest',
+};
+
 export default defineConfig({
   extends: [core, next, react, landmines as OxlintConfig],
   ignorePatterns: [
@@ -23,36 +51,7 @@ export default defineConfig({
     {
       files: ['src/**'],
       rules: {
-        'no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                importNames: [
-                  'default',
-                  'forwardRef',
-                  'memo',
-                  'useCallback',
-                  'useMemo',
-                ],
-                message:
-                  'React Compiler is on: no memo/useMemo/useCallback, ref is a prop (no forwardRef), and import types by name instead of React.*.',
-                name: 'react',
-              },
-              {
-                message: 'Use Link from @/components/ui/link.',
-                name: 'next/link',
-              },
-            ],
-            patterns: [
-              {
-                group: ['../../**', '../../*'],
-                message:
-                  'Use the @/ alias instead of climbing two or more directories.',
-              },
-            ],
-          },
-        ],
+        'no-restricted-imports': ['error', siteImports],
       },
     },
     {
@@ -65,6 +64,82 @@ export default defineConfig({
       files: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
         'unicorn/consistent-function-scoping': 'off',
+      },
+    },
+    {
+      files: ['src/test/**'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { ...siteImports, paths: [...siteImports.paths, vitestGlobals] },
+        ],
+      },
+    },
+    {
+      files: ['convex/**/test.*.ts'],
+      rules: {
+        'no-restricted-imports': ['error', { paths: [vitestGlobals] }],
+      },
+    },
+    {
+      files: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              ...siteImports.paths,
+              vitestGlobals,
+              {
+                allowImportNames: ['waitFor'],
+                message: 'Import test tools other than waitFor from @/test.',
+                name: '@testing-library/react',
+              },
+            ],
+            patterns: [
+              ...siteImports.patterns,
+              {
+                group: [
+                  '../test',
+                  '@/convex/test.*',
+                  '@/test/*',
+                  '@testing-library/*',
+                  '!@testing-library/react',
+                  'msw',
+                  'msw/*',
+                ],
+                message: 'Import test tools from @/test.',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      files: ['convex/**/*.test.ts', 'convex/**/*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: [vitestGlobals],
+            patterns: [
+              {
+                group: [
+                  '@/test',
+                  '@testing-library/*',
+                  '**/src/test',
+                  '**/test.factory',
+                  '**/test.mcp',
+                  '**/test.msw',
+                  'convex-test',
+                  'msw',
+                  'msw/*',
+                ],
+                message: 'Import test tools from convex/test.setup.',
+              },
+            ],
+          },
+        ],
       },
     },
   ],

@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { rotateContent, secondsUntilNextRotation } from './rotateContent';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;

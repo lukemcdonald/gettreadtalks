@@ -1,13 +1,4 @@
-import { vi } from 'vitest';
-
-import {
-  describe,
-  expect,
-  expectTracked,
-  expectTrackedTimes,
-  it,
-  mockedTrack,
-} from '@/test';
+import { expectTracked, expectTrackedTimes, mockedTrack } from '@/test';
 
 import { withToolTracking } from './analytics';
 

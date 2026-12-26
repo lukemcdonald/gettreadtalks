@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { getPrefetchPath } from './get-prefetch-path';
 
 describe('getPrefetchPath', () => {

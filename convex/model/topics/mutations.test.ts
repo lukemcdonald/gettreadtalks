@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertTalk } from '../talks/test.factory';
-import { insertTalkOnTopic, insertTopic } from './test.factory';
+import {
+  createConvexTest,
+  insertTalk,
+  insertTalkOnTopic,
+  insertTopic,
+  signInAs,
+} from '../../test.setup';
 
 describe('destroyTopic', () => {
   it('refuses a topic that has several talks', async () => {

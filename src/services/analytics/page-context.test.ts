@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { sanitizePageProperties } from './page-context';
 
 describe('sanitizePageProperties', () => {

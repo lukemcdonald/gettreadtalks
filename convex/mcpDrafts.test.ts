@@ -1,18 +1,18 @@
 import type { Doc, Id } from './_generated/dataModel';
 import type { WithoutSystemFields } from 'convex/server';
 
-import { describe, expect, it } from 'vitest';
-
 import { answerTaskRequest } from '../src/features/mcp/tasks';
 import { api, internal } from './_generated/api';
-import { insertSpeaker } from './model/speakers/test.factory';
-import { insertTalk } from './model/talks/test.factory';
-import { insertTalkOnTopic } from './model/topics/test.factory';
-import { callTool, createApiKey, insertSpeakerAndTopics } from './test.mcp';
-import { serveMediaIdApi } from './test.msw';
 import {
+  callTool,
+  createApiKey,
   createConvexTest,
   holdScheduledFunctions,
+  insertSpeaker,
+  insertSpeakerAndTopics,
+  insertTalk,
+  insertTalkOnTopic,
+  serveMediaIdApi,
   signInAs,
 } from './test.setup';
 

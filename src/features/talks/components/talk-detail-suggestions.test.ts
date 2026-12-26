@@ -1,8 +1,6 @@
 import type { Id } from '@/convex/_generated/dataModel';
 import type { TalkDetailSuggestions } from '@/convex/model/talks/validators';
 
-import { describe, expect, it } from 'vitest';
-
 import { getVisibleTalkSuggestions } from './talk-detail-suggestions';
 
 const GRACE = 'topic_grace' as Id<'topics'>;

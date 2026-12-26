@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { getMissingStudyTemplateHeadings } from './template';
 
 describe('getMissingStudyTemplateHeadings', () => {

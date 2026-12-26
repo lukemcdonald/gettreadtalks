@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertTalk } from '../talks/test.factory';
-import { insertCollection } from './test.factory';
+import {
+  createConvexTest,
+  insertCollection,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 async function seedCollection() {
   const t = createConvexTest();

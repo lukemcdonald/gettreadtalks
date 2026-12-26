@@ -1,15 +1,13 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import {
   createConvexTest,
+  insertClip,
+  insertCollection,
+  insertSpeaker,
+  insertTalk,
   seedVisibilityCatalog,
   visibilitySlugs,
 } from '../../test.setup';
-import { insertClip } from '../clips/test.factory';
-import { insertCollection } from '../collections/test.factory';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from '../talks/test.factory';
 
 describe('searchSite', () => {
   it('returns published title matches and omits unpublished ones', async () => {

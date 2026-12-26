@@ -1,12 +1,10 @@
-/// <reference types="vitest/globals" />
-
 import type { Speaker } from '@/features/speakers/types';
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
 import { Table, TableBody } from '@/components/ui';
 import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { TalksTableRow } from './talks-table-row';
 

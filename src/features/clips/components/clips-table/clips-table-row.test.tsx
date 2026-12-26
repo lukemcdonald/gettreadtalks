@@ -1,11 +1,9 @@
-/// <reference types="vitest/globals" />
-
 import type { AdminClip } from '@/features/clips/types';
 
 import { Table, TableBody } from '@/components/ui';
 import { buildClipPath } from '@/features/clips/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { ClipsTableRow } from './clips-table-row';
 

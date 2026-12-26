@@ -1,8 +1,8 @@
-/// <reference types="vitest/globals" />
-
 import type { ActionResult } from '@/lib/forms/types';
 
-import { describe, expect, it, render, screen, waitFor, within } from '@/test';
+import { waitFor } from '@testing-library/react';
+
+import { render, screen, within } from '@/test';
 
 import { DeleteAccountForm } from './delete-account-form';
 

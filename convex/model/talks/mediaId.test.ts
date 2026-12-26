@@ -1,20 +1,16 @@
-import { HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
-
 import { api, internal } from '../../_generated/api';
-import {
-  serveAiGateway,
-  serveMediaIdApi,
-  serveTranscriptsApi,
-} from '../../test.msw';
 import {
   createConvexTest,
   holdScheduledFunctions,
+  HttpResponse,
+  insertSpeaker,
+  insertTalk,
+  serveAiGateway,
+  serveMediaIdApi,
+  serveTranscriptsApi,
   signInAs,
 } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
 import { fetchMediaId } from './mediaId';
-import { insertTalk } from './test.factory';
 
 type ConvexTest = ReturnType<typeof createConvexTest>;
 

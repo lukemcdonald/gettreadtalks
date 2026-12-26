@@ -1,11 +1,9 @@
-/// <reference types="vitest/globals" />
-
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 import type { ComponentProps } from 'react';
 
 import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
 import { buildAdminListPath } from '@/lib/entities/paths';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { TalkActionsMenuView } from './talk-actions-menu-view';
 

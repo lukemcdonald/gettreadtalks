@@ -1,13 +1,17 @@
 import { Activity } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { describe, expect, it, render, screen, vi, waitFor } from '@/test';
+import { render, screen } from '@/test';
 
 import { useCreateFormSheet } from './use-create-form-sheet';
 
-const onSuccess = vi.fn();
-
-function CreateForm({ closeOnSuccess }: { closeOnSuccess?: boolean }) {
+function CreateForm({
+  closeOnSuccess,
+  onSuccess,
+}: {
+  closeOnSuccess?: boolean;
+  onSuccess: () => void;
+}) {
   const form = useForm({ defaultValues: { title: '' } });
   const { handleSubmit } = useCreateFormSheet({
     closeOnSuccess,
@@ -33,14 +37,16 @@ function CreateForm({ closeOnSuccess }: { closeOnSuccess?: boolean }) {
 
 function Harness({
   closeOnSuccess,
+  onSuccess,
   visible,
 }: {
   closeOnSuccess?: boolean;
+  onSuccess: () => void;
   visible: boolean;
 }) {
   return (
     <Activity mode={visible ? 'visible' : 'hidden'}>
-      <CreateForm closeOnSuccess={closeOnSuccess} />
+      <CreateForm closeOnSuccess={closeOnSuccess} onSuccess={onSuccess} />
     </Activity>
   );
 }
@@ -49,19 +55,19 @@ describe('useCreateFormSheet', () => {
   it.each([true, false])(
     'opens empty again after a create (closeOnSuccess: %s)',
     async (closeOnSuccess) => {
-      onSuccess.mockClear();
-      const { rerender, ...user } = render(
-        <Harness closeOnSuccess={closeOnSuccess} visible />
-      );
+      const created = Promise.withResolvers<undefined>();
+      const props = {
+        closeOnSuccess,
+        onSuccess: () => created.resolve(undefined),
+      };
+      const { rerender, ...user } = render(<Harness {...props} visible />);
 
       await user.type(screen.getByRole('textbox'), 'The Cross');
       await user.click(screen.getByRole('button', { name: 'Create' }));
-      await waitFor(() => {
-        expect(onSuccess).toHaveBeenCalled();
-      });
+      await created.promise;
 
-      rerender(<Harness closeOnSuccess={closeOnSuccess} visible={false} />);
-      rerender(<Harness closeOnSuccess={closeOnSuccess} visible />);
+      rerender(<Harness {...props} visible={false} />);
+      rerender(<Harness {...props} visible />);
 
       expect(screen.getByRole('textbox')).toHaveValue('');
     }

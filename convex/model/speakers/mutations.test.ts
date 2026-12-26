@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertClip } from '../clips/test.factory';
-import { insertTalk } from '../talks/test.factory';
-import { insertSpeaker } from './test.factory';
+import {
+  createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 async function seedSpeaker() {
   const t = createConvexTest();

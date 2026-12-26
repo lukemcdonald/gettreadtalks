@@ -1,8 +1,6 @@
-/// <reference types="vitest/globals" />
-
 import type { RenderOptions } from '@/test';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { AreaLayoutView } from './area-layout-view';
 

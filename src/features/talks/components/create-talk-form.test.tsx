@@ -1,9 +1,9 @@
-/// <reference types="vitest/globals" />
-
 import type { FetchRepeatTalk } from './repeat-talk-warning';
 import type { TalkId } from '@/features/talks/types';
 
-import { act, describe, expect, it, render, screen, waitFor } from '@/test';
+import { waitFor } from '@testing-library/react';
+
+import { act, render, screen } from '@/test';
 
 import { CreateTalkForm } from './create-talk-form';
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, render, screen, userEvent } from '@/test';
+import { render, screen, userEvent } from '@/test';
 
 import { Pagination } from './pagination';
 

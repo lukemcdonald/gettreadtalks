@@ -1,19 +1,18 @@
 import type { Id } from '../../_generated/dataModel';
-import type { AiGatewayReplies } from '../../test.msw';
-
-import { HttpResponse } from 'msw';
-import { vi } from 'vitest';
+import type { AiGatewayReplies } from '../../test.setup';
 
 import { api, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
 import {
+  createConvexTest,
+  HttpResponse,
+  insertSpeaker,
+  insertTalk,
   serveAiGateway,
   serveMediaIdApi,
   serveTranscriptsApi,
-} from '../../test.msw';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from './test.factory';
+  signInAs,
+} from '../../test.setup';
 
 const AUDIO_URL = 'https://example.com/talk.mp3';
 const FETCHED_TRANSCRIPT = 'Fetched transcript.';

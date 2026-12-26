@@ -1,8 +1,6 @@
-/// <reference types="vitest/globals" />
-
 import type { Speaker } from '@/features/speakers/types';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { SpeakerHeroDetails } from './speaker-hero-details';
 

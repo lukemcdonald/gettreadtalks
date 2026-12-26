@@ -1,14 +1,13 @@
-/// <reference types="vitest/globals" />
-
 import type { FetchRepeatTalk } from './repeat-talk-warning';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TalkId } from '@/features/talks/types';
 
+import { waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 
 import { getTalkCreateFormValues } from '@/features/talks/schemas/talk-form';
-import { act, describe, expect, it, render, screen, waitFor } from '@/test';
+import { act, render, screen } from '@/test';
 
 import { RepeatTalkWarning } from './repeat-talk-warning';
 

@@ -1,7 +1,7 @@
 import type { RenderOptions, TestProps } from '@/test';
 import type { ComponentProps } from 'react';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import {
   HeaderSearchDesktopTrigger,

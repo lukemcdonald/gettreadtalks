@@ -1,7 +1,5 @@
 import { ConvexError } from 'convex/values';
 
-import { describe, expect, it } from '@/test';
-
 import { formatErrorMessage } from './convex';
 import {
   USER_ERROR_MESSAGE,

@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { buildEsvPassageUrl } from './scripture';
 
 describe('buildEsvPassageUrl', () => {
