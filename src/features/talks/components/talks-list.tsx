@@ -8,10 +8,6 @@ interface TalksListProps {
   talks: TalkWithSpeaker[];
 }
 
-/**
- * Renders a grid of talk cards.
- * Returns null when empty - parent components handle empty state.
- */
 export function TalksList({ talks }: TalksListProps) {
   return (
     <GridList columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}>

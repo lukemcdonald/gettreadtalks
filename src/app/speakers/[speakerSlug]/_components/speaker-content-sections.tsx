@@ -65,7 +65,6 @@ export function SpeakerContentSections({
 
   return (
     <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-[1fr_280px]">
-      {/* Main Content */}
       <div className="order-2 space-y-16 lg:order-1">
         {talks.length > 0 && (
           <FeaturedGrid
@@ -126,7 +125,6 @@ export function SpeakerContentSections({
         )}
       </div>
 
-      {/* Metadata Sidebar */}
       <aside className="order-1 lg:sticky lg:top-20 lg:order-2 lg:h-fit">
         <SpeakerMetadataSidebar
           hideAbout={hasFeaturedVideo}

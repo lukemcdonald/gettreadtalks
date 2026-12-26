@@ -311,7 +311,7 @@ describe('loadTalk', () => {
     expect(unsetBody.talk).not.toHaveProperty('format');
   });
 
-  it('returns not found for missing or unpublished talks', async () => {
+  it('returns not found for a missing talk', async () => {
     const result = await loadTalk(
       { speakerSlug: 'john-doe', talkSlug: 'draft-talk' },
       createCatalog()

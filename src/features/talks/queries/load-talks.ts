@@ -21,10 +21,7 @@ interface GetTalksProps {
   topicSlugs?: string[];
 }
 
-/**
- * Get published talks with speakers and optional filtering.
- * Defaults to one public listing page, sorted by most recent.
- */
+/** Defaults to one public listing page, sorted by most recent. */
 // fallow-ignore-next-line complexity
 export async function loadTalks(args?: GetTalksProps) {
   cacheLife('hours');
@@ -41,7 +38,6 @@ export async function loadTalks(args?: GetTalksProps) {
     topicSlugs,
   } = args ?? {};
 
-  // Validate sort option
   const validSorts: SortOption[] = [
     'alphabetical',
     'featured',

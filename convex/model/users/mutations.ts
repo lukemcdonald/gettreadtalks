@@ -14,9 +14,6 @@ import {
 import { revokeMcpConnections } from './mcp/helpers';
 import { userRole } from './validators';
 
-/**
- * Add a speaker to user favorites.
- */
 export const favoriteSpeaker = mutation({
   args: {
     speakerId: v.id('speakers'),
@@ -43,9 +40,6 @@ export const favoriteSpeaker = mutation({
   returns: v.id('userFavoriteSpeakers'),
 });
 
-/**
- * Add a talk to user favorites.
- */
 export const favoriteTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -58,9 +52,6 @@ export const favoriteTalk = mutation({
   returns: v.id('userFavoriteTalks'),
 });
 
-/**
- * Mark a talk as finished for the user.
- */
 export const finishTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -73,9 +64,6 @@ export const finishTalk = mutation({
   returns: v.id('userFinishedTalks'),
 });
 
-/**
- * Remove a clip from user favorites.
- */
 export const unfavoriteClip = mutation({
   args: {
     clipId: v.id('clips'),
@@ -101,9 +89,6 @@ export const unfavoriteClip = mutation({
   returns: v.null(),
 });
 
-/**
- * Remove a speaker from user favorites.
- */
 export const unfavoriteSpeaker = mutation({
   args: {
     speakerId: v.id('speakers'),
@@ -129,9 +114,6 @@ export const unfavoriteSpeaker = mutation({
   returns: v.null(),
 });
 
-/**
- * Remove a talk from user favorites.
- */
 export const unfavoriteTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -144,9 +126,6 @@ export const unfavoriteTalk = mutation({
   returns: v.null(),
 });
 
-/**
- * Unmark a talk as finished for the user.
- */
 export const unfinishTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -159,9 +138,6 @@ export const unfinishTalk = mutation({
   returns: v.null(),
 });
 
-/**
- * Update the user's display name.
- */
 export const updateUserProfile = mutation({
   args: {
     name: v.string(),

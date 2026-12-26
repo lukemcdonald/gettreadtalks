@@ -15,7 +15,6 @@ export type TalkWithoutTranscript = Talk & {
   } | null;
 };
 
-/** Talk fields used in selection/dropdown UIs */
 export type TalkListItem = Pick<Talk, '_id' | 'title'>;
 
 export type TalkWithSpeaker = Talk & {

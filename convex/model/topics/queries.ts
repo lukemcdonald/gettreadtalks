@@ -30,9 +30,6 @@ import {
   searchTopics,
 } from './helpers';
 
-/**
- * Get topic by ID.
- */
 export const getTopic = query({
   args: {
     id: v.id('topics'),
@@ -45,11 +42,6 @@ export const getTopic = query({
   returns: doc('topics').nullable(),
 });
 
-/**
- * Get topic by slug with related data and pagination support.
- * Returns topic with related talks (each with speaker) and clips.
- * Supports search filtering on talk title and speaker name.
- */
 export const getTopicBySlug = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -115,9 +107,7 @@ const topicAdminPageValidator = paginationResultValidator(
   })
 );
 
-/**
- * List all topics for admin use, with total talk count (all statuses).
- */
+/** Talk counts cover every status. */
 export const listAllTopics = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -143,9 +133,6 @@ export const listAllTopics = query({
   returns: topicAdminPageValidator,
 });
 
-/**
- * List slugs for topics with published talks.
- */
 export const listTopicSlugs = query({
   args: {},
   handler: async (ctx) => {
@@ -164,11 +151,6 @@ export const listTopicSlugs = query({
   ),
 });
 
-/**
- * List topics with their published talk counts.
- * Supports filtering by search and sorting.
- * Only returns topics that have at least one published talk.
- */
 export const listTopicsWithCount = query({
   args: {
     limit: v.optional(v.number()),
@@ -205,7 +187,6 @@ export const listTopicsWithCount = query({
 
     const results = topicsWithCounts.filter((item) => item.count > 0);
 
-    // Apply sorting
     results.sort(getTopicComparator(sort as TopicSortOption));
 
     return results;
@@ -218,11 +199,6 @@ export const listTopicsWithCount = query({
   ),
 });
 
-/**
- * List topics with their talks for browsing.
- * Returns topics with up to 5 talks each (featured first), enriched with speakers.
- * Used for the topics browse page with horizontal scroll sections.
- */
 export const listTopicsWithTalks = query({
   args: {
     limit: v.optional(v.number()),
@@ -238,7 +214,6 @@ export const listTopicsWithTalks = query({
         topicId: topic._id,
       });
 
-      // Sort: featured talks first, then by creation date (newest first)
       publishedTalks.sort((a, b) => {
         if (a.featured && !b.featured) {
           return -1;
@@ -261,7 +236,6 @@ export const listTopicsWithTalks = query({
       };
     });
 
-    // Filter to topics with at least one published talk
     return topicsWithTalks.filter((item) => item.talkCount > 0);
   },
   returns: v.array(

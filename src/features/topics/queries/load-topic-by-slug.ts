@@ -12,9 +12,6 @@ interface GetTopicBySlugProps {
   slug: string;
 }
 
-/**
- * Get topic by slug with associated talks (paginated).
- */
 export async function loadTopicBySlug(args: GetTopicBySlugProps) {
   cacheLife('hours');
   cacheTag('topics');

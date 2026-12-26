@@ -14,11 +14,7 @@ interface GetClipsProps {
   speakerSlugs?: string[];
 }
 
-/**
- * Get published clips with speakers.
- * Returns published clips with no parent talk, or a published parent talk.
- * Defaults to one public listing page, sorted by most recent.
- */
+/** Defaults to one public listing page, sorted by most recent. */
 export async function loadClips(args?: GetClipsProps) {
   cacheLife('hours');
   cacheTag('clips');

@@ -12,10 +12,6 @@ interface ListEmptyProps {
   title: string;
 }
 
-/**
- * Empty state for filtered list views.
- * Shows context-aware messaging and optional "Clear filters" button.
- */
 export function ListEmpty({
   clearPath,
   description,

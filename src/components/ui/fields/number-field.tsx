@@ -26,20 +26,6 @@ interface NumberFieldProps<T extends FieldValues> {
   step?: number;
 }
 
-/**
- * Reusable number input field component that wraps Controller + Field + Base UI NumberField.
- * Handles validation errors automatically via React Hook Form.
- *
- * @example
- * ```tsx
- * <NumberField
- *   control={form.control}
- *   label="Collection Order"
- *   name="collectionOrder"
- *   min={0}
- * />
- * ```
- */
 export function NumberField<T extends FieldValues>({
   control,
   description,

@@ -17,9 +17,6 @@ import {
 } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
 
-/**
- * Create a new collection.
- */
 export const createCollection = mutation({
   args: {
     description: v.optional(v.string()),
@@ -46,9 +43,6 @@ export const createCollection = mutation({
   returns: v.id('collections'),
 });
 
-/**
- * Destroy a collection (permanently delete from database with reference checks).
- */
 export const destroyCollection = mutation({
   args: {
     collectionId: v.id('collections'),
@@ -67,7 +61,6 @@ export const destroyCollection = mutation({
       });
     }
 
-    // Check if collection is referenced by any talks
     const talksWithCollection = await getOneFrom(
       ctx.db,
       'talks',
@@ -82,7 +75,6 @@ export const destroyCollection = mutation({
       );
     }
 
-    // Hard delete the collection
     await ctx.db.delete(collectionId);
 
     return null;
@@ -90,9 +82,6 @@ export const destroyCollection = mutation({
   returns: v.null(),
 });
 
-/**
- * Update an existing collection.
- */
 export const updateCollection = mutation({
   args: {
     collectionId: v.id('collections'),
@@ -120,7 +109,6 @@ export const updateCollection = mutation({
     }
 
     if (rawSlug !== undefined) {
-      // Use explicit slug if provided
       const newSlug = slugify(rawSlug);
 
       if (!newSlug) {
@@ -144,7 +132,6 @@ export const updateCollection = mutation({
         updates.slug = newSlug;
       }
     } else if (updates.title !== undefined) {
-      // Auto-generate slug from title when no explicit slug provided
       if (!updates.title.trim()) {
         throwValidationError('Title cannot be empty', 'title');
       }

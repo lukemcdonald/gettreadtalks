@@ -12,10 +12,7 @@ interface LoadAllClipsProps {
   status?: StatusFilterType;
 }
 
-/**
- * Get all clips with speakers with filtering support.
- * Defaults to published. Pass status='all' to fetch every status.
- */
+/** Defaults to published. Pass status='all' for every status. */
 export async function loadAllClips(args?: LoadAllClipsProps) {
   const { cursor, limit, search, status } = args ?? {};
 

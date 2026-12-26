@@ -9,9 +9,6 @@ import { generateSlug } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
 import { toTopicUpdates } from './helpers';
 
-/**
- * Create a new topic.
- */
 export const createTopic = mutation({
   args: {
     description: v.optional(v.string()),
@@ -20,7 +17,6 @@ export const createTopic = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    // Validate input early
     if (!args.title.trim()) {
       throwValidationError('Title cannot be empty', 'title');
     }
@@ -38,9 +34,6 @@ export const createTopic = mutation({
   returns: v.id('topics'),
 });
 
-/**
- * Destroy a topic (permanently delete from database with reference checks).
- */
 export const destroyTopic = mutation({
   args: {
     id: v.id('topics'),
@@ -57,7 +50,6 @@ export const destroyTopic = mutation({
       });
     }
 
-    // Check if topic is referenced by any talks
     const talksWithTopic = await getOneFrom(
       ctx.db,
       'talksOnTopics',
@@ -69,7 +61,6 @@ export const destroyTopic = mutation({
       throwValidationError('Cannot delete topic: topic has associated talks');
     }
 
-    // Hard delete the topic
     await ctx.db.delete(args.id);
 
     return null;
@@ -77,9 +68,6 @@ export const destroyTopic = mutation({
   returns: v.null(),
 });
 
-/**
- * Update an existing topic.
- */
 export const updateTopic = mutation({
   args: {
     description: v.optional(v.string()),
@@ -99,7 +87,6 @@ export const updateTopic = mutation({
     }
 
     if (updates.title !== undefined) {
-      // Validate input early
       if (!updates.title.trim()) {
         throwValidationError('Title cannot be empty', 'title');
       }

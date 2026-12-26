@@ -1,20 +1,9 @@
-/**
- * Reusable comparator functions for sorting arrays.
- * Use with Array.sort() for consistent sorting across queries.
- */
-
 type SortDirection = 'asc' | 'desc';
 
-/**
- * Compare by title alphabetically.
- */
 export function byTitle<T extends { title: string }>(a: T, b: T): number {
   return a.title.localeCompare(b.title);
 }
 
-/**
- * Compare by publishedAt timestamp.
- */
 export function byPublishedAt<T extends { publishedAt?: number }>(
   a: T,
   b: T,
@@ -25,9 +14,6 @@ export function byPublishedAt<T extends { publishedAt?: number }>(
   return direction === 'desc' ? bTime - aTime : aTime - bTime;
 }
 
-/**
- * Compare by numeric count.
- */
 export function byCount<T extends { count: number }>(
   a: T,
   b: T,
@@ -36,22 +22,12 @@ export function byCount<T extends { count: number }>(
   return direction === 'desc' ? b.count - a.count : a.count - b.count;
 }
 
-/**
- * Content sort options (talks, clips).
- * - recent: newest first (default)
- * - oldest: oldest first
- * - alphabetical: A-Z by title
- * - featured: featured first, then by recent
- */
 export type ContentSortOption =
   | 'alphabetical'
   | 'featured'
   | 'oldest'
   | 'recent';
 
-/**
- * Get comparator for content (talks, clips) based on sort option.
- */
 export function getContentComparator<
   T extends { featured?: boolean; title: string; publishedAt?: number },
 >(sort: ContentSortOption = 'recent'): (a: T, b: T) => number {
@@ -79,17 +55,8 @@ export function getContentComparator<
   }
 }
 
-/**
- * Topic sort options.
- * - alphabetical: A-Z by title (default)
- * - most-talks: highest count first
- * - least-talks: lowest count first
- */
 export type TopicSortOption = 'alphabetical' | 'least-talks' | 'most-talks';
 
-/**
- * Get comparator for topics with counts based on sort option.
- */
 export function getTopicComparator<
   T extends { count: number; topic: { title: string } },
 >(sort: TopicSortOption = 'alphabetical'): (a: T, b: T) => number {
@@ -106,20 +73,11 @@ export function getTopicComparator<
   }
 }
 
-/**
- * Collection sort options.
- * - alphabetical: A-Z by title (default)
- * - most-talks: highest count first
- * - least-talks: lowest count first
- */
 export type CollectionSortOption =
   | 'alphabetical'
   | 'least-talks'
   | 'most-talks';
 
-/**
- * Get comparator for collections with talk counts based on sort option.
- */
 export function getCollectionComparator<
   T extends { talkCount: number; collection: { title: string } },
 >(sort: CollectionSortOption = 'alphabetical'): (a: T, b: T) => number {
@@ -136,23 +94,12 @@ export function getCollectionComparator<
   }
 }
 
-/**
- * Compare by lastName alphabetically.
- */
 export function byLastName<T extends { lastName: string }>(a: T, b: T): number {
   return a.lastName.localeCompare(b.lastName);
 }
 
-/**
- * Speaker sort options.
- * - alphabetical: A-Z by lastName (default)
- * - featured: featured first, then alphabetical
- */
 export type SpeakerSortOption = 'alphabetical' | 'featured';
 
-/**
- * Get comparator for speakers based on sort option.
- */
 export function getSpeakerComparator<
   T extends { featured?: boolean; lastName: string },
 >(sort: SpeakerSortOption = 'alphabetical'): (a: T, b: T) => number {

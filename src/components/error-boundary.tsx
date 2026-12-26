@@ -85,35 +85,6 @@ function BoundFallback({ error, resetErrorBoundary }: FallbackProps) {
   });
 }
 
-/**
- * Error boundary component that catches React errors and reports them to Sentry.
- * Wraps react-error-boundary with Sentry integration and provides a fallback UI.
- *
- * @example
- * // App-level boundary
- * <ErrorBoundary>
- *   <App />
- * </ErrorBoundary>
- *
- * @example
- * // Feature-level boundary with custom fallback
- * <ErrorBoundary fallback={CustomErrorUI}>
- *   <FeatureComponent />
- * </ErrorBoundary>
- *
- * @example
- * // With custom error handling
- * <ErrorBoundary
- *   onError={(error) => {
- *     console.log('Custom error handling:', error);
- *   }}
- *   onReset={() => {
- *     // Reset application state
- *   }}
- * >
- *   <Component />
- * </ErrorBoundary>
- */
 export function ErrorBoundary({
   children,
   fallback = ErrorFallback,

@@ -136,7 +136,7 @@ describe('talk transcript and study draft storage', () => {
     const { asAdmin, talk } = await seedPublishedTalk();
     const typedSummary = 'A typed summary for a talk without a study.';
 
-    await asAdmin.mutation(api.talks.updateTalkSummary, {
+    await asAdmin.mutation(api.talks.updateTalk, {
       summary: typedSummary,
       talkId: talk._id,
     });
@@ -165,7 +165,7 @@ describe('talk transcript and study draft storage', () => {
     const before = Date.now();
     const editedSummary = 'Edited summary of grace.';
 
-    await asAdmin.mutation(api.talks.updateTalkSummary, {
+    await asAdmin.mutation(api.talks.updateTalk, {
       summary: editedSummary,
       talkId: talk._id,
     });

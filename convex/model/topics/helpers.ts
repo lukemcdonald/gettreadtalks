@@ -6,6 +6,7 @@ import { asyncMap } from 'convex-helpers';
 import { getManyFrom } from 'convex-helpers/server/relationships';
 
 import { filterTopicsWithPublishedTalks } from '../../lib/filters';
+import { byTitle } from '../../lib/sort';
 import { UNFILTERED_SEARCH_MULTIPLIER } from '../search/helpers';
 
 export function toTopicUpdates(fields: {
@@ -96,5 +97,5 @@ export async function listPublishedTopicsForTalks(
 
   return topics
     .filter((topic): topic is Doc<'topics'> => topic !== null)
-    .toSorted((a, b) => a.title.localeCompare(b.title));
+    .toSorted(byTitle);
 }

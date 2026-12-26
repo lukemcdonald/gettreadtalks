@@ -12,10 +12,7 @@ interface LoadAllTalksProps {
   status?: StatusFilterType;
 }
 
-/**
- * Get all talks with speakers with filtering support.
- * Use status='all' to fetch across all statuses, defaults to 'published'.
- */
+/** Defaults to published. Pass status='all' for every status. */
 // fallow-ignore-next-line complexity
 export async function loadAllTalks(args: LoadAllTalksProps = {}) {
   const paginationOpts = {

@@ -11,9 +11,6 @@ import { captureException } from '@/services/errors';
 import { ErrorCodes } from '@/services/errors/constants';
 import { getConvexErrorData, isConvexError } from '@/services/errors/convex';
 
-/**
- * Delete user account. Requires authentication and password confirmation.
- */
 export async function deleteAccount({
   password,
 }: {

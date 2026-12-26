@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from '@/test';
 import {
   buildMcpRateLimitKey,
   createMcpRateLimitedHandler,
-  getMcpLimiterUnavailableResult,
 } from './rate-limit';
 
 function mcpRequest(headers: Record<string, string>) {
@@ -112,11 +111,8 @@ describe('createMcpRateLimitedHandler', () => {
       );
       const body = await response.json();
 
-      expect(getMcpLimiterUnavailableResult()).toEqual({
-        ok: false,
-        retryAfter: 60_000,
-      });
       expect(response.status).toBe(429);
+      expect(response.headers.get('Retry-After')).toBe('60');
       expect(body).toEqual({ error: 'Rate limit exceeded' });
     } finally {
       vi.unstubAllEnvs();

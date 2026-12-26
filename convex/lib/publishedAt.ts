@@ -9,9 +9,6 @@ export function formatUtcDate(timestamp: number): string {
   return new Date(timestamp).toISOString().slice(0, 10);
 }
 
-/**
- * True when `isoDate` is after today's UTC calendar date.
- */
 export function isFutureUtcDate(isoDate: string, now = Date.now()): boolean {
   return isoDate > formatUtcDate(now);
 }

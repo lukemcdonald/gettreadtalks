@@ -5,10 +5,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { api } from '@/convex/_generated/api';
 import { fetchAuthQuery } from '@/services/auth/server';
 
-/**
- * Fetches form options for admin forms (collections, speakers, talks, topics).
- * Cached per-user since fetchAuthQuery reads cookies.
- */
+/** Cached per-user since fetchAuthQuery reads cookies. */
 export async function loadFormOptions() {
   cacheLife('hours');
   cacheTag('form-options');

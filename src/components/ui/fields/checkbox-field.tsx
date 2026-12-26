@@ -15,19 +15,6 @@ interface CheckboxFieldProps<T extends FieldValues> {
   name: FieldPath<T>;
 }
 
-/**
- * Reusable checkbox field component that wraps Controller + Field + Checkbox.
- * Handles validation errors automatically via React Hook Form.
- *
- * @example
- * ```tsx
- * <CheckboxField
- *   control={form.control}
- *   label="Featured"
- *   name="featured"
- * />
- * ```
- */
 export function CheckboxField<T extends FieldValues>({
   control,
   description,

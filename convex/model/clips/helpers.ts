@@ -6,8 +6,11 @@ import type { PaginationOptions } from 'convex/server';
 import { asyncMap } from 'convex-helpers';
 import { getManyFrom } from 'convex-helpers/server/relationships';
 
-import { filterClipsWithPublishedTalk } from '../../lib/filters';
-import { deleteAll, loadUntilFull } from '../../lib/utils';
+import {
+  filterClipsWithPublishedTalk,
+  isClipTalkPublic,
+} from '../../lib/filters';
+import { deleteAll, enrichWithSpeaker, loadUntilFull } from '../../lib/utils';
 import { searchTitleQuery } from '../search/helpers';
 
 function publishedClipsQuery(ctx: QueryCtx) {
@@ -53,39 +56,16 @@ export async function searchPublishedClips(ctx: QueryCtx, args: SearchArgs) {
         'search_title',
         searchTitleQuery(args.queryText, 'published')
       ),
-    async (clip) => {
-      if (!clip.talkId) {
-        return true;
-      }
-
-      const talk = await ctx.db.get('talks', clip.talkId);
-
-      return talk?.status === 'published';
-    },
+    async (clip) => await isClipTalkPublic(ctx, { clip }),
     args.limit
   );
-}
-
-export async function enrichClipsWithSpeaker<
-  T extends { speakerId?: Id<'speakers'> },
->(
-  ctx: QueryCtx,
-  args: { items: T[] }
-): Promise<(T & { speaker: Doc<'speakers'> | null })[]> {
-  return await asyncMap(args.items, async (item: T) => {
-    const speaker = item.speakerId
-      ? await ctx.db.get('speakers', item.speakerId)
-      : null;
-
-    return { ...item, speaker };
-  });
 }
 
 export async function enrichClipsForAdmin(
   ctx: QueryCtx,
   args: { clips: Doc<'clips'>[] }
 ) {
-  const clipsWithSpeakers = await enrichClipsWithSpeaker(ctx, {
+  const clipsWithSpeakers = await enrichWithSpeaker(ctx, {
     items: args.clips,
   });
 

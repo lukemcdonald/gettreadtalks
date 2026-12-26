@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
@@ -187,11 +187,6 @@ const gatedFunctions: {
   },
   {
     call: (client, seed) =>
-      client.action(api.talkFeatures.generateStudy, { talkId: seed.talkId }),
-    name: 'talkFeatures.generateStudy',
-  },
-  {
-    call: (client, seed) =>
       client.query(api.talkFeatures.getTalkFeature, {
         kind: 'study',
         talkId: seed.talkId,
@@ -241,11 +236,6 @@ const gatedFunctions: {
     call: (client, seed) =>
       client.mutation(api.talks.destroyTalk, { talkId: seed.talkId }),
     name: 'talks.destroyTalk',
-  },
-  {
-    call: (client, seed) =>
-      client.action(api.talks.generateTalkSummary, { talkId: seed.talkId }),
-    name: 'talks.generateTalkSummary',
   },
   {
     call: (client, seed) =>
@@ -299,14 +289,6 @@ const gatedFunctions: {
   },
   {
     call: (client, seed) =>
-      client.mutation(api.talks.updateTalkSummary, {
-        summary: 'Updated summary',
-        talkId: seed.talkId,
-      }),
-    name: 'talks.updateTalkSummary',
-  },
-  {
-    call: (client, seed) =>
       client.mutation(api.talks.updateTalkTranscript, {
         talkId: seed.talkId,
         text: 'Updated transcript',
@@ -344,13 +326,7 @@ const gatedFunctions: {
 ];
 
 describe('admin-gated content functions', () => {
-  // Generation actions stop at the missing key, so the admin call never
-  // reaches the AI gateway. This suite only checks who may call them.
   holdScheduledFunctions();
-
-  beforeEach(() => {
-    vi.stubEnv('AI_GATEWAY_API_KEY', '');
-  });
 
   it.each(gatedFunctions)(
     '$name rejects signed-out and member callers, and allows admin',

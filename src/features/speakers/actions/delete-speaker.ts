@@ -2,25 +2,20 @@
 
 import 'server-only';
 import type { SpeakerId } from '../types';
-import type { ActionResult } from '@/lib/forms/types';
+
+import { zid } from 'convex-helpers/server/zod4';
 
 import { api } from '@/convex/_generated/api';
-import { refreshContent } from '@/lib/forms/run-admin-form-action';
-import { toConvexFormErrors } from '@/lib/forms/validation';
-import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
+import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
+import { fetchAuthMutation } from '@/services/auth/server';
 
-export async function deleteSpeakerAction(
-  speakerId: SpeakerId
-): Promise<ActionResult<null>> {
-  await requireAdminUser();
-
-  try {
-    await fetchAuthMutation(api.speakers.destroySpeaker, { speakerId });
-
-    refreshContent();
-
-    return { data: null, success: true };
-  } catch (error) {
-    return { errors: toConvexFormErrors(error), success: false };
-  }
+export async function deleteSpeakerAction(speakerId: SpeakerId) {
+  return await runAdminFormAction({
+    data: speakerId,
+    mutate: async (id) => {
+      await fetchAuthMutation(api.speakers.destroySpeaker, { speakerId: id });
+      return null;
+    },
+    schema: zid('speakers'),
+  });
 }

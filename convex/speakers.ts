@@ -1,6 +1,5 @@
 import { mutations, queries } from './model/speakers';
 
-// Queries
 export const {
   getSpeaker,
   getSpeakerBySlug,
@@ -10,5 +9,4 @@ export const {
   listSpeakers,
 } = queries;
 
-// Mutations
 export const { createSpeaker, destroySpeaker, updateSpeaker } = mutations;

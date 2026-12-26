@@ -26,7 +26,6 @@ export default defineSchema({
     email: v.string(),
   }).index('by_email', ['email']),
 
-  // Join tables
   talksOnTopics: defineTable({
     talkId: v.id('talks'),
     topicId: v.id('topics'),

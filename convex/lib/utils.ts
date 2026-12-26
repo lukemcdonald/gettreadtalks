@@ -7,9 +7,6 @@ import { getOneFrom } from 'convex-helpers/server/relationships';
 
 import { throwNotFound } from './errors';
 
-/**
- * Extracts a readable message from an unknown caught value.
- */
 export function formatErrorMessage(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
@@ -20,10 +17,6 @@ export function formatErrorMessage(error: unknown): string {
   return 'Unknown error';
 }
 
-/**
- * Normalizes text into a URL-friendly slug.
- * Returns empty string if input is falsy.
- */
 export function slugify(text: string | undefined | null): string {
   if (!text) {
     return '';
@@ -46,10 +39,6 @@ type SlugTable =
   | 'talks'
   | 'topics';
 
-/**
- * Check if a slug already exists in a table.
- * @param excludeId - Exclude this ID from check (useful for updates)
- */
 export async function slugExists(
   ctx: QueryCtx | MutationCtx,
   args: {
@@ -64,7 +53,6 @@ export async function slugExists(
     return false;
   }
 
-  // If excludeId is provided, check if it's the same record
   if (args.excludeId && existing._id === args.excludeId) {
     return false;
   }
@@ -95,11 +83,6 @@ export async function loadTalkBySpeakerAndSlug(
   );
 }
 
-/**
- * Check if a talk slug already exists for a specific speaker.
- * Allows multiple speakers to have talks with the same slug.
- * @param excludeId - Exclude this talk ID from check (useful for updates)
- */
 export async function talkSlugExistsForSpeaker(
   ctx: QueryCtx | MutationCtx,
   args: Parameters<typeof loadTalkBySpeakerAndSlug>[1]
@@ -107,10 +90,6 @@ export async function talkSlugExistsForSpeaker(
   return (await loadTalkBySpeakerAndSlug(ctx, args)) !== null;
 }
 
-/**
- * Generate a unique slug for a table, appending numeric suffix if needed.
- * @param excludeId - Exclude this ID from uniqueness check (useful for updates)
- */
 export async function generateSlug(
   ctx: QueryCtx | MutationCtx,
   args: {
@@ -133,7 +112,6 @@ export async function generateSlug(
   let counter = 2;
   let candidateSlug = `${baseSlug}-${counter}`;
 
-  // Try with numeric suffix
   while (
     // oxlint-disable-next-line no-await-in-loop -- each candidate depends on the previous uniqueness check
     await slugExists(ctx, {
@@ -149,10 +127,6 @@ export async function generateSlug(
   return candidateSlug;
 }
 
-/**
- * Gets an entity by ID or throws NotFound error.
- * Eliminates repetitive null checking boilerplate.
- */
 export async function getOrThrow<T extends TableNames>(
   ctx: QueryCtx | MutationCtx,
   args: {
@@ -262,10 +236,6 @@ export async function loadUntilFull<T>(
   return page;
 }
 
-/**
- * Manually paginate an array with cursor support.
- * Returns page, continuation cursor, and done status.
- */
 export function paginateArray<T>(
   items: T[],
   cursor: string | null,
@@ -303,10 +273,6 @@ export async function paginateSearchOrList<T>(options: {
   return await listPage();
 }
 
-/**
- * Delete all items from the database in a loop.
- * Used for cascade deletions of related records.
- */
 export async function deleteAll<T extends { _id: Id<TableNames> }>(
   ctx: MutationCtx,
   args: { items: T[] }

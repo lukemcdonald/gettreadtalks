@@ -6,9 +6,6 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { api } from '@/convex/_generated/api';
 import { getTimeSeed } from '@/convex/lib/rotateContent';
 
-/**
- * Get featured talks for homepage.
- */
 export async function loadFeaturedTalks(limit = 6) {
   cacheLife('hours');
   cacheTag('talks');

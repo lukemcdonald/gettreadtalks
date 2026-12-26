@@ -2,12 +2,12 @@ import type { AiGatewayReplies } from '../../../test.msw';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { api } from '../../../_generated/api';
+import { internal } from '../../../_generated/api';
 import { serveAiGateway } from '../../../test.msw';
-import { createConvexTest, signInAs } from '../../../test.setup';
+import { createConvexTest } from '../../../test.setup';
 import { insertSpeaker } from '../../speakers/test.factory';
 import { insertTopic } from '../../topics/test.factory';
-import { DETAILS_SUGGEST_MESSAGES } from '../detailsSuggest';
+import { DETAILS_SUGGEST_ERROR_MESSAGE } from '../detailsSuggest';
 import { insertTalk, insertTalkTranscript } from '../test.factory';
 
 function generateReturns(details: AiGatewayReplies['details']) {
@@ -28,7 +28,16 @@ async function seed({
       lastName: 'Owen',
       slug: 'john-owen',
     });
-    const id = await insertTalk(ctx, { speakerId });
+    // A filled summary and study leave details as the only step that generates.
+    const id = await insertTalk(ctx, { speakerId, summary: 'Saved summary.' });
+
+    await ctx.db.insert('talkFeatures', {
+      body: 'Saved study.',
+      generatedAt: Date.now(),
+      kind: 'study',
+      talkId: id,
+      updatedAt: Date.now(),
+    });
 
     if (withTranscript) {
       await insertTalkTranscript(ctx, {
@@ -46,11 +55,9 @@ async function seed({
       talkId: id,
     };
   });
-  const { asUser: asAdmin } = await signInAs(t, {
-    email: 'admin@example.test',
-    name: 'Admin',
-    role: 'admin',
-  });
+  async function draftTalk() {
+    await t.action(internal.talks.draftTalkFromTranscript, { talkId });
+  }
 
   async function loadSuggestions() {
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
@@ -58,12 +65,12 @@ async function seed({
     return talk?.detailSuggestions;
   }
 
-  return { asAdmin, grace, loadSuggestions, prayer, t, talkId };
+  return { draftTalk, grace, loadSuggestions, prayer, t, talkId };
 }
 
-describe('suggestTalkDetails', () => {
+describe('talk detail suggestions', () => {
   it('keeps only known topics and allowed formats', async () => {
-    const { asAdmin, grace, loadSuggestions, prayer, talkId } = await seed();
+    const { draftTalk, grace, loadSuggestions, prayer } = await seed();
 
     generateReturns({
       format: 'homily',
@@ -73,9 +80,8 @@ describe('suggestTalkDetails', () => {
       topics: ['grace', 'made-up', 'prayer'],
     });
 
-    await expect(
-      asAdmin.action(api.talks.suggestTalkDetails, { talkId })
-    ).resolves.toMatchObject({ status: 'success' });
+    await draftTalk();
+
     const saved = await loadSuggestions();
 
     expect(saved?.format).toBeUndefined();
@@ -88,7 +94,7 @@ describe('suggestTalkDetails', () => {
   });
 
   it('suggests the video title over the generated title', async () => {
-    const { asAdmin, loadSuggestions, t, talkId } = await seed({
+    const { draftTalk, loadSuggestions, t, talkId } = await seed({
       transcript: { sourceTitle: '  The Joy of the Lord  ' },
     });
 
@@ -100,7 +106,7 @@ describe('suggestTalkDetails', () => {
       topics: [],
     });
 
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     const saved = await loadSuggestions();
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
@@ -110,7 +116,7 @@ describe('suggestTalkDetails', () => {
   });
 
   it('falls back to the generated title when the video title is blank', async () => {
-    const { asAdmin, loadSuggestions, talkId } = await seed({
+    const { draftTalk, loadSuggestions } = await seed({
       transcript: { sourceTitle: '   ' },
     });
 
@@ -122,7 +128,7 @@ describe('suggestTalkDetails', () => {
       topics: [],
     });
 
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     const saved = await loadSuggestions();
 
@@ -130,7 +136,7 @@ describe('suggestTalkDetails', () => {
   });
 
   it('sends the video description to the generator', async () => {
-    const { asAdmin, talkId } = await seed({
+    const { draftTalk } = await seed({
       transcript: { sourceDescription: 'Text: Romans 8:28' },
     });
     const requests = generateReturns({
@@ -141,14 +147,14 @@ describe('suggestTalkDetails', () => {
       topics: [],
     });
 
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     expect(requests).toHaveLength(1);
     expect(JSON.stringify(requests[0]?.body)).toContain('Text: Romans 8:28');
   });
 
   it('keeps at most three topics', async () => {
-    const { asAdmin, grace, loadSuggestions, prayer, t, talkId } = await seed();
+    const { draftTalk, grace, loadSuggestions, prayer, t } = await seed();
     const [hope, faith] = await t.run(async (ctx) => [
       await insertTopic(ctx, { slug: 'hope', title: 'Hope' }),
       await insertTopic(ctx, { slug: 'faith', title: 'Faith' }),
@@ -162,7 +168,7 @@ describe('suggestTalkDetails', () => {
       topics: ['grace', 'prayer', 'hope', 'faith'],
     });
 
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     const saved = await loadSuggestions();
 
@@ -171,20 +177,20 @@ describe('suggestTalkDetails', () => {
   });
 
   it('stores a plain failure when the generator errors', async () => {
-    const { asAdmin, loadSuggestions, talkId } = await seed();
+    const { draftTalk, loadSuggestions } = await seed();
 
     generateReturns('error');
 
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     expect(await loadSuggestions()).toEqual({
-      message: DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR,
+      message: DETAILS_SUGGEST_ERROR_MESSAGE,
       status: 'failed',
     });
   });
 
-  it('replaces earlier suggestions when run again', async () => {
-    const { asAdmin, grace, loadSuggestions, talkId } = await seed();
+  it('replaces earlier suggestions when drafted again', async () => {
+    const { draftTalk, grace, loadSuggestions } = await seed();
 
     generateReturns({
       format: 'sermon',
@@ -193,7 +199,7 @@ describe('suggestTalkDetails', () => {
       title: 'First',
       topics: [],
     });
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
     generateReturns({
       format: 'lecture',
       scripture: '',
@@ -201,7 +207,7 @@ describe('suggestTalkDetails', () => {
       title: 'Second',
       topics: ['grace'],
     });
-    await asAdmin.action(api.talks.suggestTalkDetails, { talkId });
+    await draftTalk();
 
     const saved = await loadSuggestions();
 
@@ -213,45 +219,23 @@ describe('suggestTalkDetails', () => {
     expect(saved?.scripture).toBeUndefined();
   });
 
-  it('fails without a transcript and stores nothing', async () => {
-    const { asAdmin, loadSuggestions, talkId } = await seed({
+  it('stores nothing without a transcript', async () => {
+    const { draftTalk, loadSuggestions } = await seed({
       withTranscript: false,
     });
 
-    await expect(
-      asAdmin.action(api.talks.suggestTalkDetails, { talkId })
-    ).resolves.toEqual({
-      message: DETAILS_SUGGEST_MESSAGES.NO_TRANSCRIPT,
-      status: 'failed',
-    });
+    await draftTalk();
+
     expect(await loadSuggestions()).toBeUndefined();
   });
 
-  it('fails without the gateway key and stores nothing', async () => {
-    const { asAdmin, loadSuggestions, talkId } = await seed();
+  it('stores nothing without the gateway key', async () => {
+    const { draftTalk, loadSuggestions } = await seed();
 
     vi.stubEnv('AI_GATEWAY_API_KEY', '');
 
-    await expect(
-      asAdmin.action(api.talks.suggestTalkDetails, { talkId })
-    ).resolves.toEqual({
-      message: DETAILS_SUGGEST_MESSAGES.TOKEN_MISSING,
-      status: 'failed',
-    });
-    expect(await loadSuggestions()).toBeUndefined();
-  });
+    await draftTalk();
 
-  it('rejects a non-admin', async () => {
-    const { loadSuggestions, t, talkId } = await seed();
-    const { asUser: asMember } = await signInAs(t, {
-      email: 'member@example.test',
-      name: 'Member',
-      role: 'user',
-    });
-
-    await expect(
-      asMember.action(api.talks.suggestTalkDetails, { talkId })
-    ).rejects.toThrow();
     expect(await loadSuggestions()).toBeUndefined();
   });
 });

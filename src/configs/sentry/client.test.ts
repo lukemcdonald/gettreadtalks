@@ -1,10 +1,9 @@
 import type * as Sentry from './sdk';
 
-import { afterEach, describe, expect, it, vi } from '@/test';
+import { describe, expect, it, vi } from '@/test';
 
 import {
   bufferSentryCapture,
-  drainSentryQueue,
   flushSentryQueue,
   SENTRY_BUFFER_LIMIT,
 } from './client';
@@ -12,10 +11,6 @@ import {
 describe('sentry client queue', () => {
   const MOCK_ERROR = new Error('boom');
   const MOCK_OVERFLOW = 5;
-
-  afterEach(() => {
-    drainSentryQueue();
-  });
 
   it('flushes buffered captures', () => {
     const captureException = vi.fn();

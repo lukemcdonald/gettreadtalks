@@ -18,10 +18,6 @@ interface FilterPopupProps {
   name: string;
 }
 
-/**
- * Shared ComboboxPopup with search at top (industry standard UX).
- * Used by ComboboxMultiFilter.
- */
 export function FilterPopup({ label, name }: FilterPopupProps) {
   return (
     <ComboboxPopup aria-label={label ?? `Select ${name}`}>

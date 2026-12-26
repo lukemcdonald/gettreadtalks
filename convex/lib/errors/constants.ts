@@ -2,9 +2,6 @@ import type { ErrorCode, HttpStatusCode, SeverityLevel } from './types';
 
 import { ErrorCodes } from '../../../src/services/errors/constants';
 
-/**
- * Maps HTTP status codes to Convex error codes.
- */
 export const STATUS_TO_ERROR_CODE: Record<HttpStatusCode, ErrorCode> = {
   400: ErrorCodes.INVALID_INPUT,
   401: ErrorCodes.AUTH_REQUIRED,
@@ -20,9 +17,6 @@ export const STATUS_TO_ERROR_CODE: Record<HttpStatusCode, ErrorCode> = {
   503: ErrorCodes.SERVER_ERROR,
 };
 
-/**
- * Maps HTTP status codes to Sentry severity levels.
- */
 export const STATUS_TO_LEVEL: Record<HttpStatusCode, SeverityLevel> = {
   400: 'warning',
   401: 'warning',

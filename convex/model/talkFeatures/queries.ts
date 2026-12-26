@@ -22,9 +22,7 @@ export const getTalkFeature = query({
   returns: doc('talkFeatures').nullable(),
 });
 
-/**
- * Study progress for one talk. Omits study body.
- */
+/** Omits the study body. */
 export const getTalkFeatureProgress = query({
   args: {
     kind: talkFeatureKind,
