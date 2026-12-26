@@ -1,9 +1,5 @@
-import { describe, expect, it } from 'vitest';
-
 import { internal } from '../../_generated/api';
-import { createConvexTest } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from './test.factory';
+import { createConvexTest, insertSpeaker, insertTalk } from '../../test.setup';
 import { TALK_DRAFT_PENDING } from './validators';
 
 const FAILURE = 'Summary service returned an error.';
