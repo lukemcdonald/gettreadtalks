@@ -5,7 +5,7 @@ import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
 import { enrichWithSpeaker } from '../../lib/utils';
-import { enrichClipsWithSpeaker, searchPublishedClips } from '../clips/helpers';
+import { searchPublishedClips } from '../clips/helpers';
 import { searchPublishedCollections } from '../collections/helpers';
 import { searchPublishedSpeakers } from '../speakers/helpers';
 import { searchPublishedTalksByTitleOrSpeaker } from '../talks/helpers';
@@ -97,7 +97,7 @@ async function toSearchTalks(ctx: QueryCtx, args: { talks: Doc<'talks'>[] }) {
 }
 
 async function toSearchClips(ctx: QueryCtx, args: { clips: Doc<'clips'>[] }) {
-  const clipsWithSpeakers = await enrichClipsWithSpeaker(ctx, {
+  const clipsWithSpeakers = await enrichWithSpeaker(ctx, {
     items: args.clips,
   });
 

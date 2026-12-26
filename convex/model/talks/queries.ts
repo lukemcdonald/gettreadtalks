@@ -19,6 +19,7 @@ import { rotateContent } from '../../lib/rotateContent';
 import { getContentComparator } from '../../lib/sort';
 import {
   enrichWithSpeaker,
+  loadTalkBySpeakerAndSlug,
   paginateArray,
   toPublicTalk,
 } from '../../lib/utils';
@@ -31,6 +32,7 @@ import {
   listAllAdmin,
   normalizeSearchQuery,
 } from '../search/helpers';
+import { loadTalkFeature } from '../talkFeatures/helpers';
 import {
   enrichTalksForAdmin,
   enrichWithSpeakerAndTopics,
@@ -167,14 +169,10 @@ export const getTalkBySlug = query({
     }
 
     // Then, find the talk with the given slug for this speaker
-    const talks = await ctx.db
-      .query('talks')
-      .withIndex('by_speakerId_and_status', (q) =>
-        q.eq('speakerId', speaker._id)
-      )
-      .collect();
-
-    const talk = talks.find((t) => t.slug === args.talkSlug);
+    const talk = await loadTalkBySpeakerAndSlug(ctx, {
+      slug: args.talkSlug,
+      speakerId: speaker._id,
+    });
 
     if (!talk) {
       return null;
@@ -194,12 +192,7 @@ export const getTalkBySlug = query({
       collection: talk.collectionId
         ? ctx.db.get('collections', talk.collectionId)
         : null,
-      studyFeature: ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) =>
-          q.eq('talkId', talk._id).eq('kind', 'study')
-        )
-        .unique(),
+      studyFeature: loadTalkFeature(ctx, { kind: 'study', talkId: talk._id }),
       topics: getManyVia(
         ctx.db,
         'talksOnTopics',

@@ -203,7 +203,7 @@ async function requirePublishedTalk(
   return talk;
 }
 
-function userTalkQuery(
+export function userTalkQuery(
   ctx: QueryCtx,
   args: {
     table: 'userFavoriteTalks' | 'userFinishedTalks';

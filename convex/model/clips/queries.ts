@@ -13,7 +13,11 @@ import {
   loadSpeakerIdsBySlugs,
 } from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
-import { paginateArray, toPublicTalk } from '../../lib/utils';
+import {
+  enrichWithSpeaker,
+  paginateArray,
+  toPublicTalk,
+} from '../../lib/utils';
 import { doc } from '../../lib/validators/schema';
 import { statusFilterType } from '../../lib/validators/shared';
 import { canViewContent, loadCurrentUser, requireAdmin } from '../auth/helpers';
@@ -24,7 +28,6 @@ import {
 } from '../search/helpers';
 import {
   enrichClipsForAdmin,
-  enrichClipsWithSpeaker,
   listPublishedClips,
   listPublishedClipsPage,
   searchClips,
@@ -163,7 +166,7 @@ export const listClips = query({
 
       return {
         ...clipPages,
-        page: await enrichClipsWithSpeaker(ctx, { items: clipPages.page }),
+        page: await enrichWithSpeaker(ctx, { items: clipPages.page }),
       };
     }
 
@@ -199,7 +202,7 @@ export const listClips = query({
     return {
       continueCursor,
       isDone,
-      page: await enrichClipsWithSpeaker(ctx, { items: page }),
+      page: await enrichWithSpeaker(ctx, { items: page }),
     };
   },
   returns: clipPageWithSpeakersValidator,

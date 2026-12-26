@@ -19,11 +19,7 @@ async function speakerHasPublicClip(
 
   for await (const clip of clips) {
     // oxlint-disable-next-line no-await-in-loop -- stop at the first public clip
-    const [visible] = await filterClipsWithPublishedTalk(ctx, {
-      clips: [clip],
-    });
-
-    if (visible) {
+    if (await isClipTalkPublic(ctx, { clip })) {
       return true;
     }
   }
@@ -69,6 +65,20 @@ export async function filterSpeakersWithPublicContent(
   );
 }
 
+/** True when the clip has no parent talk, or a published one. */
+export async function isClipTalkPublic(
+  ctx: QueryCtx,
+  args: { clip: Doc<'clips'> }
+) {
+  if (!args.clip.talkId) {
+    return true;
+  }
+
+  const talk = await ctx.db.get('talks', args.clip.talkId);
+
+  return talk?.status === 'published';
+}
+
 /**
  * Keep a clip with no parent talk, or a published parent talk.
  * Building block for listPublishedClips / searchPublishedClips.
@@ -78,14 +88,9 @@ export async function filterClipsWithPublishedTalk(
   args: { clips: Doc<'clips'>[] }
 ): Promise<Doc<'clips'>[]> {
   const results = await Promise.all(
-    args.clips.map(async (clip) => {
-      if (!clip.talkId) {
-        return clip;
-      }
-
-      const talk = await ctx.db.get('talks', clip.talkId);
-      return talk?.status === 'published' ? clip : null;
-    })
+    args.clips.map(async (clip) =>
+      (await isClipTalkPublic(ctx, { clip })) ? clip : null
+    )
   );
 
   return results.filter((c): c is Doc<'clips'> => c !== null);

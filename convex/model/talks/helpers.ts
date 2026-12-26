@@ -9,7 +9,12 @@ import { asyncMap } from 'convex-helpers';
 import { getManyVia } from 'convex-helpers/server/relationships';
 
 import { getSiteUrl } from '../../lib/siteUrl';
-import { deleteAll, enrichWithSpeaker, loadUntilFull } from '../../lib/utils';
+import {
+  deleteAll,
+  enrichWithSpeaker,
+  getOrThrow,
+  loadUntilFull,
+} from '../../lib/utils';
 import {
   DEFAULT_SEARCH_LIMIT,
   searchTitleQuery,
@@ -320,13 +325,13 @@ export async function enrichWithTopics<T extends { _id: Id<'talks'> }>(
   args: { talks: T[] }
 ): Promise<(T & { topicSlugs: string[] })[]> {
   return await asyncMap(args.talks, async (talk: T) => {
-    const talksOnTopics = await ctx.db
-      .query('talksOnTopics')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talk._id))
-      .collect();
-
-    const topics = await Promise.all(
-      talksOnTopics.map((tot) => ctx.db.get('topics', tot.topicId))
+    const topics = await getManyVia(
+      ctx.db,
+      'talksOnTopics',
+      'topicId',
+      'by_talkId',
+      talk._id,
+      'talkId'
     );
 
     const topicSlugs = topics
@@ -492,4 +497,49 @@ export async function deleteTalkWithRelations(
   await deleteAll(ctx, { items: talksOnTopics });
   await deleteAll(ctx, { items: transcripts });
   await ctx.db.delete(talkId);
+}
+
+/** Makes these the talk's only topics. */
+export async function setTalkTopics(
+  ctx: MutationCtx,
+  args: {
+    talkId: Id<'talks'>;
+    topicIds: Id<'topics'>[];
+  }
+) {
+  const uniqueTopicIds = [...new Set(args.topicIds)];
+
+  await Promise.all(
+    uniqueTopicIds.map((topicId) =>
+      getOrThrow(ctx, {
+        id: topicId,
+        table: 'topics',
+      })
+    )
+  );
+
+  const existing = await ctx.db
+    .query('talksOnTopics')
+    .withIndex('by_talkId', (q) => q.eq('talkId', args.talkId))
+    .collect();
+
+  const existingIds = new Set(existing.map((row) => row.topicId));
+  const nextIds = new Set(uniqueTopicIds);
+
+  await Promise.all(
+    existing
+      .filter((row) => !nextIds.has(row.topicId))
+      .map((row) => ctx.db.delete(row._id))
+  );
+
+  await Promise.all(
+    uniqueTopicIds
+      .filter((topicId) => !existingIds.has(topicId))
+      .map((topicId) =>
+        ctx.db.insert('talksOnTopics', {
+          talkId: args.talkId,
+          topicId,
+        })
+      )
+  );
 }

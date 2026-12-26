@@ -8,6 +8,7 @@ import {
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  userTalkQuery,
 } from './helpers';
 import { userRole } from './validators';
 
@@ -87,12 +88,11 @@ export const isTalkFavorited = query({
       return false;
     }
 
-    const favorite = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', user._id).eq('talkId', args.talkId)
-      )
-      .first();
+    const favorite = await userTalkQuery(ctx, {
+      table: 'userFavoriteTalks',
+      talkId: args.talkId,
+      userId: user._id,
+    }).first();
 
     return favorite !== null;
   },
@@ -113,12 +113,11 @@ export const isTalkFinished = query({
       return false;
     }
 
-    const finished = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', user._id).eq('talkId', args.talkId)
-      )
-      .first();
+    const finished = await userTalkQuery(ctx, {
+      table: 'userFinishedTalks',
+      talkId: args.talkId,
+      userId: user._id,
+    }).first();
 
     return finished !== null;
   },

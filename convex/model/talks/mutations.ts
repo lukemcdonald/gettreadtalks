@@ -25,7 +25,11 @@ import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
-import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
+import {
+  deleteTalkWithRelations,
+  insertTalkTranscript,
+  setTalkTopics,
+} from './helpers';
 import { scheduleTalkMediaIdFetch } from './mediaId';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
@@ -41,50 +45,6 @@ import {
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
 } from './validators';
-
-async function setTalkTopics(
-  ctx: MutationCtx,
-  args: {
-    talkId: Id<'talks'>;
-    topicIds: Id<'topics'>[];
-  }
-) {
-  const uniqueTopicIds = [...new Set(args.topicIds)];
-
-  await Promise.all(
-    uniqueTopicIds.map((topicId) =>
-      getOrThrow(ctx, {
-        id: topicId,
-        table: 'topics',
-      })
-    )
-  );
-
-  const existing = await ctx.db
-    .query('talksOnTopics')
-    .withIndex('by_talkId', (q) => q.eq('talkId', args.talkId))
-    .collect();
-
-  const existingIds = new Set(existing.map((row) => row.topicId));
-  const nextIds = new Set(uniqueTopicIds);
-
-  await Promise.all(
-    existing
-      .filter((row) => !nextIds.has(row.topicId))
-      .map((row) => ctx.db.delete(row._id))
-  );
-
-  await Promise.all(
-    uniqueTopicIds
-      .filter((topicId) => !existingIds.has(topicId))
-      .map((topicId) =>
-        ctx.db.insert('talksOnTopics', {
-          talkId: args.talkId,
-          topicId,
-        })
-      )
-  );
-}
 
 /** An empty slug falls back to the title, and a draft with neither has no slug yet. */
 async function applyTalkSlugUpdate(
