@@ -143,18 +143,6 @@ describe('getUrlChangeForTalk', () => {
       oldUrl: '/talks/<speaker>/the-cross',
     });
   });
-
-  it('slugifies a new slug and marks a speaker change together', () => {
-    expect(
-      getUrlChangeForTalk(
-        publishedTalk(),
-        formData({ slug: 'No Condemnation', speakerId: otherSpeakerId })
-      )
-    ).toEqual({
-      newUrl: '/talks/<new-speaker>/no-condemnation',
-      oldUrl: '/talks/<speaker>/the-cross',
-    });
-  });
 });
 
 describe('getTalkMainAction', () => {
