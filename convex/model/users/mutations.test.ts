@@ -237,12 +237,14 @@ describe('clip favorites', () => {
 
     await asUser.mutation(api.users.favoriteClip, { clipId });
 
+    const favorites = await asUser.query(api.users.listUserFavorites, {});
+
     expect(await asUser.query(api.users.isClipFavorited, { clipId })).toBe(
       true
     );
-    expect(
-      (await asUser.query(api.users.listUserFavorites, {})).clips
-    ).toMatchObject([{ _id: clipId, slug: 'a-clip', title: 'A clip' }]);
+    expect(favorites.clips).toMatchObject([
+      { _id: clipId, slug: 'a-clip', title: 'A clip' },
+    ]);
     await expect(
       asUser.mutation(api.users.favoriteClip, { clipId })
     ).rejects.toMatchObject({

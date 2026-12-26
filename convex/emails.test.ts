@@ -46,8 +46,7 @@ describe('checkSendResult', () => {
             subject: 'Welcome',
             to: 'person@example.test',
           },
-          // oxlint-disable-next-line require-await -- the client expects a promise
-          async () => 'resend_1'
+          () => Promise.resolve('resend_1')
         )
     );
     await t.mutation(components.resend.lib.updateManualEmail, {
