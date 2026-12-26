@@ -11,7 +11,7 @@ execution: code
 
 ## Goal Capsule
 
-- **Objective:** An admin never sees a summary that looks finished but is hidden from the site, and never loses one by pressing Generate.
+- **Objective:** An admin never sees a summary that looks finished but is hidden from the site, and never loses one by pressing Generate once the waiting ones are saved.
 - **Means:** Move leftover text out of `talks.draftSummary` with a script run by hand, and stop reading that field as summary text (KTD1, KTD2).
 - **Authority:** Luke's choice to remove the old review step, then Linear VOLTA-676, then repo conventions (`AGENTS.md`, `convex/AGENTS.md`, `docs/agents/testing.md`).
 - **Execution profile:** One pull request from `main`. Running the script in production is a separate step after the merge.
@@ -63,7 +63,7 @@ A check of every published talk on 2026-12-26 found two: "Radical Effects of the
 
 ### Risks
 
-- Pressing Generate on a listed talk between the deploy and the script writes a new summary and drops the waiting one. Typing and saving a summary drops it too. The window is short, and the talk still ends up with a summary.
+- Pressing Generate on a listed talk between the deploy and the script drops the waiting summary. A new one replaces it, unless that run fails or is canceled. Typing and saving a summary drops it too. Run the script right after the deploy, and don't press Generate on those talks first.
 - Public talk pages are cached for hours, and the script does not clear that cache. A saved summary can take a while to show.
 - The branch may conflict with PR 491 in `convex/`. It avoids the files that PR changes.
 

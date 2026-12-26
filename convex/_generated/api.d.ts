@@ -85,6 +85,7 @@ import type * as model_talks_summaryGenerate from "../model/talks/summaryGenerat
 import type * as model_talks_transcript_ministryPage from "../model/talks/transcript/ministryPage.js";
 import type * as model_talks_transcriptFetch from "../model/talks/transcriptFetch.js";
 import type * as model_talks_validators from "../model/talks/validators.js";
+import type * as model_talks_waitingSummaries from "../model/talks/waitingSummaries.js";
 import type * as model_topics_helpers from "../model/topics/helpers.js";
 import type * as model_topics_index from "../model/topics/index.js";
 import type * as model_topics_mutations from "../model/topics/mutations.js";
@@ -193,6 +194,7 @@ declare const fullApi: ApiFromModules<{
   "model/talks/transcript/ministryPage": typeof model_talks_transcript_ministryPage;
   "model/talks/transcriptFetch": typeof model_talks_transcriptFetch;
   "model/talks/validators": typeof model_talks_validators;
+  "model/talks/waitingSummaries": typeof model_talks_waitingSummaries;
   "model/topics/helpers": typeof model_topics_helpers;
   "model/topics/index": typeof model_topics_index;
   "model/topics/mutations": typeof model_topics_mutations;

@@ -79,5 +79,8 @@ describe('saveWaitingSummaries', () => {
       ...UNTOUCHED,
       [undefined, 'Waiting.'],
     ]);
+    expect(
+      await t.mutation(internal.talks.saveWaitingSummaries, {})
+    ).toMatchObject([{ talkId: both }, { talkId: talkIds.unnamed }]);
   });
 });
