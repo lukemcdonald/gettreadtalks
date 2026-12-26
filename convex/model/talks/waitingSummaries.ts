@@ -7,10 +7,23 @@ import { statusType } from '../../lib/validators';
 import { isTalkDraftStatus } from './generation/status';
 import { buildTalkEditUrl } from './helpers';
 
-function getWaitingSummary({ draftSummary }: Doc<'talks'>) {
-  return draftSummary?.trim() && !isTalkDraftStatus(draftSummary)
-    ? draftSummary
-    : null;
+function toWaitingSummaries(talk: Doc<'talks'>) {
+  const { draftSummary } = talk;
+
+  if (!draftSummary?.trim() || isTalkDraftStatus(draftSummary)) {
+    return [];
+  }
+
+  return [
+    {
+      editUrl: buildTalkEditUrl(talk._id),
+      hasSavedSummary: Boolean(talk.summary?.trim()),
+      status: talk.status,
+      talkId: talk._id,
+      title: talk.title,
+      waitingSummary: draftSummary,
+    },
+  ];
 }
 
 /**
@@ -22,34 +35,20 @@ export const saveWaitingSummaries = internalMutation({
   args: { talkIds: v.optional(v.array(v.id('talks'))) },
   handler: async (ctx, { talkIds = [] }) => {
     const talks = await ctx.db.query('talks').collect();
-    const waiting = [];
+    const waiting = talks.flatMap(toWaitingSummaries);
+    const named = waiting.filter(
+      ({ hasSavedSummary, talkId }) =>
+        talkIds.includes(talkId) && !hasSavedSummary
+    );
 
-    for (const talk of talks) {
-      const waitingSummary = getWaitingSummary(talk);
-
-      if (!waitingSummary) {
-        continue;
-      }
-
-      const hasSavedSummary = Boolean(talk.summary?.trim());
-
-      if (talkIds.includes(talk._id) && !hasSavedSummary) {
-        // oxlint-disable-next-line no-await-in-loop -- a handful of talks
-        await ctx.db.patch('talks', talk._id, {
+    await Promise.all(
+      named.map(({ talkId, waitingSummary }) =>
+        ctx.db.patch('talks', talkId, {
           draftSummary: undefined,
           summary: waitingSummary,
-        });
-      }
-
-      waiting.push({
-        editUrl: buildTalkEditUrl(talk._id),
-        hasSavedSummary,
-        status: talk.status,
-        talkId: talk._id,
-        title: talk.title,
-        waitingSummary,
-      });
-    }
+        })
+      )
+    );
 
     return waiting;
   },
