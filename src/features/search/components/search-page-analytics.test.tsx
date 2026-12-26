@@ -1,14 +1,7 @@
 import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
-import {
-  describe,
-  expectTracked,
-  expectTrackedTimes,
-  it,
-  mockedTrack,
-  render,
-} from '@/test';
+import { expectTracked, expectTrackedTimes, mockedTrack, render } from '@/test';
 
 import { SearchPageAnalytics } from './search-page-analytics';
 

@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+/** Every Convex test imports its test tools from here. Site tests use `@/test`, which loads React. */
+
 import type { Id } from './_generated/dataModel';
 
 import {
@@ -11,7 +13,6 @@ import { registerPassword } from '@convex-dev/auth/components/password/test';
 import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
 import { register as registerMcp } from '@convex-dev/mcp/test';
 import { convexTest } from 'convex-test';
-import { afterEach, beforeEach, vi } from 'vitest';
 
 import { api } from './_generated/api';
 import { insertClip } from './model/clips/test.factory';
@@ -20,6 +21,19 @@ import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTalk } from './model/talks/test.factory';
 import { insertTalkOnTopic, insertTopic } from './model/topics/test.factory';
 import schema from './schema';
+
+export * from './model/affiliateLinks/test.factory';
+export * from './model/clips/test.factory';
+export * from './model/collections/test.factory';
+export * from './model/speakers/test.factory';
+export * from './model/talks/test.factory';
+export * from './model/topics/test.factory';
+export * from './model/users/test.factory';
+export * from './test.mcp';
+export * from './test.msw';
+export { server } from '../src/test/msw';
+export { delay, http, HttpResponse } from 'msw';
+export type { JsonBodyType } from 'msw';
 
 const modules = import.meta.glob([
   './**/*.{js,ts}',

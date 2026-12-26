@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { authorizeMcpLimiter, mcpLimiterToken } from './mcpToken';
 
 describe('authorizeMcpLimiter', () => {

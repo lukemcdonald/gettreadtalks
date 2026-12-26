@@ -1,7 +1,5 @@
 import type { McpCatalog } from './tools';
 
-import { describe, expect, it } from '@/test';
-
 import {
   createTreadMcpHandler,
   listClips,

@@ -1,7 +1,5 @@
 import type { PaginationOptions } from 'convex/server';
 
-import { describe, expect, it } from 'vitest';
-
 import {
   loadFullPage,
   loadUntilFull,

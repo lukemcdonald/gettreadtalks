@@ -1,5 +1,3 @@
-import { expect, vi } from 'vitest';
-
 import { track } from '@/services/analytics';
 
 export function mockedTrack() {

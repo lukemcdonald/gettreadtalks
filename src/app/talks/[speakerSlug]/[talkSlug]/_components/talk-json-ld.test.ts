@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { buildTalkJsonLd } from './talk-json-ld';
 
 const speaker = { firstName: 'Martyn', lastName: 'Lloyd-Jones' };

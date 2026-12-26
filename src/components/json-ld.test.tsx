@@ -1,4 +1,4 @@
-import { describe, expect, it, render } from '@/test';
+import { render } from '@/test';
 
 import { JsonLd } from './json-ld';
 

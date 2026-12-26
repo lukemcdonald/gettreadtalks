@@ -1,11 +1,11 @@
-/// <reference types="vitest/globals" />
-
 import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkEditorLive } from '@/features/talks/components/use-talk-editor';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 import type { ActionResult } from '@/lib/forms/types';
 
-import { describe, expect, it, render, screen, waitFor, within } from '@/test';
+import { waitFor } from '@testing-library/react';
+
+import { render, screen, within } from '@/test';
 
 import { TalkEditor } from './talk-editor';
 import { TalkTranscriptEditor } from './talk-transcript-editor';

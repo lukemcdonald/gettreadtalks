@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { buildStudyGuidePdf } from './study-guide-document';
 
 function countPages(pdf: Buffer) {

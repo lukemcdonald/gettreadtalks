@@ -1,7 +1,4 @@
-import { HttpResponse, delay } from 'msw';
-import { describe, expect, it } from 'vitest';
-
-import { serveMinistryPage } from '../../../test.msw';
+import { delay, HttpResponse, serveMinistryPage } from '../../../test.setup';
 import { fetchPageTranscript, isMinistryPageUrl } from './ministryPage';
 
 const GTY_URL = 'https://www.gty.org/sermons/80-413/the-believers-ambition';

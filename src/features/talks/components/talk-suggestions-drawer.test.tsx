@@ -1,5 +1,3 @@
-/// <reference types="vitest/globals" />
-
 import type { TalkDetailSuggestions } from '@/convex/model/talks/validators';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
@@ -10,7 +8,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { getTalkCreateFormValues } from '@/features/talks/schemas/talk-form';
-import { describe, expect, it, render, screen, within } from '@/test';
+import { render, screen, within } from '@/test';
 
 import {
   TalkSuggestionsDrawer,

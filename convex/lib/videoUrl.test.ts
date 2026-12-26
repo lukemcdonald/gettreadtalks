@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { getVideoId, hasTalkTranscriptSource } from './videoUrl';
 
 describe('getVideoId', () => {

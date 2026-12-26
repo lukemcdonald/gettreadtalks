@@ -1,5 +1,4 @@
 import { USER_ERROR_MESSAGE } from '@/services/errors';
-import { describe, expect, it } from '@/test';
 
 import { AUTH_ERRORS, formatAuthError } from './config';
 

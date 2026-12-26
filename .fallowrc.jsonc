@@ -25,8 +25,8 @@
     "vitest.config.ts",
     // Convex generated files reference generated JS names that do not exist as source files.
     "convex/**/_generated/**",
-    // convex-test harness. Not a Convex function module.
-    "convex/test.setup.ts",
+    // convex-test harness. Not Convex function modules.
+    "convex/test.*.ts",
     // Test-only factories. Imported from convex-test seeds, not Convex functions.
     "**/*.factory.ts",
     // CLI-only preview seed. Called from scripts/vercel-build.sh, not app imports.

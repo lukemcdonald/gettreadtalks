@@ -1,17 +1,9 @@
 import type { DetachedWindowAPI } from 'happy-dom';
 
+import { waitFor } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
 
-import {
-  afterEach,
-  describe,
-  expect,
-  it,
-  render,
-  screen,
-  vi,
-  waitFor,
-} from '@/test';
+import { render, screen } from '@/test';
 
 import { useMediaQuery } from './use-media-query';
 

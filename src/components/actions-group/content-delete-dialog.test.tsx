@@ -1,4 +1,4 @@
-import { describe, expect, it, render, screen, vi } from '@/test';
+import { render, screen } from '@/test';
 
 import { ContentDeleteDialog } from './content-delete-dialog';
 

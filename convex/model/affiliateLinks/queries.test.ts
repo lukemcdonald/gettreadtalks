@@ -1,8 +1,5 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
-import { createConvexTest } from '../../test.setup';
-import { insertAffiliateLink } from './test.factory';
+import { createConvexTest, insertAffiliateLink } from '../../test.setup';
 
 describe('listFeaturedAffiliateLinks', () => {
   it('returns only the links marked featured', async () => {

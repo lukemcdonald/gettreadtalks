@@ -1,8 +1,6 @@
-/// <reference types="vitest/globals" />
-
 import type { TopicId } from '@/features/topics/types';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { EditTopicForm } from './edit-topic-form';
 

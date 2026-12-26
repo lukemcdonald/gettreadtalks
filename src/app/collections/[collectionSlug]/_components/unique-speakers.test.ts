@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { getUniqueSpeakersFromTalks } from './unique-speakers';
 
 describe('getUniqueSpeakersFromTalks', () => {

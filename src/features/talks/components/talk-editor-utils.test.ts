@@ -1,8 +1,6 @@
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
-import { describe, expect, it } from '@/test';
-
 import {
   getTalkFormValues,
   getTalkMainAction,

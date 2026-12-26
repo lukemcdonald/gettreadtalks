@@ -1,10 +1,8 @@
-/// <reference types="vitest/globals" />
-
 import type { ClipId } from '@/features/clips/types';
 import type { StatusType } from '@/lib/entities/types';
 import type { ActionResult } from '@/lib/forms/types';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { EditClipForm } from './edit-clip-form';
 

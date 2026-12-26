@@ -1,9 +1,10 @@
-import type { JsonBodyType } from 'msw';
+import type { JsonBodyType } from '../../../test.setup';
 
-import { HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
-
-import { serveMinistryPage, serveTranscriptsApi } from '../../../test.msw';
+import {
+  HttpResponse,
+  serveMinistryPage,
+  serveTranscriptsApi,
+} from '../../../test.setup';
 import { fetchTranscript } from '../transcriptFetch';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';

@@ -1,11 +1,9 @@
-/// <reference types="vitest/globals" />
-
 import type { Speaker } from '@/features/speakers/types';
 
 import { Table, TableBody } from '@/components/ui';
 import { buildSpeakerPath } from '@/features/speakers/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { SpeakersTableRow } from './speakers-table-row';
 

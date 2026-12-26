@@ -1,13 +1,13 @@
 import type { ConvexReactClient } from 'convex/react';
 import type { ReactNode } from 'react';
 
+import { waitFor } from '@testing-library/react';
 import { ConvexProvider } from 'convex/react';
 import { ConvexError } from 'convex/values';
-import { vi } from 'vitest';
 
 import { api } from '@/convex/_generated/api';
 import { captureException, reportUnexpectedError } from '@/services/errors';
-import { act, describe, expect, it, renderHook, waitFor } from '@/test';
+import { act, renderHook } from '@/test';
 
 import { useMutation } from './use-mutation';
 
@@ -66,13 +66,13 @@ describe('useMutation', () => {
       { wrapper }
     );
 
-    act(() => {
+    await act(() => {
       result.current.mutate({ talkId: 'talks:1' as never });
+
+      return Promise.resolve();
     });
 
-    await waitFor(() => {
-      expect(reportUnexpectedError).toHaveBeenCalledWith(thrown);
-    });
+    expect(reportUnexpectedError).toHaveBeenCalledWith(thrown);
   });
 
   it('mutateAsync rejects with the error', async () => {

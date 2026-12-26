@@ -3,9 +3,8 @@ import type { ConvexReactClient } from 'convex/react';
 import type { ReactNode } from 'react';
 
 import { ConvexProvider } from 'convex/react';
-import { afterEach, vi } from 'vitest';
 
-import { act, describe, expect, it, renderHook } from '@/test';
+import { act, renderHook } from '@/test';
 
 import { useTalkTranscriptFetchActions } from './use-talk-transcript-fetch-actions';
 

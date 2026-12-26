@@ -1,12 +1,14 @@
-import { describe, expect, it } from 'vitest';
-
 import { api, components, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
-import { createConvexTest, signInAs, TEST_PASSWORD } from '../../test.setup';
-import { insertClip } from '../clips/test.factory';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from '../talks/test.factory';
-import { insertUserFavoriteTalk } from './test.factory';
+import {
+  createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
+  insertUserFavoriteTalk,
+  signInAs,
+  TEST_PASSWORD,
+} from '../../test.setup';
 
 describe('users.deleteUser', () => {
   it('deletes the account, its sign-in, and owned rows', async () => {

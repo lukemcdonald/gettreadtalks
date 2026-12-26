@@ -1,14 +1,17 @@
 import type { Doc, Id } from './_generated/dataModel';
 import type { WithoutSystemFields } from 'convex/server';
 
-import { describe, expect, it } from 'vitest';
-
-import { insertSpeaker } from './model/speakers/test.factory';
-import { insertTalk } from './model/talks/test.factory';
-import { insertTalkOnTopic, insertTopic } from './model/topics/test.factory';
 import { listContentGaps } from './model/users/mcp/gaps';
-import { callTool, createApiKey } from './test.mcp';
-import { createConvexTest, signInAs } from './test.setup';
+import {
+  callTool,
+  createApiKey,
+  createConvexTest,
+  insertSpeaker,
+  insertTalk,
+  insertTalkOnTopic,
+  insertTopic,
+  signInAs,
+} from './test.setup';
 
 type TalkFields = WithoutSystemFields<Doc<'talks'>>;
 

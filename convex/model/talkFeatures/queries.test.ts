@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from '../talks/test.factory';
+import {
+  createConvexTest,
+  insertSpeaker,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 describe('getTalkFeatureProgress', () => {
   it('returns study metadata without the body', async () => {
