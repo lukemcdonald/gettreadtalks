@@ -4,7 +4,6 @@ import { Suspense } from 'react';
 
 import { ErrorBoundary } from '@/components/error-boundary';
 import { FooterAffiliateFallback } from '@/components/site-footer/footer-affiliate-fallback';
-import { FooterTitle } from '@/components/site-footer/footer-title';
 import { AffiliateCard } from '@/features/affiliate-links/components/affiliate-card';
 import { AffiliateCardSkeleton } from '@/features/affiliate-links/components/affiliate-card-skeleton';
 import { loadFeaturedAffiliateLinks } from '@/features/affiliate-links/queries/load-featured-affiliate-links';
@@ -28,12 +27,12 @@ async function FeaturedAffiliate() {
   }
 
   return (
-    <div className="space-y-4">
-      <FooterTitle>Affiliate</FooterTitle>
+    // No visible heading: padding lines the item up with the other columns' links.
+    <section aria-label="Recommended" className="pt-9">
       <Suspense fallback={<AffiliateCardSkeleton />}>
         <DailyAffiliateCard affiliateLinks={affiliateLinks} />
       </Suspense>
-    </div>
+    </section>
   );
 }
 
