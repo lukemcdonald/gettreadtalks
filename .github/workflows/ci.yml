@@ -27,8 +27,8 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Validate
+  lint:
+    name: Lint and types
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')
     runs-on: ubuntu-24.04
     steps:
@@ -43,7 +43,38 @@ jobs:
           runtime: node@${{ steps.node.outputs.version }}
       - run: pnpm check
       - run: pnpm typecheck
-      - run: pnpm test
+
+  test:
+    name: Test (${{ matrix.shard }}/3)
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read Node version
+        id: node
+        run: echo "version=$(tr -d 'v[:space:]' < .nvmrc)" >> "${GITHUB_OUTPUT}"
+      - name: Install pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          runtime: node@${{ steps.node.outputs.version }}
+      - run: pnpm test --shard=${{ matrix.shard }}/3
+
+  # The required check. It passes only when lint, types, and every test shard pass.
+  validate:
+    name: Validate
+    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')) }}
+    needs: [lint, test]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          LINT: ${{ needs.lint.result }}
+          TEST: ${{ needs.test.result }}
+        run: test "${LINT}" = success && test "${TEST}" = success
 
   code-health:
     name: Code health
