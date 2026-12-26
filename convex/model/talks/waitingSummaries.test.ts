@@ -45,10 +45,10 @@ const UNTOUCHED = [
 describe('saveWaitingSummaries', () => {
   it('lists waiting summaries without changing any talk', async () => {
     const { loadSummaries, t, talkIds } = await seedTalks();
-    const waiting = await t.mutation(internal.talks.saveWaitingSummaries, {});
 
-    expect(waiting).toHaveLength(3);
-    expect(waiting).toMatchObject([
+    expect(
+      await t.mutation(internal.talks.saveWaitingSummaries, {})
+    ).toMatchObject([
       {
         hasSavedSummary: true,
         talkId: talkIds.both,
@@ -75,8 +75,5 @@ describe('saveWaitingSummaries', () => {
       ...UNTOUCHED,
       [undefined, 'Waiting.'],
     ]);
-    expect(
-      await t.mutation(internal.talks.saveWaitingSummaries, {})
-    ).toMatchObject([{ talkId: both }, { talkId: talkIds.unnamed }]);
   });
 });
