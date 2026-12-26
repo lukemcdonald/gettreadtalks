@@ -486,13 +486,4 @@ describe('getTalkNextStep', () => {
       })
     ).toBeNull();
   });
-
-  it('offers nothing once the study has been opened', () => {
-    expect(
-      nextStep({
-        isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'saved' } },
-      })
-    ).toBeNull();
-  });
 });

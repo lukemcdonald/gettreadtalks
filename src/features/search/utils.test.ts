@@ -225,6 +225,8 @@ describe('getHeaderSearchState', () => {
     });
 
     expect(results.groups.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
+    expect(results.groups.at(-1)?.items[0]?.href).toBe('/search?search=talk');
+    expect(results.groups.at(-1)?.items[0]?.label).toBe('View all results');
   });
 
   it('keeps previous hits while refining and hides view all until settled', () => {
@@ -328,16 +330,6 @@ describe('getSearchSelectionAnalytics', () => {
       query: 'grace',
       result_type: 'view_all',
     });
-  });
-});
-
-describe('toCommandGroups', () => {
-  it('appends view all when a type hits the dropdown limit', () => {
-    const groups = toCommandGroups(cappedTalkHits(), 'talk');
-
-    expect(groups.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
-    expect(groups.at(-1)?.items[0]?.href).toBe('/search?search=talk');
-    expect(groups.at(-1)?.items[0]?.label).toBe('View all results');
   });
 });
 
