@@ -1,6 +1,6 @@
 # Agent Instructions
 
-TREAD Talks: a faith-based talks platform (Next.js App Router + Convex). Greenfield project, no users, no back-compat concerns.
+TREAD Talks: a faith-based talks platform (Next.js App Router + Convex). The site is live: keep production data and deployed Convex functions backward compatible (see `convex/AGENTS.md`). Inside the codebase, rename and remove freely, with no compatibility aliases.
 
 ## Commands
 
