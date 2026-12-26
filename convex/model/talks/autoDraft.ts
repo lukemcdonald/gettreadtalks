@@ -153,7 +153,6 @@ export const draftTalkFromTranscript = internalAction({
   },
   handler: async (ctx, { generationRunId, talkId }) => {
     const source = await ctx.runQuery(internal.talks.loadTalkDraftSource, {
-      asAdmin: false,
       talkId,
     });
     const skipStep = async (step: DraftStep): Promise<boolean> =>
@@ -186,7 +185,6 @@ export const draftTalkFromTranscript = internalAction({
     }
 
     const fresh = await ctx.runQuery(internal.talks.loadTalkDraftSource, {
-      asAdmin: false,
       talkId,
     });
     const studyDone = await (hasExistingDraft(

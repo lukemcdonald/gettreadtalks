@@ -5,7 +5,7 @@ import type { TalkDetailSuggestions } from './validators';
 import { v } from 'convex/values';
 
 import { internal } from '../../_generated/api';
-import { action, internalQuery } from '../../_generated/server';
+import { internalQuery } from '../../_generated/server';
 import {
   buildTalkDetailsPrompt,
   TALK_DETAILS_SYSTEM_PROMPT,
@@ -14,11 +14,8 @@ import {
 import { TALK_SUMMARY_MODEL } from './summary/prompt';
 import { parseTalkFormat } from './validators';
 
-export const DETAILS_SUGGEST_MESSAGES = {
-  NO_TRANSCRIPT: 'Suggesting details needs a transcript.',
-  TOKEN_MISSING: 'Suggestion service is not configured.',
-  UPSTREAM_ERROR: 'Could not suggest details. Try again.',
-} as const;
+export const DETAILS_SUGGEST_ERROR_MESSAGE =
+  'Could not suggest details. Try again.';
 
 /** The prompt asks for up to three; the model can return more. */
 const MAX_SUGGESTED_TOPICS = 3;
@@ -96,7 +93,7 @@ export async function saveSuggestedTalkDetails(
       value: { status: 'pending' },
     }))
   ) {
-    return { status: 'canceled' as const };
+    return;
   }
 
   // Any throw after the pending write must end in failed, or Suggest details shows pending forever.
@@ -116,14 +113,13 @@ export async function saveSuggestedTalkDetails(
         )
       ),
     ].slice(0, MAX_SUGGESTED_TOPICS);
-    const generatedAt = Date.now();
 
     await setSuggestions(ctx, {
       generationRunId,
       talkId,
       value: {
         format: parseTalkFormat(generated.format.trim()),
-        generatedAt,
+        generatedAt: Date.now(),
         scripture: generated.scripture.trim() || undefined,
         speakerName: generated.speakerName.trim() || undefined,
         status: 'ready',
@@ -131,61 +127,11 @@ export async function saveSuggestedTalkDetails(
         topicIds,
       },
     });
-
-    return { generatedAt, status: 'success' as const };
   } catch {
-    const message = DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR;
-
     await setSuggestions(ctx, {
       generationRunId,
       talkId,
-      value: { message, status: 'failed' },
+      value: { message: DETAILS_SUGGEST_ERROR_MESSAGE, status: 'failed' },
     });
-
-    return { message, status: 'failed' as const };
   }
 }
-
-export const suggestTalkDetails = action({
-  args: {
-    talkId: v.id('talks'),
-  },
-  handler: async (
-    ctx,
-    { talkId }
-  ): Promise<
-    | { message: string; status: 'failed' }
-    | { generatedAt: number; status: 'success' }
-  > => {
-    const source = await ctx.runQuery(internal.talks.loadTalkSummarySource, {
-      talkId,
-    });
-
-    if (!source.transcript) {
-      return {
-        message: DETAILS_SUGGEST_MESSAGES.NO_TRANSCRIPT,
-        status: 'failed',
-      };
-    }
-
-    if (!process.env.AI_GATEWAY_API_KEY) {
-      return {
-        message: DETAILS_SUGGEST_MESSAGES.TOKEN_MISSING,
-        status: 'failed',
-      };
-    }
-
-    const result = await saveSuggestedTalkDetails(ctx, {
-      source: { ...source, transcript: source.transcript },
-      talkId,
-    });
-
-    return result.status === 'canceled'
-      ? { message: DETAILS_SUGGEST_MESSAGES.UPSTREAM_ERROR, status: 'failed' }
-      : result;
-  },
-  returns: v.union(
-    v.object({ message: v.string(), status: v.literal('failed') }),
-    v.object({ generatedAt: v.number(), status: v.literal('success') })
-  ),
-});

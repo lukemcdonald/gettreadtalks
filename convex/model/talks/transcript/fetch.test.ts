@@ -4,13 +4,7 @@ import { HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { serveMinistryPage, serveTranscriptsApi } from '../../../test.msw';
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '../summary/prompt';
-import {
-  TRANSCRIPT_CONFIRM_COST_MESSAGE,
-  TRANSCRIPT_OVER_BUDGET_MESSAGE,
-  fetchTranscript,
-  toGenerateTranscriptEnsureFailure,
-} from '../transcriptFetch';
+import { fetchTranscript } from '../transcriptFetch';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
@@ -340,62 +334,5 @@ describe('fetchTranscript cost replies', () => {
 
     expect(dropped).toMatchObject({ errorCode: 'NEEDS_CONFIRMATION' });
     expect(dropped).not.toHaveProperty('cost');
-  });
-});
-
-describe('toGenerateTranscriptEnsureFailure', () => {
-  it('keeps out of credits as a retryable upstream error', async () => {
-    mockResponse(402, { code: 'QUOTA_EXCEEDED' });
-
-    const result = await fetchTranscript(MEDIA_URL, 'secret');
-
-    if (result.status !== 'failed') {
-      throw new Error('expected a failed fetch');
-    }
-
-    expect(result.errorCode).toBe('QUOTA_EXCEEDED');
-    expect(toGenerateTranscriptEnsureFailure(result)).toEqual({
-      errorCode: 'UPSTREAM_ERROR',
-      message: 'The transcript service is out of transcription credits.',
-    });
-  });
-
-  it('points a talk waiting on the cost to the Transcript tab', () => {
-    expect(
-      toGenerateTranscriptEnsureFailure({
-        errorCode: 'NEEDS_CONFIRMATION',
-        message: 'Needs confirmation.',
-        status: 'failed',
-      })
-    ).toEqual({
-      errorCode: 'UPSTREAM_ERROR',
-      message: TRANSCRIPT_CONFIRM_COST_MESSAGE,
-    });
-    expect(
-      toGenerateTranscriptEnsureFailure({
-        errorCode: 'OVER_BUDGET',
-        message: 'Over budget.',
-        status: 'failed',
-      })
-    ).toEqual({
-      errorCode: 'UPSTREAM_ERROR',
-      message: TRANSCRIPT_OVER_BUDGET_MESSAGE,
-    });
-  });
-
-  it('treats an unsupported media URL as having no transcript source', async () => {
-    mockResponse(422, { code: 'UNSUPPORTED_URL' });
-
-    const result = await fetchTranscript('https://example.com/talk', 'secret');
-
-    if (result.status !== 'failed') {
-      throw new Error('expected a failed fetch');
-    }
-
-    expect(result.errorCode).toBe('UNSUPPORTED_URL');
-    expect(toGenerateTranscriptEnsureFailure(result)).toEqual({
-      errorCode: 'NO_TRANSCRIPT_SOURCE',
-      message: NO_TRANSCRIPT_SOURCE_MESSAGE,
-    });
   });
 });

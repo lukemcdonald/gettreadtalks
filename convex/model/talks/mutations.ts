@@ -752,30 +752,6 @@ export const updateTalkDetailSuggestions = internalMutation({
   returns: v.boolean(),
 });
 
-export const updateTalkSummary = mutation({
-  args: {
-    summary: v.string(),
-    talkId: v.id('talks'),
-  },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-
-    const talk = await getOrThrow(ctx, {
-      id: args.talkId,
-      table: 'talks',
-    });
-
-    await ctx.db.patch(args.talkId, getTalkSummaryPatch(talk, args.summary));
-    await clearTalkDraftStep(ctx, {
-      step: 'summary',
-      talkId: args.talkId,
-    });
-
-    return args.talkId;
-  },
-  returns: v.id('talks'),
-});
-
 export const updateTalkTranscript = mutation({
   args: {
     talkId: v.id('talks'),

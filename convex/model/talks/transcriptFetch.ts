@@ -14,8 +14,6 @@ import {
   internalMutation,
   internalQuery,
 } from '../../_generated/server';
-import { hasTalkTranscriptSource } from '../../lib/videoUrl';
-import { NO_TRANSCRIPT_SOURCE_MESSAGE } from './summary/prompt';
 import {
   fetchPageTranscript,
   isMinistryPageUrl,
@@ -97,12 +95,6 @@ const TRANSCRIPT_FETCH_MESSAGES: Record<TranscriptFetchErrorCode, string> = {
   TIMED_OUT: 'The transcript took too long to fetch.',
   UNSUPPORTED_URL: 'The transcript service does not support this media URL.',
 };
-
-export const TRANSCRIPT_CONFIRM_COST_MESSAGE =
-  'This transcript must be generated from the audio, which costs credits.';
-
-export const TRANSCRIPT_OVER_BUDGET_MESSAGE =
-  'There are not enough transcript credits left this month. The Transcript tab shows when they reset.';
 
 export const TRANSCRIPT_PROCESSING_MESSAGE =
   'The transcript is still being generated. Try again in a few minutes.';
@@ -334,7 +326,7 @@ export async function fetchTranscript(
   }
 }
 
-export interface TranscriptFetchFailure {
+interface TranscriptFetchFailure {
   cost?: TranscriptFetchCost;
   errorCode: TranscriptFetchErrorCode;
   message: string;
@@ -367,7 +359,7 @@ function toCompleteTalkTranscriptFetchArgs(
   };
 }
 
-export async function fetchAndCompleteTalkTranscript(
+async function fetchAndCompleteTalkTranscript(
   ctx: ActionCtx,
   args: {
     confirm?: boolean;
@@ -435,23 +427,6 @@ export const saveTalkTranscriptFetchJob = internalMutation({
   returns: v.null(),
 });
 
-/** Starts a run, or returns null while another run is still pending. */
-export const insertPendingTalkTranscriptFetch = internalMutation({
-  args: {
-    talkId: v.id('talks'),
-  },
-  handler: async (ctx, { talkId }) => {
-    if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
-      return null;
-    }
-
-    const { runId } = await createPendingTalkTranscriptFetch(ctx, { talkId });
-
-    return runId;
-  },
-  returns: v.union(v.id('talkTranscriptFetches'), v.null()),
-});
-
 export const isTalkTranscriptFetchPending = internalQuery({
   args: { runId: v.id('talkTranscriptFetches') },
   handler: async (ctx, { runId }) => {
@@ -489,7 +464,7 @@ export const fetchTalkTranscript = internalAction({
     if (args.continueDraft) {
       const source: { transcript: string | null } = await ctx.runQuery(
         internal.talks.loadTalkDraftSource,
-        { asAdmin: false, talkId: args.talkId }
+        { talkId: args.talkId }
       );
 
       if (source.transcript?.trim()) {
@@ -522,116 +497,3 @@ export const fetchTalkTranscript = internalAction({
   },
   returns: v.null(),
 });
-
-export type EnsureTalkTranscriptResult =
-  | TranscriptFetchFailure
-  | { status: 'processing' }
-  | {
-      errorCode: 'NO_TRANSCRIPT_SOURCE';
-      message: string;
-      status: 'failed';
-    }
-  | { status: 'success'; text: string };
-
-export interface GenerateTranscriptEnsureFailure {
-  errorCode: 'NO_TRANSCRIPT_SOURCE' | 'UPSTREAM_ERROR';
-  message: string;
-}
-
-export function toGenerateTranscriptEnsureFailure(
-  ensured: Exclude<EnsureTalkTranscriptResult, { status: 'success' }>
-): GenerateTranscriptEnsureFailure {
-  if (ensured.status === 'processing') {
-    return {
-      errorCode: 'UPSTREAM_ERROR',
-      message: TRANSCRIPT_PROCESSING_MESSAGE,
-    };
-  }
-
-  if (
-    ensured.errorCode === 'NO_TRANSCRIPT_SOURCE' ||
-    ensured.errorCode === 'UNSUPPORTED_URL'
-  ) {
-    return {
-      errorCode: 'NO_TRANSCRIPT_SOURCE',
-      message: NO_TRANSCRIPT_SOURCE_MESSAGE,
-    };
-  }
-
-  if (ensured.errorCode === 'NEEDS_CONFIRMATION') {
-    return {
-      errorCode: 'UPSTREAM_ERROR',
-      message: TRANSCRIPT_CONFIRM_COST_MESSAGE,
-    };
-  }
-
-  if (ensured.errorCode === 'OVER_BUDGET') {
-    return {
-      errorCode: 'UPSTREAM_ERROR',
-      message: TRANSCRIPT_OVER_BUDGET_MESSAGE,
-    };
-  }
-
-  return {
-    errorCode: 'UPSTREAM_ERROR',
-    message: ensured.message,
-  };
-}
-
-interface TranscriptEnsureArgs {
-  existingTranscript: string | null;
-  mediaUrl: string;
-  talkId: Id<'talks'>;
-}
-
-export async function loadTranscriptForGenerate(
-  ctx: ActionCtx,
-  args: TranscriptEnsureArgs
-): Promise<{ transcript: string } | GenerateTranscriptEnsureFailure> {
-  const ensured = await ensureTalkTranscriptText(ctx, args);
-
-  if (ensured.status === 'success') {
-    return {
-      transcript: ensured.text,
-    };
-  }
-
-  return toGenerateTranscriptEnsureFailure(ensured);
-}
-
-export async function ensureTalkTranscriptText(
-  ctx: ActionCtx,
-  args: TranscriptEnsureArgs
-): Promise<EnsureTalkTranscriptResult> {
-  const trimmed = args.existingTranscript?.trim();
-
-  if (trimmed) {
-    return {
-      status: 'success',
-      text: trimmed,
-    };
-  }
-
-  if (!hasTalkTranscriptSource(args.mediaUrl)) {
-    return {
-      errorCode: 'NO_TRANSCRIPT_SOURCE',
-      message: NO_TRANSCRIPT_SOURCE_MESSAGE,
-      status: 'failed',
-    };
-  }
-
-  const run = await ctx.runMutation(
-    internal.talks.insertPendingTalkTranscriptFetch,
-    { talkId: args.talkId }
-  );
-
-  if (!run) {
-    return { status: 'processing' };
-  }
-
-  return await fetchAndCompleteTalkTranscript(ctx, {
-    mediaUrl: args.mediaUrl,
-    runId: run,
-    talkId: args.talkId,
-  });
-}

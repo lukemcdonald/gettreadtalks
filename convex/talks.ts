@@ -4,10 +4,7 @@ export {
   draftTalkFromTranscript,
   setTalkDraftStep,
 } from './model/talks/autoDraft';
-export {
-  loadTopicsForSuggestions,
-  suggestTalkDetails,
-} from './model/talks/detailsSuggest';
+export { loadTopicsForSuggestions } from './model/talks/detailsSuggest';
 export {
   backfillTalkMediaIds,
   fetchRepeatTalk,
@@ -19,15 +16,10 @@ export {
 } from './model/talks/mediaId';
 export {
   fetchTalkTranscript,
-  insertPendingTalkTranscriptFetch,
   isTalkTranscriptFetchPending,
   saveTalkTranscriptFetchJob,
 } from './model/talks/transcriptFetch';
-export {
-  generateTalkSummary,
-  loadTalkDraftSource,
-  loadTalkSummarySource,
-} from './model/talks/summaryGenerate';
+export { loadTalkDraftSource } from './model/talks/summaryGenerate';
 
 // Queries
 export const {
@@ -60,7 +52,6 @@ export const {
   updateGeneratedTalkSummary,
   updateTalk,
   updateTalkDetailSuggestions,
-  updateTalkSummary,
   updateTalkTranscript,
   upsertTalkTranscript,
 } = mutations;
