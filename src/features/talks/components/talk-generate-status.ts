@@ -3,14 +3,10 @@ import type {
   TalkGenerationStatus,
 } from '@/convex/model/talks/generation/status';
 
-import {
-  getTalkGenerationStatus,
-  isTalkDraftStatus,
-} from '@/convex/model/talks/generation/status';
+import { getTalkGenerationStatus } from '@/convex/model/talks/generation/status';
 import { formatTranscriptFetchFailure } from '@/features/talks/utils';
 
 export const TALK_GENERATION_STAGE_LABEL = {
-  draft: 'Draft',
   failed: 'Failed',
   fetching: 'Fetching',
   generating: 'Generating',
@@ -21,23 +17,6 @@ export const TALK_GENERATION_STAGE_LABEL = {
   unavailable: 'Unavailable',
   waiting: 'Waiting',
 } as const satisfies Record<TalkGenerationStageKind, string>;
-
-export function getTalkSummaryEditorValue(
-  talk: {
-    draftSummary?: string;
-    summary?: string;
-  } | null
-) {
-  if (!talk) {
-    return '';
-  }
-
-  if (talk.draftSummary && !isTalkDraftStatus(talk.draftSummary)) {
-    return talk.draftSummary;
-  }
-
-  return talk.summary ?? '';
-}
 
 export function shouldOpenTalkStudyPreview({
   hadBody,
@@ -73,7 +52,7 @@ export function getTalkGenerationStatusForViewer({
 
 export type TalkNextStep =
   | { action: 'confirm-cost' | 'retry-transcript'; step: 'transcript' }
-  | { action: 'review'; step: 'study' | 'summary' };
+  | { action: 'review'; step: 'study' };
 
 /**
  * The one pipeline step that needs the admin next, or `null` when nothing is
@@ -88,7 +67,7 @@ export function getTalkNextStep({
   isStudyReviewed: boolean;
   stages: TalkGenerationStatus;
 }): TalkNextStep | null {
-  const { study, summary, transcript } = stages;
+  const { study, transcript } = stages;
 
   if (transcript.kind === 'waiting') {
     return { action: 'confirm-cost', step: 'transcript' };
@@ -96,10 +75,6 @@ export function getTalkNextStep({
 
   if (transcript.kind === 'failed' && canRetryTranscript) {
     return { action: 'retry-transcript', step: 'transcript' };
-  }
-
-  if (summary.kind === 'draft') {
-    return { action: 'review', step: 'summary' };
   }
 
   // A generated study stays a step until someone opens or edits it; it goes live with the talk.

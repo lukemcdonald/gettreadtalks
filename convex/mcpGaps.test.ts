@@ -146,12 +146,6 @@ describe('list_content_gaps states', () => {
       },
     },
     {
-      expected: { summary: 'needs_review' },
-      missing: ['summary'],
-      name: 'a leftover summary draft awaits review',
-      seed: { talk: { draftSummary: 'A draft.', summary: undefined } },
-    },
-    {
       expected: { study: 'needs_review' },
       missing: ['study'],
       name: 'an older study is hidden from the site',
