@@ -11,15 +11,26 @@ function mcpRequest(headers: Record<string, string>) {
 }
 
 describe('buildMcpRateLimitKey', () => {
-  it('prefers cf-connecting-ip over x-forwarded-for', () => {
+  it('ignores a client-sent cf-connecting-ip header', () => {
     const key = buildMcpRateLimitKey(
       mcpRequest({
         'cf-connecting-ip': '1.1.1.1',
-        'x-forwarded-for': '8.8.8.8',
+        'x-real-ip': '9.9.9.9',
       })
     );
 
-    expect(key).toBe('1.1.1.1');
+    expect(key).toBe('9.9.9.9');
+  });
+
+  it('uses the first x-forwarded-for entry without x-real-ip', () => {
+    const key = buildMcpRateLimitKey(
+      mcpRequest({
+        'cf-connecting-ip': '1.1.1.1',
+        'x-forwarded-for': '8.8.8.8, 10.0.0.1',
+      })
+    );
+
+    expect(key).toBe('8.8.8.8');
   });
 
   it('prefers x-real-ip over x-forwarded-for', () => {
