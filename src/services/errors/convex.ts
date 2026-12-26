@@ -62,9 +62,11 @@ export function getSentryConfig(error: unknown): SentryConfig {
     statusCode,
   } = data;
 
+  // A thrown Convex "Server Error" or a network failure is not a ConvexError and
+  // carries no status, so it is always unexpected and always reported.
   const shouldLog = statusCode
     ? (STATUS_TO_SHOULD_LOG[statusCode] ?? true)
-    : false;
+    : !isConvexError(error);
 
   let fingerprint: Fingerprint | undefined;
 
