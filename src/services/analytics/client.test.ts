@@ -1,6 +1,6 @@
 import type { Analytics } from '@segment/analytics-next';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from '@/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAnalyticsClient, waitForAnalytics } from './client';
 

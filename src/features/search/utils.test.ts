@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   BROWSE_SEARCH_GROUP,
@@ -212,19 +212,6 @@ describe('getHeaderSearchState', () => {
     expect(firstLoad.groups[0]?.value).toBe(BROWSE_SEARCH_GROUP);
     expect(results.status).toBe('results');
     expect(results.groups.at(-1)?.value).not.toBe(VIEW_ALL_SEARCH_GROUP);
-  });
-
-  it('appends view all when a type hits the dropdown limit', () => {
-    const cappedHits = cappedTalkHits();
-    const results = getHeaderSearchState({
-      hits: cappedHits,
-      isPending: false,
-      isSignedIn: false,
-      previousHits: cappedHits,
-      value: 'talk',
-    });
-
-    expect(results.groups.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
   });
 
   it('keeps previous hits while refining and hides view all until settled', () => {

@@ -1,6 +1,6 @@
 import type { TalkId } from '@/features/talks/types';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   buildStudyGuideFilename,

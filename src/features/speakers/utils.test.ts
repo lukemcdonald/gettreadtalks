@@ -1,6 +1,6 @@
 import type { Speaker } from '@/features/speakers/types';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import { groupSpeakersByLastName } from './utils';
 

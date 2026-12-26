@@ -1,6 +1,6 @@
 import type { HastNode } from './study-guide-markdown';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import { rehypePreparePdf } from './study-guide-markdown';
 

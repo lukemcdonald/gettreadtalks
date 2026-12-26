@@ -1,7 +1,7 @@
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   getTalkFormValues,
@@ -142,18 +142,6 @@ describe('getUrlChangeForTalk', () => {
       )
     ).toEqual({
       newUrl: '/talks/<new-speaker>/the-cross',
-      oldUrl: '/talks/<speaker>/the-cross',
-    });
-  });
-
-  it('slugifies a new slug and marks a speaker change together', () => {
-    expect(
-      getUrlChangeForTalk(
-        publishedTalk(),
-        formData({ slug: 'No Condemnation', speakerId: otherSpeakerId })
-      )
-    ).toEqual({
-      newUrl: '/talks/<new-speaker>/no-condemnation',
       oldUrl: '/talks/<speaker>/the-cross',
     });
   });

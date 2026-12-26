@@ -1,6 +1,6 @@
 import type * as Sentry from './sdk';
 
-import { afterEach, describe, expect, it, vi } from '@/test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   bufferSentryCapture,

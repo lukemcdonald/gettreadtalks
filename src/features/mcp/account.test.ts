@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { beforeEach, describe, expect, it, vi } from '@/test';
 import { server } from '@/test/msw';
 
 import { createAccountForwarder, handleSignInRequest } from './account';

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it } from '@/test';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { resolveListReturnPath, saveListQuery } from './list-return-path';
 

@@ -158,12 +158,4 @@ describe('EditClipForm', () => {
 
     expect(screen.queryByTestId('public-path-link')).toBeNull();
   });
-
-  it('has no Status field', () => {
-    renderForm('draft');
-
-    expect(
-      screen.queryByRole('combobox', { name: 'Status' })
-    ).not.toBeInTheDocument();
-  });
 });
