@@ -4,16 +4,15 @@ import type { ComponentProps } from 'react';
 
 import { describe, expect, it, render, screen } from '@/test';
 
-import { FavoriteSpeakerButtonView } from './favorite-speaker-button-view';
+import { FavoriteButtonView } from './favorite-button-view';
 
-type FavoriteSpeakerButtonProps = ComponentProps<
-  typeof FavoriteSpeakerButtonView
->;
+type FavoriteButtonProps = ComponentProps<typeof FavoriteButtonView>;
 
-describe('FavoriteSpeakerButtonView', () => {
-  function setup(props: Partial<FavoriteSpeakerButtonProps> = {}) {
+describe('FavoriteButtonView', () => {
+  function setup(props: Partial<FavoriteButtonProps> = {}) {
     return render(
-      <FavoriteSpeakerButtonView
+      <FavoriteButtonView
+        entity="talk"
         isFavorited={false}
         isLoading={false}
         onToggle={vi.fn()}
@@ -30,7 +29,7 @@ describe('FavoriteSpeakerButtonView', () => {
     async ({ isFavorited, pressed }) => {
       const onToggle = vi.fn();
       const { click } = setup({ isFavorited, onToggle });
-      const button = screen.getByTestId('favorite-speaker');
+      const button = screen.getByTestId('favorite-talk');
 
       expect(button).toHaveAttribute('aria-pressed', pressed);
 
@@ -43,6 +42,6 @@ describe('FavoriteSpeakerButtonView', () => {
   it('disables while the change is saving', () => {
     setup({ isFavorited: true, isLoading: true });
 
-    expect(screen.getByTestId('favorite-speaker')).toBeDisabled();
+    expect(screen.getByTestId('favorite-talk')).toBeDisabled();
   });
 });

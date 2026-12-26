@@ -8,6 +8,7 @@ import {
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  userClipQuery,
   userTalkQuery,
 } from './helpers';
 import { userRole } from './validators';
@@ -43,6 +44,27 @@ export const getCurrentUser = query({
       role: userRole,
     })
   ),
+});
+
+export const isClipFavorited = query({
+  args: {
+    clipId: v.id('clips'),
+  },
+  handler: async (ctx, args) => {
+    const user = await loadCurrentUser(ctx);
+
+    if (!user) {
+      return false;
+    }
+
+    const favorite = await userClipQuery(ctx, {
+      clipId: args.clipId,
+      userId: user._id,
+    }).first();
+
+    return favorite !== null;
+  },
+  returns: v.boolean(),
 });
 
 export const isSpeakerFavorited = query({

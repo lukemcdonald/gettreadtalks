@@ -200,6 +200,17 @@ async function requirePublishedTalk(
   return talk;
 }
 
+export function userClipQuery(
+  ctx: QueryCtx,
+  args: { clipId: Id<'clips'>; userId: Id<'users'> }
+) {
+  return ctx.db
+    .query('userFavoriteClips')
+    .withIndex('by_userId_and_clipId', (q) =>
+      q.eq('userId', args.userId).eq('clipId', args.clipId)
+    );
+}
+
 export function userTalkQuery(
   ctx: QueryCtx,
   args: {
