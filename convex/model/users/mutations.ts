@@ -3,12 +3,12 @@ import { v } from 'convex/values';
 import { components, internal } from '../../_generated/api';
 import { internalMutation, mutation } from '../../_generated/server';
 import { throwNotFound, throwValidationError } from '../../lib/errors';
-import { isClipTalkPublic } from '../../lib/filters';
 import { loadUserId } from '../auth/helpers';
 import {
   destroyUserOwnedRows,
   favoriteTalkForUser,
   finishTalkForUser,
+  requirePublicClip,
   unfavoriteTalkForUser,
   unfinishTalkForUser,
   userClipQuery,
@@ -22,17 +22,8 @@ export const favoriteClip = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await loadUserId(ctx);
-    const clip = await ctx.db.get('clips', args.clipId);
 
-    if (
-      clip?.status !== 'published' ||
-      !(await isClipTalkPublic(ctx, { clip }))
-    ) {
-      throwNotFound('Clip not found', {
-        resource: 'clips',
-        resourceId: args.clipId,
-      });
-    }
+    await requirePublicClip(ctx, { clipId: args.clipId });
 
     const existing = await userClipQuery(ctx, {
       clipId: args.clipId,

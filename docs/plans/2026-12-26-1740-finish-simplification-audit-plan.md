@@ -21,7 +21,7 @@ Follow-up to #487 and #489. Covers bugs F and G and items 8 to 16 of the audit, 
 | U5 (10) | Real validators on the favorites and finished lists | Convex runs the validators in tests |
 | U6 (11) | Topic pages paginate before looking up speakers | Existing topic query tests |
 | U7 (12) | Normalize arguments before the cached call, so equal requests share one cache entry | Typecheck |
-| U8 (14) | `privateTalkFields` in the schema, which `toPublicTalk` reads | Test that a public query returns none of them |
+| U8 (14) | `privateTalkFields` in the schema, which `toPublicTalk` reads | Test that `toPublicTalk` drops each one |
 | U9 (15, 16) | Tests for JSON-LD escaping and email redaction | Each fails with its rule removed |
 
 ## Decisions

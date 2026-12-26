@@ -8,21 +8,16 @@ import { enrichWithSpeaker } from '../../lib/utils';
 import { searchPublishedClips } from '../clips/helpers';
 import { searchPublishedCollections } from '../collections/helpers';
 import { searchPublishedSpeakers } from '../speakers/helpers';
+import { speakerSummaryValidator } from '../speakers/validators';
 import { searchPublishedTalksByTitleOrSpeaker } from '../talks/helpers';
 import { searchPublishedTopics } from '../topics/helpers';
 import { normalizeSearchLimit, normalizeSearchQuery } from './helpers';
-
-const searchResultSpeakerValidator = v.object({
-  firstName: v.string(),
-  lastName: v.string(),
-  slug: v.string(),
-});
 
 const searchClipValidator = v.object({
   _id: v.id('clips'),
   description: v.optional(v.string()),
   slug: v.string(),
-  speaker: v.nullable(searchResultSpeakerValidator),
+  speaker: v.nullable(speakerSummaryValidator),
   title: v.string(),
 });
 
@@ -44,7 +39,7 @@ const searchTalkValidator = v.object({
   _id: v.id('talks'),
   scripture: v.optional(v.string()),
   slug: v.string(),
-  speaker: v.nullable(searchResultSpeakerValidator),
+  speaker: v.nullable(speakerSummaryValidator),
   title: v.string(),
 });
 

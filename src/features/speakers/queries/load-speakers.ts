@@ -41,16 +41,20 @@ async function loadSpeakerCatalog(args: {
   );
 }
 
+/** `role` comes from the URL, so drop any value that isn't an option. */
+function parseSpeakerRole(role?: string) {
+  return speakerRoles.find((speakerRole) => speakerRole === role) ?? null;
+}
+
 export async function loadSpeakers({
   limit,
   role,
   search,
   sort,
 }: GetSpeakersProps = {}) {
-  // `role` and `sort` come from the URL, so drop any value that isn't an option.
   const result = await loadSpeakerCatalog({
     limit: limit ?? null,
-    role: speakerRoles.find((speakerRole) => speakerRole === role) ?? null,
+    role: parseSpeakerRole(role),
     search: search ?? '',
     sort: sort === 'featured' ? 'featured' : 'alphabetical',
   });

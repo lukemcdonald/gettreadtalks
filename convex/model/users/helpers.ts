@@ -2,6 +2,7 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
 import { throwNotFound, throwValidationError } from '../../lib/errors';
+import { isClipTalkPublic } from '../../lib/filters';
 import { deleteAll } from '../../lib/utils';
 
 function toSpeakerSummary(speaker: Doc<'speakers'>) {
@@ -182,6 +183,23 @@ export async function destroyUserOwnedRows(
   await deleteAll(ctx, {
     items: [...clips, ...speakers, ...talks, ...finished],
   });
+}
+
+export async function requirePublicClip(
+  ctx: MutationCtx,
+  args: { clipId: Id<'clips'> }
+) {
+  const clip = await ctx.db.get('clips', args.clipId);
+
+  if (
+    clip?.status !== 'published' ||
+    !(await isClipTalkPublic(ctx, { clip }))
+  ) {
+    throwNotFound('Clip not found', {
+      resource: 'clips',
+      resourceId: args.clipId,
+    });
+  }
 }
 
 async function requirePublishedTalk(

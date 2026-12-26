@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 import { components } from '../../_generated/api';
 import { query } from '../../_generated/server';
 import { loadCurrentUser } from '../auth/helpers';
+import { speakerSummaryValidator } from '../speakers/validators';
 import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
@@ -12,12 +13,6 @@ import {
   userTalkQuery,
 } from './helpers';
 import { userRole } from './validators';
-
-const speakerSummaryValidator = v.object({
-  firstName: v.string(),
-  lastName: v.string(),
-  slug: v.string(),
-});
 
 export const getCurrentUser = query({
   args: {},

@@ -175,6 +175,30 @@ describe('users.favoriteTalk', () => {
   });
 });
 
+describe('users.listUserFinishedTalks and favorite speakers', () => {
+  it('lists the saved rows, with no speaker for a talk that has none', async () => {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const { speakerId, talkId } = await t.run(async (ctx) => ({
+      speakerId: await insertSpeaker(ctx),
+      talkId: await insertTalk(ctx, {}),
+    }));
+
+    await asUser.mutation(api.users.favoriteSpeaker, { speakerId });
+    await asUser.mutation(api.users.finishTalk, { talkId });
+    const favorites = await asUser.query(api.users.listUserFavorites, {});
+    const finished = await asUser.query(api.users.listUserFinishedTalks, {});
+
+    expect(favorites.speakers).toMatchObject([
+      { _id: speakerId, slug: 'john-bunyan' },
+    ]);
+    expect(finished).toMatchObject([{ _id: talkId, speaker: null }]);
+  });
+});
+
 describe('published favorites', () => {
   it('rejects an unpublished talk', async () => {
     const t = createConvexTest();

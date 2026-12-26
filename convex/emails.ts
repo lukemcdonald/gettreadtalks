@@ -127,7 +127,7 @@ export const sendWelcomeEmail = internalAction({
     } catch (error) {
       await reportEmailSendFailure('welcome', error);
       throwConvexError(500, 'Failed to send welcome email', {
-        cause: redactEmailAddresses(formatErrorMessage(error)),
+        cause: formatErrorMessage(error),
         resource: 'email',
         resourceId: 'welcome',
       });
@@ -211,7 +211,7 @@ async function reportEmailFailure(params: {
 
 async function reportEmailSendFailure(kind: EmailKind, error: unknown) {
   await reportSentryException({
-    message: `Failed to send "${kind}" email: ${redactEmailAddresses(formatErrorMessage(error))}`,
+    message: `Failed to send "${kind}" email: ${formatErrorMessage(error)}`,
     tags: { emailKind: kind },
   });
 }
