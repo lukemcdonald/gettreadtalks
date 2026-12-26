@@ -1,6 +1,6 @@
 import type { Doc } from '../../_generated/dataModel';
 
-import { getManyFrom, getOneFrom } from 'convex-helpers/server/relationships';
+import { getManyFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
@@ -68,28 +68,23 @@ export const destroySpeaker = mutation({
       table: 'speakers',
     });
 
-    const talksWithSpeaker = await getOneFrom(
-      ctx.db,
-      'talks',
-      'by_speakerId_and_status',
-      speakerId,
-      'speakerId'
-    );
+    const talkWithSpeaker = await ctx.db
+      .query('talks')
+      .withIndex('by_speakerId_and_status', (q) => q.eq('speakerId', speakerId))
+      .first();
 
-    if (talksWithSpeaker) {
+    if (talkWithSpeaker) {
       throwValidationError(
         'Cannot delete speaker: speaker has associated talks'
       );
     }
 
-    const clipsWithSpeaker = await getOneFrom(
-      ctx.db,
-      'clips',
-      'by_speakerId',
-      speakerId
-    );
+    const clipWithSpeaker = await ctx.db
+      .query('clips')
+      .withIndex('by_speakerId', (q) => q.eq('speakerId', speakerId))
+      .first();
 
-    if (clipsWithSpeaker) {
+    if (clipWithSpeaker) {
       throwValidationError(
         'Cannot delete speaker: speaker has associated clips'
       );
