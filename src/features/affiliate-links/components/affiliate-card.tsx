@@ -12,27 +12,27 @@ export function AffiliateCard({ affiliateLink }: AffiliateCardProps) {
   const { imageUrl, title, url } = affiliateLink;
 
   return (
-    <div className="space-y-2">
-      <Link
-        className="text-muted-foreground hover:text-foreground block space-y-2 transition-colors"
-        href={url}
-        rel="sponsored noopener noreferrer"
-        target="_blank"
-      >
-        {!!imageUrl && (
-          <Image
-            alt=""
-            className="h-32 w-auto rounded-sm"
-            height={128}
-            src={imageUrl}
-            width={128}
-          />
-        )}
+    <Link
+      className="text-muted-foreground hover:text-foreground flex flex-col gap-2 transition-colors sm:flex-row sm:gap-4"
+      href={url}
+      rel="sponsored noopener noreferrer"
+      target="_blank"
+    >
+      {!!imageUrl && (
+        <Image
+          alt=""
+          className="h-32 w-auto shrink-0 self-start rounded-sm sm:h-28"
+          height={128}
+          src={imageUrl}
+          width={128}
+        />
+      )}
+      <span className="space-y-1">
         <span className="block">{title}</span>
-      </Link>
-      <p className="text-muted-foreground text-xs">
-        We may earn a commission if you buy through this link.
-      </p>
-    </div>
+        <span className="text-muted-foreground block text-xs">
+          We may earn a commission.
+        </span>
+      </span>
+    </Link>
   );
 }
