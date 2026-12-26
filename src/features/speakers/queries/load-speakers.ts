@@ -1,5 +1,3 @@
-'use cache';
-
 import { fetchQuery } from 'convex/nextjs';
 import { cacheLife, cacheTag } from 'next/cache';
 
@@ -8,7 +6,6 @@ import { loadFullPage } from '@/convex/lib/utils';
 import { speakerRoles } from '@/convex/model/speakers/validators';
 
 type SortOption = 'alphabetical' | 'featured';
-const VALID_SORT_OPTIONS = new Set(['alphabetical', 'featured']);
 
 interface GetSpeakersProps {
   limit?: number;
@@ -17,32 +14,46 @@ interface GetSpeakersProps {
   sort?: string;
 }
 
-// fallow-ignore-next-line complexity
-export async function loadSpeakers(args?: GetSpeakersProps) {
+/** Takes every argument, so equal requests share one cache entry. */
+async function loadSpeakerCatalog(args: {
+  limit: number | null;
+  role: (typeof speakerRoles)[number] | null;
+  search: string;
+  sort: SortOption;
+}) {
+  'use cache';
   cacheLife('hours');
   cacheTag('speakers');
 
-  const { limit, role, search, sort } = args ?? {};
-
-  // Validate sort option from URL params (untrusted input)
-  const sortOption = VALID_SORT_OPTIONS.has(sort as SortOption)
-    ? (sort as SortOption)
-    : 'alphabetical';
-  const validRole = speakerRoles.find((speakerRole) => speakerRole === role);
-  const result = await loadFullPage(
+  return await loadFullPage(
     (paginationOpts) =>
       fetchQuery(api.speakers.listSpeakers, {
         paginationOpts,
-        role: validRole,
-        search: search || undefined,
-        sort: sortOption,
+        role: args.role ?? undefined,
+        search: args.search || undefined,
+        sort: args.sort,
       }),
     (speakers) => speakers,
     {
       cursor: null,
-      numItems: limit ?? Number.POSITIVE_INFINITY,
+      numItems: args.limit ?? Number.POSITIVE_INFINITY,
     }
   );
+}
+
+export async function loadSpeakers({
+  limit,
+  role,
+  search,
+  sort,
+}: GetSpeakersProps = {}) {
+  // `role` and `sort` come from the URL, so drop any value that isn't an option.
+  const result = await loadSpeakerCatalog({
+    limit: limit ?? null,
+    role: speakerRoles.find((speakerRole) => speakerRole === role) ?? null,
+    search: search ?? '',
+    sort: sort === 'featured' ? 'featured' : 'alphabetical',
+  });
 
   return {
     continueCursor: result.continueCursor,
