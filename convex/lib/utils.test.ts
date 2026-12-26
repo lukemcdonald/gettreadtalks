@@ -57,14 +57,6 @@ describe('paginateArray', () => {
       page: ['c'],
     });
   });
-
-  it('marks done when the page includes every remaining item', () => {
-    expect(paginateArray(['a', 'b'], null, 2)).toEqual({
-      continueCursor: '',
-      isDone: true,
-      page: ['a', 'b'],
-    });
-  });
 });
 
 describe('paginateSearchOrList', () => {

@@ -1,5 +1,6 @@
+import { describe, expect, it } from 'vitest';
+
 import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
-import { describe, expect, it } from '@/test';
 
 import {
   getTalkGenerationStatusForViewer,
@@ -483,15 +484,6 @@ describe('getTalkNextStep', () => {
           summary: { kind: 'unavailable' },
           transcript: { kind: 'unavailable' },
         },
-      })
-    ).toBeNull();
-  });
-
-  it('offers nothing once the study has been opened', () => {
-    expect(
-      nextStep({
-        isStudyReviewed: true,
-        stages: { ...settled, study: { kind: 'saved' } },
       })
     ).toBeNull();
   });

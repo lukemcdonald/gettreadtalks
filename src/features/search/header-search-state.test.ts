@@ -1,6 +1,6 @@
 import type { SearchHit } from '@/features/search/types';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   getPreviousHitsAfterValueChange,

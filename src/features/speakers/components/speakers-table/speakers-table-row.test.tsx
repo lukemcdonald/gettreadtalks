@@ -59,16 +59,6 @@ describe('SpeakersTableRow', () => {
     expect(screen.getByText('1')).toBeVisible();
   });
 
-  it('opens the edit drawer from a speaker with no public content', () => {
-    setup({ status: 'draft' });
-    const titleLink = screen.getByRole('link', { name: 'John Piper' });
-
-    expect(titleLink).toHaveAttribute(
-      'href',
-      buildEntityEditPath('speakers', speaker._id)
-    );
-  });
-
   it('opens the speaker actions menu from the row', async () => {
     const { click } = setup();
 

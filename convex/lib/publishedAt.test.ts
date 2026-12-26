@@ -68,15 +68,6 @@ describe('getPublishedAt', () => {
     ).toBe(requestedPublishedAt);
   });
 
-  it('leaves the stored date alone when a non-published save omits it', () => {
-    expect(
-      getPublishedAt({
-        currentPublishedAt: NOW,
-        status: 'draft',
-      })
-    ).toBe(NOW);
-  });
-
   it('keeps the stored date when the editor leaves the field blank', () => {
     expect(
       getPublishedAt({

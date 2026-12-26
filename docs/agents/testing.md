@@ -12,6 +12,7 @@ Use the lowest layer that proves it: pure logic, then `convex-test`, then compon
 - Don't test code with no logic. Prefer one unit test on a small function over several tests of the same rule.
 - Every assertion runs every time the test runs: no `expect` behind an `if`, a `catch`, or an early return. When cases expect different values, put them in an `it.each` table.
 - Don't add retries or raise timeouts. A test that fails and then passes on rerun is flaky. Fix it.
+- `.test.ts` files import from `vitest` (and `@/test/analytics` or `@/test/msw`), never `@/test`. That barrel loads Testing Library and the UI kit, which made each non-component test file 10 times slower to start.
 
 ## What to fake
 

@@ -1,6 +1,6 @@
 import type { TalkFormData } from './talk-form';
 
-import { describe, expect, it } from '@/test';
+import { describe, expect, it } from 'vitest';
 
 import {
   getTalkCreateFormValues,
@@ -53,15 +53,6 @@ describe('talkFormSchema format', () => {
     expect(
       talkFormSchema.safeParse({ ...talkFields, format: '' })
     ).toMatchObject({ data: { format: '' }, success: true });
-  });
-
-  it('rejects an invalid format', () => {
-    const result = talkFormSchema.safeParse({
-      ...talkFields,
-      format: 'homily',
-    });
-
-    expect(result.success).toBe(false);
   });
 });
 

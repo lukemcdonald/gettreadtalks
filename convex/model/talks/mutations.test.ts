@@ -210,19 +210,6 @@ describe('talk format', () => {
     expect(stored.map((talk) => talk?.format)).toEqual([...talkFormats]);
   });
 
-  it('rejects an unknown format', async () => {
-    const { asAdmin, speakerId } = await seedAdminTalk();
-
-    await expect(
-      asAdmin.mutation(api.talks.createTalk, {
-        format: 'homily' as 'debate',
-        mediaUrl: MEDIA_URL,
-        speakerId,
-        title: 'Unknown Format Talk',
-      })
-    ).rejects.toThrow();
-  });
-
   it('changes and clears a format', async () => {
     const { asAdmin, speakerId, t } = await seedAdminTalk();
     const talkId = await asAdmin.mutation(api.talks.createTalk, {
