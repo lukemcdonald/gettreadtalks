@@ -287,9 +287,6 @@ export async function insertTalkAndStartGeneration(
   return talkId;
 }
 
-/**
- * Create a new talk.
- */
 export const createTalk = mutation({
   args: createTalkArgs,
   handler: async (ctx, args) => {
@@ -342,9 +339,6 @@ async function clearTranscriptFetches(
   );
 }
 
-/**
- * Publish a talk once its media URL, title, speaker and slug are set.
- */
 export const publishTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -509,9 +503,6 @@ export async function saveTalkUpdate(
   await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
 }
 
-/**
- * Update an existing talk.
- */
 export const updateTalk = mutation({
   args: updateTalkArgs,
   handler: async (ctx, args) => {
@@ -585,9 +576,6 @@ export const cancelTalkGeneration = mutation({
   returns: v.null(),
 });
 
-/**
- * Destroy a talk (permanently delete from database with cleanup of related records).
- */
 export const destroyTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -609,9 +597,6 @@ export const destroyTalk = mutation({
   returns: v.null(),
 });
 
-/**
- * Upsert a private talk transcript.
- */
 export const upsertTalkTranscript = internalMutation({
   args: talkTranscriptFields,
   handler: async (ctx, args) => {
@@ -652,9 +637,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
   };
 }
 
-/**
- * Publish a generated talk summary. Never overwrites a manually edited summary.
- */
+/** Never overwrites a manually edited summary. */
 export const updateGeneratedTalkSummary = internalMutation({
   args: {
     generationRunId: v.optional(v.string()),

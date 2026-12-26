@@ -44,9 +44,6 @@ const speakerAdminPageValidator = paginationResultValidator(
   })
 );
 
-/**
- * Get speaker by ID.
- */
 export const getSpeaker = query({
   args: {
     speakerId: v.id('speakers'),
@@ -59,10 +56,6 @@ export const getSpeaker = query({
   returns: doc('speakers').nullable(),
 });
 
-/**
- * Get speaker by slug with related data (default for detail pages).
- * Returns speaker with related talks, collections, clips, and topics.
- */
 export const getSpeakerBySlug = query({
   args: {
     slug: v.string(),
@@ -130,9 +123,6 @@ export const getSpeakerBySlug = query({
   ),
 });
 
-/**
- * List slugs for speakers with a published talk or a public clip.
- */
 export const listSpeakerSlugs = query({
   args: {},
   handler: async (ctx) => {
@@ -153,9 +143,6 @@ export const listSpeakerSlugs = query({
 
 const FEATURED_SPEAKER_POOL = 50;
 
-/**
- * Get featured speakers with daily rotation.
- */
 export const listFeaturedSpeakers = query({
   args: {
     limit: v.optional(v.number()),
@@ -191,10 +178,6 @@ export const listFeaturedSpeakers = query({
   returns: docs('speakers'),
 });
 
-/**
- * List speakers with pagination and optional filtering.
- * Filters to speakers who have at least one published talk or public clip.
- */
 export const listSpeakers = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -210,7 +193,6 @@ export const listSpeakers = query({
     const hasFilters = hasSearch || role;
     const needsCustomSort = sort !== 'alphabetical';
 
-    // When no filters and default sort, use native Convex pagination
     if (!(hasFilters || needsCustomSort)) {
       return await listPublishedSpeakersPage(ctx, { paginationOpts });
     }
@@ -222,12 +204,10 @@ export const listSpeakers = query({
         })
       : await listPublishedSpeakers(ctx);
 
-    // Filter by role
     if (role) {
       speakers = speakers.filter((speaker) => speaker.role === role);
     }
 
-    // Sort using comparator
     speakers.sort(getSpeakerComparator(sort as SpeakerSortOption));
 
     const { continueCursor, isDone, page } = paginateArray(
@@ -245,10 +225,7 @@ export const listSpeakers = query({
   returns: speakerPageValidator,
 });
 
-/**
- * List speakers for admin use, with talk and clip counts.
- * Omitted status means published. Pass status='all' for every speaker.
- */
+/** Defaults to published. Pass status='all' for every speaker. */
 export const listAllSpeakers = query({
   args: adminListArgs,
   handler: async (ctx, args) => {

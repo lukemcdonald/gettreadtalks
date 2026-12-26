@@ -9,9 +9,5 @@
 
   &:hover {
     @apply ring-card shadow-md/3;
-
-    /* &::before {
-      inset: -0.25rem;
-    } */
   }
 }

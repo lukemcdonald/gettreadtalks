@@ -48,9 +48,6 @@ const clipAdminPageValidator = paginationResultValidator(
   })
 );
 
-/**
- * List slugs for published clips.
- */
 export const listClipSlugs = query({
   args: {},
   handler: async (ctx) => {
@@ -69,9 +66,6 @@ export const listClipSlugs = query({
   ),
 });
 
-/**
- * Get clip by ID.
- */
 export const getClip = query({
   args: {
     id: v.id('clips'),
@@ -84,10 +78,6 @@ export const getClip = query({
   returns: doc('clips').nullable(),
 });
 
-/**
- * Get clip by slug with related data (default for detail pages).
- * Returns clip with speaker and talk.
- */
 export const getClipBySlug = query({
   args: {
     slug: v.string(),
@@ -102,7 +92,6 @@ export const getClipBySlug = query({
 
     const user = await loadCurrentUser(ctx);
 
-    // Non-admin users can only view published clips
     if (!canViewContent(user, clip.status)) {
       return null;
     }
@@ -139,11 +128,6 @@ const sortType = v.optional(
   v.union(v.literal('alphabetical'), v.literal('oldest'), v.literal('recent'))
 );
 
-/**
- * List published clips with speaker data (public-facing).
- * Supports filtering by search, speaker, and sorting.
- * Keeps clips with no parent talk, or a published parent talk.
- */
 export const listClips = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -160,7 +144,6 @@ export const listClips = query({
     const hasFilters = hasSearch || hasSpeakerFilter;
     const needsCustomSort = sort !== 'recent';
 
-    // When no filters and default sort, use native Convex pagination
     if (!(hasFilters || needsCustomSort)) {
       const clipPages = await listPublishedClipsPage(ctx, { paginationOpts });
 
@@ -177,11 +160,9 @@ export const listClips = query({
         })
       : await listPublishedClips(ctx);
 
-    // Apply speaker filter (multi-select)
     if (hasSpeakerFilter) {
       const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
-      // No matching speakers found
       clips =
         speakerIds.size > 0
           ? clips.filter(
@@ -190,7 +171,6 @@ export const listClips = query({
           : [];
     }
 
-    // Apply sorting
     clips.sort(getContentComparator(sort as ContentSortOption));
 
     const { continueCursor, isDone, page } = paginateArray(
@@ -208,11 +188,7 @@ export const listClips = query({
   returns: clipPageWithSpeakersValidator,
 });
 
-/**
- * List all clips with speaker data.
- * Returns all clips without filtering by parent talk status.
- * Defaults to published. Pass status='all' to fetch every status.
- */
+/** Defaults to published. Pass status='all' for every status. */
 export const listAllClips = query({
   args: {
     paginationOpts: paginationOptsValidator,

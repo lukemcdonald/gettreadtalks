@@ -15,10 +15,7 @@ const publishDateSchema = z
     error: 'Publish date cannot be in the future',
   });
 
-/**
- * Zod schema for talk form validation.
- * Works with React Hook Form which passes typed values directly (not FormData).
- */
+/** React Hook Form passes typed values directly, not FormData. */
 export const talkFormSchema = z.object({
   collectionId: zid('collections').optional(),
   collectionOrder: z.number().optional(),
@@ -38,9 +35,6 @@ export const talkFormSchema = z.object({
   topicIds: z.array(zid('topics')).default([]),
 });
 
-/**
- * Type inferred from the talk form schema.
- */
 export type TalkFormData = z.infer<typeof talkFormSchema>;
 
 export function getTalkCreateFormValues() {

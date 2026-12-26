@@ -11,18 +11,6 @@ interface FeaturedFieldProps<T extends FieldValues> {
   name: FieldPath<T>;
 }
 
-/**
- * Reusable featured field component for marking entities as featured.
- * Uses CheckboxField with a standard "Featured" label.
- *
- * @example
- * ```tsx
- * <FeaturedField
- *   control={form.control}
- *   name="featured"
- * />
- * ```
- */
 export function FeaturedField<T extends FieldValues>({
   control,
   description,

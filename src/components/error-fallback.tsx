@@ -5,15 +5,6 @@ import type { FallbackProps } from 'react-error-boundary';
 
 import { useRouter } from 'next/navigation';
 
-/**
- * Default fallback UI shown when an error is caught by ErrorBoundary.
- * Displays a user-friendly error message with a retry button and Sentry Event ID.
- *
- * @example
- * <ErrorBoundary FallbackComponent={ErrorFallback}>
- *   <YourComponent />
- * </ErrorBoundary>
- */
 export function ErrorFallback({
   error,
   eventId: eventIdProp,

@@ -8,15 +8,6 @@ type FieldLabelProps = ComponentProps<typeof BaseFieldLabel> & {
   required?: boolean;
 };
 
-/**
- * Field label component with optional required indicator.
- * Automatically displays a red asterisk (*) when required={true}.
- *
- * @example
- * ```tsx
- * <FieldLabel required>Title</FieldLabel>
- * ```
- */
 export function FieldLabel({
   className,
   required,

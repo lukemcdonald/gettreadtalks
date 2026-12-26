@@ -1,22 +1,6 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
-/**
- * Custom hook for managing a debounced search parameter in the URL.
- *
- * Maintains local state for immediate UI updates while debouncing URL changes
- * to prevent excessive navigation and improve performance.
- *
- * @param paramName - The URL search parameter name (e.g., 'search', 'query')
- * @param delay - Debounce delay in milliseconds (default: 300ms)
- * @returns Tuple of [value, setValue] similar to useState
- *
- * @example
- * ```tsx
- * const [search, setSearch] = useDebouncedSearchParam('search', 300);
- * return <Input value={search} onChange={(e) => setSearch(e.target.value)} />
- * ```
- */
 export function useDebouncedSearchParam(paramName: string, delay = 300) {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,7 +21,6 @@ export function useDebouncedSearchParam(paramName: string, delay = 300) {
   const urlValue = searchParams.get(paramName) ?? '';
   const [localValue, setLocalValue] = useState(urlValue);
 
-  // Track whether user has pending edits that haven't synced to URL yet
   const hasPendingEditRef = useRef(false);
 
   // Sync from URL only when user is not actively editing

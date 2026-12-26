@@ -66,9 +66,6 @@ export const unpublishClip = mutation({
   returns: v.null(),
 });
 
-/**
- * Destroy a clip (permanently delete from database).
- */
 export const destroyClip = mutation({
   args: {
     clipId: v.id('clips'),
@@ -90,9 +87,6 @@ export const destroyClip = mutation({
   returns: v.null(),
 });
 
-/**
- * Create a new clip.
- */
 export const createClip = mutation({
   args: {
     description: v.optional(v.string()),
@@ -128,9 +122,6 @@ export const createClip = mutation({
   returns: v.id('clips'),
 });
 
-/**
- * Update an existing clip.
- */
 export const updateClip = mutation({
   args: {
     clipId: v.id('clips'),

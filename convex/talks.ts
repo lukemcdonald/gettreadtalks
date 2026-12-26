@@ -21,7 +21,6 @@ export {
 } from './model/talks/transcriptFetch';
 export { loadTalkDraftSource } from './model/talks/summaryGenerate';
 
-// Queries
 export const {
   getTalk,
   getTalkBySlug,
@@ -39,7 +38,6 @@ export const {
   listTalksWithoutTranscript,
 } = queries;
 
-// Mutations
 export const {
   cancelTalkGeneration,
   completeTalkTranscriptFetch,

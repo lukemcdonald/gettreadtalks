@@ -77,13 +77,6 @@ const getCurrentUser = cache(async () => {
   }
 });
 
-/**
- * Require authentication and return the current user.
- * Redirects to login if not authenticated.
- *
- * @param redirectTo - URL to redirect to if not authenticated (default: '/login')
- * @returns User object
- */
 const requireCurrentUser = async (redirectTo: Route<string> = '/login') => {
   const user = await getCurrentUser();
 
@@ -94,13 +87,6 @@ const requireCurrentUser = async (redirectTo: Route<string> = '/login') => {
   return user;
 };
 
-/**
- * Require admin access and return the current user.
- * Redirects to login if not authenticated, or home if not admin.
- *
- * @param redirectTo - URL to redirect to if not authenticated (default: '/login')
- * @returns Admin user object
- */
 const requireAdminUser = async (
   redirectTo: Route<string> = '/login'
 ): Promise<AdminUser> => {

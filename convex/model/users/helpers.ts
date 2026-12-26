@@ -156,9 +156,6 @@ export async function listUserFinishedTalks(
   return enriched.filter((x) => x !== null);
 }
 
-/**
- * Remove the rows a user owns: favorites and finished talks.
- */
 export async function destroyUserOwnedRows(
   ctx: MutationCtx,
   args: { userId: Id<'users'> }

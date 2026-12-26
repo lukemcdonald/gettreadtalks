@@ -30,25 +30,6 @@ interface SelectFieldProps<T extends FieldValues> {
   required?: boolean;
 }
 
-/**
- * Generic reusable select field component that wraps Controller + Field + Select.
- * Handles validation errors automatically via React Hook Form.
- *
- * @example
- * ```tsx
- * <SelectField
- *   control={form.control}
- *   options={[
- *     { label: 'Select an option', value: '' },
- *     { label: 'Option 1', value: 'option1' },
- *     { label: 'Option 2', value: 'option2' },
- *   ]}
- *   label="Select Option"
- *   name="option"
- *   required
- * />
- * ```
- */
 export function SelectField<T extends FieldValues>({
   control,
   description,

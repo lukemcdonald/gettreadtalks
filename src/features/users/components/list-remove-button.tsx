@@ -14,7 +14,6 @@ interface ListRemoveButtonProps {
   onRemove: () => void;
 }
 
-/** Icon button with a tooltip for removing a row from a user list. */
 export function ListRemoveButton({
   icon,
   label,

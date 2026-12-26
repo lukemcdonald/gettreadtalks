@@ -12,9 +12,6 @@ import {
 } from './helpers';
 import { userRole } from './validators';
 
-/**
- * Get the current authenticated user. Returns null if not authenticated.
- */
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
@@ -48,9 +45,6 @@ export const getCurrentUser = query({
   ),
 });
 
-/**
- * Check if user has favorited a speaker.
- */
 export const isSpeakerFavorited = query({
   args: {
     speakerId: v.id('speakers'),
@@ -74,9 +68,6 @@ export const isSpeakerFavorited = query({
   returns: v.boolean(),
 });
 
-/**
- * Check if user has favorited a talk.
- */
 export const isTalkFavorited = query({
   args: {
     talkId: v.id('talks'),
@@ -99,9 +90,6 @@ export const isTalkFavorited = query({
   returns: v.boolean(),
 });
 
-/**
- * Check if user has finished a talk.
- */
 export const isTalkFinished = query({
   args: {
     talkId: v.id('talks'),
@@ -124,9 +112,6 @@ export const isTalkFinished = query({
   returns: v.boolean(),
 });
 
-/**
- * List all user favorites. Returns object with clips, speakers, and talks favorites.
- */
 export const listUserFavorites = query({
   args: {
     limit: v.optional(v.number()),
@@ -173,9 +158,6 @@ export const listUserFavorites = query({
   }),
 });
 
-/**
- * List all user finished talks with talk and speaker data.
- */
 export const listUserFinishedTalks = query({
   args: {
     limit: v.optional(v.number()),

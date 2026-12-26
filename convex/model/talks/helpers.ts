@@ -316,10 +316,6 @@ export async function searchPublishedTalksByTitleOrSpeaker(
   });
 }
 
-/**
- * Enrich talks with topic slugs for client-side filtering.
- * Composable: works with raw talks or already-enriched talks.
- */
 export async function enrichWithTopics<T extends { _id: Id<'talks'> }>(
   ctx: QueryCtx,
   args: { talks: T[] }

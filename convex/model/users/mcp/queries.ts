@@ -43,9 +43,6 @@ export const checkTalkDraftRequestForMcp = internalQuery({
   returns: v.null(),
 });
 
-/**
- * A user's favorite talks, speakers, and clips for the user MCP tools.
- */
 export const listUserFavoritesForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {
@@ -77,9 +74,6 @@ export const listUserFavoritesForMcp = internalQuery({
   returns: mcpFavorites,
 });
 
-/**
- * A user's finished talks, newest first, for the user MCP tools.
- */
 export const listUserFinishedTalksForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {

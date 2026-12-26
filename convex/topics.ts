@@ -1,6 +1,5 @@
 import { mutations, queries } from './model/topics';
 
-// Queries
 export const {
   getTopic,
   getTopicBySlug,
@@ -10,5 +9,4 @@ export const {
   listTopicsWithTalks,
 } = queries;
 
-// Mutations
 export const { createTopic, destroyTopic, updateTopic } = mutations;

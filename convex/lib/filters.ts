@@ -3,10 +3,6 @@ import type { QueryCtx } from '../_generated/server';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 
-/**
- * A published clip counts when it has no parent talk, or that talk is published.
- * Stops at the first match.
- */
 async function speakerHasPublicClip(
   ctx: QueryCtx,
   args: { speakerId: Id<'speakers'> }
@@ -27,10 +23,6 @@ async function speakerHasPublicClip(
   return false;
 }
 
-/**
- * Keep speakers with a published talk or a public clip.
- * Building block for listPublishedSpeakers / searchPublishedSpeakers.
- */
 export async function filterSpeakersWithPublicContent(
   ctx: QueryCtx,
   args: { speakers: Doc<'speakers'>[] }
@@ -79,10 +71,6 @@ export async function isClipTalkPublic(
   return talk?.status === 'published';
 }
 
-/**
- * Keep a clip with no parent talk, or a published parent talk.
- * Building block for listPublishedClips / searchPublishedClips.
- */
 export async function filterClipsWithPublishedTalk(
   ctx: QueryCtx,
   args: { clips: Doc<'clips'>[] }
@@ -96,10 +84,6 @@ export async function filterClipsWithPublishedTalk(
   return results.filter((c): c is Doc<'clips'> => c !== null);
 }
 
-/**
- * Filter collections to only those with at least one published talk.
- * Building block for listPublishedCollectionsPage.
- */
 export async function filterCollectionsWithPublishedTalks(
   ctx: QueryCtx,
   args: { collections: Doc<'collections'>[] }
@@ -120,10 +104,6 @@ export async function filterCollectionsWithPublishedTalks(
   return results.filter((c): c is Doc<'collections'> => c !== null);
 }
 
-/**
- * Filter topics to only those with at least one published talk.
- * Building block for listPublishedTopics / searchPublishedTopics.
- */
 export async function filterTopicsWithPublishedTalks(
   ctx: QueryCtx,
   args: { topics: Doc<'topics'>[] }
@@ -161,10 +141,7 @@ export async function loadSpeakerIdsBySlugs(
   return new Set(speakers.flatMap((speaker) => (speaker ? [speaker._id] : [])));
 }
 
-/**
- * Get talk IDs that match any of the given topic slugs.
- * Returns null if no valid topics found (to signal "no results").
- */
+/** Null means no topic matched, so callers can return no results. */
 export async function getTalkIdsByTopicSlugs(
   ctx: QueryCtx,
   args: { topicSlugs: string[] }
