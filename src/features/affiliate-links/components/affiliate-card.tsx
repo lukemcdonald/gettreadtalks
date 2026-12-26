@@ -21,7 +21,7 @@ export function AffiliateCard({ affiliateLink }: AffiliateCardProps) {
       {!!imageUrl && (
         <Image
           alt=""
-          className="h-32 w-auto shrink-0 self-start rounded-sm sm:h-20"
+          className="h-32 w-auto shrink-0 self-start rounded-sm sm:h-28"
           height={128}
           src={imageUrl}
           width={128}
