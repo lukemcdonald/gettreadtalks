@@ -1,12 +1,13 @@
 # Testing
 
-Add a test only if it would catch a real regression. A bug fix gets a test that fails without the fix.
+Add or change a test only if the result would catch a real regression. First look for a test that already covers the behavior, and extend it instead of adding another. A bug fix gets a test that fails without the fix.
 
 Use the lowest layer that proves it: pure logic, then `convex-test`, then component tests, then Playwright. Add new E2E specs only for critical flows (sign-in, favorites, the admin transcript and summary flow, search); never for markup or page structure (heading order, JSON-LD shape).
 
 ## Rules
 
-- Never read source or match code strings, snapshot markup, test the framework, or duplicate another layer's coverage.
+- Test what a user or caller can observe, not how the code does it. A refactor that keeps the behavior should not break a test.
+- Never read source or match code strings, snapshot markup, test the framework, or repeat coverage from another test, in the same layer or a different one.
 - Find elements by test ID or role, not copy. Check text only where the exact content matters.
 - Tests are independent and deterministic and seed their own data.
 - Don't test code with no logic. Prefer one unit test on a small function over several tests of the same rule.
