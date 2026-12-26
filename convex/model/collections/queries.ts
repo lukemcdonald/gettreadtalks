@@ -37,9 +37,6 @@ const collectionAdminPageValidator = paginationResultValidator(
   })
 );
 
-/**
- * List slugs for collections with published talks.
- */
 export const listCollectionSlugs = query({
   args: {},
   handler: async (ctx) => {
@@ -58,9 +55,6 @@ export const listCollectionSlugs = query({
   ),
 });
 
-/**
- * Get collection by ID.
- */
 export const getCollection = query({
   args: {
     collectionId: v.id('collections'),
@@ -73,10 +67,6 @@ export const getCollection = query({
   returns: doc('collections').nullable(),
 });
 
-/**
- * Get collection by slug with related data (default for detail pages).
- * Returns collection with its talks (each with speaker).
- */
 export const getCollectionBySlug = query({
   args: {
     limit: v.optional(v.number()),
@@ -117,10 +107,6 @@ export const getCollectionBySlug = query({
   ),
 });
 
-/**
- * List collections with stats (public-facing).
- * Filters to only collections with published talks.
- */
 export const listCollections = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -130,7 +116,6 @@ export const listCollections = query({
       paginationOpts: args.paginationOpts,
     });
 
-    // Enrich each collection with stats
     const enrichedPage = await asyncMap(
       collectionPages.page,
       async (collection) => {
@@ -154,10 +139,7 @@ export const listCollections = query({
   returns: collectionPageValidator,
 });
 
-/**
- * List collections for admin use.
- * Omitted status means published. Pass status='all' for every collection.
- */
+/** Defaults to published. Pass status='all' for every collection. */
 export const listAllCollections = query({
   args: adminListArgs,
   handler: async (ctx, args) => {

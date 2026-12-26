@@ -1,6 +1,5 @@
 import { mutations, queries } from './model/collections';
 
-// Queries
 export const {
   getCollection,
   getCollectionBySlug,
@@ -9,6 +8,5 @@ export const {
   listCollections,
 } = queries;
 
-// Mutations
 export const { createCollection, destroyCollection, updateCollection } =
   mutations;

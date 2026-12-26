@@ -8,12 +8,10 @@ import {
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  userTalkQuery,
 } from './helpers';
 import { userRole } from './validators';
 
-/**
- * Get the current authenticated user. Returns null if not authenticated.
- */
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
@@ -47,9 +45,6 @@ export const getCurrentUser = query({
   ),
 });
 
-/**
- * Check if user has favorited a speaker.
- */
 export const isSpeakerFavorited = query({
   args: {
     speakerId: v.id('speakers'),
@@ -73,9 +68,6 @@ export const isSpeakerFavorited = query({
   returns: v.boolean(),
 });
 
-/**
- * Check if user has favorited a talk.
- */
 export const isTalkFavorited = query({
   args: {
     talkId: v.id('talks'),
@@ -87,21 +79,17 @@ export const isTalkFavorited = query({
       return false;
     }
 
-    const favorite = await ctx.db
-      .query('userFavoriteTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', user._id).eq('talkId', args.talkId)
-      )
-      .first();
+    const favorite = await userTalkQuery(ctx, {
+      table: 'userFavoriteTalks',
+      talkId: args.talkId,
+      userId: user._id,
+    }).first();
 
     return favorite !== null;
   },
   returns: v.boolean(),
 });
 
-/**
- * Check if user has finished a talk.
- */
 export const isTalkFinished = query({
   args: {
     talkId: v.id('talks'),
@@ -113,21 +101,17 @@ export const isTalkFinished = query({
       return false;
     }
 
-    const finished = await ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_userId_and_talkId', (q) =>
-        q.eq('userId', user._id).eq('talkId', args.talkId)
-      )
-      .first();
+    const finished = await userTalkQuery(ctx, {
+      table: 'userFinishedTalks',
+      talkId: args.talkId,
+      userId: user._id,
+    }).first();
 
     return finished !== null;
   },
   returns: v.boolean(),
 });
 
-/**
- * List all user favorites. Returns object with clips, speakers, and talks favorites.
- */
 export const listUserFavorites = query({
   args: {
     limit: v.optional(v.number()),
@@ -174,9 +158,6 @@ export const listUserFavorites = query({
   }),
 });
 
-/**
- * List all user finished talks with talk and speaker data.
- */
 export const listUserFinishedTalks = query({
   args: {
     limit: v.optional(v.number()),

@@ -21,10 +21,6 @@ export function bufferSentryCapture(capture: SentryCapture): void {
   }
 }
 
-export function drainSentryQueue(): void {
-  queue.length = 0;
-}
-
 export function enqueueSentryCapture(
   capture: (client: SentryClient) => string | undefined
 ): string | undefined {

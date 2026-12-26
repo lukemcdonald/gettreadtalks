@@ -72,6 +72,7 @@ import type * as model_talkFeatures_validators from "../model/talkFeatures/valid
 import type * as model_talks_autoDraft from "../model/talks/autoDraft.js";
 import type * as model_talks_details_prompt from "../model/talks/details/prompt.js";
 import type * as model_talks_detailsSuggest from "../model/talks/detailsSuggest.js";
+import type * as model_talks_generation_failure from "../model/talks/generation/failure.js";
 import type * as model_talks_generation_messages from "../model/talks/generation/messages.js";
 import type * as model_talks_generation_status from "../model/talks/generation/status.js";
 import type * as model_talks_helpers from "../model/talks/helpers.js";
@@ -179,6 +180,7 @@ declare const fullApi: ApiFromModules<{
   "model/talks/autoDraft": typeof model_talks_autoDraft;
   "model/talks/details/prompt": typeof model_talks_details_prompt;
   "model/talks/detailsSuggest": typeof model_talks_detailsSuggest;
+  "model/talks/generation/failure": typeof model_talks_generation_failure;
   "model/talks/generation/messages": typeof model_talks_generation_messages;
   "model/talks/generation/status": typeof model_talks_generation_status;
   "model/talks/helpers": typeof model_talks_helpers;

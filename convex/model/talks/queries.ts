@@ -19,6 +19,7 @@ import { rotateContent } from '../../lib/rotateContent';
 import { getContentComparator } from '../../lib/sort';
 import {
   enrichWithSpeaker,
+  loadTalkBySpeakerAndSlug,
   paginateArray,
   toPublicTalk,
 } from '../../lib/utils';
@@ -31,6 +32,7 @@ import {
   listAllAdmin,
   normalizeSearchQuery,
 } from '../search/helpers';
+import { loadTalkFeature } from '../talkFeatures/helpers';
 import {
   enrichTalksForAdmin,
   enrichWithSpeakerAndTopics,
@@ -69,9 +71,6 @@ const talkTranscriptListItemValidator = v.object({
   ...talkTranscriptListFields,
 });
 
-/**
- * List slugs for published talks with their speaker slugs.
- */
 export const listTalkSlugs = query({
   args: {},
   handler: async (ctx) => {
@@ -102,9 +101,6 @@ export const listTalkSlugs = query({
   ),
 });
 
-/**
- * Get talk by ID.
- */
 export const getTalk = query({
   args: {
     id: v.id('talks'),
@@ -117,9 +113,6 @@ export const getTalk = query({
   returns: doc('talks').nullable(),
 });
 
-/**
- * List topics assigned to a talk.
- */
 export const listTalkTopics = query({
   args: {
     talkId: v.id('talks'),
@@ -141,10 +134,6 @@ export const listTalkTopics = query({
   returns: docs('topics'),
 });
 
-/**
- * Get talk by speaker slug and talk slug with related data (default for detail pages).
- * Returns talk with speaker, collection, clips, and topics.
- */
 export const getTalkBySlug = query({
   args: {
     speakerSlug: v.string(),
@@ -154,7 +143,6 @@ export const getTalkBySlug = query({
   handler: async (ctx, args) => {
     const user = await loadCurrentUser(ctx);
 
-    // First, get the speaker by slug
     const speaker = await getOneFrom(
       ctx.db,
       'speakers',
@@ -166,15 +154,10 @@ export const getTalkBySlug = query({
       return null;
     }
 
-    // Then, find the talk with the given slug for this speaker
-    const talks = await ctx.db
-      .query('talks')
-      .withIndex('by_speakerId_and_status', (q) =>
-        q.eq('speakerId', speaker._id)
-      )
-      .collect();
-
-    const talk = talks.find((t) => t.slug === args.talkSlug);
+    const talk = await loadTalkBySpeakerAndSlug(ctx, {
+      slug: args.talkSlug,
+      speakerId: speaker._id,
+    });
 
     if (!talk) {
       return null;
@@ -194,12 +177,7 @@ export const getTalkBySlug = query({
       collection: talk.collectionId
         ? ctx.db.get('collections', talk.collectionId)
         : null,
-      studyFeature: ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) =>
-          q.eq('talkId', talk._id).eq('kind', 'study')
-        )
-        .unique(),
+      studyFeature: loadTalkFeature(ctx, { kind: 'study', talkId: talk._id }),
       topics: getManyVia(
         ctx.db,
         'talksOnTopics',
@@ -261,9 +239,6 @@ export const getTalkFormatFilter = query({
   }),
 });
 
-/**
- * Get featured talks with daily rotation.
- */
 export const listFeaturedTalksWithSpeakers = query({
   args: {
     limit: v.optional(v.number()),
@@ -289,9 +264,6 @@ export const listFeaturedTalksWithSpeakers = query({
   returns: v.array(talkWithSpeakerValidator),
 });
 
-/**
- * Get rotated talks by speaker with daily rotation.
- */
 export const listRandomTalksBySpeaker = query({
   args: {
     excludeTalkId: v.optional(v.string()),
@@ -321,9 +293,6 @@ export const listRandomTalksBySpeaker = query({
   returns: docs('talks'),
 });
 
-/**
- * List published talks that share any of the given topics.
- */
 export const listTalksByTopics = query({
   args: {
     excludeTalkIds: v.optional(v.array(v.id('talks'))),
@@ -459,9 +428,6 @@ async function listCandidateTalks(
   return await listPublishedTalks(ctx);
 }
 
-/**
- * List published talks with speaker data, optional filtering, and sorting.
- */
 export const listTalks = query({
   args: {
     featured: v.optional(v.boolean()),
@@ -599,10 +565,7 @@ async function pageTalksFromSource<T>(
   };
 }
 
-/**
- * List all talks with speaker data and filtering support.
- * Use status='all' to fetch across all statuses, defaults to 'published'.
- */
+/** Defaults to published. Pass status='all' for every status. */
 export const listAllTalks = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -646,9 +609,6 @@ function getLastFailedFetch(fetches: Doc<'talkTranscriptFetches'>[]) {
   return latest;
 }
 
-/**
- * List published (or filtered) talks that have no transcript row.
- */
 export const listTalksWithoutTranscript = query({
   args: {
     status: v.optional(statusFilterType),
@@ -703,9 +663,7 @@ async function loadTalkTranscript(
   return await getOneFrom(ctx.db, 'talkTranscripts', 'by_talkId', args.talkId);
 }
 
-/**
- * Transcript metadata for one talk. Omits transcript text.
- */
+/** Omits the transcript text. */
 export const getTalkTranscript = query({
   args: { talkId: v.id('talks') },
   handler: async (ctx, { talkId }) => {
@@ -722,9 +680,7 @@ export const getTalkTranscript = query({
   returns: v.union(v.null(), talkTranscriptListItemValidator),
 });
 
-/**
- * Transcript text for one talk. Load only when an admin opens the editor.
- */
+/** Load only when an admin opens the editor. */
 export const getTalkTranscriptText = query({
   args: { talkId: v.id('talks') },
   handler: async (ctx, { talkId }) => {

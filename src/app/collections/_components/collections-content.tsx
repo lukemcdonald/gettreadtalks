@@ -15,10 +15,6 @@ interface CollectionsContentProps {
   hasActiveFilters: boolean;
 }
 
-/**
- * Renders collections in a grid.
- * Data is pre-filtered and sorted on the server.
- */
 export function CollectionsContent({
   collections,
   hasActiveFilters,

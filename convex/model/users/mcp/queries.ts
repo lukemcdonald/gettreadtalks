@@ -17,6 +17,7 @@ import { loadTalkDraftProgress } from './drafts';
 import { loadTalkGapsByReference, loadTalkGapsPage } from './gaps';
 import {
   buildMcpTalk,
+  formatSpeakerName,
   requireAdminForMcp,
   requireTalkDraftRequest,
   requireUserForMcp,
@@ -42,9 +43,6 @@ export const checkTalkDraftRequestForMcp = internalQuery({
   returns: v.null(),
 });
 
-/**
- * A user's favorite talks, speakers, and clips for the user MCP tools.
- */
 export const listUserFavoritesForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {
@@ -64,7 +62,7 @@ export const listUserFavoritesForMcp = internalQuery({
         url: `${siteUrl}/clips/${clip.slug}`,
       })),
       speakers: speakers.map((speaker) => ({
-        name: `${speaker.firstName} ${speaker.lastName}`,
+        name: formatSpeakerName(speaker),
         slug: speaker.slug,
         url: `${siteUrl}/speakers/${speaker.slug}`,
       })),
@@ -76,9 +74,6 @@ export const listUserFavoritesForMcp = internalQuery({
   returns: mcpFavorites,
 });
 
-/**
- * A user's finished talks, newest first, for the user MCP tools.
- */
 export const listUserFinishedTalksForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {

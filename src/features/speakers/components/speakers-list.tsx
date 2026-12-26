@@ -16,10 +16,6 @@ interface SpeakersListProps {
   hasActiveFilters: boolean;
 }
 
-/**
- * Renders speakers in an alphabetical grid.
- * Data is pre-filtered and grouped on the server.
- */
 export function SpeakersList({ groups, hasActiveFilters }: SpeakersListProps) {
   if (groups.length === 0) {
     return (

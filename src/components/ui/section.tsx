@@ -29,7 +29,6 @@ export function Section({
   ...delegated
 }: SectionProps) {
   const defaultProps = {
-    // 'data-slot': 'section',
     className: cn(sectionVariants({ spacing }), className),
   };
 

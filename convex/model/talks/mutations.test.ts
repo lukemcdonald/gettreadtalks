@@ -376,21 +376,6 @@ describe('unpublishTalk', () => {
   });
 });
 
-describe('talk status writes', () => {
-  it('creates a draft when no status is given', async () => {
-    const { asAdmin, speakerId, t } = await seedAdminTalk();
-    const talkId = await asAdmin.mutation(api.talks.createTalk, {
-      mediaUrl: MEDIA_URL,
-      speakerId,
-      title: 'New Draft Talk',
-    });
-    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
-
-    expect(talk?.status).toBe('draft');
-    expect(talk?.publishedAt).toBeUndefined();
-  });
-});
-
 describe('talk drafts from a media URL', () => {
   async function createUrlOnlyDraft() {
     const seed = await seedAdminTalk();
@@ -410,6 +395,7 @@ describe('talk drafts from a media URL', () => {
     const talk = await load();
 
     expect(talk).toMatchObject({ slug: '', status: 'draft', title: '' });
+    expect(talk?.publishedAt).toBeUndefined();
     expect(talk?.speakerId).toBeUndefined();
   });
 

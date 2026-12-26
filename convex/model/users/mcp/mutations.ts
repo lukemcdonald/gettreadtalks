@@ -99,9 +99,6 @@ export const setTalkFavoritedForMcp = internalMutation({
   returns: mcpTalkFavorited,
 });
 
-/**
- * Mark or unmark a talk as finished for the user MCP tools.
- */
 export const setTalkFinishedForMcp = internalMutation({
   args: { ...mcpTalkSlugs, finished: v.boolean() },
   handler: async (ctx, args) => {

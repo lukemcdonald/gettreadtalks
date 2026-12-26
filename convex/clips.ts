@@ -1,6 +1,5 @@
 import { mutations, queries } from './model/clips';
 
-// Queries
 export const {
   getClip,
   getClipBySlug,
@@ -9,7 +8,6 @@ export const {
   listClips,
 } = queries;
 
-// Mutations
 export const {
   createClip,
   destroyClip,

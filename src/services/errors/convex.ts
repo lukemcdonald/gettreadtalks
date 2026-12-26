@@ -6,11 +6,6 @@ import { ConvexError } from 'convex/values';
 import { ErrorCodes } from './constants';
 import { reportUnexpectedError, toUserErrorMessage } from './user-facing';
 
-/**
- * Maps HTTP status codes to whether errors should be logged to Sentry.
- * 4xx errors are typically expected and don't need logging.
- * 5xx errors are unexpected and should be logged.
- */
 const STATUS_TO_SHOULD_LOG: Record<number, boolean> = {
   400: false,
   401: false,
@@ -26,29 +21,10 @@ const STATUS_TO_SHOULD_LOG: Record<number, boolean> = {
   503: true,
 };
 
-/**
- * Type guard to check if an error is a ConvexError.
- *
- * @example
- * try {
- *   await mutation();
- * } catch (error) {
- *   if (isConvexError(error)) {
- *     console.log(error.data);
- *   }
- * }
- */
 export function isConvexError(error: unknown): error is ConvexError<Value> {
   return error instanceof ConvexError;
 }
 
-/**
- * Extracts error data from a ConvexError, returns empty object if not a ConvexError.
- *
- * @example
- * const errorData = getConvexErrorData(error);
- * console.log(errorData.errorCode); // ErrorCodes.VALIDATION_FAILED
- */
 export function getConvexErrorData(error: unknown): ErrorContext {
   if (isConvexError(error)) {
     return (error.data as ErrorContext) || {};
@@ -75,21 +51,6 @@ export function formatErrorMessage(error: unknown): string {
   return reportUnexpectedError(error);
 }
 
-/**
- * Extracts Sentry reporting configuration from a Convex error.
- * Derives shouldLog, fingerprint, context, and tags from error metadata.
- *
- * @example
- * const config = getSentryConfig(error);
- * if (config.shouldLog) {
- *   captureException(error, {
- *     level: config.level,
- *     fingerprint: config.fingerprint,
- *     context: config.context,
- *     tags: config.tags,
- *   });
- * }
- */
 export function getSentryConfig(error: unknown): SentryConfig {
   const data = getConvexErrorData(error);
   const {

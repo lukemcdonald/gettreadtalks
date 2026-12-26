@@ -15,7 +15,6 @@ import { reportSentryException } from './lib/sentry';
 import { getSiteUrl } from './lib/siteUrl';
 import { formatErrorMessage } from './lib/utils';
 
-// Email constants - same across all environments
 const TEST_DOMAIN_EMAIL = 'delivered@resend.dev';
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || TEST_DOMAIN_EMAIL;
 
@@ -31,15 +30,9 @@ const vEmailKind = v.union(...EMAIL_KINDS.map((kind) => v.literal(kind)));
 
 const EMAIL_ADDRESS_PATTERN = /[\w.+-]+@[\w-]+\.[\w.-]+/gu;
 
-// Initialize Resend client
 export const resend: Resend = new Resend(components.resend, {
-  // Note: testMode true = simulate emails (nothing sent), false = actually send emails
   testMode: process.env.RESEND_TEST_MODE !== 'false',
 });
-
-// ============================================
-// MUTATIONS
-// ============================================
 
 /**
  * Catches sends the Resend component silently drops: `sendEmail()` only
@@ -142,10 +135,6 @@ export const sendWelcomeEmail = internalAction({
   },
   returns: v.null(),
 });
-
-// ============================================
-// HELPERS
-// ============================================
 
 function shouldSkipTestModeSend(to: string) {
   return (

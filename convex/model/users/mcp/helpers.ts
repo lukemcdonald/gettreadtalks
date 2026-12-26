@@ -11,6 +11,7 @@ import { hasTalkTranscriptSource } from '../../../lib/videoUrl';
 import { isAdmin } from '../../auth/helpers';
 import { searchSpeakers } from '../../speakers/helpers';
 import { buildTalkEditUrl, loadTalkWithSameMedia } from '../../talks/helpers';
+import { userTalkQuery } from '../helpers';
 
 // Speaker search lists first-name matches first, so read past them to reach last names.
 const MAX_SPEAKER_SUGGESTIONS = 25;
@@ -201,12 +202,7 @@ export async function setUserTalkRowBySlugs(
   const { present, table, userId } = args;
   const { speaker, talk } = await loadTalkBySlugs(ctx, args);
   const existing = talk
-    ? await ctx.db
-        .query(table)
-        .withIndex('by_userId_and_talkId', (q) =>
-          q.eq('userId', userId).eq('talkId', talk._id)
-        )
-        .first()
+    ? await userTalkQuery(ctx, { table, talkId: talk._id, userId }).first()
     : null;
   const canChange =
     talk?.status === 'published' || (!present && existing !== null);

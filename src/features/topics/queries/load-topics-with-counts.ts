@@ -12,17 +12,12 @@ interface GetTopicsWithCountsProps {
   sort?: string;
 }
 
-/**
- * Get topics with their associated talk counts.
- * Supports optional search and sort filtering.
- */
 export async function loadTopicsWithCounts(args?: GetTopicsWithCountsProps) {
   cacheLife('hours');
   cacheTag('topics');
 
   const { search, sort } = args ?? {};
 
-  // Validate sort option
   const validSorts: SortOption[] = [
     'alphabetical',
     'least-talks',

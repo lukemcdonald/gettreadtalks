@@ -36,15 +36,11 @@ function toUpdateTalkInput(
   };
 }
 
-/**
- * Updates an existing talk. Validates data on server and requires admin authorization.
- */
 export async function updateTalkAction(
   data: unknown,
   talkId: TalkId,
   summary?: string
 ): Promise<ActionResult<{ talkId: string }>> {
-  // Re-verify authorization on every request
   await requireAdminUser();
 
   const parsed = talkFormSchema.safeParse(data);

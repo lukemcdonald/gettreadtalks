@@ -15,9 +15,6 @@ import {
 import { requireAdmin } from '../auth/helpers';
 import { speakerRoleType } from './validators';
 
-/**
- * Create a new speaker.
- */
 export const createSpeaker = mutation({
   args: {
     description: v.optional(v.string()),
@@ -57,9 +54,6 @@ export const createSpeaker = mutation({
   returns: v.id('speakers'),
 });
 
-/**
- * Destroy a speaker (permanently delete from database with reference checks).
- */
 export const destroySpeaker = mutation({
   args: {
     speakerId: v.id('speakers'),
@@ -74,7 +68,6 @@ export const destroySpeaker = mutation({
       table: 'speakers',
     });
 
-    // Prevent deletion if speaker has associated content
     const talksWithSpeaker = await getOneFrom(
       ctx.db,
       'talks',
@@ -102,7 +95,6 @@ export const destroySpeaker = mutation({
       );
     }
 
-    // Clean up user favorites before deleting speaker
     const favorites = await getManyFrom(
       ctx.db,
       'userFavoriteSpeakers',
@@ -119,9 +111,6 @@ export const destroySpeaker = mutation({
   returns: v.null(),
 });
 
-/**
- * Update an existing speaker.
- */
 export const updateSpeaker = mutation({
   args: {
     description: v.optional(v.nullable(v.string())),
@@ -153,7 +142,6 @@ export const updateSpeaker = mutation({
       throwValidationError('Last name cannot be empty', 'lastName');
     }
 
-    // Use explicit slug if provided, otherwise keep existing slug
     if (rawSlug !== undefined) {
       const newSlug = slugify(rawSlug);
 

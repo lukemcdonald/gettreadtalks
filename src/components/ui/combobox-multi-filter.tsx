@@ -29,11 +29,6 @@ interface ComboboxMultiFilterProps {
   startAddon?: ReactNode;
 }
 
-/**
- * Multi-select filter with chip-based input.
- * Shows individual chips for all selected items - ideal for sidebars.
- * Uses shared FilterPopup with search at top (industry standard UX).
- */
 export function ComboboxMultiFilter({
   className,
   label,

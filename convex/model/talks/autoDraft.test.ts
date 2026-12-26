@@ -191,10 +191,12 @@ describe('auto draft', () => {
       expect(audio.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(audio.talk?.summary).toBe(GENERATED_SUMMARY);
       expect(audio.talk?.draftSummary).toBeUndefined();
+      expect(audio.talk?.summaryManuallyEditedAt).toBeUndefined();
       expect(audio.talk?.status).toBe('draft');
       expect(audio.study).toMatchObject({
         body: GENERATED_STUDY,
       });
+      expect(audio.study?.manuallyEditedAt).toBeUndefined();
     });
   });
 
@@ -328,6 +330,41 @@ describe('auto draft', () => {
     });
   });
 
+  it('keeps a summary and study the admin saves while they are being drafted', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await createTalk(asAdmin, speakerId, 'Edited Mid-Draft');
+
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        study: async () => {
+          await asAdmin.mutation(api.talkFeatures.updateTalkFeature, {
+            body: 'Hand-written study.',
+            kind: 'study',
+            talkId,
+          });
+
+          return GENERATED_STUDY;
+        },
+        summary: async () => {
+          await asAdmin.mutation(api.talks.updateTalk, {
+            summary: 'Hand-written summary.',
+            talkId,
+          });
+
+          return GATEWAY_REPLIES.summary;
+        },
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe('Hand-written summary.');
+      expect(saved.talk?.draftSummary).toBeUndefined();
+      expect(saved.study?.body).toBe('Hand-written study.');
+      expect(saved.talk?.draftStudy).toBeUndefined();
+    });
+  });
+
   it('clears a stored failure when that step is saved or skipped', async () => {
     const { asAdmin, speakerId, t } = await seedAdmin();
     const talkId = await t.run(async (ctx) => {
@@ -352,7 +389,7 @@ describe('auto draft', () => {
       return id;
     });
 
-    await asAdmin.mutation(api.talks.updateTalkSummary, {
+    await asAdmin.mutation(api.talks.updateTalk, {
       summary: 'Saved summary.',
       talkId,
     });
@@ -567,38 +604,6 @@ describe('confirmed transcript generation', () => {
     });
   });
 
-  it('refuses a confirm while a confirmed run is still waiting on the service', async () => {
-    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
-      replyWith(NEEDS_CONFIRMATION_REPLY);
-      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
-
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
-        confirmCost: true,
-        talkId,
-      });
-      // A summary request in that window records a newer needs-confirmation run.
-      await t.run(async (ctx) => {
-        await ctx.db.insert('talkTranscriptFetches', {
-          checkedAt: Date.now(),
-          errorCode: 'NEEDS_CONFIRMATION',
-          message: 'Needs confirmation.',
-          status: 'failed',
-          talkId,
-        });
-      });
-
-      await expect(
-        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
-          confirmCost: true,
-          talkId,
-        })
-      ).rejects.toMatchObject({
-        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
-      });
-    });
-  });
-
   it('starts no second run while a confirmed run is waiting on the service', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith(NEEDS_CONFIRMATION_REPLY);
@@ -610,17 +615,19 @@ describe('confirmed transcript generation', () => {
         talkId,
       });
 
-      const run = await t.mutation(
-        internal.talks.insertPendingTalkTranscriptFetch,
-        { talkId }
-      );
-
-      expect(run).toBeNull();
       expect(await loadLatestFetch(t, talkId)).toMatchObject({
         status: 'pending',
       });
       await expect(
         asAdmin.mutation(api.talks.createTalkTranscriptFetch, { talkId })
+      ).rejects.toMatchObject({
+        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+      });
+      await expect(
+        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+          confirmCost: true,
+          talkId,
+        })
       ).rejects.toMatchObject({
         data: { errorCode: ErrorCodes.VALIDATION_FAILED },
       });

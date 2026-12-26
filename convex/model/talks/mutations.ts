@@ -25,7 +25,11 @@ import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
-import { deleteTalkWithRelations, insertTalkTranscript } from './helpers';
+import {
+  deleteTalkWithRelations,
+  insertTalkTranscript,
+  setTalkTopics,
+} from './helpers';
 import { scheduleTalkMediaIdFetch } from './mediaId';
 import { talkFields, talkTranscriptFields } from './schema';
 import {
@@ -41,50 +45,6 @@ import {
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
 } from './validators';
-
-async function setTalkTopics(
-  ctx: MutationCtx,
-  args: {
-    talkId: Id<'talks'>;
-    topicIds: Id<'topics'>[];
-  }
-) {
-  const uniqueTopicIds = [...new Set(args.topicIds)];
-
-  await Promise.all(
-    uniqueTopicIds.map((topicId) =>
-      getOrThrow(ctx, {
-        id: topicId,
-        table: 'topics',
-      })
-    )
-  );
-
-  const existing = await ctx.db
-    .query('talksOnTopics')
-    .withIndex('by_talkId', (q) => q.eq('talkId', args.talkId))
-    .collect();
-
-  const existingIds = new Set(existing.map((row) => row.topicId));
-  const nextIds = new Set(uniqueTopicIds);
-
-  await Promise.all(
-    existing
-      .filter((row) => !nextIds.has(row.topicId))
-      .map((row) => ctx.db.delete(row._id))
-  );
-
-  await Promise.all(
-    uniqueTopicIds
-      .filter((topicId) => !existingIds.has(topicId))
-      .map((topicId) =>
-        ctx.db.insert('talksOnTopics', {
-          talkId: args.talkId,
-          topicId,
-        })
-      )
-  );
-}
 
 /** An empty slug falls back to the title, and a draft with neither has no slug yet. */
 async function applyTalkSlugUpdate(
@@ -327,9 +287,6 @@ export async function insertTalkAndStartGeneration(
   return talkId;
 }
 
-/**
- * Create a new talk.
- */
 export const createTalk = mutation({
   args: createTalkArgs,
   handler: async (ctx, args) => {
@@ -382,9 +339,6 @@ async function clearTranscriptFetches(
   );
 }
 
-/**
- * Publish a talk once its media URL, title, speaker and slug are set.
- */
 export const publishTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -549,9 +503,6 @@ export async function saveTalkUpdate(
   await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
 }
 
-/**
- * Update an existing talk.
- */
 export const updateTalk = mutation({
   args: updateTalkArgs,
   handler: async (ctx, args) => {
@@ -625,9 +576,6 @@ export const cancelTalkGeneration = mutation({
   returns: v.null(),
 });
 
-/**
- * Destroy a talk (permanently delete from database with cleanup of related records).
- */
 export const destroyTalk = mutation({
   args: {
     talkId: v.id('talks'),
@@ -649,9 +597,6 @@ export const destroyTalk = mutation({
   returns: v.null(),
 });
 
-/**
- * Upsert a private talk transcript.
- */
 export const upsertTalkTranscript = internalMutation({
   args: talkTranscriptFields,
   handler: async (ctx, args) => {
@@ -692,9 +637,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
   };
 }
 
-/**
- * Publish a generated talk summary. Never overwrites a manually edited summary.
- */
+/** Never overwrites a manually edited summary. */
 export const updateGeneratedTalkSummary = internalMutation({
   args: {
     generationRunId: v.optional(v.string()),
@@ -750,30 +693,6 @@ export const updateTalkDetailSuggestions = internalMutation({
     return true;
   },
   returns: v.boolean(),
-});
-
-export const updateTalkSummary = mutation({
-  args: {
-    summary: v.string(),
-    talkId: v.id('talks'),
-  },
-  handler: async (ctx, args) => {
-    await requireAdmin(ctx);
-
-    const talk = await getOrThrow(ctx, {
-      id: args.talkId,
-      table: 'talks',
-    });
-
-    await ctx.db.patch(args.talkId, getTalkSummaryPatch(talk, args.summary));
-    await clearTalkDraftStep(ctx, {
-      step: 'summary',
-      talkId: args.talkId,
-    });
-
-    return args.talkId;
-  },
-  returns: v.id('talks'),
 });
 
 export const updateTalkTranscript = mutation({

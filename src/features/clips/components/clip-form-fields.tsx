@@ -12,6 +12,8 @@ import {
   TextareaField,
   UrlField,
 } from '@/components/ui';
+import { byTitle } from '@/convex/lib/sort';
+import { getSortedSpeakers } from '@/features/speakers/components/speaker-field/speaker-field-utils';
 import { getSpeakerName } from '@/features/speakers/utils';
 
 interface ClipFormFieldsProps {
@@ -27,13 +29,8 @@ export function ClipFormFields({
   speakers,
   talks,
 }: ClipFormFieldsProps) {
-  const sortedSpeakers = speakers.toSorted((a, b) => {
-    const nameA = getSpeakerName(a).toLowerCase();
-    const nameB = getSpeakerName(b).toLowerCase();
-    return nameA.localeCompare(nameB);
-  });
-
-  const sortedTalks = talks.toSorted((a, b) => a.title.localeCompare(b.title));
+  const sortedSpeakers = getSortedSpeakers(speakers);
+  const sortedTalks = talks.toSorted(byTitle);
 
   return (
     <div className="space-y-4">

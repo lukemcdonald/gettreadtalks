@@ -43,17 +43,6 @@ function formatErrorMessages(messages: string[]) {
   );
 }
 
-/**
- * Displays form-level (non-field) error messages.
- * Handles single errors, arrays of errors, and root form errors.
- *
- * @example
- * ```tsx
- * {form.formState.errors.root && (
- *   <FormError error={form.formState.errors.root} />
- * )}
- * ```
- */
 export function FormError({ className, error }: FormErrorProps) {
   const errorMessage = formatErrorMessage(error);
 

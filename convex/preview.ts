@@ -8,6 +8,7 @@ import { v } from 'convex/values';
 import { components, internal } from './_generated/api';
 import { internalMutation } from './_generated/server';
 import { throwForbidden, throwValidationError } from './lib/errors';
+import { setTalkTopics } from './model/talks/helpers';
 import {
   PREVIEW_AFFILIATE_LINKS,
   PREVIEW_CLIPS,
@@ -247,39 +248,6 @@ async function upsertClip(
   });
 }
 
-async function upsertTalkTopics(
-  ctx: MutationCtx,
-  args: {
-    talkId: Id<'talks'>;
-    topicIds: Id<'topics'>[];
-  }
-) {
-  const uniqueTopicIds = [...new Set(args.topicIds)];
-  const existing = await ctx.db
-    .query('talksOnTopics')
-    .withIndex('by_talkId', (q) => q.eq('talkId', args.talkId))
-    .collect();
-  const existingIds = new Set(existing.map((row) => row.topicId));
-  const nextIds = new Set(uniqueTopicIds);
-
-  await Promise.all(
-    existing
-      .filter((row) => !nextIds.has(row.topicId))
-      .map((row) => ctx.db.delete(row._id))
-  );
-
-  await Promise.all(
-    uniqueTopicIds
-      .filter((topicId) => !existingIds.has(topicId))
-      .map((topicId) =>
-        ctx.db.insert('talksOnTopics', {
-          talkId: args.talkId,
-          topicId,
-        })
-      )
-  );
-}
-
 export const seedContent = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -344,7 +312,7 @@ export const seedContent = internalMutation({
           requireSeedId(topicIdsBySlug, 'topic', topicSlug)
         );
 
-        await upsertTalkTopics(ctx, {
+        await setTalkTopics(ctx, {
           talkId,
           topicIds,
         });

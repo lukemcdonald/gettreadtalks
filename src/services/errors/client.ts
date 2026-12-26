@@ -3,7 +3,6 @@ import type { Scope } from '@sentry/nextjs';
 
 import { enqueueSentryCapture } from '@/configs/sentry/client';
 
-/** Manual exception capture with optional fingerprint, tags, and context. */
 export function captureException(
   error: unknown,
   options: ErrorReportOptions = {}
@@ -45,7 +44,6 @@ function applyScopeOptions(scope: Scope, options: ErrorReportOptions): void {
   }
 }
 
-/** Manual message capture for non-exception events. */
 export function captureMessage(
   message: string,
   options: ErrorReportOptions = {}

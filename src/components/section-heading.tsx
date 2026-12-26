@@ -7,10 +7,6 @@ interface SectionHeadingProps extends ComponentProps<'h2'> {
   meta?: ReactNode;
 }
 
-/**
- * Section heading with a solid rule between heading and meta.
- * Heading and meta accept ReactNode — callers control links, icons, hover styles.
- */
 export function SectionHeading({
   className,
   heading,

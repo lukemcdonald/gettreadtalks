@@ -1,14 +1,8 @@
 import type { ErrorCodes } from './constants';
 import type { Context as SentryContext, SeverityLevel } from '@sentry/nextjs';
 
-/**
- * Type representing all possible error code values.
- */
 type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];
 
-/**
- * Context information that can be attached to errors for debugging.
- */
 export type ErrorContext = {
   errorCode?: ErrorCode;
   field?: string;
@@ -18,9 +12,6 @@ export type ErrorContext = {
   statusCode?: number;
 } & SentryContext;
 
-/**
- * Error object with optional Sentry Event ID attached.
- */
 export type ErrorWithEventId = Error & {
   __sentryEventId?: string;
 };
@@ -44,18 +35,11 @@ export interface ErrorReportOptions {
   tags?: Record<string, string>;
 }
 
-/**
- * Configuration for Sentry error reporting derived from Convex error data.
- */
 export interface SentryConfig {
-  /** Context data to include in Sentry report */
   context: Record<string, unknown>;
   /** Fingerprint pattern for error grouping (undefined = use Sentry defaults) */
   fingerprint?: Fingerprint;
-  /** Severity level for the error */
   level: SeverityLevel;
-  /** Whether the error should be logged to Sentry */
   shouldLog: boolean;
-  /** Tags for filtering and categorization */
   tags: Record<string, string>;
 }
