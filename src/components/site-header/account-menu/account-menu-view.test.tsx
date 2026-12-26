@@ -1,9 +1,7 @@
-/// <reference types="vitest/globals" />
-
 import type { AuthUser } from '@/services/auth/types';
 import type { RenderOptions } from '@/test';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { AccountMenuView } from './account-menu-view';
 

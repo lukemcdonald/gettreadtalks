@@ -5,51 +5,71 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { api } from '@/convex/_generated/api';
 import { fetchAuthQuery } from '@/services/auth/server';
 
-/** Cached per-user since fetchAuthQuery reads cookies. */
-export async function loadFormOptions() {
+const paginationOpts = {
+  cursor: null,
+  numItems: 1000,
+};
+
+export async function loadCollectionOptions() {
   cacheLife('hours');
   cacheTag('form-options');
 
-  const paginationOpts = {
-    cursor: null,
-    numItems: 1000,
-  };
+  const result = await fetchAuthQuery(api.collections.listAllCollections, {
+    paginationOpts,
+    status: 'all',
+  });
 
-  const [collectionsResult, speakersResult, talksResult, topicsResult] =
-    await Promise.all([
-      fetchAuthQuery(api.collections.listAllCollections, {
-        paginationOpts,
-        status: 'all',
-      }),
-      fetchAuthQuery(api.speakers.listAllSpeakers, {
-        paginationOpts,
-        status: 'all',
-      }),
-      fetchAuthQuery(api.talks.listAllTalks, { paginationOpts, status: 'all' }),
-      fetchAuthQuery(api.topics.listAllTopics, { paginationOpts }),
-    ]);
+  return result.page.map(({ collection }) => ({
+    _id: collection._id,
+    slug: collection.slug,
+    title: collection.title,
+  }));
+}
 
-  return {
-    collections: collectionsResult.page.map((item) => ({
-      _id: item.collection._id,
-      slug: item.collection.slug,
-      title: item.collection.title,
-    })),
-    speakers: speakersResult.page.map(({ speaker }) => ({
-      _id: speaker._id,
-      firstName: speaker.firstName,
-      lastName: speaker.lastName,
-      role: speaker.role,
-      slug: speaker.slug,
-    })),
-    talks: talksResult.page.map((item) => ({
-      _id: item._id,
-      title: item.title,
-    })),
-    topics: topicsResult.page.map((item) => ({
-      _id: item.topic._id,
-      slug: item.topic.slug,
-      title: item.topic.title,
-    })),
-  };
+export async function loadSpeakerOptions() {
+  cacheLife('hours');
+  cacheTag('form-options');
+
+  const result = await fetchAuthQuery(api.speakers.listAllSpeakers, {
+    paginationOpts,
+    status: 'all',
+  });
+
+  return result.page.map(({ speaker }) => ({
+    _id: speaker._id,
+    firstName: speaker.firstName,
+    lastName: speaker.lastName,
+    role: speaker.role,
+    slug: speaker.slug,
+  }));
+}
+
+export async function loadTalkOptions() {
+  cacheLife('hours');
+  cacheTag('form-options');
+
+  const result = await fetchAuthQuery(api.talks.listAllTalks, {
+    paginationOpts,
+    status: 'all',
+  });
+
+  return result.page.map((talk) => ({
+    _id: talk._id,
+    title: talk.title,
+  }));
+}
+
+export async function loadTopicOptions() {
+  cacheLife('hours');
+  cacheTag('form-options');
+
+  const result = await fetchAuthQuery(api.topics.listAllTopics, {
+    paginationOpts,
+  });
+
+  return result.page.map(({ topic }) => ({
+    _id: topic._id,
+    slug: topic.slug,
+    title: topic.title,
+  }));
 }

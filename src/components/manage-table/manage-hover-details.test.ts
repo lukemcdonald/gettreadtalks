@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { getHoverItems } from './manage-hover-details';
 
 describe('getHoverItems', () => {

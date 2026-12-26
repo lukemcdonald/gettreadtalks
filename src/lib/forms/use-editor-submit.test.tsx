@@ -1,6 +1,7 @@
+import { waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 
-import { act, describe, expect, it, renderHook, vi, waitFor } from '@/test';
+import { act, renderHook } from '@/test';
 
 import { useEditorSubmit } from './use-editor-submit';
 

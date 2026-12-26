@@ -1,15 +1,13 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import {
   createConvexTest,
+  insertCollection,
+  insertSpeaker,
+  insertTalk,
   seedVisibilityCatalog,
   signInAs,
   visibilitySlugs,
 } from '../../test.setup';
-import { insertSpeaker } from '../speakers/test.factory';
-import { insertTalk } from '../talks/test.factory';
-import { insertCollection } from './test.factory';
 
 describe('listCollectionSlugs', () => {
   it('omits empty collections and collections with only unpublished talks', async () => {

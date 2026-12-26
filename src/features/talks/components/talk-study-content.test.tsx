@@ -1,6 +1,4 @@
-/// <reference types="vitest/globals" />
-
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { TalkStudyContent } from './talk-study-content';
 

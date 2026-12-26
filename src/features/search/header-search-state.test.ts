@@ -1,7 +1,5 @@
 import type { SearchHit } from '@/features/search/types';
 
-import { describe, expect, it } from '@/test';
-
 import {
   getPreviousHitsAfterValueChange,
   headerSearchReducer,

@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { getSpeakerAvatarUrl } from './get-speaker-avatar-url';
 
 describe('getSpeakerAvatarUrl', () => {

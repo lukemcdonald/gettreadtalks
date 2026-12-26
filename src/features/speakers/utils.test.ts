@@ -1,7 +1,5 @@
 import type { Speaker } from '@/features/speakers/types';
 
-import { describe, expect, it } from '@/test';
-
 import { groupSpeakersByLastName } from './utils';
 
 describe('groupSpeakersByLastName', () => {

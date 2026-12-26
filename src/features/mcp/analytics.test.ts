@@ -1,24 +1,27 @@
-import { http, HttpResponse } from 'msw';
-
-import { describe, expect, it, vi } from '@/test';
-import { server } from '@/test/msw';
+import { http, HttpResponse, server } from '@/test';
 
 import { withToolTracking } from './analytics';
 
 const SEGMENT_TRACK_URL = 'https://api.segment.io/v1/track';
 
-function recordSegmentTracks() {
+/** Resolves with the request bodies once Segment has received `count` tracks. */
+function receiveSegmentTracks(count: number) {
+  const { promise, resolve } = Promise.withResolvers<unknown[]>();
   const bodies: Promise<unknown>[] = [];
 
   server.use(
     http.post(SEGMENT_TRACK_URL, ({ request }) => {
       bodies.push(request.clone().json());
 
+      if (bodies.length === count) {
+        resolve(Promise.all(bodies));
+      }
+
       return HttpResponse.json({});
     })
   );
 
-  return bodies;
+  return promise;
 }
 
 function enableSegment() {
@@ -29,7 +32,7 @@ function enableSegment() {
 describe('withToolTracking', () => {
   it('sends one Segment track per call for success, tool error, and throw', async () => {
     enableSegment();
-    const bodies = recordSegmentTracks();
+    const tracks = receiveSegmentTracks(4);
 
     await withToolTracking('search_talks', (_args?: object) => ({
       isError: false,
@@ -42,10 +45,12 @@ describe('withToolTracking', () => {
         throw new Error('backend down');
       })({})
     ).rejects.toThrow('backend down');
+    // A duplicate track from the calls above would arrive before this one.
+    await withToolTracking('list_topics', (_args?: object) => ({
+      isError: false,
+    }))({});
 
-    await vi.waitFor(() => expect(bodies).toHaveLength(3));
-
-    const [success, toolError, thrown] = await Promise.all(bodies);
+    const [success, toolError, thrown, last] = await tracks;
 
     expect(success).toMatchObject({
       event: 'mcp_tool_called',
@@ -65,10 +70,11 @@ describe('withToolTracking', () => {
       event: 'mcp_tool_called',
       properties: { error: 'EXCEPTION', success: false, tool_name: 'get_clip' },
     });
+    expect(last).toMatchObject({ properties: { tool_name: 'list_topics' } });
   });
 
   it('sends nothing for calls made while Segment is disabled', async () => {
-    const bodies = recordSegmentTracks();
+    const tracks = receiveSegmentTracks(1);
 
     await withToolTracking('search_talks', (_args?: object) => ({
       isError: false,
@@ -79,10 +85,8 @@ describe('withToolTracking', () => {
       isError: false,
     }))({});
 
-    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    const [first] = await tracks;
 
-    await expect(bodies[0]).resolves.toMatchObject({
-      properties: { tool_name: 'get_talk' },
-    });
+    expect(first).toMatchObject({ properties: { tool_name: 'get_talk' } });
   });
 });

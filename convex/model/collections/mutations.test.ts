@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertCollection } from './test.factory';
+import { ErrorCodes } from '../../lib/errors';
+import {
+  createConvexTest,
+  insertCollection,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 async function seedCollection() {
   const t = createConvexTest();
@@ -25,7 +28,7 @@ async function seedCollection() {
     );
   }
 
-  return { asAdmin, collectionId, load };
+  return { asAdmin, collectionId, load, t };
 }
 
 describe('updateCollection', () => {
@@ -60,5 +63,25 @@ describe('updateCollection', () => {
       title: 'Romans',
       url: 'https://example.com',
     });
+  });
+});
+
+describe('destroyCollection', () => {
+  it('refuses a collection that has several talks', async () => {
+    const { asAdmin, collectionId, load, t } = await seedCollection();
+    await t.run(async (ctx) => {
+      await insertTalk(ctx, { collectionId, slug: 'first' });
+      await insertTalk(ctx, { collectionId, slug: 'second' });
+    });
+
+    await expect(
+      asAdmin.mutation(api.collections.destroyCollection, { collectionId })
+    ).rejects.toMatchObject({
+      data: {
+        errorCode: ErrorCodes.VALIDATION_FAILED,
+        message: 'Cannot delete collection: collection has associated talks',
+      },
+    });
+    expect(await load()).not.toBeNull();
   });
 });

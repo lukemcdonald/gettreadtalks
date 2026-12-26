@@ -6,7 +6,7 @@ import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
 import { VIEW_ALL_SEARCH_GROUP } from '@/features/search/utils';
-import { describe, expect, it, render, screen, vi } from '@/test';
+import { render, screen } from '@/test';
 
 import { SearchCommand } from './search-command';
 import { SearchCommandResults } from './search-command-results';

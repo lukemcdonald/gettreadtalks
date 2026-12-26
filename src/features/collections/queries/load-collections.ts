@@ -1,5 +1,3 @@
-'use cache';
-
 import type { CollectionSortOption } from '@/convex/lib/sort';
 
 import { fetchQuery } from 'convex/nextjs';
@@ -16,12 +14,13 @@ interface GetCollectionsProps {
   speakerSlug?: string;
 }
 
-export async function loadCollections(args?: GetCollectionsProps) {
+/** Cached apart from the sort and filter, so every view of the list shares one entry. */
+async function loadCollectionCatalog(limit: number | null) {
+  'use cache';
   cacheLife('hours');
   cacheTag('collections');
 
-  const { limit, sort, speakerSlug } = args ?? {};
-  const result = await loadFullPage(
+  return await loadFullPage(
     (paginationOpts) =>
       fetchQuery(api.collections.listCollections, {
         paginationOpts,
@@ -32,7 +31,14 @@ export async function loadCollections(args?: GetCollectionsProps) {
       numItems: limit ?? Number.POSITIVE_INFINITY,
     }
   );
+}
 
+export async function loadCollections({
+  limit,
+  sort,
+  speakerSlug,
+}: GetCollectionsProps = {}) {
+  const result = await loadCollectionCatalog(limit ?? null);
   const allCollections = result.page;
 
   const filtered = speakerSlug

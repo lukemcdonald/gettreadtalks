@@ -1,7 +1,5 @@
 import type { HastNode } from './study-guide-markdown';
 
-import { describe, expect, it } from '@/test';
-
 import { rehypePreparePdf } from './study-guide-markdown';
 
 const text = (value: string): HastNode => ({ type: 'text', value });

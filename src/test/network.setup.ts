@@ -1,5 +1,3 @@
-import { afterAll, afterEach, beforeAll, expect } from 'vitest';
-
 import { server, unhandledRequests } from './msw';
 
 // `onUnhandledFrame: 'error'` only rejects the request, which app code may

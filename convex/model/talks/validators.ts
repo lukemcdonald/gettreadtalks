@@ -46,6 +46,15 @@ export const talkDetailSuggestions = v.object({
 
 export type TalkDetailSuggestions = Infer<typeof talkDetailSuggestions>;
 
+/** Admin-only talk fields. `toPublicTalk` drops every field listed here. */
+export const privateTalkFields = {
+  detailSuggestions: v.optional(talkDetailSuggestions),
+  draftStudy: v.optional(v.string()),
+  draftSummary: v.optional(v.string()),
+  /** The generation run allowed to write drafts; canceling clears it so a stale run's saves are dropped. */
+  generationRunId: v.optional(v.string()),
+};
+
 export const talkTranscriptQuality = v.union(
   v.literal('fair'),
   v.literal('good'),

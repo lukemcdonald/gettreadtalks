@@ -6,7 +6,7 @@ import { Authenticated } from 'convex/react';
 
 import { useToggleSpeakerFavorited } from '@/features/users/hooks/use-toggle-speaker-favorited';
 
-import { FavoriteSpeakerButtonView } from './favorite-speaker-button-view';
+import { FavoriteButtonView } from './favorite-button-view';
 
 interface FavoriteSpeakerButtonProps {
   speaker: Pick<Speaker, '_id' | 'slug'>;
@@ -18,7 +18,8 @@ function FavoriteSpeakerButtonLive({ speaker }: FavoriteSpeakerButtonProps) {
   });
 
   return (
-    <FavoriteSpeakerButtonView
+    <FavoriteButtonView
+      entity="speaker"
       isFavorited={isFavorited}
       isLoading={isLoading}
       onToggle={toggle}

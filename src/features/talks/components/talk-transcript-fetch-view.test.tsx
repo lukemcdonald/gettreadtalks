@@ -1,12 +1,10 @@
-/// <reference types="vitest/globals" />
-
 import type { TalkId, TalkTranscriptFetch } from '@/features/talks/types';
 import type { ComponentProps } from 'react';
 
 import { ConvexError } from 'convex/values';
 
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { TalkTranscriptFetchView as TranscriptFetchRow } from './talk-transcript-fetch-view';
 

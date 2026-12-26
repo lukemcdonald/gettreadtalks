@@ -1,7 +1,5 @@
 import type { AuthUser } from '@/services/auth/types';
 
-import { describe, expect, it } from '@/test';
-
 import {
   getCurrentUserQueryArgs,
   getCurrentUserState,

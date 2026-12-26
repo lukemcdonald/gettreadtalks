@@ -1,12 +1,12 @@
 import type { WebMcpToolsProps } from './webmcp-tools';
 import type { ConvexReactClient } from 'convex/react';
 
-import { vi } from 'vitest';
-
 // Loads the lazily imported tools up front so no test pays for the cold import.
+import { waitFor } from '@testing-library/react';
+
 import '@/features/webmcp/tools';
 import { reportUnexpectedError } from '@/services/errors';
-import { describe, expect, it, render, waitFor } from '@/test';
+import { act, render } from '@/test';
 
 import { WebMcpTools } from './webmcp-tools';
 
@@ -100,7 +100,8 @@ describe('WebMcpTools', () => {
 
   it('reports a registration failure once', async () => {
     const failure = new Error('registerTool failed');
-    const { modelContext } = createModelContext(() => Promise.reject(failure));
+    const { modelContext, registered, rejectAll } =
+      createDeferredModelContext();
 
     render(
       <WebMcpTools
@@ -110,9 +111,14 @@ describe('WebMcpTools', () => {
       />
     );
 
-    await waitFor(() => {
-      expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
+    await registered;
+    await act(() => {
+      rejectAll(failure);
+
+      return Promise.resolve();
     });
+
+    expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
     expect(reportUnexpectedError).toHaveBeenCalledWith(
       failure,
       expect.anything()
@@ -140,41 +146,45 @@ describe('WebMcpTools', () => {
       />
     );
 
-    await waitFor(() => {
-      expect([
-        unmounted.registrations.length,
-        mounted.registrations.length,
-      ]).toEqual([2, 2]);
-    });
+    await Promise.all([unmounted.registered, mounted.registered]);
     unmountedView.unmount();
 
     // The mounted failure settles after the unmounted one, so its report
     // proves the unmounted handler already ran.
-    unmounted.rejectAll(unmountedFailure);
-    mounted.rejectAll(mountedFailure);
+    await act(() => {
+      unmounted.rejectAll(unmountedFailure);
+      mounted.rejectAll(mountedFailure);
 
-    await waitFor(() => {
-      expect(reportUnexpectedError).toHaveBeenCalledWith(
-        mountedFailure,
-        expect.anything()
-      );
+      return Promise.resolve();
     });
+
     expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
+    expect(reportUnexpectedError).toHaveBeenCalledWith(
+      mountedFailure,
+      expect.anything()
+    );
   });
 });
 
+/** `registered` resolves once both public tools are waiting on their registration. */
 function createDeferredModelContext() {
+  const { promise: registered, resolve } = Promise.withResolvers<undefined>();
   const rejections: ((error: Error) => void)[] = [];
   const context = createModelContext(() => {
     const { promise, reject } = Promise.withResolvers<undefined>();
 
     rejections.push(reject);
 
+    if (rejections.length === 2) {
+      resolve(undefined);
+    }
+
     return promise;
   });
 
   return {
     ...context,
+    registered,
     rejectAll(error: Error) {
       for (const reject of rejections) {
         reject(error);

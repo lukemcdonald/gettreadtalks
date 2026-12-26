@@ -2,7 +2,7 @@ import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
 import type { ComponentProps } from 'react';
 
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { TalkCard } from './talk-card';
 

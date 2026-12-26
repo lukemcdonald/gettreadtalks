@@ -4,7 +4,6 @@ import type { ConvexReactClient } from 'convex/react';
 import { getFunctionName } from 'convex/server';
 
 import { buildSearchPageHref } from '@/features/search/utils';
-import { describe, expect, it, vi } from '@/test';
 
 import { registerSignedInWebMcpTools, registerWebMcpTools } from './tools';
 
@@ -26,21 +25,33 @@ const romansTalk = {
   topicSlugs: ['grace'],
 };
 
-function getExecute(registerTool: ReturnType<typeof vi.fn>, name: string) {
-  const tool = registerTool.mock.calls
-    .map(
-      ([registered]) =>
-        registered as {
-          execute?: (
-            input: Record<string, unknown>,
-            options: { signal: AbortSignal }
-          ) => Promise<unknown>;
-          name: string;
-        }
-    )
-    .find((registered) => registered.name === name);
+interface RegisteredTool {
+  execute: (
+    input: Record<string, unknown>,
+    options: { signal: AbortSignal }
+  ) => unknown;
+  name: string;
+}
 
-  if (!tool?.execute) {
+function createModelContext() {
+  const tools: RegisteredTool[] = [];
+
+  return {
+    modelContext: {
+      registerTool: (tool: unknown) => {
+        tools.push(tool as RegisteredTool);
+
+        return Promise.resolve();
+      },
+    },
+    tools,
+  };
+}
+
+function getExecute(tools: RegisteredTool[], name: string) {
+  const tool = tools.find((registered) => registered.name === name);
+
+  if (!tool) {
     throw new Error(`missing ${name}`);
   }
 
@@ -66,7 +77,7 @@ describe('registerWebMcpTools', () => {
 
   it('search_talks returns formatted talks and navigates to the search page', async () => {
     const navigate = vi.fn();
-    const registerTool = vi.fn(async () => {});
+    const { modelContext, tools } = createModelContext();
     const searches: { limit: number; search: string }[] = [];
     const searchTalks = (args: { limit: number; search: string }) => {
       searches.push(args);
@@ -75,14 +86,14 @@ describe('registerWebMcpTools', () => {
     };
 
     await registerWebMcpTools({
-      document: { modelContext: { registerTool } },
+      document: { modelContext },
       navigate,
       origin,
       searchTalks,
       signal: new AbortController().signal,
     });
 
-    const result = await getExecute(registerTool, 'search_talks')(
+    const result = await getExecute(tools, 'search_talks')(
       { query: 'Romans' },
       { signal: new AbortController().signal }
     );
@@ -111,21 +122,21 @@ describe('registerWebMcpTools', () => {
 
   it('search_talks includes format when the talk has one', async () => {
     const navigate = vi.fn();
-    const registerTool = vi.fn(async () => {});
+    const { modelContext, tools } = createModelContext();
     const searchTalks = () =>
       Promise.resolve({
         talks: [{ ...romansTalk, format: 'debate' as const }],
       });
 
     await registerWebMcpTools({
-      document: { modelContext: { registerTool } },
+      document: { modelContext },
       navigate,
       origin,
       searchTalks,
       signal: new AbortController().signal,
     });
 
-    const result = await getExecute(registerTool, 'search_talks')(
+    const result = await getExecute(tools, 'search_talks')(
       { query: 'Romans' },
       { signal: new AbortController().signal }
     );
@@ -164,17 +175,17 @@ describe('registerWebMcpTools', () => {
       const navigate = (href: string) => {
         visited.push(href);
       };
-      const registerTool = vi.fn(async () => {});
+      const { modelContext, tools } = createModelContext();
 
       await registerWebMcpTools({
-        document: { modelContext: { registerTool } },
+        document: { modelContext },
         navigate,
         origin: pageOrigin,
         searchTalks: vi.fn(),
         signal: new AbortController().signal,
       });
 
-      const result = await getExecute(registerTool, 'open_talk')(
+      const result = await getExecute(tools, 'open_talk')(
         { talk },
         { signal: new AbortController().signal }
       );
@@ -185,39 +196,41 @@ describe('registerWebMcpTools', () => {
   );
 });
 
+type FunctionReference = Parameters<typeof getFunctionName>[0];
+
 const talkId = 'talks:romans' as Id<'talks'>;
 
 describe('registerSignedInWebMcpTools', () => {
   async function registerFlags(enabled: boolean, status = 'published') {
-    const mutate = vi.fn(
-      (
-        _reference: Parameters<typeof getFunctionName>[0],
-        _args: { talkId: Id<'talks'> }
-      ) => null
-    );
-    const query = vi.fn((reference: Parameters<typeof getFunctionName>[0]) => {
+    const mutations: { args: unknown; name: string }[] = [];
+    const mutate = (reference: FunctionReference, args: unknown) => {
+      mutations.push({ args, name: getFunctionName(reference) });
+
+      return Promise.resolve(null);
+    };
+    const query = (reference: FunctionReference) => {
       if (getFunctionName(reference) === 'talks:getTalkBySlug') {
-        return {
+        return Promise.resolve({
           speaker: john,
           talk: { ...romansTalk, _id: talkId, status },
           topics: [{ slug: 'grace' }],
-        };
+        });
       }
 
-      return !enabled;
-    });
-    const registerTool = vi.fn(() => Promise.resolve());
+      return Promise.resolve(!enabled);
+    };
+    const { modelContext, tools } = createModelContext();
 
     await registerSignedInWebMcpTools({
-      document: { modelContext: { registerTool } },
+      document: { modelContext },
       mutate: mutate as unknown as ConvexReactClient['mutation'],
       origin,
       query: query as unknown as ConvexReactClient['query'],
-      refreshLists: vi.fn(() => Promise.resolve()),
+      refreshLists: () => Promise.resolve(),
       signal: new AbortController().signal,
     });
 
-    return { mutate, registerTool };
+    return { mutations, tools };
   }
 
   it.each([
@@ -228,38 +241,36 @@ describe('registerSignedInWebMcpTools', () => {
   ])(
     '$tool calls $mutation when enabled is $enabled',
     async ({ enabled, mutation, tool }) => {
-      const { mutate, registerTool } = await registerFlags(enabled);
+      const { mutations, tools } = await registerFlags(enabled);
 
-      await getExecute(registerTool, tool)(
+      await getExecute(tools, tool)(
         { enabled, talk: '/talks/john-doe/sample-sermon-on-romans-8' },
         { signal: new AbortController().signal }
       );
 
-      expect(mutate).toHaveBeenCalledTimes(1);
-      expect(getFunctionName(mutate.mock.calls[0][0])).toBe(mutation);
-      expect(mutate.mock.calls[0][1]).toEqual({ talkId });
+      expect(mutations).toEqual([{ args: { talkId }, name: mutation }]);
     }
   );
 
   it('does not change an unpublished talk', async () => {
-    const { mutate, registerTool } = await registerFlags(true, 'draft');
-    const result = await getExecute(registerTool, 'set_favorite')(
+    const { mutations, tools } = await registerFlags(true, 'draft');
+    const result = await getExecute(tools, 'set_favorite')(
       { enabled: true, talk: '/talks/john-doe/sample-sermon-on-romans-8' },
       { signal: new AbortController().signal }
     );
 
     expect(result).toHaveProperty('error');
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mutations).toEqual([]);
   });
 
   it('returns an error for a talk that is not on this site', async () => {
-    const { mutate, registerTool } = await registerFlags(true);
-    const result = await getExecute(registerTool, 'set_favorite')(
+    const { mutations, tools } = await registerFlags(true);
+    const result = await getExecute(tools, 'set_favorite')(
       { enabled: true, talk: 'https://evil.example/talks/john-doe/x' },
       { signal: new AbortController().signal }
     );
 
     expect(result).toHaveProperty('error');
-    expect(mutate).not.toHaveBeenCalled();
+    expect(mutations).toEqual([]);
   });
 });

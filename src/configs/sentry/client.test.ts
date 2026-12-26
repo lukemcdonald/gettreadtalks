@@ -1,7 +1,5 @@
 import type * as Sentry from './sdk';
 
-import { describe, expect, it, vi } from '@/test';
-
 import {
   bufferSentryCapture,
   flushSentryQueue,

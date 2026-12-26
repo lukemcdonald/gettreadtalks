@@ -2,15 +2,7 @@ import type { Speaker } from '@/features/speakers/types';
 import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
-import {
-  describe,
-  expect,
-  expectTracked,
-  expectTrackedTimes,
-  it,
-  render,
-  screen,
-} from '@/test';
+import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
 import { SpeakerMinistryLink } from './speaker-ministry-link';
 

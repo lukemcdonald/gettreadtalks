@@ -2,15 +2,7 @@ import type { SearchHit } from '@/features/search/types';
 import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
-import {
-  describe,
-  expect,
-  expectTracked,
-  expectTrackedTimes,
-  it,
-  render,
-  screen,
-} from '@/test';
+import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
 import { SearchResultGroups } from './search-result-groups';
 

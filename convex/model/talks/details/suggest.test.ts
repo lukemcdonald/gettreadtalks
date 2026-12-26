@@ -1,14 +1,15 @@
-import type { AiGatewayReplies } from '../../../test.msw';
-
-import { describe, expect, it, vi } from 'vitest';
+import type { AiGatewayReplies } from '../../../test.setup';
 
 import { internal } from '../../../_generated/api';
-import { serveAiGateway } from '../../../test.msw';
-import { createConvexTest } from '../../../test.setup';
-import { insertSpeaker } from '../../speakers/test.factory';
-import { insertTopic } from '../../topics/test.factory';
+import {
+  createConvexTest,
+  insertSpeaker,
+  insertTalk,
+  insertTalkTranscript,
+  insertTopic,
+  serveAiGateway,
+} from '../../../test.setup';
 import { DETAILS_SUGGEST_ERROR_MESSAGE } from '../detailsSuggest';
-import { insertTalk, insertTalkTranscript } from '../test.factory';
 
 function generateReturns(details: AiGatewayReplies['details']) {
   return serveAiGateway({ details });

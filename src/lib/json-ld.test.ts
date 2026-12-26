@@ -1,5 +1,3 @@
-import { describe, expect, it } from '@/test';
-
 import { buildBreadcrumbJsonLd } from './json-ld';
 
 describe('buildBreadcrumbJsonLd', () => {

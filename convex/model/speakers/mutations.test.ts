@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
-import { createConvexTest, signInAs } from '../../test.setup';
-import { insertSpeaker } from './test.factory';
+import { ErrorCodes } from '../../lib/errors';
+import {
+  createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
+  signInAs,
+} from '../../test.setup';
 
 async function seedSpeaker() {
   const t = createConvexTest();
@@ -25,7 +29,7 @@ async function seedSpeaker() {
     return await t.run(async (ctx) => await ctx.db.get('speakers', speakerId));
   }
 
-  return { asAdmin, load, speakerId };
+  return { asAdmin, load, speakerId, t };
 }
 
 describe('updateSpeaker', () => {
@@ -68,4 +72,30 @@ describe('updateSpeaker', () => {
       websiteUrl: 'https://example.com',
     });
   });
+});
+
+describe('destroySpeaker', () => {
+  it.each([
+    { insert: insertTalk, linked: 'talks' },
+    { insert: insertClip, linked: 'clips' },
+  ])(
+    'refuses a speaker that has several $linked',
+    async ({ insert, linked }) => {
+      const { asAdmin, load, speakerId, t } = await seedSpeaker();
+      await t.run(async (ctx) => {
+        await insert(ctx, { slug: 'first', speakerId });
+        await insert(ctx, { slug: 'second', speakerId });
+      });
+
+      await expect(
+        asAdmin.mutation(api.speakers.destroySpeaker, { speakerId })
+      ).rejects.toMatchObject({
+        data: {
+          errorCode: ErrorCodes.VALIDATION_FAILED,
+          message: `Cannot delete speaker: speaker has associated ${linked}`,
+        },
+      });
+      expect(await load()).not.toBeNull();
+    }
+  );
 });

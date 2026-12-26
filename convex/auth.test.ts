@@ -1,5 +1,4 @@
 import { sessionIdentity } from '@convex-dev/auth/test';
-import { describe, expect, it } from 'vitest';
 
 import { api, components } from './_generated/api';
 import { createConvexTest, readEmailedCode, TEST_PASSWORD } from './test.setup';

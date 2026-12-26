@@ -24,6 +24,7 @@ interface ToolCallProperties {
 /** Add a key here, then call `track` from `@/services/analytics`. */
 export interface EventMap {
   clip_completed: { clip_id: string; clip_slug: string };
+  clip_favorited: { clip_id: string; clip_slug: string };
   clip_paused: { clip_id: string; clip_slug: string; progress_pct: number };
   clip_played: { clip_id: string; clip_slug: string };
   clip_shared: {
@@ -31,6 +32,7 @@ export interface EventMap {
     clip_slug: string;
     method: 'clipboard' | 'share_api';
   };
+  clip_unfavorited: { clip_id: string; clip_slug: string };
   filter_applied: { filter: string; path: string; value: string };
   mcp_tool_called: ToolCallProperties & {
     duration_ms: number;

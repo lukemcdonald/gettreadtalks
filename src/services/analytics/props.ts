@@ -3,6 +3,13 @@ interface TrackEntity {
   slug: string;
 }
 
+export function buildClipTrackProps(clip: TrackEntity) {
+  return {
+    clip_id: clip._id,
+    clip_slug: clip.slug,
+  };
+}
+
 export function buildSpeakerTrackProps(speaker: TrackEntity) {
   return {
     speaker_id: speaker._id,

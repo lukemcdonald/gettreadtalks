@@ -11,7 +11,6 @@ import {
   PathParamsContext,
   SearchParamsContext,
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
-import { vi } from 'vitest';
 
 export interface RouterOptions {
   params?: Record<string, string | string[]>;

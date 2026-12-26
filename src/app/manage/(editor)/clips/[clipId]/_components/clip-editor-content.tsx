@@ -2,7 +2,10 @@ import type { ClipId } from '@/features/clips/types';
 
 import { redirect } from 'next/navigation';
 
-import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
+import {
+  loadSpeakerOptions,
+  loadTalkOptions,
+} from '@/app/manage/(editor)/_queries/load-form-options';
 import { destroyClipAction } from '@/features/clips/actions/destroy-clip';
 import { publishClipAction } from '@/features/clips/actions/publish-clip';
 import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
@@ -17,9 +20,10 @@ export async function ClipEditorContent({
   params: Promise<{ clipId: ClipId }>;
 }) {
   const { clipId } = await params;
-  const [clip, { speakers, talks }] = await Promise.all([
+  const [clip, speakers, talks] = await Promise.all([
     loadClip(clipId),
-    loadFormOptions(),
+    loadSpeakerOptions(),
+    loadTalkOptions(),
   ]);
 
   if (!clip) {

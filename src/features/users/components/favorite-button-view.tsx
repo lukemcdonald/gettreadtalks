@@ -4,20 +4,22 @@ import { HeartIcon } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui';
 
-interface FavoriteSpeakerButtonViewProps {
+interface FavoriteButtonViewProps {
+  entity: 'clip' | 'speaker' | 'talk';
   isFavorited: boolean;
   isLoading: boolean;
   onToggle: () => void;
 }
 
-export function FavoriteSpeakerButtonView({
+export function FavoriteButtonView({
+  entity,
   isFavorited,
   isLoading,
   onToggle,
-}: FavoriteSpeakerButtonViewProps) {
+}: FavoriteButtonViewProps) {
   return (
     <ActionButton
-      data-testid="favorite-speaker"
+      data-testid={`favorite-${entity}`}
       icon={HeartIcon}
       label="Favorite"
       loading={isLoading}

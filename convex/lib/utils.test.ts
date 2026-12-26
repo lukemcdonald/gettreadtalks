@@ -1,7 +1,5 @@
 import type { PaginationOptions } from 'convex/server';
 
-import { describe, expect, it } from 'vitest';
-
 import {
   loadFullPage,
   loadUntilFull,
@@ -12,12 +10,13 @@ import {
 } from './utils';
 
 describe('toPublicTalk', () => {
-  it('drops drafts and detail suggestions', () => {
+  it('drops every admin-only field', () => {
     expect(
       toPublicTalk({
         detailSuggestions: { status: 'ready' },
         draftStudy: 'Study draft.',
         draftSummary: 'Summary draft.',
+        generationRunId: 'run_1',
         title: 'Grace Abounding',
       })
     ).toEqual({ title: 'Grace Abounding' });

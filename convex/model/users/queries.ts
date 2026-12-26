@@ -3,11 +3,13 @@ import { v } from 'convex/values';
 import { components } from '../../_generated/api';
 import { query } from '../../_generated/server';
 import { loadCurrentUser } from '../auth/helpers';
+import { speakerSummaryValidator } from '../speakers/validators';
 import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
   listUserFinishedTalks as listFinishedTalksForUser,
+  userClipQuery,
   userTalkQuery,
 } from './helpers';
 import { userRole } from './validators';
@@ -43,6 +45,27 @@ export const getCurrentUser = query({
       role: userRole,
     })
   ),
+});
+
+export const isClipFavorited = query({
+  args: {
+    clipId: v.id('clips'),
+  },
+  handler: async (ctx, args) => {
+    const user = await loadCurrentUser(ctx);
+
+    if (!user) {
+      return false;
+    }
+
+    const favorite = await userClipQuery(ctx, {
+      clipId: args.clipId,
+      userId: user._id,
+    }).first();
+
+    return favorite !== null;
+  },
+  returns: v.boolean(),
 });
 
 export const isSpeakerFavorited = query({
@@ -152,9 +175,30 @@ export const listUserFavorites = query({
     };
   },
   returns: v.object({
-    clips: v.array(v.any()),
-    speakers: v.array(v.any()),
-    talks: v.array(v.any()),
+    clips: v.array(
+      v.object({
+        _id: v.id('clips'),
+        favoriteId: v.id('userFavoriteClips'),
+        slug: v.string(),
+        title: v.string(),
+      })
+    ),
+    speakers: v.array(
+      speakerSummaryValidator.extend({
+        _id: v.id('speakers'),
+        favoriteId: v.id('userFavoriteSpeakers'),
+      })
+    ),
+    talks: v.array(
+      v.object({
+        _id: v.id('talks'),
+        favoriteId: v.id('userFavoriteTalks'),
+        scripture: v.optional(v.string()),
+        slug: v.string(),
+        speaker: v.nullable(speakerSummaryValidator),
+        title: v.string(),
+      })
+    ),
   }),
 });
 
@@ -176,5 +220,13 @@ export const listUserFinishedTalks = query({
       userId: user._id,
     });
   },
-  returns: v.array(v.any()),
+  returns: v.array(
+    v.object({
+      _id: v.id('talks'),
+      finishedId: v.id('userFinishedTalks'),
+      slug: v.string(),
+      speaker: v.nullable(speakerSummaryValidator),
+      title: v.string(),
+    })
+  ),
 });

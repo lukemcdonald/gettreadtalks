@@ -1,16 +1,15 @@
-import { describe, expect, it } from 'vitest';
-
 import { api } from '../../_generated/api';
 import {
   createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
+  insertTalkOnTopic,
+  insertTopic,
   seedVisibilityCatalog,
   signInAs,
   visibilitySlugs,
 } from '../../test.setup';
-import { insertClip } from '../clips/test.factory';
-import { insertTalk } from '../talks/test.factory';
-import { insertTalkOnTopic, insertTopic } from '../topics/test.factory';
-import { insertSpeaker } from './test.factory';
 
 describe('listSpeakerSlugs', () => {
   it('lists only speakers with published talks or clips', async () => {

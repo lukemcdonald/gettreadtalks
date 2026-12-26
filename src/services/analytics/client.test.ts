@@ -1,7 +1,5 @@
 import type { Analytics } from '@segment/analytics-next';
 
-import { afterEach, beforeEach, describe, expect, it, vi } from '@/test';
-
 import { createAnalyticsClient, waitForAnalytics } from './client';
 
 const IDLE_TIMEOUT_MS = 2000;

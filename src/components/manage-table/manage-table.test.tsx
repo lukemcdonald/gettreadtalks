@@ -1,5 +1,5 @@
 import { TableCell, TableRow } from '@/components/ui';
-import { describe, expect, it, render, screen } from '@/test';
+import { render, screen } from '@/test';
 
 import { ManageTable } from './manage-table';
 
