@@ -15,7 +15,12 @@ import {
   throwValidationError,
 } from '../../lib/errors';
 import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
-import { getOrThrow, slugify, talkSlugExistsForSpeaker } from '../../lib/utils';
+import {
+  clearNullFields,
+  getOrThrow,
+  slugify,
+  talkSlugExistsForSpeaker,
+} from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
@@ -36,17 +41,6 @@ import {
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
 } from './validators';
-
-function assignTalkFormat(
-  updates: Partial<Doc<'talks'>>,
-  format: Doc<'talks'>['format'] | null | undefined
-) {
-  if (format === undefined) {
-    return;
-  }
-
-  updates.format = format ?? undefined;
-}
 
 async function setTalkTopics(
   ctx: MutationCtx,
@@ -223,7 +217,7 @@ async function startTalkGenerationRun(
   { mediaUrl, talkId }: { mediaUrl: string; talkId: Id<'talks'> }
 ) {
   const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
-  // A changed media URL deletes canceled fetches, so this job is for the same media.
+  // A changed media URL deletes unfinished fetches, so this job is for the same media.
   const job =
     latest?.status === 'canceled' && latest.jobId
       ? { jobId: latest.jobId, mediaUrl }
@@ -346,11 +340,36 @@ export const createTalk = mutation({
   returns: v.id('talks'),
 });
 
-/** Failed and canceled fetches describe the old media URL, so a new URL starts clean. */
-async function clearEndedTranscriptFetches(
+/** Stops the current run, so its later saves are dropped. Finished steps keep their output. */
+async function stopTalkGenerationRun(
   ctx: MutationCtx,
-  { talkId }: { talkId: Id<'talks'> }
+  { talk }: { talk: Doc<'talks'> }
 ) {
+  await ctx.db.patch(talk._id, {
+    generationRunId: undefined,
+    ...(talk.draftStudy === TALK_DRAFT_PENDING
+      ? { draftStudy: undefined }
+      : {}),
+    ...(talk.draftSummary === TALK_DRAFT_PENDING
+      ? { draftSummary: undefined }
+      : {}),
+    ...(talk.detailSuggestions?.status === 'pending'
+      ? { detailSuggestions: undefined }
+      : {}),
+  });
+}
+
+/** Every unfinished or failed fetch is for the old media URL, so a new URL starts clean. */
+async function clearTranscriptFetches(
+  ctx: MutationCtx,
+  { talk }: { talk: Doc<'talks'> }
+) {
+  const talkId = talk._id;
+
+  if (await loadPendingTalkTranscriptFetch(ctx, { talkId })) {
+    await stopTalkGenerationRun(ctx, { talk });
+  }
+
   const fetches = await ctx.db
     .query('talkTranscriptFetches')
     .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
@@ -358,7 +377,7 @@ async function clearEndedTranscriptFetches(
 
   await Promise.all(
     fetches
-      .filter((row) => row.status === 'failed' || row.status === 'canceled')
+      .filter((row) => row.status !== 'success')
       .map((row) => ctx.db.delete(row._id))
   );
 }
@@ -409,31 +428,23 @@ export const unpublishTalk = mutation({
   returns: v.null(),
 });
 
-/** Turns update arguments into a patch. Null clears the speaker. An undefined field is dropped, or the patch would erase it. */
-function normalizeTalkUpdates({
-  format,
-  rest,
-  speakerId,
-  status,
-}: {
-  format: Doc<'talks'>['format'] | null | undefined;
-  rest: Partial<Doc<'talks'>>;
-  speakerId: Id<'speakers'> | null | undefined;
-  status: Doc<'talks'>['status'] | undefined;
-}) {
-  const updates: Partial<Doc<'talks'>> = Object.fromEntries(
-    Object.entries(rest).filter(([, value]) => value !== undefined)
+/** Turns update arguments into a patch. Null clears a field. An undefined field is dropped, or the patch would erase it. */
+function normalizeTalkUpdates(
+  fields: Omit<
+    ObjectType<typeof updateTalkArgs>,
+    'publishedAt' | 'slug' | 'summary' | 'talkId' | 'topicIds'
+  >
+) {
+  const updates: Partial<Doc<'talks'>> = clearNullFields(
+    Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value !== undefined)
+    )
   );
-  if (speakerId !== undefined) {
-    updates.speakerId = speakerId ?? undefined;
-  }
-  if (status !== undefined) {
-    updates.status = status;
-  }
+
   if (updates.title !== undefined) {
     updates.title = updates.title.trim();
   }
-  assignTalkFormat(updates, format);
+
   return updates;
 }
 
@@ -461,7 +472,7 @@ async function applyTalkUpdateFollowUps(
     updates.mediaUrl !== undefined &&
     updates.mediaUrl.trim() !== talk.mediaUrl.trim()
   ) {
-    await clearEndedTranscriptFetches(ctx, { talkId: talk._id });
+    await clearTranscriptFetches(ctx, { talk });
     await ctx.db.patch('talks', talk._id, { mediaId: undefined });
     await scheduleTalkMediaIdFetch(ctx, {
       mediaUrl: updates.mediaUrl,
@@ -471,8 +482,8 @@ async function applyTalkUpdateFollowUps(
 }
 
 const updateTalkArgs = {
-  collectionId: v.optional(v.id('collections')),
-  collectionOrder: v.optional(v.number()),
+  collectionId: v.optional(v.nullable(v.id('collections'))),
+  collectionOrder: v.optional(v.nullable(v.number())),
   featured: v.optional(v.boolean()),
   format: v.optional(v.union(v.null(), talkFormat)),
   mediaUrl: v.optional(v.string()),
@@ -493,18 +504,16 @@ export async function saveTalkUpdate(
   args: ObjectType<typeof updateTalkArgs>
 ) {
   const {
-    format,
     publishedAt: requestedPublishedAt,
     slug: rawSlug,
     speakerId,
-    status,
     summary,
     talkId,
     topicIds,
     ...rest
   } = args;
 
-  const updates = normalizeTalkUpdates({ format, rest, speakerId, status });
+  const updates = normalizeTalkUpdates({ ...rest, speakerId });
   const talk = await getOrThrow(ctx, {
     id: talkId,
     table: 'talks',
@@ -609,18 +618,7 @@ export const cancelTalkGeneration = mutation({
       });
     }
 
-    await ctx.db.patch(talkId, {
-      generationRunId: undefined,
-      ...(talk.draftStudy === TALK_DRAFT_PENDING
-        ? { draftStudy: undefined }
-        : {}),
-      ...(talk.draftSummary === TALK_DRAFT_PENDING
-        ? { draftSummary: undefined }
-        : {}),
-      ...(talk.detailSuggestions?.status === 'pending'
-        ? { detailSuggestions: undefined }
-        : {}),
-    });
+    await stopTalkGenerationRun(ctx, { talk });
 
     return null;
   },

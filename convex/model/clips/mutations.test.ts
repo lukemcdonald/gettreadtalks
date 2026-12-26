@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { api } from '../../_generated/api';
 import { createConvexTest, signInAs } from '../../test.setup';
+import { insertSpeaker } from '../speakers/test.factory';
+import { insertTalk } from '../talks/test.factory';
 import { insertClip } from './test.factory';
 
 const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
@@ -125,5 +127,54 @@ describe('clip drafts from a media URL', () => {
         status: 'published',
       })
     ).rejects.toThrow('Media URL is required to publish');
+  });
+});
+
+describe('updateClip', () => {
+  async function seedClip() {
+    const seed = await seedAdmin();
+    const ids = await seed.t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+      const talkId = await insertTalk(ctx, { speakerId });
+      const clipId = await insertClip(ctx, {
+        description: 'A short moment.',
+        speakerId,
+        talkId,
+      });
+
+      return { clipId, speakerId, talkId };
+    });
+
+    return { ...seed, ...ids };
+  }
+
+  it('clears each optional field sent as null', async () => {
+    const { asAdmin, clipId, loadClip } = await seedClip();
+
+    await asAdmin.mutation(api.clips.updateClip, {
+      clipId,
+      description: null,
+      speakerId: null,
+      talkId: null,
+    });
+    const clip = await loadClip(clipId);
+
+    expect(clip?.title).toBe('A clip');
+    expect(clip?.description).toBeUndefined();
+    expect(clip?.speakerId).toBeUndefined();
+    expect(clip?.talkId).toBeUndefined();
+  });
+
+  it('keeps the fields an update leaves out', async () => {
+    const { asAdmin, clipId, loadClip, speakerId, talkId } = await seedClip();
+
+    await asAdmin.mutation(api.clips.updateClip, { clipId, title: 'Grace' });
+
+    expect(await loadClip(clipId)).toMatchObject({
+      description: 'A short moment.',
+      speakerId,
+      talkId,
+      title: 'Grace',
+    });
   });
 });

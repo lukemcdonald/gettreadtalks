@@ -11,6 +11,23 @@ interface PaginationProps {
   itemCount: number;
 }
 
+/** Keeps one `prevCursor` per earlier page after the first, oldest first. */
+function setCursors(
+  params: URLSearchParams,
+  { cursor, earlierCursors }: { cursor?: string; earlierCursors: string[] }
+) {
+  params.delete('cursor');
+  params.delete('prevCursor');
+
+  for (const earlierCursor of earlierCursors) {
+    params.append('prevCursor', earlierCursor);
+  }
+
+  if (cursor) {
+    params.set('cursor', cursor);
+  }
+}
+
 export function Pagination({
   continueCursor,
   hasNextPage,
@@ -25,18 +42,10 @@ export function Pagination({
 
   function handlePrevious() {
     const params = new URLSearchParams(searchParams.toString());
+    const earlierCursors = params.getAll('prevCursor');
+    const previousCursor = earlierCursors.pop();
 
-    // Get the previous cursor from URL (stored when we navigated forward)
-    const prevCursor = params.get('prevCursor');
-
-    // Remove current cursor
-    params.delete('cursor');
-    params.delete('prevCursor');
-
-    // If we have a previous cursor, set it as the current cursor
-    if (prevCursor) {
-      params.set('cursor', prevCursor);
-    }
+    setCursors(params, { cursor: previousCursor, earlierCursors });
 
     const queryString = params.toString();
     router.push(queryString ? `?${queryString}` : window.location.pathname);
@@ -46,17 +55,16 @@ export function Pagination({
     if (!continueCursor) {
       return;
     }
+
     const params = new URLSearchParams(searchParams.toString());
-
-    // Store current cursor as previous before moving forward
     const currentCursor = params.get('cursor');
-    if (currentCursor) {
-      params.set('prevCursor', currentCursor);
-    } else {
-      params.delete('prevCursor');
-    }
 
-    params.set('cursor', continueCursor);
+    setCursors(params, {
+      cursor: continueCursor,
+      earlierCursors: currentCursor
+        ? [...params.getAll('prevCursor'), currentCursor]
+        : [],
+    });
     router.push(`?${params.toString()}`);
   }
 

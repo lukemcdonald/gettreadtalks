@@ -5,7 +5,7 @@ import { v } from 'convex/values';
 import { mutation } from '../../_generated/server';
 import { throwValidationError } from '../../lib/errors';
 import { getPublishedAt } from '../../lib/publishedAt';
-import { generateSlug, getOrThrow } from '../../lib/utils';
+import { clearNullFields, generateSlug, getOrThrow } from '../../lib/utils';
 import { statusType } from '../../lib/validators';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from './helpers';
@@ -134,18 +134,18 @@ export const createClip = mutation({
 export const updateClip = mutation({
   args: {
     clipId: v.id('clips'),
-    description: v.optional(v.string()),
+    description: v.optional(v.nullable(v.string())),
     mediaUrl: v.optional(v.string()),
-    speakerId: v.optional(v.id('speakers')),
+    speakerId: v.optional(v.nullable(v.id('speakers'))),
     status: v.optional(statusType),
-    talkId: v.optional(v.id('talks')),
+    talkId: v.optional(v.nullable(v.id('talks'))),
     title: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
     const { clipId, status, ...rest } = args;
-    const updates: Partial<Doc<'clips'>> = rest;
+    const updates: Partial<Doc<'clips'>> = clearNullFields(rest);
 
     const clip = await getOrThrow(ctx, {
       id: clipId,

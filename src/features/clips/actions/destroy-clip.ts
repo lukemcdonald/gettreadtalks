@@ -4,9 +4,8 @@ import 'server-only';
 import type { ClipId } from '../types';
 import type { ActionResult } from '@/lib/forms/types';
 
-import { updateTag } from 'next/cache';
-
 import { api } from '@/convex/_generated/api';
+import { refreshContent } from '@/lib/forms/run-admin-form-action';
 import { toConvexFormErrors } from '@/lib/forms/validation';
 import { fetchAuthMutation, requireAdminUser } from '@/services/auth/server';
 
@@ -18,9 +17,7 @@ export async function destroyClipAction(
   try {
     await fetchAuthMutation(api.clips.destroyClip, { clipId });
 
-    updateTag('clips');
-    updateTag('speakers');
-    updateTag('talks');
+    refreshContent();
 
     return {
       data: null,

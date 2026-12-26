@@ -20,6 +20,5 @@ export async function createSpeakerAction(data: unknown) {
       ),
     }),
     schema: createSpeakerSchema,
-    tags: ['speakers', 'form-options'],
   });
 }

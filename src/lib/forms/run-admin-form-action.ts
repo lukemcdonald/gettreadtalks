@@ -7,28 +7,34 @@ import { updateTag } from 'next/cache';
 import { toConvexFormErrors, toZodFormErrors } from '@/lib/forms/validation';
 import { requireAdminUser } from '@/services/auth/server';
 
-export const PUBLIC_CONTENT_TAGS = [
+const CONTENT_TAGS = [
   'clips',
   'collections',
+  'form-options',
   'speakers',
   'talks',
   'topics',
 ];
 
+/** Content appears inside other content, so any admin write refreshes all of it. */
+export function refreshContent() {
+  for (const tag of CONTENT_TAGS) {
+    updateTag(tag);
+  }
+}
+
 /**
  * Admin form action flow: require admin, parse with Zod, run the mutation,
- * then invalidate `tags`. Validation and Convex errors come back as form errors.
+ * then refresh all content. Validation and Convex errors come back as form errors.
  */
 export async function runAdminFormAction<TInput, TResult>({
   data,
   mutate,
   schema,
-  tags,
 }: {
   data: unknown;
   mutate: (input: TInput) => Promise<TResult>;
   schema: ZodType<TInput>;
-  tags: string[];
 }): Promise<ActionResult<TResult>> {
   await requireAdminUser();
 
@@ -44,9 +50,7 @@ export async function runAdminFormAction<TInput, TResult>({
   try {
     const result = await mutate(parsed.data);
 
-    for (const tag of tags) {
-      updateTag(tag);
-    }
+    refreshContent();
 
     return {
       data: result,

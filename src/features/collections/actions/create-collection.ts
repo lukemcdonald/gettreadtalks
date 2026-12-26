@@ -20,6 +20,5 @@ export async function createCollectionAction(data: unknown) {
       ),
     }),
     schema: collectionFormSchema,
-    tags: ['collections', 'form-options'],
   });
 }

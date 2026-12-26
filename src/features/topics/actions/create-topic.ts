@@ -20,6 +20,5 @@ export async function createTopicAction(data: unknown) {
       ),
     }),
     schema: topicFormSchema,
-    tags: ['topics'],
   });
 }

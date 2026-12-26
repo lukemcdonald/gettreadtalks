@@ -19,3 +19,17 @@ export function stripEmptyStrings<T extends Record<string, unknown>>(
     ])
   ) as StripEmptyStrings<T>;
 }
+
+type BlanksToNull<T, K extends keyof T> = {
+  [P in K]-?: Exclude<T[P], '' | undefined> | null;
+};
+
+/** Picks clearable fields, sending blanks as null because Convex drops undefined args. */
+export function blanksToNull<T extends object, K extends keyof T>(
+  values: T,
+  keys: readonly K[]
+): BlanksToNull<T, K> {
+  return Object.fromEntries(
+    keys.map((key) => [key, values[key] === '' ? null : (values[key] ?? null)])
+  ) as BlanksToNull<T, K>;
+}

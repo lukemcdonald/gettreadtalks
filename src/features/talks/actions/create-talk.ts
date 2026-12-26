@@ -17,6 +17,5 @@ export async function createTalkAction(data: unknown) {
       ),
     }),
     schema: talkFormSchema,
-    tags: ['talks', 'form-options', 'topics'],
   });
 }

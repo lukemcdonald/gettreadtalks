@@ -314,6 +314,17 @@ export async function deleteAll<T extends { _id: Id<TableNames> }>(
   await Promise.all(args.items.map((item) => ctx.db.delete(item._id)));
 }
 
+type NullsCleared<T> = {
+  [K in keyof T]: null extends T[K] ? Exclude<T[K], null> | undefined : T[K];
+};
+
+/** Turns null, which asks to clear a field, into the undefined that `ctx.db.patch` removes. */
+export function clearNullFields<T extends object>(updates: T): NullsCleared<T> {
+  return Object.fromEntries(
+    Object.entries(updates).map(([key, value]) => [key, value ?? undefined])
+  ) as NullsCleared<T>;
+}
+
 /**
  * Drop admin-only drafts and suggestions before a talk leaves a public query.
  */

@@ -9,7 +9,12 @@ import {
   throwNotFound,
   throwValidationError,
 } from '../../lib/errors';
-import { generateSlug, slugExists, slugify } from '../../lib/utils';
+import {
+  clearNullFields,
+  generateSlug,
+  slugExists,
+  slugify,
+} from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
 
 /**
@@ -91,17 +96,17 @@ export const destroyCollection = mutation({
 export const updateCollection = mutation({
   args: {
     collectionId: v.id('collections'),
-    description: v.optional(v.string()),
+    description: v.optional(v.nullable(v.string())),
     slug: v.optional(v.string()),
     title: v.optional(v.string()),
-    url: v.optional(v.string()),
+    url: v.optional(v.nullable(v.string())),
   },
   handler: async (ctx, args) => {
     const { collectionId, slug: rawSlug, ...rest } = args;
 
     await requireAdmin(ctx);
 
-    const updates: Partial<Doc<'collections'>> = rest;
+    const updates: Partial<Doc<'collections'>> = clearNullFields(rest);
     const collection: Doc<'collections'> | null = await ctx.db.get(
       'collections',
       collectionId

@@ -371,25 +371,22 @@ export async function loadClip(
 ) {
   const result = await catalog.loadClipBySlug(input.slug);
 
-  if (!result?.talk || result.talk.status !== 'published') {
+  if (!result || (result.talk && result.talk.status !== 'published')) {
     return toolResult({ error: 'Clip not found.' }, true);
   }
 
+  const { clip, speaker, talk } = result;
+
   return toolResult({
-    clip: formatClip(result.clip, result.speaker),
-    speaker: result.speaker ? formatSpeaker(result.speaker) : null,
-    talk: result.speaker
-      ? {
-          slug: result.talk.slug,
-          title: result.talk.title,
-          url: buildAbsoluteUrl(
-            buildTalkPath({ speaker: result.speaker, slug: result.talk.slug })
-          ),
-        }
-      : {
-          slug: result.talk.slug,
-          title: result.talk.title,
-        },
+    clip: formatClip(clip, speaker),
+    speaker: speaker ? formatSpeaker(speaker) : null,
+    talk: talk && {
+      slug: talk.slug,
+      title: talk.title,
+      ...(speaker
+        ? { url: buildAbsoluteUrl(buildTalkPath({ speaker, slug: talk.slug })) }
+        : {}),
+    },
   });
 }
 

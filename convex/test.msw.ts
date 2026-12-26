@@ -25,7 +25,7 @@ async function toRecordedRequest(request: Request): Promise<RecordedRequest> {
 }
 
 export function serveTranscriptsApi(
-  respond: (body: unknown) => Response
+  respond: (body: unknown) => Promise<Response> | Response
 ): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
 
