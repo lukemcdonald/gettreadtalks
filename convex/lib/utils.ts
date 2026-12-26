@@ -5,6 +5,7 @@ import type { PaginationOptions, PaginationResult } from 'convex/server';
 import { asyncMap } from 'convex-helpers';
 import { getOneFrom } from 'convex-helpers/server/relationships';
 
+import { privateTalkFields } from '../model/talks/validators';
 import { throwNotFound } from './errors';
 
 export function formatErrorMessage(error: unknown): string {
@@ -291,24 +292,11 @@ export function clearNullFields<T extends object>(updates: T): NullsCleared<T> {
   ) as NullsCleared<T>;
 }
 
-/**
- * Drop admin-only drafts and suggestions before a talk leaves a public query.
- */
+/** Drops the admin-only fields before a talk leaves a public query. */
 export function toPublicTalk<T extends object>(talk: T): T {
-  if (
-    !('detailSuggestions' in talk) &&
-    !('draftStudy' in talk) &&
-    !('draftSummary' in talk)
-  ) {
-    return talk;
-  }
-
-  const publicTalk = { ...talk };
-  delete (publicTalk as { detailSuggestions?: unknown }).detailSuggestions;
-  delete (publicTalk as { draftStudy?: string }).draftStudy;
-  delete (publicTalk as { draftSummary?: string }).draftSummary;
-
-  return publicTalk;
+  return Object.fromEntries(
+    Object.entries(talk).filter(([key]) => !(key in privateTalkFields))
+  ) as T;
 }
 
 /**
