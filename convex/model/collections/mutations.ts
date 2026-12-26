@@ -1,6 +1,5 @@
 import type { Doc } from '../../_generated/dataModel';
 
-import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
@@ -61,15 +60,14 @@ export const destroyCollection = mutation({
       });
     }
 
-    const talksWithCollection = await getOneFrom(
-      ctx.db,
-      'talks',
-      'by_collectionId_and_status',
-      collectionId,
-      'collectionId'
-    );
+    const talkInCollection = await ctx.db
+      .query('talks')
+      .withIndex('by_collectionId_and_status', (q) =>
+        q.eq('collectionId', collectionId)
+      )
+      .first();
 
-    if (talksWithCollection) {
+    if (talkInCollection) {
       throwValidationError(
         'Cannot delete collection: collection has associated talks'
       );

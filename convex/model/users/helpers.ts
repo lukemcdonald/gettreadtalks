@@ -2,6 +2,7 @@ import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
 import { throwNotFound, throwValidationError } from '../../lib/errors';
+import { isClipTalkPublic } from '../../lib/filters';
 import { deleteAll } from '../../lib/utils';
 
 function toSpeakerSummary(speaker: Doc<'speakers'>) {
@@ -184,6 +185,23 @@ export async function destroyUserOwnedRows(
   });
 }
 
+export async function requirePublicClip(
+  ctx: MutationCtx,
+  args: { clipId: Id<'clips'> }
+) {
+  const clip = await ctx.db.get('clips', args.clipId);
+
+  if (
+    clip?.status !== 'published' ||
+    !(await isClipTalkPublic(ctx, { clip }))
+  ) {
+    throwNotFound('Clip not found', {
+      resource: 'clips',
+      resourceId: args.clipId,
+    });
+  }
+}
+
 async function requirePublishedTalk(
   ctx: MutationCtx,
   args: { talkId: Id<'talks'> }
@@ -198,6 +216,17 @@ async function requirePublishedTalk(
   }
 
   return talk;
+}
+
+export function userClipQuery(
+  ctx: QueryCtx,
+  args: { clipId: Id<'clips'>; userId: Id<'users'> }
+) {
+  return ctx.db
+    .query('userFavoriteClips')
+    .withIndex('by_userId_and_clipId', (q) =>
+      q.eq('userId', args.userId).eq('clipId', args.clipId)
+    );
 }
 
 export function userTalkQuery(

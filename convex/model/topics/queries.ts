@@ -71,12 +71,8 @@ export const getTopicBySlug = query({
       publishedTalks = publishedTalks.filter((talk) => matchIds.has(talk._id));
     }
 
-    const filteredTalks = await enrichWithSpeaker(ctx, {
-      items: publishedTalks,
-    });
-
     const { continueCursor, isDone, page } = paginateArray(
-      filteredTalks,
+      publishedTalks,
       paginationOpts.cursor,
       paginationOpts.numItems
     );
@@ -84,9 +80,9 @@ export const getTopicBySlug = query({
     return {
       continueCursor,
       isDone,
-      page,
+      page: await enrichWithSpeaker(ctx, { items: page }),
       topic,
-      totalTalks: filteredTalks.length,
+      totalTalks: publishedTalks.length,
     };
   },
   returns: v.nullable(

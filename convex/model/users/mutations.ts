@@ -8,11 +8,39 @@ import {
   destroyUserOwnedRows,
   favoriteTalkForUser,
   finishTalkForUser,
+  requirePublicClip,
   unfavoriteTalkForUser,
   unfinishTalkForUser,
+  userClipQuery,
 } from './helpers';
 import { revokeMcpConnections } from './mcp/helpers';
 import { userRole } from './validators';
+
+export const favoriteClip = mutation({
+  args: {
+    clipId: v.id('clips'),
+  },
+  handler: async (ctx, args) => {
+    const userId = await loadUserId(ctx);
+
+    await requirePublicClip(ctx, { clipId: args.clipId });
+
+    const existing = await userClipQuery(ctx, {
+      clipId: args.clipId,
+      userId,
+    }).first();
+
+    if (existing) {
+      throwValidationError('Clip already favorited');
+    }
+
+    return await ctx.db.insert('userFavoriteClips', {
+      clipId: args.clipId,
+      userId,
+    });
+  },
+  returns: v.id('userFavoriteClips'),
+});
 
 export const favoriteSpeaker = mutation({
   args: {
@@ -71,12 +99,10 @@ export const unfavoriteClip = mutation({
   handler: async (ctx, args) => {
     const userId = await loadUserId(ctx);
 
-    const favorite = await ctx.db
-      .query('userFavoriteClips')
-      .withIndex('by_userId_and_clipId', (q) =>
-        q.eq('userId', userId).eq('clipId', args.clipId)
-      )
-      .first();
+    const favorite = await userClipQuery(ctx, {
+      clipId: args.clipId,
+      userId,
+    }).first();
 
     if (!favorite) {
       throwNotFound('Favorite not found', { resource: 'userFavoriteClips' });

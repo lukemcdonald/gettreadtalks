@@ -1,6 +1,5 @@
 import type { Doc } from '../../_generated/dataModel';
 
-import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
@@ -50,14 +49,12 @@ export const destroyTopic = mutation({
       });
     }
 
-    const talksWithTopic = await getOneFrom(
-      ctx.db,
-      'talksOnTopics',
-      'by_topicId',
-      args.id
-    );
+    const talkOnTopic = await ctx.db
+      .query('talksOnTopics')
+      .withIndex('by_topicId', (q) => q.eq('topicId', args.id))
+      .first();
 
-    if (talksWithTopic) {
+    if (talkOnTopic) {
       throwValidationError('Cannot delete topic: topic has associated talks');
     }
 

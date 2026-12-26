@@ -2,6 +2,7 @@ import { mutations, queries } from './model/users';
 
 export const {
   getCurrentUser,
+  isClipFavorited,
   isSpeakerFavorited,
   isTalkFavorited,
   isTalkFinished,
@@ -11,6 +12,7 @@ export const {
 
 export const {
   deleteUser,
+  favoriteClip,
   favoriteSpeaker,
   favoriteTalk,
   finishTalk,

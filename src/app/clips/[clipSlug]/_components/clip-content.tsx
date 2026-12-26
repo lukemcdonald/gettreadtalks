@@ -16,6 +16,7 @@ import { ShareClipButton } from '@/features/clips/components/share-clip-button';
 import { SpeakerCard } from '@/features/speakers/components/speaker-card';
 import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
 import { TalkCard } from '@/features/talks/components/talk-card';
+import { FavoriteClipButton } from '@/features/users/components/favorite-clip-button';
 
 interface ClipContentProps {
   clip: Clip;
@@ -34,6 +35,9 @@ function ClipMetadataSidebar({
         <MetadataSidebarActions layout={layout}>
           <div>
             <ShareClipButton clip={clip} />
+          </div>
+          <div>
+            <FavoriteClipButton clip={clip} />
           </div>
           <div>
             <AdminEditButton entity="clips" id={clip._id} />

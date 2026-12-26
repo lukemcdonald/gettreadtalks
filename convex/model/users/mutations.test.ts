@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { api, components, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
 import { createConvexTest, signInAs, TEST_PASSWORD } from '../../test.setup';
+import { insertClip } from '../clips/test.factory';
 import { insertSpeaker } from '../speakers/test.factory';
 import { insertTalk } from '../talks/test.factory';
 import { insertUserFavoriteTalk } from './test.factory';
@@ -174,6 +175,30 @@ describe('users.favoriteTalk', () => {
   });
 });
 
+describe('users.listUserFinishedTalks and favorite speakers', () => {
+  it('lists the saved rows, with no speaker for a talk that has none', async () => {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const { speakerId, talkId } = await t.run(async (ctx) => ({
+      speakerId: await insertSpeaker(ctx),
+      talkId: await insertTalk(ctx, {}),
+    }));
+
+    await asUser.mutation(api.users.favoriteSpeaker, { speakerId });
+    await asUser.mutation(api.users.finishTalk, { talkId });
+    const favorites = await asUser.query(api.users.listUserFavorites, {});
+    const finished = await asUser.query(api.users.listUserFinishedTalks, {});
+
+    expect(favorites.speakers).toMatchObject([
+      { _id: speakerId, slug: 'john-bunyan' },
+    ]);
+    expect(finished).toMatchObject([{ _id: talkId, speaker: null }]);
+  });
+});
+
 describe('published favorites', () => {
   it('rejects an unpublished talk', async () => {
     const t = createConvexTest();
@@ -216,5 +241,61 @@ describe('published favorites', () => {
     });
 
     expect(favoriteId).toEqual(expect.any(String));
+  });
+});
+
+describe('clip favorites', () => {
+  async function seedUser() {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+
+    return { asUser, t };
+  }
+
+  it('saves a clip once, lists it, and removes it', async () => {
+    const { asUser, t } = await seedUser();
+    const clipId = await t.run(async (ctx) => await insertClip(ctx));
+
+    await asUser.mutation(api.users.favoriteClip, { clipId });
+
+    const favorites = await asUser.query(api.users.listUserFavorites, {});
+
+    expect(await asUser.query(api.users.isClipFavorited, { clipId })).toBe(
+      true
+    );
+    expect(favorites.clips).toMatchObject([
+      { _id: clipId, slug: 'a-clip', title: 'A clip' },
+    ]);
+    await expect(
+      asUser.mutation(api.users.favoriteClip, { clipId })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+    });
+
+    await asUser.mutation(api.users.unfavoriteClip, { clipId });
+
+    expect(await asUser.query(api.users.isClipFavorited, { clipId })).toBe(
+      false
+    );
+  });
+
+  it('rejects a clip the public cannot see', async () => {
+    const { asUser, t } = await seedUser();
+    const { clipOnDraftTalkId, draftClipId } = await t.run(async (ctx) => ({
+      clipOnDraftTalkId: await insertClip(ctx, {
+        talkId: await insertTalk(ctx, { status: 'draft' }),
+      }),
+      draftClipId: await insertClip(ctx, { status: 'draft' }),
+    }));
+
+    await expect(
+      asUser.mutation(api.users.favoriteClip, { clipId: draftClipId })
+    ).rejects.toMatchObject({ data: { errorCode: ErrorCodes.NOT_FOUND } });
+    await expect(
+      asUser.mutation(api.users.favoriteClip, { clipId: clipOnDraftTalkId })
+    ).rejects.toMatchObject({ data: { errorCode: ErrorCodes.NOT_FOUND } });
   });
 });

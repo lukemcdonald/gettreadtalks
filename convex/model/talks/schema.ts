@@ -3,7 +3,7 @@ import { v } from 'convex/values';
 
 import { statusType, timestampFields } from '../../lib/validators';
 import {
-  talkDetailSuggestions,
+  privateTalkFields,
   talkFormat,
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
@@ -14,16 +14,12 @@ import {
 } from './validators';
 
 export const talkFields = {
+  ...privateTalkFields,
   ...timestampFields,
   collectionId: v.optional(v.id('collections')),
   collectionOrder: v.optional(v.number()),
-  detailSuggestions: v.optional(talkDetailSuggestions),
-  draftStudy: v.optional(v.string()),
-  draftSummary: v.optional(v.string()),
   featured: v.optional(v.boolean()),
   format: v.optional(talkFormat),
-  /** The generation run allowed to write drafts; canceling clears it so a stale run's saves are dropped. */
-  generationRunId: v.optional(v.string()),
   /** Set when a talkTranscripts row exists, so listings skip reading transcript text. */
   hasTranscript: v.optional(v.boolean()),
   /** The transcripts service's ID for the link, shared by every link form of one video. */

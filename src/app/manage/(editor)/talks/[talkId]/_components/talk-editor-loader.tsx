@@ -3,7 +3,11 @@ import type { Route } from 'next';
 
 import { redirect } from 'next/navigation';
 
-import { loadFormOptions } from '@/app/manage/(editor)/_queries/load-form-options';
+import {
+  loadCollectionOptions,
+  loadSpeakerOptions,
+  loadTopicOptions,
+} from '@/app/manage/(editor)/_queries/load-form-options';
 import { TalkEditorContainer } from '@/app/manage/(editor)/talks/[talkId]/_components/talk-editor-container';
 import { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
 import { publishTalkAction } from '@/features/talks/actions/publish-talk';
@@ -34,19 +38,16 @@ export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
     getLoginRedirect(buildEntityEditPath('talks', talkId)) as Route
   );
 
-  const [
-    talk,
-    talkTopics,
-    feature,
-    transcript,
-    { collections, speakers, topics },
-  ] = await Promise.all([
-    loadTalk(talkId),
-    loadTalkTopics(talkId),
-    loadTalkFeature(talkId),
-    loadTalkTranscript(talkId),
-    loadFormOptions(),
-  ]);
+  const [talk, talkTopics, feature, transcript, collections, speakers, topics] =
+    await Promise.all([
+      loadTalk(talkId),
+      loadTalkTopics(talkId),
+      loadTalkFeature(talkId),
+      loadTalkTranscript(talkId),
+      loadCollectionOptions(),
+      loadSpeakerOptions(),
+      loadTopicOptions(),
+    ]);
 
   if (!talk) {
     redirect(ADMIN_LIST_PATHS.talks);
