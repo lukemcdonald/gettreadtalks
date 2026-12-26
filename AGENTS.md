@@ -57,6 +57,8 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 
 Writing tests: read [docs/agents/testing.md](docs/agents/testing.md) first. `pnpm check` also runs the landmines lint rules, which catch problems with mocks, conditional assertions, and retries.
 
+Checking a page from a cloud session: push, then open the PR's Vercel preview, which has its own Convex backend with sample data. Don't build a stand-in backend. Previews need a sign-in, so get a temporary share link from the Vercel connector (`get_access_to_vercel_url`).
+
 <!-- convex-ai-start -->
 
 This project uses [Convex](https://convex.dev) as its backend.
