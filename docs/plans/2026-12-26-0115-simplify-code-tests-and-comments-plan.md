@@ -36,7 +36,7 @@ execution: code
 ### Key Technical Decisions
 
 - KTD1. Removing the four public functions is safe for the live site. PR 453 removed their last callers, and the deployed frontend is newer than that. Someone running them by hand from the Convex dashboard would lose them.
-- KTD2. `loadTalkDraftSource` loses its `asAdmin` argument, because only system callers remain. A run in progress at the moment of deploy could fail that one step, and Generate starts it again.
+- KTD2. `loadTalkDraftSource` loses its `asAdmin` argument, because only system callers remain. A run in progress at the moment of deploy could stop early. Generate starts it again, after Cancel if the transcript still shows as fetching.
 - KTD3. Tests for detail suggestions drive `draftTalkFromTranscript`, the path that ships, with the summary and study already filled so only the details step calls the AI service.
 - KTD4. The summary and study steps return one shared failure shape. Their separate codes and validators only served the removed actions.
 

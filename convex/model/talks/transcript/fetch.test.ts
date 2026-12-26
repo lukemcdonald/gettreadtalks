@@ -109,6 +109,15 @@ describe('fetchTranscript', () => {
     });
   });
 
+  it('keeps out of credits apart from the cost replies that share its status', async () => {
+    mockResponse(402, { code: 'QUOTA_EXCEEDED' });
+
+    await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
+      errorCode: 'QUOTA_EXCEEDED',
+      status: 'failed',
+    });
+  });
+
   it('keeps an expired job reference as JOB_NOT_FOUND', async () => {
     mockResponse(404, { code: 'JOB_NOT_FOUND', message: 'x' });
 

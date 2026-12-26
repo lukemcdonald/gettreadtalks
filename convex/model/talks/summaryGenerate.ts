@@ -21,7 +21,7 @@ import {
 } from './summary/prompt';
 import { TALK_DRAFT_PENDING } from './validators';
 
-export interface TalkSummarySource {
+interface TalkSummarySource {
   mediaUrl: string;
   scripture: string;
   sourceDescription: string;

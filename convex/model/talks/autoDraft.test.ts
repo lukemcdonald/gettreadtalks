@@ -191,10 +191,12 @@ describe('auto draft', () => {
       expect(audio.transcript?.text).toBe(FETCHED_TRANSCRIPT);
       expect(audio.talk?.summary).toBe(GENERATED_SUMMARY);
       expect(audio.talk?.draftSummary).toBeUndefined();
+      expect(audio.talk?.summaryManuallyEditedAt).toBeUndefined();
       expect(audio.talk?.status).toBe('draft');
       expect(audio.study).toMatchObject({
         body: GENERATED_STUDY,
       });
+      expect(audio.study?.manuallyEditedAt).toBeUndefined();
     });
   });
 

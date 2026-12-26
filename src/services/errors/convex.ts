@@ -6,7 +6,6 @@ import { ConvexError } from 'convex/values';
 import { ErrorCodes } from './constants';
 import { reportUnexpectedError, toUserErrorMessage } from './user-facing';
 
-/** 4xx errors are expected, so only 5xx errors are reported. */
 const STATUS_TO_SHOULD_LOG: Record<number, boolean> = {
   400: false,
   401: false,
