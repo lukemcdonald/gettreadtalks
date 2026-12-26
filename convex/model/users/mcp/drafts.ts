@@ -40,7 +40,6 @@ type StepState = Progress['steps']['transcript']['state'];
 const NOTHING_SAVED = 'Nothing was saved.';
 
 const STEP_STATES = {
-  draft: 'done',
   failed: 'failed',
   fetching: 'working',
   generating: 'working',

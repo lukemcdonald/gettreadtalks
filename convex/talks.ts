@@ -20,6 +20,7 @@ export {
   saveTalkTranscriptFetchJob,
 } from './model/talks/transcriptFetch';
 export { loadTalkDraftSource } from './model/talks/summaryGenerate';
+export { saveWaitingSummaries } from './model/talks/waitingSummaries';
 
 export const {
   getTalk,

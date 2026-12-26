@@ -14,7 +14,6 @@ const TALK_DRAFT_STATUS_TEXT = new Set<string>([
 ]);
 
 export type TalkGenerationStageKind =
-  | 'draft'
   | 'failed'
   | 'fetching'
   | 'generating'
@@ -66,11 +65,7 @@ function isTalkServiceOff(draft: string | null | undefined) {
   return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
 }
 
-function getTalkDraftStep(draft: string | null | undefined) {
-  if (!draft) {
-    return { kind: 'none' } as const;
-  }
-
+function getTalkDraftStep(draft: string | undefined) {
   if (draft === TALK_DRAFT_PENDING) {
     return { kind: 'generating' } as const;
   }
@@ -83,7 +78,7 @@ function getTalkDraftStep(draft: string | null | undefined) {
     return { kind: 'failed', message: draft } as const;
   }
 
-  return { kind: 'draft' } as const;
+  return { kind: 'none' } as const;
 }
 
 const TRANSCRIPT_CONFIRM_HINT = 'Confirm the cost to generate a transcript.';
@@ -149,10 +144,6 @@ function getSummaryStage({
 
   if (hasSaved) {
     return { kind: 'saved' };
-  }
-
-  if (draft.kind === 'draft') {
-    return { kind: 'draft' };
   }
 
   if (draft.kind === 'off' || draft.kind === 'failed') {

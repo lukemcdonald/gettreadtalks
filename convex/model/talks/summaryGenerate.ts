@@ -19,7 +19,6 @@ import {
   TALK_SUMMARY_SYSTEM_PROMPT,
   talkSummaryOutputSchema,
 } from './summary/prompt';
-import { TALK_DRAFT_PENDING } from './validators';
 
 interface TalkSummarySource {
   mediaUrl: string;
@@ -37,21 +36,6 @@ export type TalkSummaryWithTranscript = TalkSummarySource & {
   transcript: string;
 };
 
-const SUMMARY_DRAFT_STATUS_TEXT = new Set<string>([
-  TALK_DRAFT_PENDING,
-  ...Object.values(SUMMARY_GENERATE_MESSAGES),
-]);
-
-function toDraftSummary(talk: Doc<'talks'>) {
-  const draft = talk.draftSummary;
-
-  if (!draft || SUMMARY_DRAFT_STATUS_TEXT.has(draft)) {
-    return '';
-  }
-
-  return draft;
-}
-
 function toTalkSummarySource(
   speaker: Doc<'speakers'> | null,
   talk: Doc<'talks'>,
@@ -63,7 +47,7 @@ function toTalkSummarySource(
     sourceDescription: transcript?.sourceDescription ?? '',
     sourceTitle: transcript?.sourceTitle ?? '',
     speaker: speaker ? `${speaker.firstName} ${speaker.lastName}`.trim() : '',
-    summary: talk.summary?.trim() ? talk.summary : toDraftSummary(talk),
+    summary: talk.summary ?? '',
     summaryManuallyEdited: talk.summaryManuallyEditedAt !== undefined,
     // A draft started from a URL alone takes the video's title until it has one.
     title: talk.title || transcript?.sourceTitle || '',

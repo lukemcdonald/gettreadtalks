@@ -3,7 +3,6 @@ import { TALK_DRAFT_PENDING } from '@/convex/model/talks/validators';
 import {
   getTalkGenerationStatusForViewer,
   getTalkNextStep,
-  getTalkSummaryEditorValue,
   shouldOpenTalkStudyPreview,
 } from './talk-generate-status';
 
@@ -23,29 +22,6 @@ function status(
     ...overrides,
   });
 }
-
-describe('getTalkSummaryEditorValue', () => {
-  it('uses a real draft, never a pending or failure sentinel', () => {
-    expect(getTalkSummaryEditorValue(null)).toBe('');
-    expect(
-      getTalkSummaryEditorValue({ draftSummary: TALK_DRAFT_PENDING })
-    ).toBe('');
-    expect(
-      getTalkSummaryEditorValue({
-        draftSummary: 'Summary service returned an error.',
-      })
-    ).toBe('');
-    expect(
-      getTalkSummaryEditorValue({
-        draftSummary: TALK_DRAFT_PENDING,
-        summary: 'Public summary.',
-      })
-    ).toBe('Public summary.');
-    expect(getTalkSummaryEditorValue({ draftSummary: 'Draft summary.' })).toBe(
-      'Draft summary.'
-    );
-  });
-});
 
 describe('shouldOpenTalkStudyPreview', () => {
   it('opens preview only when a body arrives and the editor is not dirty', () => {
@@ -96,21 +72,7 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('restores draft and saved states on reopen', () => {
-    expect(
-      status({
-        draftSummary: 'Draft summary.',
-        fetch: { status: 'success' },
-        hasTranscript: true,
-        study: { hasBody: true },
-      })
-    ).toEqual({
-      details: { kind: 'missing' },
-      study: { kind: 'saved' },
-      summary: { kind: 'draft' },
-      transcript: { kind: 'ready' },
-    });
-
+  it('restores saved states on reopen', () => {
     expect(
       status({
         fetch: { status: 'success' },
@@ -446,18 +408,6 @@ describe('getTalkNextStep', () => {
         },
       })
     ).toEqual({ action: 'review', step: 'study' });
-  });
-
-  it('points at a summary draft before an unreviewed study', () => {
-    expect(
-      nextStep({
-        stages: {
-          ...settled,
-          study: { kind: 'saved' },
-          summary: { kind: 'draft' },
-        },
-      })
-    ).toEqual({ action: 'review', step: 'summary' });
   });
 
   it('points at an unreviewed generated study', () => {

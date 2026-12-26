@@ -329,6 +329,22 @@ describe('auto draft', () => {
     });
   });
 
+  it('writes a summary over leftover text that was never saved', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await createTalk(asAdmin, speakerId, 'Leftover Summary');
+
+      await t.run(async (ctx) => {
+        await ctx.db.patch('talks', talkId, { draftSummary: 'Never saved.' });
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
+      expect(saved.talk?.draftSummary).toBeUndefined();
+    });
+  });
+
   it('keeps a summary and study the admin saves while they are being drafted', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       const talkId = await createTalk(asAdmin, speakerId, 'Edited Mid-Draft');

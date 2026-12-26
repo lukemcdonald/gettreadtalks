@@ -49,7 +49,6 @@ type RestingKind = Exclude<StageKind, RunningKind | 'ready' | 'saved'>;
 const SAVED_STEP = { message: null, state: 'saved' } as const satisfies Step;
 
 const RESTING_STATES = {
-  draft: 'needs_review',
   failed: 'failed',
   missing: 'missing',
   off: 'failed',

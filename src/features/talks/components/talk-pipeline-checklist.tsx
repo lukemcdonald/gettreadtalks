@@ -53,7 +53,6 @@ const STEP_TAB = {
 } as const satisfies Record<PipelineStep, EditTalkTab>;
 
 const STAGE_DOT_CLASS = {
-  draft: 'bg-amber-500',
   failed: 'bg-destructive',
   fetching: 'bg-sky-500 motion-safe:animate-pulse',
   generating: 'bg-sky-500 motion-safe:animate-pulse',
