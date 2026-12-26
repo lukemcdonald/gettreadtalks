@@ -27,7 +27,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:smoke": "PLAYWRIGHT_SMOKE=1 playwright test --grep @smoke --project chromium --timeout=30000 --workers=2",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
     "update:ui": "pnpm dlx shadcn@latest add @coss/ui --overwrite",
     "update:ui:styles": "pnpm dlx shadcn@latest add @coss/colors-neutral --overwrite"
   },
