@@ -41,7 +41,7 @@ interface Responses {
   publishTalkAction?: () => Result<null>;
   unpublishTalkAction?: () => Result<null>;
   updateTalkAction?: () => Result<{ talkId: string }>;
-  updateTalkFeatureAction?: () => Result<{ talkId: string }>;
+  updateTalkFeatureAction?: () => Result<{ talkId: Talk['_id'] }>;
   updateTranscript?: () => Promise<unknown>;
 }
 

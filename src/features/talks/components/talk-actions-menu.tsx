@@ -2,13 +2,10 @@
 
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
-import { useRouter } from 'next/navigation';
-
+import { destroyTalkAction } from '@/features/talks/actions/destroy-talk';
 import { publishTalkAction } from '@/features/talks/actions/publish-talk';
 import { unpublishTalkAction } from '@/features/talks/actions/unpublish-talk';
 import { TalkActionsMenuView } from '@/features/talks/components/talk-actions-menu-view';
-import { useDestroyTalk } from '@/features/talks/hooks/use-destroy-talk';
-import { buildTalksPath } from '@/features/talks/utils';
 
 export function TalkActionsMenu({
   talk,
@@ -17,16 +14,9 @@ export function TalkActionsMenu({
   talk: TalkWithSpeakerAndTopics;
   talkUrl?: string;
 }) {
-  const router = useRouter();
-  const { destroyTalk } = useDestroyTalk({
-    onSuccess: () => {
-      router.push(buildTalksPath());
-    },
-  });
-
   return (
     <TalkActionsMenuView
-      onDeleteAction={destroyTalk}
+      onDeleteAction={destroyTalkAction}
       onPublishAction={publishTalkAction}
       onUnpublishAction={unpublishTalkAction}
       talk={talk}
