@@ -1,9 +1,17 @@
+import type { Doc } from '../../_generated/dataModel';
+
 import { v } from 'convex/values';
 
 import { internalMutation } from '../../_generated/server';
 import { statusType } from '../../lib/validators';
 import { isTalkDraftStatus } from './generation/status';
 import { buildTalkEditUrl } from './helpers';
+
+function getWaitingSummary({ draftSummary }: Doc<'talks'>) {
+  return draftSummary?.trim() && !isTalkDraftStatus(draftSummary)
+    ? draftSummary
+    : null;
+}
 
 /**
  * Lists summaries left over from the old review step, and saves those of the
@@ -17,9 +25,9 @@ export const saveWaitingSummaries = internalMutation({
     const waiting = [];
 
     for (const talk of talks) {
-      const { draftSummary } = talk;
+      const waitingSummary = getWaitingSummary(talk);
 
-      if (!draftSummary?.trim() || isTalkDraftStatus(draftSummary)) {
+      if (!waitingSummary) {
         continue;
       }
 
@@ -29,7 +37,7 @@ export const saveWaitingSummaries = internalMutation({
         // oxlint-disable-next-line no-await-in-loop -- a handful of talks
         await ctx.db.patch('talks', talk._id, {
           draftSummary: undefined,
-          summary: draftSummary,
+          summary: waitingSummary,
         });
       }
 
@@ -39,7 +47,7 @@ export const saveWaitingSummaries = internalMutation({
         status: talk.status,
         talkId: talk._id,
         title: talk.title,
-        waitingSummary: draftSummary,
+        waitingSummary,
       });
     }
 
