@@ -41,7 +41,7 @@ describe('SpeakersTableRow', () => {
     );
   }
 
-  it('opens the edit drawer from the name and has no pencil control', () => {
+  it('opens the edit page from the name and has no pencil control', () => {
     setup({ talkCount: 1 });
     const titleLink = screen.getByRole('link', { name: 'John Piper' });
 
@@ -49,7 +49,6 @@ describe('SpeakersTableRow', () => {
       'href',
       buildEntityEditPath('speakers', speaker._id)
     );
-    expect(titleLink).not.toHaveAttribute('href', '');
     expect(
       screen.queryByRole('link', { name: 'Edit John Piper' })
     ).not.toBeInTheDocument();

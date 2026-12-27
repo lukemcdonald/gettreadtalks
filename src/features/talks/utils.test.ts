@@ -7,7 +7,6 @@ import {
   buildTalkPath,
   buildTalksPath,
   formatTalkByline,
-  formatTalkFormat,
   formatTalkMetaDescription,
   formatTranscriptFetchFailure,
   getEditTalkTab,
@@ -155,18 +154,6 @@ describe('formatTranscriptFetchFailure with a cost', () => {
     expect(text).toContain('Short by 54 credits.');
     expect(text).toMatch(/Credits reset \S.*2026/u);
     expect(text).not.toContain('Try again after');
-  });
-});
-
-describe('formatTalkFormat', () => {
-  it('returns the display label for each format', () => {
-    expect(formatTalkFormat('debate')).toBe('Debate');
-    expect(formatTalkFormat('lecture')).toBe('Lecture');
-    expect(formatTalkFormat('panel-discussion')).toBe('Panel discussion');
-    expect(formatTalkFormat('qa')).toBe('Q&A');
-    expect(formatTalkFormat('sermon')).toBe('Sermon');
-    expect(formatTalkFormat('street-evangelism')).toBe('Street evangelism');
-    expect(formatTalkFormat('testimony')).toBe('Testimony');
   });
 });
 

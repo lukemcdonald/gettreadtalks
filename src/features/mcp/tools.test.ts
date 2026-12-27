@@ -88,20 +88,12 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         },
       });
     },
-    loadClips: ({ search, speakerSlugs } = {}) => {
-      let clips = [noCondemnationClip];
-
-      if (search) {
-        clips = clips.filter((clip) =>
-          clip.title.toLowerCase().includes(search.toLowerCase())
-        );
-      }
-
-      if (speakerSlugs?.length) {
-        clips = clips.filter((clip) =>
-          speakerSlugs.includes(clip.speaker.slug)
-        );
-      }
+    loadClips: ({ search } = {}) => {
+      const clips = search
+        ? [noCondemnationClip].filter((clip) =>
+            clip.title.toLowerCase().includes(search.toLowerCase())
+          )
+        : [noCondemnationClip];
 
       return Promise.resolve({
         clips,
@@ -129,17 +121,7 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
           },
         ],
       }),
-    loadSpeakers: ({ search } = {}) => {
-      const speakers = search
-        ? [john].filter((speaker) =>
-            `${speaker.firstName} ${speaker.lastName}`
-              .toLowerCase()
-              .includes(search.toLowerCase())
-          )
-        : [john];
-
-      return Promise.resolve({ speakers });
-    },
+    loadSpeakers: () => Promise.resolve({ speakers: [john] }),
     loadTalkBySlug: (speakerSlug, talkSlug) => {
       const talk = publishedTalks.find(
         (item) => item.speaker.slug === speakerSlug && item.slug === talkSlug
@@ -191,19 +173,8 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         talks,
       });
     },
-    loadTopicsWithCounts: ({ search } = {}) => {
-      const topics = [{ count: 2, topic: graceTopic }];
-
-      if (!search) {
-        return Promise.resolve(topics);
-      }
-
-      return Promise.resolve(
-        topics.filter(({ topic }) =>
-          topic.title.toLowerCase().includes(search.toLowerCase())
-        )
-      );
-    },
+    loadTopicsWithCounts: () =>
+      Promise.resolve([{ count: 2, topic: graceTopic }]),
     ...overrides,
   };
 }

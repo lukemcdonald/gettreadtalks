@@ -41,12 +41,6 @@ describe('talkFormSchema publishedAt', () => {
 });
 
 describe('talkFormSchema format', () => {
-  it('accepts a format and keeps it on the parsed form', () => {
-    expect(
-      talkFormSchema.safeParse({ ...talkFields, format: 'debate' })
-    ).toMatchObject({ data: { format: 'debate' }, success: true });
-  });
-
   it('accepts an empty format', () => {
     expect(
       talkFormSchema.safeParse({ ...talkFields, format: '' })

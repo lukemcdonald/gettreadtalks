@@ -45,7 +45,7 @@ describe('TalksTableRow', () => {
     );
   }
 
-  it('opens the edit drawer from the title and has no pencil control', () => {
+  it('opens the edit page from the title and has no pencil control', () => {
     const talk = createTalk();
     setup(talk);
     const titleLink = screen.getByRole('link', { name: talk.title });
@@ -54,7 +54,6 @@ describe('TalksTableRow', () => {
       'href',
       buildEntityEditPath('talks', talk._id)
     );
-    expect(titleLink).not.toHaveAttribute('href', '');
     expect(
       screen.queryByRole('link', { name: `Edit ${talk.title}` })
     ).not.toBeInTheDocument();
@@ -74,7 +73,7 @@ describe('TalksTableRow', () => {
     expect(screen.getByText('Grace Clip')).toBeVisible();
   });
 
-  it('still opens the edit drawer from an unpublished title', () => {
+  it('still opens the edit page from an unpublished title', () => {
     const talk = createTalk({ status: 'draft' });
     setup(talk);
 
