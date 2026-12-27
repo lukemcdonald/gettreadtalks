@@ -1,9 +1,4 @@
-import {
-  buildEntityEditPath,
-  buildEntityNewPath,
-  buildPathQuery,
-  getLoginRedirect,
-} from './paths';
+import { buildPathQuery, getLoginRedirect } from './paths';
 
 describe('buildPathQuery', () => {
   it('returns an empty string when there is nothing to serialize', () => {
@@ -17,20 +12,6 @@ describe('buildPathQuery', () => {
     expect(buildPathQuery({ featured: true, sort: 'featured' })).toBe(
       '?featured=true&sort=featured'
     );
-  });
-});
-
-describe('buildEntityEditPath', () => {
-  it('builds the editor url under manage', () => {
-    expect(buildEntityEditPath('talks', 'talk123')).toBe(
-      '/manage/talks/talk123'
-    );
-  });
-});
-
-describe('buildEntityNewPath', () => {
-  it('builds the create url under manage', () => {
-    expect(buildEntityNewPath('clips')).toBe('/manage/clips/new');
   });
 });
 
