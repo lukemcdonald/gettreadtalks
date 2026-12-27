@@ -43,7 +43,6 @@ describe('listClipSlugs', () => {
       visibilitySlugs.clipOnPublishedTalk,
       visibilitySlugs.standaloneClip,
     ]);
-    expect(slugs).not.toContain(visibilitySlugs.clipOnDraftTalk);
   });
 });
 

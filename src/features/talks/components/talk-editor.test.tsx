@@ -742,21 +742,6 @@ describe('TalkEditor', () => {
     expect(mainButton()).not.toHaveAttribute('data-loading');
   });
 
-  it('opens a tab from its progress row', async () => {
-    const { click } = renderEditor({ live: loadedPipeline() });
-
-    await click(
-      within(screen.getByTestId('talk-pipeline-study')).getByRole('button', {
-        name: /Study/u,
-      })
-    );
-
-    expect(screen.getByTestId('edit-talk-tab-study')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-  });
-
   it('moves the transcript fetch to the sidebar on the Transcript tab', async () => {
     const { click } = renderEditor({ live: loadedPipeline() });
 

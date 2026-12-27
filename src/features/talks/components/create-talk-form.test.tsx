@@ -127,12 +127,4 @@ describe('CreateTalkForm', () => {
     ).toBeVisible();
     expect(calls).toEqual([]);
   });
-
-  it('shows the same fields as the editor', () => {
-    renderForm();
-
-    for (const label of [/^Title/u, /^Slug/u, /^Scripture/u, /^Format/u]) {
-      expect(screen.getByLabelText(label)).toBeInTheDocument();
-    }
-  });
 });

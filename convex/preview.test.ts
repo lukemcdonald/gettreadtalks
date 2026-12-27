@@ -9,10 +9,6 @@ describe('preview.seedContent', () => {
     vi.stubEnv('SITE_URL', 'https://tread-preview.vercel.app');
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('keeps the same featured affiliate links after running twice', async () => {
     const t = createConvexTest();
 
@@ -39,10 +35,6 @@ describe('preview.seedPreviewUser', () => {
     vi.stubEnv('PREVIEW_USER_EMAIL', EMAIL);
     vi.stubEnv('PREVIEW_USER_PASSWORD', PASSWORD);
     vi.stubEnv('SITE_URL', 'https://tread-preview.vercel.app');
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it('leaves one admin who can sign in after running twice', async () => {

@@ -14,12 +14,10 @@ describe('rotateContent', () => {
     ]);
   });
 
-  it('same seed yields the same featured item', () => {
-    const items = ['a', 'b', 'c', 'd', 'e'];
-
-    expect(rotateContent(items, { count: 1, seed: 10 })).toEqual(
-      rotateContent(items, { count: 1, seed: 10 })
-    );
+  it('picks a fixed item for a fixed seed', () => {
+    expect(
+      rotateContent(['a', 'b', 'c', 'd', 'e'], { count: 1, seed: 10 })
+    ).toEqual(['c']);
   });
 
   it('different seeds change the selection', () => {

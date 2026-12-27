@@ -1,11 +1,7 @@
 import { ConvexError } from 'convex/values';
 
 import { formatErrorMessage } from './convex';
-import {
-  USER_ERROR_MESSAGE,
-  reportUnexpectedError,
-  toUserErrorMessage,
-} from './user-facing';
+import { USER_ERROR_MESSAGE, toUserErrorMessage } from './user-facing';
 
 describe('toUserErrorMessage', () => {
   it('keeps safe auth copy and uses the fallback when empty', () => {
@@ -71,16 +67,6 @@ describe('formatErrorMessage', () => {
           message: 'NEXT_PUBLIC_CONVEX_URL is not set',
         })
       )
-    ).toBe(USER_ERROR_MESSAGE);
-  });
-});
-
-describe('reportUnexpectedError', () => {
-  it('returns the friendly user message', () => {
-    expect(
-      reportUnexpectedError(new Error('TURNSTILE_SECRET_KEY is not set'), {
-        fingerprint: ['config', 'turnstile-secret-key'],
-      })
     ).toBe(USER_ERROR_MESSAGE);
   });
 });

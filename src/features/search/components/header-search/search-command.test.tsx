@@ -18,15 +18,11 @@ describe('SearchCommandField', () => {
     });
     const field = input.closest('label');
 
-    expect(field).toBeInstanceOf(HTMLLabelElement);
-
     if (!(field instanceof HTMLLabelElement)) {
       throw new TypeError('Search field should wrap the input in a label');
     }
 
     const icon = field.querySelector('svg');
-
-    expect(icon).toBeInstanceOf(SVGElement);
 
     if (!(icon instanceof SVGElement)) {
       throw new TypeError('Search field should include a search icon');

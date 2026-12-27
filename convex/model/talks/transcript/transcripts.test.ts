@@ -30,8 +30,6 @@ async function seedPublishedTalk() {
     talkSlug: visibilitySlugs.publishedTalk,
   });
 
-  expect(published).not.toBeNull();
-
   if (!published) {
     throw new Error('expected a published talk');
   }

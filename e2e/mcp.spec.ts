@@ -56,8 +56,7 @@ async function mcpRpc(
   });
   const body = await parseMcpResponse(response);
 
-  expect(response.status(), `${method} ${response.status()}`).toBeLessThan(500);
-  expect(response.status()).not.toBe(404);
+  expect(response.status(), method).toBe(200);
   expect(body.error, JSON.stringify(body.error)).toBeUndefined();
 
   return body.result;

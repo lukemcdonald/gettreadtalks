@@ -16,7 +16,6 @@ describe('useMediaQuery', () => {
 
   it('does not read window during SSR', () => {
     expect(typeof globalThis.window).toBe('undefined');
-    expect(() => renderToString(createElement(MediaLabel))).not.toThrow();
     expect(renderToString(createElement(MediaLabel))).toBe(
       '<p>Mobile layout</p>'
     );

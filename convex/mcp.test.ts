@@ -533,7 +533,6 @@ describe('create_talk', () => {
   });
 
   it('warns about a talk added later with the same link as a draft', async () => {
-    serveMediaIdApi();
     const { apiKey, createTalk, t } = await seedCreateTalk();
     const { structuredContent } = await createTalk({ mediaUrl });
     const otherId = await t.run(

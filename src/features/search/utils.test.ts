@@ -232,18 +232,12 @@ describe('getHeaderSearchState', () => {
       hits: [],
       isPending: true,
       isSignedIn: false,
-      previousHits: hits,
-      value: 'grace hopper',
+      previousHits: cappedTalkHits(),
+      value: 'talk',
     });
 
     expect(pending.status).toBe('loading');
-    expect(pending.groups.map((group) => group.value)).toEqual([
-      'Talks',
-      'Speakers',
-      'Topics',
-      'Collections',
-      'Clips',
-    ]);
+    expect(pending.groups.map((group) => group.value)).toEqual(['Talks']);
   });
 
   it('keeps the empty state while a later query loads', () => {

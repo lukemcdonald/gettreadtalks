@@ -36,7 +36,6 @@ describe('buildTalkDetailsPrompt', () => {
   it('leaves the description out when there is none', () => {
     const prompt = buildTalkDetailsPrompt(INPUT);
 
-    expect(prompt).not.toContain('video description');
     expect(prompt).toBe(
       [
         'current title: Untitled',
