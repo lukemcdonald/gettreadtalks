@@ -1,6 +1,7 @@
 import type { ClipWithSpeaker } from '../types';
 
 import { preferItemsWithVideoThumbnails } from '@/components/media-embed';
+import { getClipsBesideFeatured } from '@/features/clips/utils';
 import { rotateCachedContent } from '@/utils';
 
 import { ClipCard } from './clip-card';
@@ -23,10 +24,7 @@ export async function ClipsList({ clips }: ClipsListProps) {
     }
   );
 
-  const remainingClips =
-    clips.length > 1
-      ? clips.filter((clip) => clip._id !== featuredClip._id)
-      : clips;
+  const remainingClips = getClipsBesideFeatured(clips, featuredClip);
 
   return (
     <div className="grid auto-rows-min grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
