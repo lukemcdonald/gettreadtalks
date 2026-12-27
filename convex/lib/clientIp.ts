@@ -1,6 +1,6 @@
+/** Reads only headers Vercel overwrites, so a client cannot pick its own rate limit key. */
 export function getClientIp(request: Request) {
   const ip =
-    request.headers.get('cf-connecting-ip') ??
     request.headers.get('x-real-ip') ??
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
 
