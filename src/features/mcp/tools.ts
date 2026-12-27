@@ -61,7 +61,7 @@ const searchLimitSchema = z
   .max(MAX_SEARCH_LIMIT)
   .optional()
   .describe(
-    `Maximum talks to return (1-${MAX_SEARCH_LIMIT}, default ${DEFAULT_SEARCH_LIMIT}).`
+    `Maximum results to return (1-${MAX_SEARCH_LIMIT}, default ${DEFAULT_SEARCH_LIMIT}).`
   );
 
 const searchTalksInputSchema = z.object({

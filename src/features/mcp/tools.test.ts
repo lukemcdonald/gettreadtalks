@@ -568,6 +568,13 @@ describe('tool list', () => {
     expect(
       result.tools.find((tool) => tool.name === 'favorite_talk')?.inputSchema
     ).toMatchObject({ required: ['speakerSlug', 'talkSlug'] });
+    expect(
+      result.tools.find((tool) => tool.name === 'list_clips')?.inputSchema
+    ).toMatchObject({
+      properties: {
+        limit: { description: expect.stringMatching(/^Maximum results /u) },
+      },
+    });
   });
 });
 

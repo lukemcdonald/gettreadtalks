@@ -1,4 +1,20 @@
-import { buildMediaJsonLd, preferItemsWithVideoThumbnails } from './utils';
+import {
+  buildMediaJsonLd,
+  detectMediaType,
+  preferItemsWithVideoThumbnails,
+} from './utils';
+
+describe('detectMediaType', () => {
+  it.each([
+    ['https://example.com/talk.ogg', 'audio'],
+    ['https://example.com/talk.ogg?x=1', 'audio'],
+    ['https://example.com/talk.mp4', 'video'],
+    ['https://example.com/talk.webm', 'video'],
+    ['https://example.com/talk.mov', 'video'],
+  ])('classes %s as %s', (url, type) => {
+    expect(detectMediaType(url).type).toBe(type);
+  });
+});
 
 describe('buildMediaJsonLd', () => {
   it('gives VideoObject a thumbnail and a playback url', () => {
