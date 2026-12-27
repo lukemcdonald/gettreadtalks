@@ -28,9 +28,11 @@ export async function TopicTalks({ searchParams, topicSlug }: TopicTalksProps) {
   return (
     <TopicContent
       continueCursor={continueCursor}
+      hasActiveFilters={!!search?.trim()}
       hasNextPage={!isDone}
       hasPrevPage={!!cursor}
       talks={talks}
+      topicSlug={topicSlug}
     />
   );
 }
