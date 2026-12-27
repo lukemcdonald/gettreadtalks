@@ -55,7 +55,7 @@ export function isTranscriptFetchAwaitingConfirmation(
   return fetch?.status === 'failed' && fetch.errorCode === 'NEEDS_CONFIRMATION';
 }
 
-export function isTalkDraftStatus(value: string | null | undefined) {
+function isTalkDraftStatus(value: string | null | undefined) {
   return (
     value !== undefined && value !== null && TALK_DRAFT_STATUS_TEXT.has(value)
   );
