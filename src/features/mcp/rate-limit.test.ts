@@ -113,19 +113,12 @@ describe('createMcpRateLimitedHandler', () => {
 
   it('fails closed when the limiter throws in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
+    const response = await passthrough(mcpRequest({ 'x-test-limit': 'throw' }));
+    const body = await response.json();
 
-    try {
-      const response = await passthrough(
-        mcpRequest({ 'x-test-limit': 'throw' })
-      );
-      const body = await response.json();
-
-      expect(response.status).toBe(429);
-      expect(response.headers.get('Retry-After')).toBe('60');
-      expect(body).toEqual({ error: 'Rate limit exceeded' });
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('60');
+    expect(body).toEqual({ error: 'Rate limit exceeded' });
   });
 
   it('returns a cors-wrapped 500 when the handler throws', async () => {
