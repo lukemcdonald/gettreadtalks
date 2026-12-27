@@ -1,4 +1,4 @@
-import type { ClipsSearchParams } from '@/app/clips/_components/clips-results';
+import type { ClipsSearchParams } from '@/app/clips/_components/to-clips-query';
 import type { Metadata } from 'next';
 
 import { Suspense } from 'react';

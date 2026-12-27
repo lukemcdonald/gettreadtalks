@@ -2,6 +2,7 @@ import { TalksContent } from '@/app/talks/_components/talks-content';
 import { PUBLIC_LISTING_PAGE_SIZE } from '@/constants/ui';
 import { parseTalkFormat } from '@/convex/model/talks/validators';
 import { loadTalks } from '@/features/talks/queries/load-talks';
+import { parseSlugList } from '@/lib/search-params';
 
 export interface TalksSearchParams {
   cursor?: string;
@@ -17,16 +18,12 @@ interface TalksResultsProps {
   searchParams: Promise<TalksSearchParams>;
 }
 
-function splitSlugs(value?: string) {
-  return value ? value.split(',').filter(Boolean) : undefined;
-}
-
 // fallow-ignore-next-line complexity
 export async function TalksResults({ searchParams }: TalksResultsProps) {
   const params = await searchParams;
   const format = parseTalkFormat(params.format);
-  const speakerSlugs = splitSlugs(params.speakers);
-  const topicSlugs = splitSlugs(params.topics);
+  const speakerSlugs = parseSlugList(params.speakers);
+  const topicSlugs = parseSlugList(params.topics);
   const result = await loadTalks({
     cursor: params.cursor,
     featured: params.featured === 'true',
