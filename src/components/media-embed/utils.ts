@@ -8,7 +8,7 @@ type MediaType =
   | { type: 'youtube'; id: string };
 
 const AUDIO_REGEX = /\.(?<format>mp3|wav|ogg|m4a|aac)(?<query>\?|$)/iu;
-const VIDEO_REGEX = /\.(?<format>mp4|webm|ogg|mov)(?<query>\?|$)/iu;
+const VIDEO_REGEX = /\.(?<format>mp4|webm|ogv|mov)(?<query>\?|$)/iu;
 
 export function getVideoThumbnail(url?: string) {
   if (!url) {
