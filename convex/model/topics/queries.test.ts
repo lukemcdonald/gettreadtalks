@@ -66,5 +66,13 @@ describe('getTopicBySlug search', () => {
     });
 
     expect(bySpeaker?.totalTalks).toBe(3);
+
+    const withPunctuation = await t.query(api.topics.getTopicBySlug, {
+      paginationOpts: { cursor: null, numItems: 10 },
+      search: 'Grace!',
+      slug: 'hope',
+    });
+
+    expect(withPunctuation?.totalTalks).toBe(2);
   });
 });

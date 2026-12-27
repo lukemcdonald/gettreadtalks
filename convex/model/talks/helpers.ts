@@ -305,8 +305,15 @@ export async function searchTalksByTitleOrSpeaker(
   );
 }
 
+function toSearchWords(text: string) {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
 function hasWordStartingWith(text: string, terms: string[]) {
-  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  const words = toSearchWords(text);
 
   return terms.some((term) => words.some((word) => word.startsWith(term)));
 }
@@ -319,7 +326,7 @@ export async function filterTalksByTitleOrSpeaker(
   ctx: QueryCtx,
   args: { queryText: string; talks: Doc<'talks'>[] }
 ) {
-  const terms = args.queryText.toLowerCase().split(' ');
+  const terms = toSearchWords(args.queryText);
   const speakerIds = [
     ...new Set(args.talks.flatMap((talk) => talk.speakerId ?? [])),
   ];
