@@ -156,10 +156,12 @@ describe('talk detail suggestions', () => {
 
   it('keeps at most three topics', async () => {
     const { draftTalk, grace, loadSuggestions, prayer, t } = await seed();
-    const [hope, faith] = await t.run(async (ctx) => [
-      await insertTopic(ctx, { slug: 'hope', title: 'Hope' }),
-      await insertTopic(ctx, { slug: 'faith', title: 'Faith' }),
-    ]);
+    const hope = await t.run(async (ctx) => {
+      const hopeId = await insertTopic(ctx, { slug: 'hope', title: 'Hope' });
+      await insertTopic(ctx, { slug: 'faith', title: 'Faith' });
+
+      return hopeId;
+    });
 
     generateReturns({
       format: 'sermon',
@@ -174,7 +176,6 @@ describe('talk detail suggestions', () => {
     const saved = await loadSuggestions();
 
     expect(saved?.topicIds).toEqual([grace, prayer, hope]);
-    expect(saved?.topicIds).not.toContain(faith);
   });
 
   it('stores a plain failure when the generator errors', async () => {

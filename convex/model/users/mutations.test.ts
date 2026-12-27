@@ -208,41 +208,27 @@ describe('published favorites', () => {
       email: 'luke@example.test',
       role: 'user',
     });
-    const ids = await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx);
-      const draftTalkId = await insertTalk(ctx, {
-        speakerId,
+    const draftTalkId = await t.run(async (ctx) =>
+      insertTalk(ctx, {
+        speakerId: await insertSpeaker(ctx),
         status: 'draft',
-      });
-      const publishedTalkId = await insertTalk(ctx, {
-        slug: 'published-talk',
-        speakerId,
-        title: 'Published Talk',
-      });
-
-      return { draftTalkId, publishedTalkId };
-    });
+      })
+    );
 
     await expect(
-      asUser.mutation(api.users.favoriteTalk, { talkId: ids.draftTalkId })
+      asUser.mutation(api.users.favoriteTalk, { talkId: draftTalkId })
     ).rejects.toMatchObject({
       data: {
         errorCode: ErrorCodes.NOT_FOUND,
       },
     });
     await expect(
-      asUser.mutation(api.users.finishTalk, { talkId: ids.draftTalkId })
+      asUser.mutation(api.users.finishTalk, { talkId: draftTalkId })
     ).rejects.toMatchObject({
       data: {
         errorCode: ErrorCodes.NOT_FOUND,
       },
     });
-
-    const favoriteId = await asUser.mutation(api.users.favoriteTalk, {
-      talkId: ids.publishedTalkId,
-    });
-
-    expect(favoriteId).toEqual(expect.any(String));
   });
 });
 

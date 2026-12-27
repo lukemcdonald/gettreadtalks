@@ -74,7 +74,6 @@ describe('fetchMediaId', () => {
 
     await expect(fetchMediaId(SHORT_URL)).resolves.toBeNull();
     expect(requests).toEqual([]);
-    vi.unstubAllEnvs();
   });
 });
 

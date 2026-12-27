@@ -534,7 +534,8 @@ describe('draft talk tools', () => {
 
     const result = await updateDraft({ topics: ['promises', 'hope'] });
 
-    expect(result.structuredContent.talk.topics).toHaveLength(2);
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent.talk.topics).toEqual(['hope', 'promises']);
   });
 
   it('refuses a call with nothing to save', async () => {

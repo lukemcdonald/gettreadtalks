@@ -20,7 +20,6 @@ describe('listSpeakerSlugs', () => {
     const slugs = speakers.map((speaker) => speaker.slug);
 
     expect(slugs).toEqual([visibilitySlugs.publishedSpeaker]);
-    expect(slugs).not.toContain(visibilitySlugs.draftSpeaker);
   });
 });
 
@@ -35,9 +34,6 @@ describe('getSpeakerBySlug', () => {
     });
     const speakerId = published?.talk.speakerId;
     const existingTopicId = published?.topics[0]?._id;
-
-    expect(speakerId).toBeDefined();
-    expect(existingTopicId).toBeDefined();
 
     if (!(speakerId && existingTopicId)) {
       throw new Error('expected a published talk with a topic');
@@ -73,9 +69,6 @@ describe('getSpeakerBySlug', () => {
       'another-topic',
       visibilitySlugs.publishedTopic,
     ]);
-    expect(speaker?.topics.map((topic) => topic.slug)).not.toContain(
-      visibilitySlugs.unpublishedOnlyTopic
-    );
   });
 
   it('hides topics when the speaker has no published talk topics', async () => {
@@ -98,8 +91,6 @@ describe('getSpeakerBySlug', () => {
       talkSlug: visibilitySlugs.publishedTalk,
     });
     const speakerId = published?.talk.speakerId;
-
-    expect(speakerId).toBeDefined();
 
     if (!speakerId) {
       throw new Error('expected a published talk');

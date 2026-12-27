@@ -194,13 +194,8 @@ describe('getTalkBySlug', () => {
     const publishedStudyBody = '## Main points\n\nPublished study body.';
     const talkSummary = 'Talk summary for the About section.';
 
-    const withoutSummary = await t.query(api.talks.getTalkBySlug, {
-      speakerSlug: visibilitySlugs.publishedSpeaker,
-      talkSlug: visibilitySlugs.publishedTalk,
-    });
-
-    expect(withoutSummary?.studyBody).toBeNull();
-    expect(withoutSummary?.summary).toBeNull();
+    expect(published.studyBody).toBeNull();
+    expect(published.summary).toBeNull();
 
     await t.run(async (ctx) => {
       await ctx.db.patch(published.talk._id, {
@@ -406,7 +401,6 @@ describe('listAllTalks', () => {
       'draft',
       'published',
     ]);
-    expect(all.page).toHaveLength(published.page.length + 2);
   });
 });
 

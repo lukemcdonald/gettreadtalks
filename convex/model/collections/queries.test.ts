@@ -18,8 +18,6 @@ describe('listCollectionSlugs', () => {
     const slugs = collections.map((collection) => collection.slug);
 
     expect(slugs).toEqual([visibilitySlugs.publishedCollection]);
-    expect(slugs).not.toContain(visibilitySlugs.emptyCollection);
-    expect(slugs).not.toContain(visibilitySlugs.unpublishedOnlyCollection);
   });
 });
 
