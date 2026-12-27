@@ -6,7 +6,7 @@ import type { TalkFormat } from './validators';
 import type { PaginationOptions, WithoutSystemFields } from 'convex/server';
 
 import { asyncMap } from 'convex-helpers';
-import { getManyVia } from 'convex-helpers/server/relationships';
+import { getAll, getManyVia } from 'convex-helpers/server/relationships';
 
 import { getSiteUrl } from '../../lib/siteUrl';
 import {
@@ -90,9 +90,10 @@ function publishedTalksForCollectionQuery(
 ) {
   return ctx.db
     .query('talks')
-    .withIndex('by_collectionId_and_status', (q) =>
-      q.eq('collectionId', args.collectionId).eq('status', 'published')
-    );
+    .withIndex('by_collectionId_and_collectionOrder', (q) =>
+      q.eq('collectionId', args.collectionId)
+    )
+    .filter((q) => q.eq(q.field('status'), 'published'));
 }
 
 export async function listPublishedTalksForCollection(
@@ -302,6 +303,44 @@ export async function searchTalksByTitleOrSpeaker(
     0,
     args.limit
   );
+}
+
+function hasWordStartingWith(text: string, terms: string[]) {
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+
+  return terms.some((term) => words.some((word) => word.startsWith(term)));
+}
+
+/**
+ * Keeps loaded talks whose title or speaker name has a word starting with a
+ * search term, so a search inside a list is not capped by a site-wide search.
+ */
+export async function filterTalksByTitleOrSpeaker(
+  ctx: QueryCtx,
+  args: { queryText: string; talks: Doc<'talks'>[] }
+) {
+  const terms = args.queryText.toLowerCase().split(' ');
+  const speakerIds = [
+    ...new Set(args.talks.flatMap((talk) => talk.speakerId ?? [])),
+  ];
+  const speakers = await getAll(ctx.db, speakerIds);
+  const speakerNames = new Map(
+    speakers.flatMap((speaker) =>
+      speaker ? [[speaker._id, `${speaker.firstName} ${speaker.lastName}`]] : []
+    )
+  );
+
+  return args.talks.filter((talk) => {
+    const speakerName = talk.speakerId
+      ? speakerNames.get(talk.speakerId)
+      : undefined;
+
+    return (
+      speakerName !== undefined &&
+      (hasWordStartingWith(talk.title, terms) ||
+        hasWordStartingWith(speakerName, terms))
+    );
+  });
 }
 
 export async function searchPublishedTalksByTitleOrSpeaker(

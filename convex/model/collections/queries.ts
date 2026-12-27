@@ -69,13 +69,15 @@ export const getCollection = query({
 
 export const getCollectionBySlug = query({
   args: {
-    limit: v.optional(v.number()),
     slug: v.string(),
   },
   handler: async (ctx, args) => {
-    const { limit = 100, slug } = args;
-
-    const collection = await getOneFrom(ctx.db, 'collections', 'by_slug', slug);
+    const collection = await getOneFrom(
+      ctx.db,
+      'collections',
+      'by_slug',
+      args.slug
+    );
 
     if (!collection) {
       return null;
@@ -83,14 +85,12 @@ export const getCollectionBySlug = query({
 
     const talks = await listPublishedTalksForCollection(ctx, {
       collectionId: collection._id,
-      limit,
+      limit: 100,
     });
 
     if (talks.length === 0) {
       return null;
     }
-
-    talks.sort((a, b) => (a.collectionOrder || 0) - (b.collectionOrder || 0));
 
     const talksWithSpeakers = await enrichWithSpeaker(ctx, { items: talks });
 

@@ -95,3 +95,39 @@ describe('listAllCollections', () => {
     ]);
   });
 });
+
+describe('getCollectionBySlug order', () => {
+  it('returns the first 100 published talks in collection order', async () => {
+    const t = createConvexTest();
+    await t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+      const collectionId = await insertCollection(ctx, { slug: 'long' });
+
+      await insertTalk(ctx, {
+        collectionId,
+        collectionOrder: 0,
+        slug: 'draft-talk',
+        speakerId,
+        status: 'draft',
+      });
+
+      for (let order = 101; order >= 1; order -= 1) {
+        // oxlint-disable-next-line no-await-in-loop -- insert in a known order
+        await insertTalk(ctx, {
+          collectionId,
+          collectionOrder: order,
+          slug: `talk-${order}`,
+          speakerId,
+        });
+      }
+    });
+
+    const result = await t.query(api.collections.getCollectionBySlug, {
+      slug: 'long',
+    });
+
+    expect(result?.talks.map((talk) => talk.collectionOrder)).toEqual(
+      Array.from({ length: 100 }, (_, index) => index + 1)
+    );
+  });
+});

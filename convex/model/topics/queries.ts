@@ -20,8 +20,8 @@ import {
   normalizeSearchQuery,
 } from '../search/helpers';
 import {
+  filterTalksByTitleOrSpeaker,
   listPublishedTalksForTopic,
-  searchPublishedTalksByTitleOrSpeaker,
 } from '../talks/helpers';
 import {
   enrichTopicsForAdmin,
@@ -58,18 +58,15 @@ export const getTopicBySlug = query({
       return null;
     }
 
-    let publishedTalks = await listPublishedTalksForTopic(ctx, {
+    const topicTalks = await listPublishedTalksForTopic(ctx, {
       topicId: topic._id,
     });
-
-    if (queryText) {
-      const matches = await searchPublishedTalksByTitleOrSpeaker(ctx, {
-        limit: LIST_SEARCH_LIMIT,
-        queryText,
-      });
-      const matchIds = new Set(matches.map((talk) => talk._id));
-      publishedTalks = publishedTalks.filter((talk) => matchIds.has(talk._id));
-    }
+    const publishedTalks = queryText
+      ? await filterTalksByTitleOrSpeaker(ctx, {
+          queryText,
+          talks: topicTalks,
+        })
+      : topicTalks;
 
     const { continueCursor, isDone, page } = paginateArray(
       publishedTalks,
