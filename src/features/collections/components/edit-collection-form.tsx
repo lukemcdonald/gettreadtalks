@@ -2,6 +2,7 @@
 
 import type { CollectionFormData } from '../schemas/collection-form';
 import type { ManageStatus } from '@/components/manage-table';
+import type { updateCollectionAction as UpdateCollectionAction } from '@/features/collections/actions/update-collection';
 import type { Collection } from '@/features/collections/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +12,7 @@ import {
   EntityEditorForm,
   getEditorSaveState,
 } from '@/components/editor-shell';
-import { updateCollectionAction } from '@/features/collections/actions/update-collection';
+import { toastManager } from '@/components/ui';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
 import { collectionFormSchema } from '../schemas/collection-form';
@@ -21,11 +22,13 @@ interface EditCollectionFormProps {
   collection: Collection;
   /** Published when the collection has a published talk; not editable here. */
   status: ManageStatus;
+  updateCollectionAction: typeof UpdateCollectionAction;
 }
 
 export function EditCollectionForm({
   collection,
   status,
+  updateCollectionAction,
 }: EditCollectionFormProps) {
   const form = useForm<CollectionFormData>({
     mode: 'onBlur',
@@ -40,6 +43,9 @@ export function EditCollectionForm({
 
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
+    onSuccess: () => {
+      toastManager.add({ title: 'Collection updated', type: 'success' });
+    },
     submit: (data) => updateCollectionAction(data, collection._id),
   });
 
