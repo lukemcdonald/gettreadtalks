@@ -30,24 +30,21 @@ describe('getTopicBySlug search', () => {
       const speakerId = await insertSpeaker(ctx);
       const topicId = await insertTopic(ctx, { slug: 'hope', title: 'Hope' });
 
-      for (let index = 0; index < 120; index += 1) {
-        // oxlint-disable-next-line no-await-in-loop -- seed site-wide matches
-        await insertTalk(ctx, { slug: `grace-${index}`, speakerId });
-      }
-
-      for (const slug of ['grace-in-hope', 'more-grace-in-hope']) {
-        // oxlint-disable-next-line no-await-in-loop -- seed topic matches
-        const talkId = await insertTalk(ctx, { slug, speakerId });
-        // oxlint-disable-next-line no-await-in-loop -- seed topic matches
-        await insertTalkOnTopic(ctx, { talkId, topicId });
-      }
-
-      const otherTalkId = await insertTalk(ctx, {
-        slug: 'other',
-        speakerId,
-        title: 'Other',
-      });
-      await insertTalkOnTopic(ctx, { talkId: otherTalkId, topicId });
+      await Promise.all(
+        Array.from({ length: 120 }, (_, index) =>
+          insertTalk(ctx, { slug: `grace-${index}`, speakerId })
+        )
+      );
+      const topicTalkIds = await Promise.all([
+        insertTalk(ctx, { slug: 'grace-in-hope', speakerId }),
+        insertTalk(ctx, { slug: 'more-grace-in-hope', speakerId }),
+        insertTalk(ctx, { slug: 'other', speakerId, title: 'Other' }),
+      ]);
+      await Promise.all(
+        topicTalkIds.map((talkId) =>
+          insertTalkOnTopic(ctx, { talkId, topicId })
+        )
+      );
     });
 
     const result = await t.query(api.topics.getTopicBySlug, {
