@@ -287,3 +287,89 @@ describe('clip favorites', () => {
     ).rejects.toMatchObject({ data: { errorCode: ErrorCodes.NOT_FOUND } });
   });
 });
+
+describe('unpublished saved content', () => {
+  it('hides unpublished talks and clips from saved lists until republished', async () => {
+    const t = createConvexTest();
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const { clipId, talkId } = await t.run(async (ctx) => ({
+      clipId: await insertClip(ctx),
+      talkId: await insertTalk(ctx, { speakerId: await insertSpeaker(ctx) }),
+    }));
+    await asUser.mutation(api.users.favoriteTalk, { talkId });
+    await asUser.mutation(api.users.favoriteClip, { clipId });
+    await asUser.mutation(api.users.finishTalk, { talkId });
+    const setStatus = (status: 'draft' | 'published') =>
+      t.run(async (ctx) => {
+        await ctx.db.patch('talks', talkId, { status });
+        await ctx.db.patch('clips', clipId, { status });
+      });
+    const loadLists = async () => {
+      const favorites = await asUser.query(api.users.listUserFavorites, {});
+      const mcpFavorites = await t.query(
+        internal.model.users.mcp.queries.listUserFavoritesForMcp,
+        { userId }
+      );
+
+      const finished = await asUser.query(api.users.listUserFinishedTalks, {});
+
+      return {
+        clips: favorites.clips.length,
+        finished: finished.length,
+        mcpClips: mcpFavorites.clips.length,
+        mcpTalks: mcpFavorites.talks.length,
+        talks: favorites.talks.length,
+      };
+    };
+
+    await setStatus('draft');
+
+    expect(await loadLists()).toEqual({
+      clips: 0,
+      finished: 0,
+      mcpClips: 0,
+      mcpTalks: 0,
+      talks: 0,
+    });
+
+    await setStatus('published');
+
+    expect(await loadLists()).toEqual({
+      clips: 1,
+      finished: 1,
+      mcpClips: 1,
+      mcpTalks: 1,
+      talks: 1,
+    });
+  });
+});
+
+describe('favoriteSpeaker', () => {
+  it('rejects a deleted speaker and stores nothing', async () => {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    const speakerId = await t.run(async (ctx) => {
+      const id = await insertSpeaker(ctx);
+      await ctx.db.delete('speakers', id);
+
+      return id;
+    });
+
+    await expect(
+      asUser.mutation(api.users.favoriteSpeaker, { speakerId })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.NOT_FOUND },
+    });
+    expect(
+      await t.run(
+        async (ctx) => await ctx.db.query('userFavoriteSpeakers').collect()
+      )
+    ).toEqual([]);
+  });
+});

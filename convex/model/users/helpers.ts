@@ -19,7 +19,7 @@ async function loadTalkWithSpeakerSummary(
 ) {
   const talk = await ctx.db.get(args.talkId);
 
-  if (!talk) {
+  if (talk?.status !== 'published') {
     return null;
   }
 
@@ -43,7 +43,10 @@ export async function listUserFavoriteClips(
   const enriched = await Promise.all(
     rows.map(async (row) => {
       const clip = await ctx.db.get(row.clipId);
-      if (!clip) {
+      if (
+        clip?.status !== 'published' ||
+        !(await isClipTalkPublic(ctx, { clip }))
+      ) {
         return null;
       }
       return {

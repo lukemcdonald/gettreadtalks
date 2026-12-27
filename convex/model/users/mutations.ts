@@ -49,6 +49,13 @@ export const favoriteSpeaker = mutation({
   handler: async (ctx, args) => {
     const userId = await loadUserId(ctx);
 
+    if (!(await ctx.db.get('speakers', args.speakerId))) {
+      throwNotFound('Speaker not found', {
+        resource: 'speakers',
+        resourceId: args.speakerId,
+      });
+    }
+
     const existing = await ctx.db
       .query('userFavoriteSpeakers')
       .withIndex('by_userId_and_speakerId', (q) =>
