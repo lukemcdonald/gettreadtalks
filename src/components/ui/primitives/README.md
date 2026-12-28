@@ -53,10 +53,13 @@ export * from "./field"; // Uses custom wrapper
 
 ## Updating Components
 
-Run `pnpm update:ui`, then review and commit the diff. The script also undoes the changes the Coss CLI makes outside this directory that we do not want:
+Run `pnpm update:ui`, then `pnpm typecheck`, and commit the diff.
 
-- Removes `src/lib/utils.ts`, a second `cn`. Ours is in `src/utils`.
-- Restores our shorter `src/hooks/use-media-query.ts`.
-- Formats `src/assets/theme.css`, so only real token changes show.
+Coss also owns these files outside this directory, so never edit them either:
 
-Then run `pnpm typecheck`: it fails if an extension or our `useMediaQuery` no longer fits.
+- `src/hooks/use-composer-editor.ts`
+- `src/hooks/use-media-query.ts`
+- `src/lib/composer-*.ts`
+- `src/lib/utils.ts` (`cn`, which app code imports from `@/utils`)
+
+In `src/assets/theme.css`, the update adds tokens we are missing and keeps the values we already set.

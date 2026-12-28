@@ -24,7 +24,7 @@ import {
   useComposerItem,
   useComposerSuggestionsContext,
 } from "@/lib/composer-editor";
-import { cn } from "@/utils/index";
+import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/primitives/scroll-area";
 
 type ComposerPopupProps = ComponentProps<typeof PopoverPrimitive.Popup> & {
