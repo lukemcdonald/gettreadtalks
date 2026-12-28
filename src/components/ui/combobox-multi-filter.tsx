@@ -2,6 +2,8 @@
 
 import type { ReactNode } from 'react';
 
+import { useId } from 'react';
+
 import { useFilterParam } from '@/hooks';
 import { cn } from '@/utils';
 
@@ -37,6 +39,7 @@ export function ComboboxMultiFilter({
   placeholder = 'Select...',
   startAddon,
 }: ComboboxMultiFilterProps) {
+  const id = useId();
   const { current, isPending, update } = useFilterParam(name);
 
   const selectedOptions = (current ? current.split(',') : [])
@@ -53,7 +56,7 @@ export function ComboboxMultiFilter({
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      {!!label && <Label htmlFor={name}>{label}</Label>}
+      {!!label && <Label htmlFor={id}>{label}</Label>}
       <Combobox
         autoHighlight
         disabled={isPending}
@@ -73,6 +76,7 @@ export function ComboboxMultiFilter({
                 ))}
                 <ComboboxChipsInput
                   aria-label={label ?? name}
+                  id={id}
                   placeholder={value.length > 0 ? undefined : placeholder}
                   size="lg"
                 />

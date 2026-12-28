@@ -1,8 +1,5 @@
-import { SearchIcon } from 'lucide-react';
-
 import {
   ComboboxEmpty,
-  ComboboxInput,
   ComboboxItem,
   ComboboxList,
   ComboboxPopup,
@@ -21,14 +18,6 @@ interface FilterPopupProps {
 export function FilterPopup({ label, name }: FilterPopupProps) {
   return (
     <ComboboxPopup aria-label={label ?? `Select ${name}`}>
-      <div className="border-input border-b p-2">
-        <ComboboxInput
-          className="rounded-md before:rounded-md"
-          placeholder={`Search ${name}...`}
-          showTrigger={false}
-          startAddon={<SearchIcon />}
-        />
-      </div>
       <ComboboxEmpty>No items found.</ComboboxEmpty>
       <ComboboxList>
         {(option: FilterOption) => (

@@ -32,7 +32,8 @@ export function useDebouncedSearchParam(paramName: string, delay = 300) {
   }, [urlValue]);
 
   useEffect(() => {
-    if (localValue === urlValue) {
+    // The URL holds trimmed text, so a space at either end is not an edit.
+    if (localValue.trim() === urlValue.trim()) {
       hasPendingEditRef.current = false;
       return;
     }

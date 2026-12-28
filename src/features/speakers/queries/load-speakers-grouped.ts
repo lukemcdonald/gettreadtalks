@@ -1,7 +1,10 @@
 'use server';
 
 import { loadSpeakers } from '@/features/speakers/queries/load-speakers';
-import { groupSpeakersByLastName } from '@/features/speakers/utils';
+import {
+  groupSpeakersByFeatured,
+  groupSpeakersByLastName,
+} from '@/features/speakers/utils';
 
 interface GetSpeakersGroupedProps {
   limit?: number;
@@ -19,5 +22,7 @@ export async function loadSpeakersGrouped(args?: GetSpeakersGroupedProps) {
     sort,
   });
 
-  return groupSpeakersByLastName(speakers);
+  return sort === 'featured'
+    ? groupSpeakersByFeatured(speakers)
+    : groupSpeakersByLastName(speakers);
 }

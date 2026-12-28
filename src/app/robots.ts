@@ -24,8 +24,6 @@ const DISALLOW_PATHS = [
   '/mcp',
   '/register',
   '/reset-password',
-  '/*/edit',
-  '/*/new',
 ];
 
 export default function robots(): MetadataRoute.Robots {

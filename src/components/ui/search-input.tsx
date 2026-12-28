@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import { useDebouncedSearchParam } from '@/hooks/use-debounced-search-param';
 import { cn } from '@/utils';
 
@@ -19,13 +21,14 @@ export function SearchInput({
   paramName = 'search',
   placeholder = 'Search...',
 }: SearchInputProps) {
+  const id = useId();
   const [value, setValue] = useDebouncedSearchParam(paramName);
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      {!!label && <Label htmlFor={paramName}>{label}</Label>}
+      {!!label && <Label htmlFor={id}>{label}</Label>}
       <Input
-        id={paramName}
+        id={id}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         size="lg"
