@@ -1,13 +1,8 @@
 import { Card, Skeleton } from '@/components/ui';
-import { cn } from '@/utils';
 
-interface MediaCardSkeletonProps {
-  className?: string;
-}
-
-export function MediaCardSkeleton({ className }: MediaCardSkeletonProps) {
+export function MediaCardSkeleton() {
   return (
-    <Card className={cn('flex-row gap-4 border-0 p-4', className)}>
+    <Card className="flex-row gap-4 border-0 p-4">
       <Skeleton className="size-12 shrink-0 rounded-md" />
       <div className="flex-1 space-y-2">
         <Skeleton className="h-5 w-3/4" />

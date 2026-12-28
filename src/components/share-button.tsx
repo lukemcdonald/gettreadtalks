@@ -3,12 +3,11 @@
 import { CheckIcon, ShareIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { ActionButton, ActionIconButton } from '@/components/ui';
+import { ActionButton } from '@/components/ui';
 
 type ShareMethod = 'clipboard' | 'share_api';
 
 interface ShareButtonProps {
-  appearance?: 'icon' | 'label';
   onShare?: (method: ShareMethod) => void;
   share?: (data: ShareData) => Promise<void>;
   title: string;
@@ -22,12 +21,7 @@ function getNativeShare() {
   return (data: ShareData) => navigator.share(data);
 }
 
-export function ShareButton({
-  appearance = 'icon',
-  onShare,
-  share,
-  title,
-}: ShareButtonProps) {
+export function ShareButton({ onShare, share, title }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const handleShare = async () => {
@@ -56,26 +50,11 @@ export function ShareButton({
     }
   };
 
-  if (appearance === 'label') {
-    return (
-      <ActionButton
-        icon={copied ? CheckIcon : ShareIcon}
-        label={copied ? 'Link copied' : 'Share'}
-        onClick={handleShare}
-      />
-    );
-  }
-
   return (
-    <ActionIconButton
-      label={copied ? 'Link copied!' : 'Share'}
+    <ActionButton
+      icon={copied ? CheckIcon : ShareIcon}
+      label={copied ? 'Link copied' : 'Share'}
       onClick={handleShare}
-    >
-      {copied ? (
-        <CheckIcon strokeWidth={2.5} />
-      ) : (
-        <ShareIcon strokeWidth={2.5} />
-      )}
-    </ActionIconButton>
+    />
   );
 }

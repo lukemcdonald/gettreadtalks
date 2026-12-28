@@ -6,15 +6,11 @@ import { ActionsGroup } from './actions-group';
 import { ContentDeleteDialog } from './content-delete-dialog';
 import { useContentActions } from './use-content-actions';
 
-const EMPTY_ADDITIONAL_ACTIONS: ContentActionsGroupProps['additionalActions'] =
-  [];
-
 export function ContentActionsGroup({
-  additionalActions = EMPTY_ADDITIONAL_ACTIONS,
+  additionalActions,
   className,
   content,
   contentType,
-  disabled,
   editUrl,
   listUrl,
   onDeleteAction,
@@ -34,7 +30,6 @@ export function ContentActionsGroup({
     additionalActions,
     content,
     contentType,
-    disabled,
     editUrl,
     listUrl,
     onDeleteAction,
@@ -51,16 +46,14 @@ export function ContentActionsGroup({
         menuItems={menuItems}
         primaryAction={primaryAction}
       />
-      {!!onDeleteAction && (
-        <ContentDeleteDialog
-          contentTitle={content.title}
-          contentType={contentType}
-          isDeleting={isDeleting}
-          onDelete={handleDelete}
-          onOpenChange={setDeleteDialogOpen}
-          open={deleteDialogOpen}
-        />
-      )}
+      <ContentDeleteDialog
+        contentTitle={content.title}
+        contentType={contentType}
+        isDeleting={isDeleting}
+        onDelete={handleDelete}
+        onOpenChange={setDeleteDialogOpen}
+        open={deleteDialogOpen}
+      />
     </>
   );
 }

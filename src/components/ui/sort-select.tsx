@@ -3,7 +3,6 @@
 import { useId } from 'react';
 
 import { useFilterParam } from '@/hooks';
-import { cn } from '@/utils';
 
 import { Label } from './primitives/label';
 import {
@@ -20,24 +19,17 @@ interface SortOption {
 }
 
 interface SortSelectProps {
-  className?: string;
   label: string;
   options: SortOption[];
-  paramName?: string;
 }
 
-export function SortSelect({
-  className,
-  label,
-  options,
-  paramName = 'sort',
-}: SortSelectProps) {
+export function SortSelect({ label, options }: SortSelectProps) {
   const id = useId();
-  const { current, isPending, updateUnlessDefault } = useFilterParam(paramName);
+  const { current, isPending, updateUnlessDefault } = useFilterParam('sort');
   const defaultSort = firstSortValue(options);
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Select
         disabled={isPending}

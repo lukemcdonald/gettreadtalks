@@ -4,8 +4,7 @@ import { render, screen } from '@/test';
 import { ManageTable } from './manage-table';
 
 describe('ManageTable', () => {
-  it('shows headers and a New action only for an empty catalog', () => {
-    const action = <button type="button">New Talk</button>;
+  it('shows headers, or why the table is empty', () => {
     const { rerender } = render(
       <ManageTable isEmpty={false} resource="talks">
         <TableRow>
@@ -19,17 +18,10 @@ describe('ManageTable', () => {
     expect(screen.getByRole('columnheader', { name: 'Title' })).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeVisible();
 
-    rerender(<ManageTable emptyAction={action} isEmpty resource="talks" />);
-    expect(
-      screen.getByRole('button', { name: 'New Talk' })
-    ).toBeInTheDocument();
+    rerender(<ManageTable isEmpty resource="talks" />);
+    expect(screen.getByText('No talks yet')).toBeInTheDocument();
 
-    rerender(
-      <ManageTable emptyAction={action} isEmpty isFiltered resource="talks" />
-    );
+    rerender(<ManageTable isEmpty isFiltered resource="talks" />);
     expect(screen.getByText('No talks found')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'New Talk' })
-    ).not.toBeInTheDocument();
   });
 });

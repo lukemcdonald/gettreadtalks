@@ -1,10 +1,11 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/ui';
 import { capitalize } from '@/utils';
 
 import { ActionsGroup } from './actions-group';
-import { DeleteBlockedDialog } from './delete-blocked-dialog';
 import { DeleteConfirmDialog } from './delete-confirm-dialog';
+import { getContentMenuItems } from './get-content-menu-items';
 import { useEntityDeleteConfirm } from './use-entity-delete-confirm';
 
 interface EntityActionsMenuProps<TId> {
@@ -25,30 +26,30 @@ export function EntityActionsMenu<TId>({
   onDeleteAction,
   viewUrl,
 }: EntityActionsMenuProps<TId>) {
-  const {
-    deleteDialogOpen,
-    handleDelete,
-    isDeleting,
-    menuItems,
-    setDeleteDialogOpen,
-  } = useEntityDeleteConfirm({
-    deleteAction: onDeleteAction,
-    failureTitle: `Failed to delete ${entity}`,
-    id,
-    successTitle: `${capitalize(entity)} deleted`,
-    viewUrl,
-  });
+  const { deleteDialogOpen, handleDelete, isDeleting, setDeleteDialogOpen } =
+    useEntityDeleteConfirm({
+      deleteAction: () => onDeleteAction(id),
+      failureTitle: `Failed to delete ${entity}`,
+      successTitle: `${capitalize(entity)} deleted`,
+    });
 
   return (
     <>
-      <ActionsGroup disabled={isDeleting} menuItems={menuItems} />
+      <ActionsGroup
+        disabled={isDeleting}
+        menuItems={getContentMenuItems({
+          onDelete: () => setDeleteDialogOpen(true),
+          viewUrl,
+        })}
+      />
 
       {blockReason ? (
-        <DeleteBlockedDialog
-          blockReason={blockReason}
-          name={name}
+        <ConfirmDialog
+          cancelLabel="Close"
+          description={blockReason}
           onOpenChange={setDeleteDialogOpen}
           open={deleteDialogOpen}
+          title={`Cannot delete "${name}"`}
         />
       ) : (
         <DeleteConfirmDialog

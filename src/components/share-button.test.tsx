@@ -31,7 +31,7 @@ describe('ShareButton', () => {
   it('copies the URL and shows the copied state when share is unavailable', async () => {
     const onShare = vi.fn();
 
-    const { click } = setup({ appearance: 'label', onShare });
+    const { click } = setup({ onShare });
 
     await click(screen.getByRole('button', { name: 'Share' }));
 

@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormEventHandler, ReactNode } from 'react';
-import type { FieldError, FieldErrors, FieldValues } from 'react-hook-form';
+import type { FieldErrors, FieldValues } from 'react-hook-form';
 
 import { FormError } from '@/components/ui/form/form-error';
 import { Button } from '@/components/ui/primitives/button';
@@ -11,13 +11,12 @@ import { FormSheetShell } from './form-sheet-shell';
 
 export interface FormSheetProps {
   children: ReactNode;
-  error?: FieldError | FieldError[] | FieldErrors<FieldValues>['root'];
+  error?: FieldErrors<FieldValues>['root'];
   isPending: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: FormEventHandler<HTMLFormElement>;
   open: boolean;
   submitLabel: string;
-  testId?: string;
   title: string;
 }
 
@@ -29,16 +28,10 @@ export function FormSheet({
   onSubmit,
   open,
   submitLabel,
-  testId,
   title,
 }: FormSheetProps) {
   return (
-    <FormSheetShell
-      onOpenChange={onOpenChange}
-      open={open}
-      testId={testId}
-      title={title}
-    >
+    <FormSheetShell onOpenChange={onOpenChange} open={open} title={title}>
       <form
         className="contents"
         onSubmit={(event) => {

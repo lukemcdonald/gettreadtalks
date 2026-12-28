@@ -1,4 +1,3 @@
-import type { ManageStatus } from './manage-status';
 import type { StatusType } from '@/lib/entities/types';
 import type { ReactNode } from 'react';
 
@@ -31,7 +30,7 @@ export function ManageRow({
   editHref: string;
   hoverItems?: readonly { label: string; value: string }[];
   leading?: ReactNode;
-  status?: ManageStatus | StatusType;
+  status?: StatusType;
   subtitle?: string;
   title: string;
 }) {

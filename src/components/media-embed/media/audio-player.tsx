@@ -4,21 +4,14 @@ import type { MediaTrackingContext } from '../types';
 
 import { useRef } from 'react';
 
-import { cn } from '@/utils';
-
 import { useMediaTracking } from './use-media-tracking';
 
 interface AudioPlayerProps {
-  className?: string;
   src: string;
-  trackingContext?: MediaTrackingContext;
+  trackingContext: MediaTrackingContext;
 }
 
-export function AudioPlayer({
-  className,
-  src,
-  trackingContext,
-}: AudioPlayerProps) {
+export function AudioPlayer({ src, trackingContext }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const { handleEnded, handlePause, handlePlay } = useMediaTracking({
     mediaRef: audioRef,
@@ -30,7 +23,7 @@ export function AudioPlayer({
     <>
       {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- no caption files for dynamically embedded media */}
       <audio
-        className={cn('w-full scheme-dark', className)}
+        className="w-full scheme-dark"
         controls
         onEnded={handleEnded}
         onPause={handlePause}

@@ -1,12 +1,8 @@
 'use client';
 
+import type { FormFieldProps } from './form-field';
 import type { ComponentProps } from 'react';
-import type {
-  Control,
-  ControllerProps,
-  FieldPath,
-  FieldValues,
-} from 'react-hook-form';
+import type { FieldValues } from 'react-hook-form';
 
 import { FormField } from './form-field';
 import { PasswordInput } from './password-input';
@@ -14,14 +10,8 @@ import { PasswordInput } from './password-input';
 type PasswordFieldProps<T extends FieldValues> = Omit<
   ComponentProps<typeof PasswordInput>,
   'type'
-> & {
-  control: Control<T>;
-  description?: string;
-  label: string;
-  name: FieldPath<T>;
-  required?: boolean;
-  rules?: ControllerProps<T>['rules'];
-};
+> &
+  Omit<FormFieldProps<T>, 'children'>;
 
 export function PasswordField<T extends FieldValues>({
   control,

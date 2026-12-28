@@ -1,8 +1,8 @@
 'use client';
 
-import type { ManageStatus } from '@/components/manage-table';
 import type { UpdateSpeakerFormData } from '@/features/speakers/schemas/speaker-form';
 import type { Speaker } from '@/features/speakers/types';
+import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -22,7 +22,7 @@ import { SpeakerFormFields } from './speaker-form-fields';
 interface EditSpeakerFormProps {
   speaker: Speaker;
   /** Published when the speaker has public talks or clips; not editable here. */
-  status: ManageStatus;
+  status: StatusType;
 }
 
 export function EditSpeakerForm({ speaker, status }: EditSpeakerFormProps) {

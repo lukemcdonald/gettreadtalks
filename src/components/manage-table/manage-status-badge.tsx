@@ -1,16 +1,17 @@
-import type { ManageStatus } from './manage-status';
 import type { StatusType } from '@/lib/entities/types';
 
 import { Badge } from '@/components/ui';
 import { cn } from '@/utils';
 
-import { getManageStatus } from './manage-status';
+function getManageStatus(status?: StatusType) {
+  if (status === 'published') {
+    return { dotClass: 'bg-emerald-500', label: 'Published' };
+  }
 
-export function ManageStatusBadge({
-  status,
-}: {
-  status?: ManageStatus | StatusType;
-}) {
+  return { dotClass: 'bg-amber-500', label: 'Draft' };
+}
+
+export function ManageStatusBadge({ status }: { status?: StatusType }) {
   const { dotClass, label } = getManageStatus(status);
 
   return (
@@ -29,7 +30,7 @@ export function ManageStatusDot({
   status,
 }: {
   className?: string;
-  status?: ManageStatus | StatusType;
+  status?: StatusType;
 }) {
   const { dotClass, label } = getManageStatus(status);
 

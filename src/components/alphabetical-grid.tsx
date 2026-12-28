@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '@/utils';
-
 import { GridList } from './grid-list';
 import { SectionHeading } from './section-heading';
 
@@ -12,19 +10,16 @@ interface AlphabeticalGroup {
 }
 
 interface AlphabeticalGridProps {
-  className?: string;
   groups: AlphabeticalGroup[];
 }
 
-export function AlphabeticalGrid({ className, groups }: AlphabeticalGridProps) {
+export function AlphabeticalGrid({ groups }: AlphabeticalGridProps) {
   return (
-    <div className={cn('space-y-6 md:space-y-12', className)}>
+    <div className="space-y-6 md:space-y-12">
       {groups.map((group) => (
         <section className="space-y-3 md:space-y-6" key={group.letter}>
           <SectionHeading heading={group.letter} meta={group.range} />
-          <GridList columns={{ default: 1, lg: 3, md: 2, sm: 2, xl: 3 }}>
-            {group.items}
-          </GridList>
+          <GridList columns={{ lg: 3, sm: 2 }}>{group.items}</GridList>
         </section>
       ))}
     </div>

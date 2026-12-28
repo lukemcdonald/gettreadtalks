@@ -1,5 +1,5 @@
-import type { ManageStatus } from '@/components/manage-table';
 import type { Speaker } from '@/features/speakers/types';
+import type { StatusType } from '@/lib/entities/types';
 
 import {
   getHoverItems,
@@ -14,7 +14,7 @@ import { buildEntityEditPath } from '@/lib/entities/paths';
 interface SpeakersTableRowProps {
   clipCount: number;
   speaker: Speaker;
-  status: ManageStatus;
+  status: StatusType;
   talkCount: number;
 }
 

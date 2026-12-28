@@ -5,7 +5,7 @@ import { FeaturedGrid } from './featured-grid';
 describe('FeaturedGrid', () => {
   it('uses a section heading for the group title', () => {
     render(
-      <FeaturedGrid title="Talks">
+      <FeaturedGrid columns={{ sm: 2 }} title="Talks">
         <p>A talk</p>
       </FeaturedGrid>
     );

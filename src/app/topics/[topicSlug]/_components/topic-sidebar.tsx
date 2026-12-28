@@ -17,11 +17,7 @@ export function TopicSidebar({ topicSlug }: TopicSidebarProps) {
 
   return (
     <SidebarContent className="space-y-4">
-      <SearchInput
-        label="Search"
-        paramName="search"
-        placeholder="Search talks..."
-      />
+      <SearchInput label="Search" placeholder="Search talks..." />
       {hasActiveFilters && (
         <Link
           className="text-primary text-sm hover:underline"

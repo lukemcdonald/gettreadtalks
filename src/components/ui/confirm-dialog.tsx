@@ -15,8 +15,6 @@ import { Button } from '@/components/ui/primitives/button';
 
 interface ConfirmDialogProps {
   cancelLabel?: string;
-  children?: ReactNode;
-  confirmDisabled?: boolean;
   confirmLabel?: string;
   confirmVariant?: 'default' | 'destructive';
   description: ReactNode;
@@ -29,8 +27,6 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({
   cancelLabel = 'Cancel',
-  children,
-  confirmDisabled,
   confirmLabel = 'Confirm',
   confirmVariant = 'default',
   description,
@@ -46,14 +42,12 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {children ? <div className="px-6 pb-6">{children}</div> : null}
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
             {cancelLabel}
           </AlertDialogClose>
           {onConfirm ? (
             <AlertDialogClose
-              disabled={confirmDisabled}
               onClick={onConfirm}
               render={<Button variant={confirmVariant} />}
             >

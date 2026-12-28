@@ -65,7 +65,6 @@ export function ManageTable({
   children,
   continueCursor,
   cursor,
-  emptyAction,
   isDone,
   isEmpty,
   isFiltered = false,
@@ -75,7 +74,6 @@ export function ManageTable({
   children?: ReactNode;
   continueCursor?: string | null;
   cursor?: string;
-  emptyAction?: ReactNode;
   isDone?: boolean;
   isEmpty: boolean;
   isFiltered?: boolean;
@@ -90,9 +88,7 @@ export function ManageTable({
         </EmptyTitle>
         {isFiltered ? (
           <EmptyDescription>Try a different search or filter.</EmptyDescription>
-        ) : (
-          emptyAction
-        )}
+        ) : null}
       </Empty>
     );
   }

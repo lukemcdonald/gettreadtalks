@@ -15,7 +15,7 @@ import { Controller } from 'react-hook-form';
 import { Field, FieldDescription, FieldError } from '../primitives/field';
 import { FieldLabel } from './field-label';
 
-interface FormFieldProps<T extends FieldValues> {
+export interface FormFieldProps<T extends FieldValues> {
   children: (
     field: ControllerRenderProps<T, FieldPath<T>>,
     fieldState: ControllerFieldState

@@ -1,26 +1,16 @@
 'use client';
 
+import type { FormFieldProps } from './form-field';
 import type { ComponentProps } from 'react';
-import type {
-  Control,
-  FieldPath,
-  FieldValues,
-  RegisterOptions,
-} from 'react-hook-form';
+import type { FieldValues } from 'react-hook-form';
 
 import { Textarea } from '../primitives/textarea';
 import { FormField } from './form-field';
 
 type TextareaFieldProps<T extends FieldValues> = ComponentProps<
   typeof Textarea
-> & {
-  control: Control<T>;
-  description?: string;
-  label: string;
-  name: FieldPath<T>;
-  required?: boolean;
-  rules?: RegisterOptions<T, FieldPath<T>>;
-};
+> &
+  Omit<FormFieldProps<T>, 'children'>;
 
 export function TextareaField<T extends FieldValues>({
   control,

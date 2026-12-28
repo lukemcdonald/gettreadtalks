@@ -1,24 +1,14 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
-import type {
-  Control,
-  FieldPath,
-  FieldValues,
-  RegisterOptions,
-} from 'react-hook-form';
+import type { FormFieldProps } from './form-field';
+import type { ComponentProps } from 'react';
+import type { FieldValues } from 'react-hook-form';
 
 import { Input } from '../primitives/input';
 import { FormField } from './form-field';
 
-type TextFieldProps<T extends FieldValues> = ComponentProps<typeof Input> & {
-  control: Control<T>;
-  description?: ReactNode;
-  label: string;
-  name: FieldPath<T>;
-  required?: boolean;
-  rules?: RegisterOptions<T, FieldPath<T>>;
-};
+type TextFieldProps<T extends FieldValues> = ComponentProps<typeof Input> &
+  Omit<FormFieldProps<T>, 'children'>;
 
 export function TextField<T extends FieldValues>({
   control,

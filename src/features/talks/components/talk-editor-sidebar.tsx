@@ -77,7 +77,7 @@ export function TalkEditorActions({
   onSaveDraft: () => void;
   onUnpublish: () => Promise<unknown>;
   saveState: EditorSaveState;
-  talk: Pick<Talk, '_id' | 'status' | 'title'>;
+  talk: Pick<Talk, 'status' | 'title'>;
   testId: string;
   viewUrl?: string;
 }) {

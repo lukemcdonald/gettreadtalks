@@ -1,7 +1,6 @@
 export { Field, FieldDescription, FieldError } from '../primitives/field';
-export * from '../primitives/number-field';
+export { CheckboxField } from './checkbox-field';
 export { DateField } from './date-field';
-export { FeaturedField } from './featured-field';
 export { FieldLabel } from './field-label';
 export { NumberField } from './number-field';
 export { OptionalSelect } from './optional-select';

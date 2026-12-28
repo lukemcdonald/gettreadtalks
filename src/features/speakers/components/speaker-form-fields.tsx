@@ -5,7 +5,7 @@ import type {
 import type { Control } from 'react-hook-form';
 
 import {
-  FeaturedField,
+  CheckboxField,
   SelectField,
   TextField,
   TextareaField,
@@ -87,8 +87,9 @@ export function SpeakerFormFields({
       />
 
       {mode === 'edit' && (
-        <FeaturedField
+        <CheckboxField
           control={control as Control<UpdateSpeakerFormData>}
+          label="Featured"
           name="featured"
         />
       )}

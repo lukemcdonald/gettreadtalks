@@ -11,15 +11,8 @@ import {
   DrawerPopup,
 } from './primitives/drawer';
 
-const BOTTOM_DRAWER_HEIGHT_CLASS = {
-  half: 'data-[swipe-direction=down]:[--drawer-height:var(--drawer-min-height)]',
-  tall: 'data-[swipe-direction=down]:[--drawer-height:var(--drawer-max-height)]',
-} as const;
-
-type BottomDrawerHeight = keyof typeof BOTTOM_DRAWER_HEIGHT_CLASS;
-
 type BottomDrawerPopupProps = ComponentProps<typeof DrawerPopup> & {
-  height?: BottomDrawerHeight;
+  height?: 'tall';
 };
 
 export function BottomDrawer(
@@ -28,7 +21,7 @@ export function BottomDrawer(
   return <Drawer {...delegated} position="bottom" />;
 }
 
-/** Content-sized from half to tall. Pass `height` for a fixed scrolling sheet. */
+/** Content-sized from half to tall. Pass `height="tall"` for a fixed scrolling sheet. */
 export function BottomDrawerPopup({
   children,
   className,
@@ -40,7 +33,8 @@ export function BottomDrawerPopup({
     <DrawerPopup
       className={cn(
         'data-[swipe-direction=down]:before:bg-muted/72 data-[swipe-direction=down]:max-h-(--drawer-max-height) data-[swipe-direction=down]:min-h-(--drawer-min-height) data-[swipe-direction=down]:[--bleed:var(--drawer-min-height)] data-[swipe-direction=down]:[--drawer-max-height:90dvh] data-[swipe-direction=down]:[--drawer-min-height:50dvh]',
-        height && BOTTOM_DRAWER_HEIGHT_CLASS[height],
+        height === 'tall' &&
+          'data-[swipe-direction=down]:[--drawer-height:var(--drawer-max-height)]',
         className
       )}
       {...delegated}

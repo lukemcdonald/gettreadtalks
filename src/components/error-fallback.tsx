@@ -1,20 +1,14 @@
 'use client';
 
-import type { ErrorWithEventId } from '@/services/errors/types';
 import type { FallbackProps } from 'react-error-boundary';
 
 import { useRouter } from 'next/navigation';
 
 export function ErrorFallback({
   error,
-  eventId: eventIdProp,
+  eventId,
   resetErrorBoundary,
 }: FallbackProps & { eventId?: string }) {
-  const eventId =
-    eventIdProp ??
-    (error instanceof Error
-      ? (error as ErrorWithEventId).__sentryEventId
-      : undefined);
   const router = useRouter();
 
   return (

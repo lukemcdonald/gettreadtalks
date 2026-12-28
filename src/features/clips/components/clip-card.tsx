@@ -7,7 +7,7 @@ import { SpeakerAvatar } from '@/features/speakers/components/speaker-avatar';
 import { getSpeakerName } from '@/features/speakers/utils';
 
 interface ClipCardProps {
-  clip: Pick<Clip, 'description' | 'slug' | 'title'>;
+  clip: Pick<Clip, 'slug' | 'title'>;
   headingLevel?: 2 | 3;
   speaker?: Pick<Speaker, 'firstName' | 'lastName' | 'slug'>;
 }
@@ -21,7 +21,6 @@ export function ClipCard({ clip, headingLevel, speaker }: ClipCardProps) {
   return (
     <MediaCard
       ariaLabel={accessibleLabel}
-      className="items-center"
       headingLevel={headingLevel}
       href={buildClipPath(clip)}
       media={speaker ? <SpeakerAvatar speaker={speaker} /> : undefined}

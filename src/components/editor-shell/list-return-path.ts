@@ -4,7 +4,6 @@ import { ADMIN_LIST_PATHS, buildAdminListPath } from '@/lib/entities/paths';
 
 const STORAGE_PREFIX = 'manage-list:';
 const LIST_PATH_PATTERN = /^\/manage\/(?<entity>[a-z]+)(?:\/(?<sub>[a-z]+))?$/u;
-const TALK_SUB_LISTS = new Set(['transcripts']);
 
 function getListEntity(pathname: string): AdminEntity | null {
   const groups = LIST_PATH_PATTERN.exec(pathname)?.groups;
@@ -15,7 +14,7 @@ function getListEntity(pathname: string): AdminEntity | null {
   }
 
   // Transcripts is a talk list; `/manage/talks/new` is not a list.
-  if (groups.sub && !(entity === 'talks' && TALK_SUB_LISTS.has(groups.sub))) {
+  if (groups.sub && !(entity === 'talks' && groups.sub === 'transcripts')) {
     return null;
   }
 

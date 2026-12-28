@@ -2,18 +2,17 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 import { Analytics } from '@vercel/analytics/next';
+import { ThemeProvider } from 'next-themes';
 import { Inter } from 'next/font/google';
 
 import { SiteWebMcpTools } from '@/app/_components/site-webmcp-tools';
 import { AnalyticsProvider } from '@/components/analytics-provider';
 import { AuthProvider } from '@/components/auth-provider';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { Main } from '@/components/main';
-import { SiteFooter } from '@/components/site-footer';
-import { SiteHeader } from '@/components/site-header';
+import { SiteFooter } from '@/components/site-footer/site-footer';
 import { SkipNavLink } from '@/components/site-header/navigation/skip-nav-link';
+import { SiteHeader } from '@/components/site-header/site-header';
 import '@/assets/styles.css';
-import { ThemeProvider } from '@/components/theme-provider';
 import { ToastProvider } from '@/components/ui/primitives/toast';
 import { getSiteLanguage, site } from '@/configs/site';
 import { DEFAULT_SHARE_IMAGE } from '@/lib/metadata';
@@ -71,15 +70,18 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground flex min-h-full flex-col bg-cover">
         <ErrorBoundary>
-          <ThemeProvider>
+          <ThemeProvider attribute="class" disableTransitionOnChange>
             <AuthProvider>
               <AnalyticsProvider>
                 <ToastProvider>
                   <SkipNavLink href="#main" />
                   <SiteHeader />
-                  <Main className="flex-1 py-6 sm:py-8 md:py-10 lg:py-12">
+                  <main
+                    className="flex-1 py-6 sm:py-8 md:py-10 lg:py-12"
+                    id="main"
+                  >
                     {children}
-                  </Main>
+                  </main>
                   <SiteFooter />
                 </ToastProvider>
               </AnalyticsProvider>

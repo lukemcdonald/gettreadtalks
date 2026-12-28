@@ -1,6 +1,7 @@
 'use client';
 
-import type { Control, FieldPath, FieldValues } from 'react-hook-form';
+import type { FormFieldProps } from './form-field';
+import type { FieldValues } from 'react-hook-form';
 
 import {
   Select,
@@ -20,41 +21,24 @@ function toSelectValue(value: string | null | undefined) {
   return value ?? '';
 }
 
-interface SelectFieldProps<T extends FieldValues> {
-  control: Control<T>;
-  description?: string;
-  label: string;
-  name: FieldPath<T>;
-  onChange?: (value: string) => void;
-  options: SelectOption[];
-  required?: boolean;
-}
+type SelectFieldProps<T extends FieldValues> = Omit<
+  FormFieldProps<T>,
+  'children'
+> & { options: SelectOption[] };
 
 export function SelectField<T extends FieldValues>({
-  control,
-  description,
-  label,
-  name,
-  onChange,
   options,
   required,
+  ...delegated
 }: SelectFieldProps<T>) {
   return (
-    <FormField
-      control={control}
-      description={description}
-      label={label}
-      name={name}
-      required={required}
-    >
+    <FormField {...delegated} required={required}>
       {(field, fieldState) => (
         <Select
           items={options}
           name={field.name}
           onValueChange={(nextValue) => {
-            const value = toSelectValue(nextValue);
-            field.onChange(value);
-            onChange?.(value);
+            field.onChange(toSelectValue(nextValue));
           }}
           required={required}
           value={toSelectValue(field.value)}

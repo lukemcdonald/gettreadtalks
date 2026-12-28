@@ -5,19 +5,17 @@ import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 
 import { Checkbox } from '../primitives/checkbox';
-import { Field, FieldDescription, FieldError } from '../primitives/field';
+import { Field, FieldError } from '../primitives/field';
 import { FieldLabel } from './field-label';
 
 interface CheckboxFieldProps<T extends FieldValues> {
   control: Control<T>;
-  description?: string;
   label: string;
   name: FieldPath<T>;
 }
 
 export function CheckboxField<T extends FieldValues>({
   control,
-  description,
   label,
   name,
 }: CheckboxFieldProps<T>) {
@@ -31,13 +29,12 @@ export function CheckboxField<T extends FieldValues>({
             <Checkbox
               aria-invalid={fieldState.invalid}
               checked={field.value}
-              onCheckedChange={(checked) => field.onChange(checked === true)}
+              onCheckedChange={(checked) => field.onChange(checked)}
             />
             {label}
           </FieldLabel>
-          {!!description && <FieldDescription>{description}</FieldDescription>}
           {!!fieldState.error && (
-            <FieldError match>{fieldState.error?.message}</FieldError>
+            <FieldError match>{fieldState.error.message}</FieldError>
           )}
         </Field>
       )}

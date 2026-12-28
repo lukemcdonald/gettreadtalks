@@ -7,38 +7,29 @@ import { toastManager } from '@/components/ui/primitives/toast';
 import { formatErrorMessage } from '@/services/errors';
 
 import { getActionErrorMessage, isFailedActionResult } from './action-result';
-import { getContentMenuItems } from './get-content-menu-items';
 
-interface UseEntityDeleteConfirmOptions<TId> {
-  deleteAction?: (id: TId) => Promise<unknown>;
+interface UseEntityDeleteConfirmOptions {
+  deleteAction: () => Promise<unknown>;
   failureTitle: string;
-  id: TId;
   listUrl?: string;
   successTitle: string;
-  viewUrl?: string;
 }
 
-export function useEntityDeleteConfirm<TId>({
+export function useEntityDeleteConfirm({
   deleteAction,
   failureTitle,
-  id,
   listUrl,
   successTitle,
-  viewUrl,
-}: UseEntityDeleteConfirmOptions<TId>) {
+}: UseEntityDeleteConfirmOptions) {
   const router = useRouter();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!deleteAction) {
-      return;
-    }
-
     setIsDeleting(true);
 
     try {
-      const result = await deleteAction(id);
+      const result = await deleteAction();
 
       if (isFailedActionResult(result)) {
         toastManager.add({
@@ -71,10 +62,6 @@ export function useEntityDeleteConfirm<TId>({
     deleteDialogOpen,
     handleDelete,
     isDeleting,
-    menuItems: getContentMenuItems({
-      onDelete: deleteAction ? () => setDeleteDialogOpen(true) : undefined,
-      viewUrl,
-    }),
     setDeleteDialogOpen,
   };
 }

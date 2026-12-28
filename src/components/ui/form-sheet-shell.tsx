@@ -12,7 +12,6 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 
 interface FormSheetShellProps {
   children: ReactNode;
-  header?: ReactNode;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   testId?: string;
@@ -21,7 +20,6 @@ interface FormSheetShellProps {
 
 export function FormSheetShell({
   children,
-  header,
   onOpenChange,
   open,
   testId,
@@ -43,7 +41,6 @@ export function FormSheetShell({
       >
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
-          {header}
         </DrawerHeader>
         {children}
       </BottomDrawerPopup>

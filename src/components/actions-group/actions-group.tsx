@@ -35,26 +35,17 @@ export function ActionsGroup({
           className="flex-1"
           data-save-state={primaryAction.saveState}
           data-testid={primaryAction.testId}
-          disabled={disabled || primaryAction.disabled}
+          disabled={disabled}
           loading={primaryAction.loading}
           // oxlint-disable-next-line react/jsx-handler-names -- public API exposes onClick
           onClick={primaryAction.onClick}
-          render={
-            primaryAction.href ? <Link href={primaryAction.href} /> : undefined
-          }
-          type={primaryAction.type}
-          variant={primaryAction.variant}
         >
           {primaryAction.label}
         </Button>
       )}
 
       {!!hasItems && !!primaryAction && (
-        <GroupSeparator
-          className={
-            primaryAction.variant === 'outline' ? undefined : 'bg-primary/72'
-          }
-        />
+        <GroupSeparator className="bg-primary/72" />
       )}
 
       {!!hasItems && (
@@ -65,7 +56,7 @@ export function ActionsGroup({
                 aria-label="More actions"
                 disabled={disabled || primaryAction?.loading}
                 size={primaryAction ? 'icon' : 'icon-sm'}
-                variant={primaryAction ? primaryAction.variant : 'ghost'}
+                variant={primaryAction ? undefined : 'ghost'}
               />
             }
           >
@@ -95,7 +86,6 @@ export function ActionsGroup({
                   }
                   variant={item.variant}
                 >
-                  {item.icon}
                   {item.description ? (
                     <span className="flex flex-col">
                       {item.label}

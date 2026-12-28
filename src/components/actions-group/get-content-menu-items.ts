@@ -9,7 +9,7 @@ export function getContentMenuItems({
 }: {
   additionalActions?: ActionsGroupMenuItem[];
   editUrl?: string;
-  onDelete?: () => void;
+  onDelete: () => void;
   publishToggle?: {
     disabled?: boolean;
     label: string;
@@ -31,16 +31,12 @@ export function getContentMenuItems({
     items.push(publishToggle);
   }
 
-  items.push(...additionalActions);
-
-  if (onDelete) {
-    items.push({
-      label: 'Delete',
-      onClick: onDelete,
-      separator: items.length > 0,
-      variant: 'destructive',
-    });
-  }
+  items.push(...additionalActions, {
+    label: 'Delete',
+    onClick: onDelete,
+    separator: items.length + additionalActions.length > 0,
+    variant: 'destructive',
+  });
 
   return items;
 }

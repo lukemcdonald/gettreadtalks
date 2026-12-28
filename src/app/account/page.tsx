@@ -1,4 +1,3 @@
-import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import {
   Card,
@@ -24,58 +23,56 @@ export default async function AccountPage() {
         description="Update your profile, email, and password."
         title="Settings"
       />
-      <PageContainer width="narrow">
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Profile settings</CardTitle>
-              <CardDescription>
-                Update the name and email associated with your account.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ProfileForm currentName={user?.name ?? ''} />
-            </CardContent>
+      <div className="w-full max-w-2xl space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Profile settings</CardTitle>
+            <CardDescription>
+              Update the name and email associated with your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileForm currentName={user?.name ?? ''} />
+          </CardContent>
 
-            <Separator className="bg-input" />
+          <Separator className="bg-input" />
 
-            <CardHeader>
-              <CardTitle>Email settings</CardTitle>
-              <CardDescription>
-                Manage the email address associated with your account.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <EmailForm currentEmail={user?.email ?? ''} />
-            </CardContent>
+          <CardHeader>
+            <CardTitle>Email settings</CardTitle>
+            <CardDescription>
+              Manage the email address associated with your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <EmailForm currentEmail={user?.email ?? ''} />
+          </CardContent>
 
-            <Separator className="bg-input" />
+          <Separator className="bg-input" />
 
-            <CardHeader>
-              <CardTitle>Password settings</CardTitle>
-              <CardDescription>
-                Update the password associated with your account.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <PasswordForm />
-            </CardContent>
-          </Card>
+          <CardHeader>
+            <CardTitle>Password settings</CardTitle>
+            <CardDescription>
+              Update the password associated with your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PasswordForm />
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Delete your account</CardTitle>
-              <CardDescription>
-                Once you delete your account, you will lose all data associated
-                with it.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <DeleteAccountForm deleteAccountAction={deleteAccount} />
-            </CardContent>
-          </Card>
-        </div>
-      </PageContainer>
+        <Card>
+          <CardHeader>
+            <CardTitle>Delete your account</CardTitle>
+            <CardDescription>
+              Once you delete your account, you will lose all data associated
+              with it.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DeleteAccountForm deleteAccountAction={deleteAccount} />
+          </CardContent>
+        </Card>
+      </div>
     </>
   );
 }

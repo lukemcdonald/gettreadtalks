@@ -12,7 +12,6 @@ interface ShareClipButtonProps {
 export function ShareClipButton({ clip }: ShareClipButtonProps) {
   return (
     <ShareButton
-      appearance="label"
       onShare={(method) =>
         track('clip_shared', {
           ...buildClipTrackProps(clip),

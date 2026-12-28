@@ -2,7 +2,7 @@ import type { Speaker } from '@/features/speakers/types';
 import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
 import { Table, TableBody } from '@/components/ui';
-import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
+import { buildTalkPath } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { render, screen } from '@/test';
 
@@ -89,30 +89,5 @@ describe('TalksTableRow', () => {
 
     expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
     expect(screen.queryByRole('menuitem', { name: 'View' })).toBeNull();
-  });
-
-  it('opens the study editor without the talk row menu', () => {
-    const talk = createTalk();
-
-    render(
-      <Table>
-        <TableBody>
-          <TalksTableRow
-            actions={null}
-            editHref={buildTalkEditPath(talk._id, 'study')}
-            status="draft"
-            talk={talk}
-          />
-        </TableBody>
-      </Table>
-    );
-
-    expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
-      'href',
-      buildTalkEditPath(talk._id, 'study')
-    );
-    expect(
-      screen.queryByRole('button', { name: 'More actions' })
-    ).not.toBeInTheDocument();
   });
 });

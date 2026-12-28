@@ -12,16 +12,16 @@ import { useEffect } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 
 import {
+  CheckboxField,
   DateField,
-  FeaturedField,
   NumberField,
+  OptionalSelect,
   PublicPathLink,
   SelectField,
   TextField,
   UrlField,
 } from '@/components/ui';
 import { talkFormats } from '@/convex/model/talks/validators';
-import { CollectionSelectField } from '@/features/collections/components/collection-select-field';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
 import { RepeatTalkWarning } from '@/features/talks/components/repeat-talk-warning';
 import { formatTalkFormat } from '@/features/talks/utils';
@@ -79,8 +79,13 @@ function TalkCollectionFields({
         control={control}
         name="collectionId"
         render={({ field }) => (
-          <CollectionSelectField
-            collections={collections}
+          <OptionalSelect
+            items={collections.map((collection) => ({
+              label: collection.title,
+              value: collection._id,
+            }))}
+            label="Collection"
+            name="collectionId"
             onValueChange={(value) => {
               field.onChange(value);
             }}
@@ -181,7 +186,7 @@ export function TalkFormFields({
         name="publishedAt"
       />
 
-      <FeaturedField control={control} name="featured" />
+      <CheckboxField control={control} label="Featured" name="featured" />
     </div>
   );
 }
