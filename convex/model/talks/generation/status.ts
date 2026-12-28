@@ -7,10 +7,9 @@ const TALK_SERVICE_OFF_TEXT = new Set<string>([
   SUMMARY_GENERATE_MESSAGES.TOKEN_MISSING,
 ]);
 
-const TALK_DRAFT_STATUS_TEXT = new Set<string>([
+const TALK_DRAFT_FAILURE_TEXT = new Set<string>([
   ...Object.values(STUDY_GENERATE_MESSAGES),
   ...Object.values(SUMMARY_GENERATE_MESSAGES),
-  TALK_DRAFT_PENDING,
 ]);
 
 export type TalkGenerationStageKind =
@@ -55,26 +54,16 @@ export function isTranscriptFetchAwaitingConfirmation(
   return fetch?.status === 'failed' && fetch.errorCode === 'NEEDS_CONFIRMATION';
 }
 
-function isTalkDraftStatus(value: string | null | undefined) {
-  return (
-    value !== undefined && value !== null && TALK_DRAFT_STATUS_TEXT.has(value)
-  );
-}
-
-function isTalkServiceOff(draft: string | null | undefined) {
-  return TALK_SERVICE_OFF_TEXT.has(draft ?? '');
-}
-
 function getTalkDraftStep(draft: string | undefined) {
   if (draft === TALK_DRAFT_PENDING) {
     return { kind: 'generating' } as const;
   }
 
-  if (isTalkServiceOff(draft)) {
+  if (draft && TALK_SERVICE_OFF_TEXT.has(draft)) {
     return { kind: 'off', message: draft } as const;
   }
 
-  if (isTalkDraftStatus(draft)) {
+  if (draft && TALK_DRAFT_FAILURE_TEXT.has(draft)) {
     return { kind: 'failed', message: draft } as const;
   }
 
@@ -130,14 +119,16 @@ function getTranscriptStage({
   return { kind: 'missing' };
 }
 
-function getSummaryStage({
+function getDraftStage({
   draft,
   hasSaved,
   hasSource,
+  isWaiting = false,
 }: {
   draft: ReturnType<typeof getTalkDraftStep>;
   hasSaved: boolean;
   hasSource: boolean;
+  isWaiting?: boolean;
 }): TalkGenerationStage {
   if (draft.kind === 'generating') {
     return { kind: 'generating' };
@@ -151,38 +142,7 @@ function getSummaryStage({
     return { kind: draft.kind, message: draft.message };
   }
 
-  if (!hasSource) {
-    return { kind: 'unavailable' };
-  }
-
-  return { kind: 'missing' };
-}
-
-function getStudyStage({
-  draft,
-  hasBody,
-  hasSource,
-  isSummaryGenerating,
-}: {
-  draft: ReturnType<typeof getTalkDraftStep>;
-  hasBody: boolean;
-  hasSource: boolean;
-  isSummaryGenerating: boolean;
-}): TalkGenerationStage {
-  if (draft.kind === 'generating') {
-    return { kind: 'generating' };
-  }
-
-  // The study has no status of its own; it goes live with the talk.
-  if (hasBody) {
-    return { kind: 'saved' };
-  }
-
-  if (draft.kind === 'off' || draft.kind === 'failed') {
-    return { kind: draft.kind, message: draft.message };
-  }
-
-  if (isSummaryGenerating) {
+  if (isWaiting) {
     return { kind: 'waiting' };
   }
 
@@ -246,13 +206,14 @@ export function getTalkGenerationStatus({
 
   return {
     details: getDetailsStage(detailSuggestions),
-    study: getStudyStage({
+    // The study has no status of its own; it goes live with the talk.
+    study: getDraftStage({
       draft: studyDraft,
-      hasBody: Boolean(study?.hasBody),
+      hasSaved: Boolean(study?.hasBody),
       hasSource,
-      isSummaryGenerating: summaryDraft.kind === 'generating',
+      isWaiting: summaryDraft.kind === 'generating',
     }),
-    summary: getSummaryStage({
+    summary: getDraftStage({
       draft: summaryDraft,
       hasSaved: Boolean(summary?.trim()),
       hasSource,

@@ -36,8 +36,8 @@ interface EmailButtonProps {
 
 interface EmailLayoutProps {
   children: ReactNode;
-  heading?: string;
-  preview?: string;
+  heading: string;
+  preview: string;
 }
 
 export function EmailButton({ href, label }: EmailButtonProps) {
@@ -57,7 +57,7 @@ export function EmailLayout({ children, heading, preview }: EmailLayoutProps) {
         <meta content="light" name="color-scheme" />
         <meta content="light" name="supported-color-schemes" />
       </Head>
-      {!!preview && <Preview>{preview}</Preview>}
+      <Preview>{preview}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={header}>
@@ -74,11 +74,9 @@ export function EmailLayout({ children, heading, preview }: EmailLayoutProps) {
 
           <Hr style={hr} />
 
-          {heading ? (
-            <Heading as="h1" style={emailHeading}>
-              {heading}
-            </Heading>
-          ) : null}
+          <Heading as="h1" style={emailHeading}>
+            {heading}
+          </Heading>
 
           {children}
 

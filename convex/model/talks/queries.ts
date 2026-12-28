@@ -1,6 +1,5 @@
 import type { Doc, Id } from '../../_generated/dataModel';
 import type { QueryCtx } from '../../_generated/server';
-import type { ContentSortOption } from '../../lib/sort';
 import type { PaginationOptions } from 'convex/server';
 
 import { getManyVia, getOneFrom } from 'convex-helpers/server/relationships';
@@ -44,7 +43,6 @@ import {
   searchTalksByTitleOrSpeaker,
   talksByStatusQuery,
 } from './helpers';
-import { talkFields, talkTranscriptFields } from './schema';
 import { loadLatestTalkTranscriptFetch } from './transcriptFetch';
 import { talkFormat, talkTranscriptFetchLastError } from './validators';
 
@@ -61,15 +59,6 @@ const talkAdminPageValidator = paginationResultValidator(
     topicSlugs: v.array(v.string()),
   })
 );
-
-const { text: _talkTranscriptText, ...talkTranscriptListFields } =
-  talkTranscriptFields;
-
-const talkTranscriptListItemValidator = v.object({
-  _creationTime: v.number(),
-  _id: v.id('talkTranscripts'),
-  ...talkTranscriptListFields,
-});
 
 export const listTalkSlugs = query({
   args: {},
@@ -167,18 +156,16 @@ export const getTalkBySlug = query({
       return null;
     }
 
-    const queries = {
-      clips: ctx.db
+    const [clips, collection, studyFeature, topics] = await Promise.all([
+      ctx.db
         .query('clips')
         .withIndex('by_talkId_and_status', (q) =>
           q.eq('talkId', talk._id).eq('status', 'published')
         )
         .collect(),
-      collection: talk.collectionId
-        ? ctx.db.get('collections', talk.collectionId)
-        : null,
-      studyFeature: loadTalkFeature(ctx, { kind: 'study', talkId: talk._id }),
-      topics: getManyVia(
+      talk.collectionId ? ctx.db.get('collections', talk.collectionId) : null,
+      loadTalkFeature(ctx, { kind: 'study', talkId: talk._id }),
+      getManyVia(
         ctx.db,
         'talksOnTopics',
         'topicId',
@@ -186,13 +173,6 @@ export const getTalkBySlug = query({
         talk._id,
         'talkId'
       ),
-    };
-
-    const [clips, collection, studyFeature, topics] = await Promise.all([
-      queries.clips,
-      queries.collection,
-      queries.studyFeature,
-      queries.topics,
     ]);
 
     const validTopics = topics.filter((topic) => topic !== null);
@@ -385,7 +365,7 @@ async function listPublishedTalksForFormat(
         return null;
       }
 
-      if (hasTopicFilter && !(topicTalkIds && topicTalkIds.has(talk._id))) {
+      if (topicTalkIds && !topicTalkIds.has(talk._id)) {
         return null;
       }
 
@@ -486,27 +466,22 @@ export const listTalks = query({
     if (hasSpeakerFilter) {
       const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
-      talks =
-        speakerIds.size > 0
-          ? talks.filter(
-              (talk) => talk.speakerId && speakerIds.has(talk.speakerId)
-            )
-          : [];
+      talks = talks.filter(
+        (talk) => talk.speakerId && speakerIds.has(talk.speakerId)
+      );
     }
 
     if (hasTopicFilter) {
       const topicTalkIds = await getTalkIdsByTopicSlugs(ctx, { topicSlugs });
 
-      talks = topicTalkIds
-        ? talks.filter((talk) => topicTalkIds.has(talk._id))
-        : [];
+      talks = talks.filter((talk) => topicTalkIds.has(talk._id));
     }
 
     if (featured) {
       talks = talks.filter((talk) => talk.featured);
     }
 
-    talks.sort(getContentComparator(sort as ContentSortOption));
+    talks.sort(getContentComparator(sort));
 
     const { continueCursor, isDone, page } = paginateArray(
       talks,
@@ -645,10 +620,7 @@ export const listTalksWithoutTranscript = query({
     );
   },
   returns: v.array(
-    v.object({
-      _creationTime: v.number(),
-      _id: v.id('talks'),
-      ...talkFields,
+    doc('talks').extend({
       lastError: v.union(talkTranscriptFetchLastError, v.null()),
     })
   ),
@@ -677,7 +649,7 @@ export const getTalkTranscript = query({
 
     return item;
   },
-  returns: v.union(v.null(), talkTranscriptListItemValidator),
+  returns: v.nullable(doc('talkTranscripts').omit('text')),
 });
 
 /** Load only when an admin opens the editor. */

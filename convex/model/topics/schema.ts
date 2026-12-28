@@ -1,7 +1,7 @@
 import { defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
-import { timestampFields } from '../../lib/validators';
+import { timestampFields } from '../../lib/validators/shared';
 
 export const topicFields = {
   ...timestampFields,

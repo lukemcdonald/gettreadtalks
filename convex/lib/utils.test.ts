@@ -4,7 +4,6 @@ import {
   loadFullPage,
   loadUntilFull,
   paginateArray,
-  paginateSearchOrList,
   slugify,
   toPublicTalk,
 } from './utils';
@@ -55,61 +54,6 @@ describe('paginateArray', () => {
       isDone: true,
       page: ['c'],
     });
-  });
-});
-
-describe('paginateSearchOrList', () => {
-  it('uses search with cursor pages, and lists when the query is empty', async () => {
-    const listed = {
-      continueCursor: 'listed',
-      isDone: false,
-      page: ['listed'],
-    };
-    const items = ['a', 'b', 'c'];
-
-    const first = await paginateSearchOrList({
-      listPage: () => Promise.resolve(listed),
-      paginationOpts: {
-        cursor: null,
-        numItems: 2,
-      },
-      queryText: 'grace',
-      search: () => Promise.resolve(items),
-    });
-
-    expect(first).toEqual({
-      continueCursor: '2',
-      isDone: false,
-      page: ['a', 'b'],
-    });
-
-    const second = await paginateSearchOrList({
-      listPage: () => Promise.resolve(listed),
-      paginationOpts: {
-        cursor: first.continueCursor,
-        numItems: 2,
-      },
-      queryText: 'grace',
-      search: () => Promise.resolve(items),
-    });
-
-    expect(second).toEqual({
-      continueCursor: '',
-      isDone: true,
-      page: ['c'],
-    });
-
-    const unfiltered = await paginateSearchOrList({
-      listPage: () => Promise.resolve(listed),
-      paginationOpts: {
-        cursor: null,
-        numItems: 2,
-      },
-      queryText: '',
-      search: () => Promise.resolve(items),
-    });
-
-    expect(unfiltered).toBe(listed);
   });
 });
 
@@ -291,12 +235,6 @@ describe('loadUntilFull', () => {
 
   it('stops when the source ends even if every row was rejected', async () => {
     const page = await loadUntilFull(numbers(), (value) => value > 10, 2);
-
-    expect(page).toEqual([]);
-  });
-
-  it('returns nothing when the limit is below one', async () => {
-    const page = await loadUntilFull(numbers(), () => true, 0);
 
     expect(page).toEqual([]);
   });

@@ -50,15 +50,7 @@ export async function slugExists(
 ): Promise<boolean> {
   const existing = await getOneFrom(ctx.db, args.table, 'by_slug', args.slug);
 
-  if (!existing) {
-    return false;
-  }
-
-  if (args.excludeId && existing._id === args.excludeId) {
-    return false;
-  }
-
-  return true;
+  return existing !== null && existing._id !== args.excludeId;
 }
 
 /** Find a speaker's talk by slug. Talk slugs are unique per speaker, not globally. */
@@ -100,18 +92,8 @@ export async function generateSlug(
   }
 ) {
   const baseSlug = slugify(args.baseText);
-  const baseSlugExists = await slugExists(ctx, {
-    excludeId: args.excludeId,
-    slug: baseSlug,
-    table: args.table,
-  });
-
-  if (!baseSlugExists) {
-    return baseSlug;
-  }
-
+  let candidateSlug = baseSlug;
   let counter = 2;
-  let candidateSlug = `${baseSlug}-${counter}`;
 
   while (
     // oxlint-disable-next-line no-await-in-loop -- each candidate depends on the previous uniqueness check
@@ -121,8 +103,8 @@ export async function generateSlug(
       table: args.table,
     })
   ) {
-    counter += 1;
     candidateSlug = `${baseSlug}-${counter}`;
+    counter += 1;
   }
 
   return candidateSlug;
@@ -217,10 +199,6 @@ export async function loadUntilFull<T>(
 ): Promise<T[]> {
   const page: T[] = [];
 
-  if (limit < 1) {
-    return page;
-  }
-
   for await (const item of source) {
     // oxlint-disable-next-line no-await-in-loop -- stop once the page is full
     if (!(await accept(item))) {
@@ -252,26 +230,6 @@ export function paginateArray<T>(
     isDone: !hasMore,
     page,
   };
-}
-
-/**
- * Native Convex pagination when listing, or search-index hits then offset pages.
- */
-export async function paginateSearchOrList<T>(options: {
-  listPage: () => Promise<PaginationResult<T>>;
-  paginationOpts: PaginationOptions;
-  queryText: string;
-  search: () => Promise<T[]>;
-}): Promise<PaginationResult<T>> {
-  const { listPage, paginationOpts, queryText, search } = options;
-
-  if (queryText.length > 0) {
-    const items = await search();
-
-    return paginateArray(items, paginationOpts.cursor, paginationOpts.numItems);
-  }
-
-  return await listPage();
 }
 
 export async function deleteAll<T extends { _id: Id<TableNames> }>(

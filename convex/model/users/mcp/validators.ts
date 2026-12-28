@@ -1,7 +1,7 @@
 import { literals } from 'convex-helpers/validators';
 import { v } from 'convex/values';
 
-import { statusType } from '../../../lib/validators';
+import { statusType } from '../../../lib/validators/shared';
 import { talkFormat } from '../../talks/validators';
 
 export const mcpTalk = v.object({

@@ -82,7 +82,7 @@ async function loadDraft(ctx: QueryCtx, args: { talk: string }) {
 
 async function loadMcpTalkDraft(ctx: QueryCtx, args: { talkId: Id<'talks'> }) {
   const talk = await getOrThrow(ctx, { id: args.talkId, table: 'talks' });
-  const [speaker, [enriched]] = await Promise.all([
+  const [speaker, [{ topicSlugs }]] = await Promise.all([
     talk.speakerId ? ctx.db.get('speakers', talk.speakerId) : null,
     enrichWithTopics(ctx, { talks: [talk] }),
   ]);
@@ -97,7 +97,7 @@ async function loadMcpTalkDraft(ctx: QueryCtx, args: { talkId: Id<'talks'> }) {
     status: 'draft' as const,
     talkId: talk._id,
     title: talk.title || null,
-    topics: enriched?.topicSlugs ?? [],
+    topics: topicSlugs,
   };
 }
 

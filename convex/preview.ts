@@ -22,15 +22,6 @@ import {
 
 type PreviewRecord<Group> = Group[keyof Group];
 
-const seedContentResultValidator = v.object({
-  affiliateLinkCount: v.number(),
-  clipCount: v.number(),
-  collectionCount: v.number(),
-  speakerCount: v.number(),
-  talkCount: v.number(),
-  topicCount: v.number(),
-});
-
 function assertPreviewHost() {
   const siteUrl = process.env.SITE_URL ?? '';
   let hostname = '';
@@ -97,14 +88,8 @@ async function upsertSpeaker(
 
   if (existing) {
     await ctx.db.patch(existing._id, {
-      description: speaker.description,
-      featured: speaker.featured,
-      firstName: speaker.firstName,
-      lastName: speaker.lastName,
-      ministry: speaker.ministry,
-      role: speaker.role,
+      ...speaker,
       updatedAt: Date.now(),
-      websiteUrl: speaker.websiteUrl,
     });
 
     return existing._id;
@@ -122,8 +107,7 @@ async function upsertTopic(
 
   if (existing) {
     await ctx.db.patch(existing._id, {
-      description: topic.description,
-      title: topic.title,
+      ...topic,
       updatedAt: Date.now(),
     });
 
@@ -147,8 +131,7 @@ async function upsertCollection(
 
   if (existing) {
     await ctx.db.patch(existing._id, {
-      description: collection.description,
-      title: collection.title,
+      ...collection,
       updatedAt: Date.now(),
     });
 
@@ -168,8 +151,6 @@ async function upsertTalk(
 ): Promise<Id<'talks'>> {
   const { collectionId, speakerId, talk } = args;
   const existing = await getOneFrom(ctx.db, 'talks', 'by_slug', talk.slug);
-  const publishedAt =
-    talk.status === 'published' ? talk.publishedAt : undefined;
   const summary = 'summary' in talk ? talk.summary : existing?.summary;
   const summaryFields =
     summary === undefined
@@ -179,15 +160,15 @@ async function upsertTalk(
           summaryGeneratedAt: existing?.summaryGeneratedAt ?? Date.now(),
           summaryGenerator: existing?.summaryGenerator ?? 'grok-bot',
         };
-  const format = 'format' in talk ? talk.format : undefined;
   const fields = {
     collectionId,
     collectionOrder: talk.collectionOrder,
     featured: talk.featured,
-    ...(format ? { format } : {}),
+    format: 'format' in talk ? talk.format : undefined,
     mediaUrl: talk.mediaUrl,
-    publishedAt,
+    publishedAt: talk.publishedAt,
     scripture: talk.scripture,
+    slug: talk.slug,
     speakerId,
     status: talk.status,
     ...summaryFields,
@@ -198,17 +179,13 @@ async function upsertTalk(
     await ctx.db.patch(existing._id, {
       ...fields,
       ...(existing.mediaUrl === talk.mediaUrl ? {} : { mediaId: undefined }),
-      format,
       updatedAt: Date.now(),
     });
 
     return existing._id;
   }
 
-  return await ctx.db.insert('talks', {
-    ...fields,
-    slug: talk.slug,
-  });
+  return await ctx.db.insert('talks', fields);
 }
 
 async function upsertClip(
@@ -221,12 +198,11 @@ async function upsertClip(
 ): Promise<Id<'clips'>> {
   const { clip, speakerId, talkId } = args;
   const existing = await getOneFrom(ctx.db, 'clips', 'by_slug', clip.slug);
-  const publishedAt =
-    clip.status === 'published' ? clip.publishedAt : undefined;
   const fields = {
     description: clip.description,
     mediaUrl: clip.mediaUrl,
-    publishedAt,
+    publishedAt: clip.publishedAt,
+    slug: clip.slug,
     speakerId,
     status: clip.status,
     talkId,
@@ -242,10 +218,7 @@ async function upsertClip(
     return existing._id;
   }
 
-  return await ctx.db.insert('clips', {
-    ...fields,
-    slug: clip.slug,
-  });
+  return await ctx.db.insert('clips', fields);
 }
 
 export const seedContent = internalMutation({
@@ -302,19 +275,12 @@ export const seedContent = internalMutation({
           talk,
         });
         talkIdsBySlug.set(talk.slug, talkId);
-      })
-    );
-
-    await Promise.all(
-      Object.values(PREVIEW_TALKS).map(async (talk) => {
-        const talkId = requireSeedId(talkIdsBySlug, 'talk', talk.slug);
-        const topicIds = talk.topicSlugs.map((topicSlug) =>
-          requireSeedId(topicIdsBySlug, 'topic', topicSlug)
-        );
 
         await setTalkTopics(ctx, {
           talkId,
-          topicIds,
+          topicIds: talk.topicSlugs.map((topicSlug) =>
+            requireSeedId(topicIdsBySlug, 'topic', topicSlug)
+          ),
         });
       })
     );
@@ -372,16 +338,9 @@ export const seedContent = internalMutation({
       })
     );
 
-    return {
-      affiliateLinkCount: Object.values(PREVIEW_AFFILIATE_LINKS).length,
-      clipCount: Object.values(PREVIEW_CLIPS).length,
-      collectionCount: Object.values(PREVIEW_COLLECTIONS).length,
-      speakerCount: Object.values(PREVIEW_SPEAKERS).length,
-      talkCount: Object.values(PREVIEW_TALKS).length,
-      topicCount: Object.values(PREVIEW_TOPICS).length,
-    };
+    return null;
   },
-  returns: seedContentResultValidator,
+  returns: v.null(),
 });
 
 const SEED_PURPOSE = 'treadTalks/previewSeed';

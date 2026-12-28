@@ -79,11 +79,7 @@ function toRestingStep(
 ): Step {
   const { isQueued, message } = args;
 
-  if (isQueued && kind === 'missing') {
-    return { message, state: 'working' };
-  }
-
-  if (isQueued && (kind === 'failed' || kind === 'off')) {
+  if (isQueued && kind !== 'unavailable') {
     return { message: null, state: 'working' };
   }
 

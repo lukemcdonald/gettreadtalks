@@ -236,14 +236,7 @@ export const deleteUser = mutation({
   ),
 });
 
-/**
- * Set a user's role (internal - no auth required).
- *
- * Use this to set the first admin or manage roles programmatically.
- * Can be called from Convex Dashboard or CLI:
- * - Dashboard: Functions → internal.model.users.mutations.setUserRoleInternal
- * - CLI: npx convex run internal.model.users.mutations.setUserRoleInternal '{"role":"admin","userId":"..."}'
- */
+/** Sets the first admin: `npx convex run internal.model.users.mutations.setUserRoleInternal '{"role":"admin","userId":"..."}'` */
 export const setUserRoleInternal = internalMutation({
   args: {
     role: userRole,

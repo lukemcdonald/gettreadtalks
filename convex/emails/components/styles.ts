@@ -8,7 +8,6 @@ export const emailColors = {
   card: '#ffffff',
   foreground: '#27272a',
   muted: '#52525b',
-  mutedFaint: '#a1a1aa',
   mutedSoft: '#71717a',
   primary: '#c10007',
   primaryForeground: '#fafafa',

@@ -1,4 +1,4 @@
-export const STUDY_TEMPLATE_HEADINGS = [
+const STUDY_TEMPLATE_HEADINGS = [
   'Main points',
   'Key passages',
   'Questions',
@@ -23,13 +23,8 @@ One-line note on why this passage matters.
 
 One short prompt toward obedience.`;
 
-function escapeRegExp(value: string) {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-}
-
 export function getMissingStudyTemplateHeadings(body: string): string[] {
   return STUDY_TEMPLATE_HEADINGS.filter(
-    (heading) =>
-      !new RegExp(`^##\\s+${escapeRegExp(heading)}\\s*$`, 'imu').test(body)
+    (heading) => !new RegExp(`^##\\s+${heading}\\s*$`, 'imu').test(body)
   );
 }

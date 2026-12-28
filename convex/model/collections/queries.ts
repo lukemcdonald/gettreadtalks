@@ -10,7 +10,7 @@ import { query } from '../../_generated/server';
 import { enrichWithSpeaker } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc, docs } from '../../lib/validators/schema';
-import { publishState } from '../../lib/validators/shared';
+import { statusType } from '../../lib/validators/shared';
 import { requireAdmin } from '../auth/helpers';
 import { adminListArgs } from '../search/helpers';
 import { listPublishedTalksForCollection } from '../talks/helpers';
@@ -33,7 +33,7 @@ const collectionPageValidator = paginationResultValidator(
 
 const collectionAdminPageValidator = paginationResultValidator(
   collectionListItemValidator.extend({
-    status: publishState,
+    status: statusType,
   })
 );
 

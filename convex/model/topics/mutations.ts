@@ -6,7 +6,6 @@ import { mutation } from '../../_generated/server';
 import { throwNotFound, throwValidationError } from '../../lib/errors';
 import { generateSlug } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
-import { toTopicUpdates } from './helpers';
 
 export const createTopic = mutation({
   args: {
@@ -75,7 +74,11 @@ export const updateTopic = mutation({
     await requireAdmin(ctx);
 
     const { id, ...rest } = args;
-    const updates: Partial<Doc<'topics'>> = toTopicUpdates(rest);
+    const updates: Partial<Doc<'topics'>> = rest;
+
+    if (updates.description === '') {
+      updates.description = undefined;
+    }
 
     const topic = await ctx.db.get('topics', id);
 
@@ -88,15 +91,11 @@ export const updateTopic = mutation({
         throwValidationError('Title cannot be empty', 'title');
       }
 
-      const newSlug = await generateSlug(ctx, {
+      updates.slug = await generateSlug(ctx, {
         baseText: updates.title,
         excludeId: id,
         table: 'topics',
       });
-
-      if (newSlug !== topic.slug) {
-        updates.slug = newSlug;
-      }
     }
 
     updates.updatedAt = Date.now();

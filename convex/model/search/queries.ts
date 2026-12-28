@@ -7,7 +7,7 @@ import { query } from '../../_generated/server';
 import { enrichWithSpeaker } from '../../lib/utils';
 import { searchPublishedClips } from '../clips/helpers';
 import { searchPublishedCollections } from '../collections/helpers';
-import { searchPublishedSpeakers } from '../speakers/helpers';
+import { searchPublishedSpeakers, toSpeakerSummary } from '../speakers/helpers';
 import { speakerSummaryValidator } from '../speakers/validators';
 import { searchPublishedTalksByTitleOrSpeaker } from '../talks/helpers';
 import { searchPublishedTopics } from '../topics/helpers';
@@ -57,25 +57,11 @@ export const emptySiteSearch = {
   topics: [],
 };
 
-function toSearchSpeaker(speaker: Doc<'speakers'> | null) {
-  if (!speaker) {
-    return null;
-  }
-
-  return {
-    firstName: speaker.firstName,
-    lastName: speaker.lastName,
-    slug: speaker.slug,
-  };
-}
-
 async function toSearchTalks(ctx: QueryCtx, args: { talks: Doc<'talks'>[] }) {
   const talksWithSpeakers = await enrichWithSpeaker(ctx, { items: args.talks });
 
   return talksWithSpeakers.flatMap((talk) => {
-    const speaker = toSearchSpeaker(talk.speaker);
-
-    if (!speaker) {
+    if (!talk.speaker) {
       return [];
     }
 
@@ -84,7 +70,7 @@ async function toSearchTalks(ctx: QueryCtx, args: { talks: Doc<'talks'>[] }) {
         _id: talk._id,
         scripture: talk.scripture,
         slug: talk.slug,
-        speaker,
+        speaker: toSpeakerSummary(talk.speaker),
         title: talk.title,
       },
     ];
@@ -100,7 +86,7 @@ async function toSearchClips(ctx: QueryCtx, args: { clips: Doc<'clips'>[] }) {
     _id: clip._id,
     description: clip.description,
     slug: clip.slug,
-    speaker: toSearchSpeaker(clip.speaker),
+    speaker: clip.speaker ? toSpeakerSummary(clip.speaker) : null,
     title: clip.title,
   }));
 }

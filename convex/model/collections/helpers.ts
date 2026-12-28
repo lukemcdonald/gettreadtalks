@@ -1,6 +1,6 @@
 import type { Doc } from '../../_generated/dataModel';
 import type { QueryCtx } from '../../_generated/server';
-import type { PublishStateFilter } from '../../lib/types';
+import type { StatusFilterType } from '../../lib/types';
 import type { AdminListPageArgs, SearchArgs } from '../search/helpers';
 import type { PaginationOptions } from 'convex/server';
 
@@ -99,7 +99,7 @@ async function filterCollectionsByStatus(
   ctx: QueryCtx,
   args: {
     collections: Doc<'collections'>[];
-    status: PublishStateFilter;
+    status: StatusFilterType;
   }
 ) {
   if (args.status === 'all') {

@@ -1,17 +1,10 @@
-import type { Doc, Id } from '../../_generated/dataModel';
+import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
 import { throwNotFound, throwValidationError } from '../../lib/errors';
 import { isClipTalkPublic } from '../../lib/filters';
 import { deleteAll } from '../../lib/utils';
-
-function toSpeakerSummary(speaker: Doc<'speakers'>) {
-  return {
-    firstName: speaker.firstName,
-    lastName: speaker.lastName,
-    slug: speaker.slug,
-  };
-}
+import { toSpeakerSummary } from '../speakers/helpers';
 
 async function loadTalkWithSpeakerSummary(
   ctx: QueryCtx,
@@ -51,7 +44,6 @@ export async function listUserFavoriteClips(
       }
       return {
         _id: clip._id,
-        favoriteId: row._id,
         slug: clip.slug,
         title: clip.title,
       };
@@ -82,7 +74,6 @@ export async function listUserFavoriteSpeakers(
       return {
         ...toSpeakerSummary(speaker),
         _id: speaker._id,
-        favoriteId: row._id,
       };
     })
   );
@@ -113,7 +104,6 @@ export async function listUserFavoriteTalks(
       const { speaker, talk } = loaded;
       return {
         _id: talk._id,
-        favoriteId: row._id,
         scripture: talk.scripture,
         slug: talk.slug,
         speaker,
@@ -149,7 +139,6 @@ export async function listUserFinishedTalks(
       const { speaker, talk } = loaded;
       return {
         _id: talk._id,
-        finishedId: row._id,
         slug: talk.slug,
         speaker,
         title: talk.title,
@@ -217,8 +206,6 @@ async function requirePublishedTalk(
       resourceId: args.talkId,
     });
   }
-
-  return talk;
 }
 
 export function userClipQuery(

@@ -12,7 +12,7 @@ import {
   internalMutation,
   internalQuery,
 } from '../../_generated/server';
-import { statusType } from '../../lib/validators';
+import { statusType } from '../../lib/validators/shared';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { buildTalkEditUrl, loadTalkWithSameMedia } from './helpers';
