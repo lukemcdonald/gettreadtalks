@@ -50,6 +50,21 @@ describe('createTalk publishedAt', () => {
     expect(talk?.publishedAt).toBe(PAST_PUBLISHED_AT);
   });
 
+  it('defaults to now when first publishing without a date', async () => {
+    const { asAdmin, speakerId, t } = await seedAdminTalk();
+    const before = Date.now();
+    const talkId = await asAdmin.mutation(api.talks.createTalk, {
+      mediaUrl: MEDIA_URL,
+      speakerId,
+      status: 'published',
+      title: 'Default Date Talk',
+    });
+    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
+
+    expect(talk?.publishedAt).toBeGreaterThanOrEqual(before);
+    expect(talk?.publishedAt).toBeLessThanOrEqual(Date.now());
+  });
+
   it('rejects a future publish date', async () => {
     const { asAdmin, speakerId } = await seedAdminTalk();
 
@@ -192,15 +207,30 @@ describe('publishTalk', () => {
     return { ...seed, load, talkId };
   }
 
-  it('publishes the talk with a publish date of now', async () => {
-    const { asAdmin, load, talkId } = await seedDraftTalk();
+  it('publishes the talk now and leaves its study draft as a draft', async () => {
+    const { asAdmin, load, t, talkId } = await seedDraftTalk();
+    const studyId = await t.run(
+      async (ctx) =>
+        await ctx.db.insert('talkFeatures', {
+          body: '## Study',
+          generatedAt: Date.now(),
+          kind: 'study',
+          status: 'draft',
+          talkId,
+          updatedAt: Date.now(),
+        })
+    );
     const before = Date.now();
 
     await asAdmin.mutation(api.talks.publishTalk, { talkId });
     const talk = await load();
+    const study = await t.run(
+      async (ctx) => await ctx.db.get('talkFeatures', studyId)
+    );
 
     expect(talk?.status).toBe('published');
     expect(talk?.publishedAt).toBeGreaterThanOrEqual(before);
+    expect(study?.status).toBe('draft');
   });
 
   it('keeps an existing publish date', async () => {

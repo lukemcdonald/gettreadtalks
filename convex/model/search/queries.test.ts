@@ -42,7 +42,14 @@ describe('searchSite', () => {
 
   it('clamps a zero limit to one result', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
+    await t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+
+      await insertTalk(ctx, { slug: 'grace-one', speakerId });
+      await insertTalk(ctx, { slug: 'grace-two', speakerId });
+      await insertClip(ctx, { slug: 'grace-clip-one', title: 'Grace' });
+      await insertClip(ctx, { slug: 'grace-clip-two', title: 'Grace' });
+    });
 
     const result = await t.query(api.search.searchSite, {
       limit: 0,
@@ -50,6 +57,7 @@ describe('searchSite', () => {
     });
 
     expect(result.clips).toHaveLength(1);
+    expect(result.talks).toHaveLength(1);
   });
 
   it('omits talks whose speaker is gone and fills from later title hits', async () => {

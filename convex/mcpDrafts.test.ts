@@ -558,6 +558,23 @@ describe('draft talk tools', () => {
     expect(await loadTalk()).toMatchObject({ slug, title: 'New' });
   });
 
+  it('saves nothing for an unknown speaker or topic and lists the choices', async () => {
+    const { loadTalk, updateDraft } = await seedDraft();
+
+    const result = await updateDraft({
+      speaker: 'Pastor Phil Mitchell',
+      title: 'God With Us',
+      topics: ['Christmas'],
+    });
+
+    const [{ text }] = result.content;
+    expect(result.isError).toBe(true);
+    expect(text).toContain('Nothing was saved.');
+    expect(text).toContain('philip-anthony-mitchell');
+    expect(text).toContain('hope, promises');
+    expect(await loadTalk()).toMatchObject({ title: '' });
+  });
+
   it("refuses a title the speaker's other talk already has", async () => {
     const { loadTalk, speakerId, t, updateDraft } = await seedDraft();
     const otherId = await t.run(
