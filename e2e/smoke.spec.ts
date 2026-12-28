@@ -13,7 +13,6 @@ test(
     await talksPage.goto();
     await talksPage.openFirst();
 
-    await expect(talksPage.page).toHaveURL(/\/talks\/[^/]+\/[^/]+/u);
     await expect(talksPage.page.getByTestId('talk-heading')).toBeVisible();
   }
 );

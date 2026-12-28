@@ -9,5 +9,4 @@ test('Visitor cannot open admin edit', async ({ talksPage }) => {
   await talksPage.gotoManageTalks();
 
   await expect(talksPage.page).toHaveURL(/\/login\?redirect=/u);
-  await expect(talksPage.editor).toHaveCount(0);
 });

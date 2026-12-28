@@ -89,19 +89,12 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         },
       });
     },
-    loadClips: ({ search } = {}) => {
-      const clips = search
-        ? [noCondemnationClip].filter((clip) =>
-            clip.title.toLowerCase().includes(search.toLowerCase())
-          )
-        : [noCondemnationClip];
-
-      return Promise.resolve({
-        clips,
+    loadClips: () =>
+      Promise.resolve({
+        clips: [noCondemnationClip],
         continueCursor: '',
         isDone: true,
-      });
-    },
+      }),
     loadCollectionBySlug: (slug) => {
       if (slug !== psalmsCollection.slug) {
         return Promise.resolve(null);
@@ -141,39 +134,12 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         topics: talk.topicSlugs.includes('grace') ? [graceTopic] : [],
       });
     },
-    loadTalks: ({ format, search, speakerSlugs, topicSlugs } = {}) => {
-      let talks = publishedTalks;
-
-      if (search) {
-        talks = talks.filter((talk) =>
-          talk.title.toLowerCase().includes(search.toLowerCase())
-        );
-      }
-
-      if (format) {
-        talks = talks.filter(
-          (talk) => 'format' in talk && talk.format === format
-        );
-      }
-
-      if (speakerSlugs?.length) {
-        talks = talks.filter((talk) =>
-          speakerSlugs.includes(talk.speaker.slug)
-        );
-      }
-
-      if (topicSlugs?.length) {
-        talks = talks.filter((talk) =>
-          talk.topicSlugs.some((slug) => topicSlugs.includes(slug))
-        );
-      }
-
-      return Promise.resolve({
+    loadTalks: () =>
+      Promise.resolve({
         continueCursor: '',
         isDone: true,
-        talks,
-      });
-    },
+        talks: publishedTalks,
+      }),
     loadTopicsWithCounts: () =>
       Promise.resolve([{ count: 2, topic: graceTopic }]),
     ...overrides,
@@ -187,48 +153,34 @@ describe('searchTalks', () => {
     const talks = body.talks as { title: string; url: string }[];
 
     expect(result.isError).toBe(false);
-    expect(talks.length).toBe(1);
+    expect(talks.length).toBe(2);
     expect(talks[0]?.title).toBe('Sample Sermon on Romans 8');
     expect(talks[0]?.url).toBe(
       'https://www.gettreadtalks.com/talks/john-doe/sample-sermon-on-romans-8'
     );
   });
 
-  it('includes format when set and returns only that format', async () => {
-    const result = await searchTalks({ format: 'debate' }, createCatalog());
-    const body = parseToolJson(result);
-    const talks = body.talks as { format?: string; slug: string }[];
+  it('passes every filter to the catalog', async () => {
+    const catalog = createCatalog();
+    const loadTalks = vi.spyOn(catalog, 'loadTalks');
 
-    expect(talks).toEqual([
-      expect.objectContaining({
+    await searchTalks(
+      {
         format: 'debate',
-        slug: 'sample-sermon-on-romans-8',
-      }),
-    ]);
-  });
-
-  it('still filters by speaker and topic', async () => {
-    const bySpeakerAndTopic = await searchTalks(
-      { speaker: 'john-doe', topic: 'prayer' },
-      createCatalog()
+        query: 'Romans',
+        speaker: 'john-doe',
+        topic: 'grace',
+      },
+      catalog
     );
-    const speakerBody = parseToolJson(bySpeakerAndTopic);
-    const speakerTalks = speakerBody.talks as { slug: string }[];
 
-    expect(speakerTalks.map((talk) => talk.slug)).toEqual([
-      'sample-talk-the-lord-is-my-shepherd',
-    ]);
-
-    const combined = await searchTalks(
-      { format: 'debate', speaker: 'john-doe', topic: 'grace' },
-      createCatalog()
-    );
-    const combinedBody = parseToolJson(combined);
-    const combinedTalks = combinedBody.talks as { slug: string }[];
-
-    expect(combinedTalks.map((talk) => talk.slug)).toEqual([
-      'sample-sermon-on-romans-8',
-    ]);
+    expect(loadTalks).toHaveBeenCalledExactlyOnceWith({
+      format: 'debate',
+      limit: 10,
+      search: 'Romans',
+      speakerSlugs: ['john-doe'],
+      topicSlugs: ['grace'],
+    });
   });
 });
 
@@ -503,55 +455,6 @@ describe('loadClip', () => {
   });
 });
 
-async function postMcp(
-  handler: (request: Request) => Promise<Response>,
-  method: string,
-  params: Record<string, unknown>,
-  id = 1
-) {
-  return await handler(
-    new Request('https://www.gettreadtalks.com/mcp', {
-      body: JSON.stringify({
-        id,
-        jsonrpc: '2.0',
-        method,
-        params,
-      }),
-      headers: {
-        Accept: 'application/json, text/event-stream',
-        'Content-Type': 'application/json',
-      },
-      method: 'POST',
-    })
-  );
-}
-
-describe('createTreadMcpHandler', () => {
-  it('rejects an oversized search query', async () => {
-    const handler = createTreadMcpHandler(createCatalog());
-    await postMcp(handler, 'initialize', {
-      capabilities: {},
-      clientInfo: { name: 'test', version: '1.0.0' },
-      protocolVersion: '2025-11-25',
-    });
-    await postMcp(handler, 'notifications/initialized', {});
-    const response = await postMcp(
-      handler,
-      'tools/call',
-      {
-        arguments: { query: 'x'.repeat(201) },
-        name: 'search_talks',
-      },
-      2
-    );
-    const body = await response.text();
-
-    expect(response.ok).toBe(true);
-    expect(body.includes('Sample Sermon on Romans 8')).toBe(false);
-    expect(body).toMatch(/200.{0,20}character/iu);
-  });
-});
-
 describe('tool list', () => {
   it('lists catalog and account tools before sign-in', async () => {
     const handler = createTreadMcpHandler(createCatalog());
@@ -651,6 +554,21 @@ describe('protocol support', () => {
         },
       },
     });
+  });
+
+  it('rejects an oversized search query', async () => {
+    const handler = createTreadMcpHandler(createCatalog());
+
+    const request = buildRequest('tools/call', {
+      arguments: { query: 'x'.repeat(201) },
+      name: 'search_talks',
+    });
+    request.headers.set('Mcp-Name', 'search_talks');
+    const response = await handler(request);
+    const body = await response.text();
+
+    expect(body).not.toContain('Sample Sermon on Romans 8');
+    expect(body).toMatch(/200.{0,20}character/iu);
   });
 
   it('ends a subscription request instead of holding it open', async () => {

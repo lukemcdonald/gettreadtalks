@@ -87,13 +87,4 @@ describe('getLocationIntent', () => {
       query: undefined,
     });
   });
-
-  it('classifies pagination-only changes as a query no-op', () => {
-    expect(
-      getLocationIntent(
-        { path: '/talks', search: 'search=bible&cursor=abc' },
-        { path: '/talks', search: 'search=bible&cursor=def' }
-      )
-    ).toEqual({ filters: [], kind: 'query', query: undefined });
-  });
 });

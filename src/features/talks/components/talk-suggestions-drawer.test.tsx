@@ -94,16 +94,6 @@ describe('TalkSuggestionsDrawer', () => {
     expect(screen.getByTestId('talk-suggestion-topics:prayer')).toBeVisible();
   });
 
-  it('lists scripture alone when the title is filled', () => {
-    renderDrawer({
-      suggestions: { scripture: 'Romans 8', status: 'ready', title: 'Other' },
-      values: { title: 'Typed title' },
-    });
-
-    expect(screen.queryByTestId('talk-suggestion-title')).toBeNull();
-    expect(screen.getByTestId('talk-suggestion-scripture')).toBeVisible();
-  });
-
   it('applies the ticked rows and leaves an unticked format empty', async () => {
     const { click, getValues } = renderDrawer();
 

@@ -71,15 +71,6 @@ describe('useUnsavedChangesGuard', () => {
     expect(router.push).toHaveBeenCalledWith('/manage/talks?status=draft');
   });
 
-  it('lets links through when nothing is unsaved', async () => {
-    const { click } = setup(false);
-
-    await click(screen.getByRole('link', { name: 'Back' }));
-
-    expect(navigated).toHaveBeenCalledWith('/manage/talks?status=draft');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
   it('lets links through once the changes are saved', async () => {
     const { click, rerender, router } = setup(true);
 

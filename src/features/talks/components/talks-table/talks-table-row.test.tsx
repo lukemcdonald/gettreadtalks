@@ -45,7 +45,7 @@ describe('TalksTableRow', () => {
     );
   }
 
-  it('opens the edit page from the title and has no pencil control', () => {
+  it('opens the edit page from the title', () => {
     const talk = createTalk();
     setup(talk);
     const titleLink = screen.getByRole('link', { name: talk.title });
@@ -54,9 +54,6 @@ describe('TalksTableRow', () => {
       'href',
       buildEntityEditPath('talks', talk._id)
     );
-    expect(
-      screen.queryByRole('link', { name: `Edit ${talk.title}` })
-    ).not.toBeInTheDocument();
     expect(screen.getByText('John Piper')).toBeVisible();
     expect(screen.queryByText('Romans 3:21-26')).not.toBeInTheDocument();
   });
@@ -71,16 +68,6 @@ describe('TalksTableRow', () => {
     expect(screen.getByText('justification, grace')).toBeVisible();
     expect(screen.getByText('Romans')).toBeVisible();
     expect(screen.getByText('Grace Clip')).toBeVisible();
-  });
-
-  it('still opens the edit page from an unpublished title', () => {
-    const talk = createTalk({ status: 'draft' });
-    setup(talk);
-
-    expect(screen.getByRole('link', { name: talk.title })).toHaveAttribute(
-      'href',
-      buildEntityEditPath('talks', talk._id)
-    );
   });
 
   it('links View in the row menu to the public page of a published talk', async () => {

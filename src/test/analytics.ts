@@ -6,14 +6,8 @@ export function mockedTrack() {
 
 export function expectTracked(
   event: string,
-  properties?: Record<string, unknown>
+  properties: Record<string, unknown>
 ) {
-  if (properties === undefined) {
-    expect(track).toHaveBeenCalledWith(event);
-
-    return;
-  }
-
   expect(track).toHaveBeenCalledWith(event, properties);
 }
 

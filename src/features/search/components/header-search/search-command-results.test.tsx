@@ -2,7 +2,6 @@ import type {
   CommandSearchGroup,
   HeaderSearchStatus,
 } from '@/features/search/types';
-import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
 import { VIEW_ALL_SEARCH_GROUP } from '@/features/search/utils';
@@ -38,8 +37,7 @@ describe('SearchCommandResults', () => {
   ];
 
   function setup(
-    props: Partial<ComponentProps<typeof SearchCommandResults>> = {},
-    options?: RenderOptions
+    props: Partial<ComponentProps<typeof SearchCommandResults>> = {}
   ) {
     const onSelect = props.onSelect ?? vi.fn();
     const resultGroups = props.groups ?? MOCK_GROUPS;
@@ -58,8 +56,7 @@ describe('SearchCommandResults', () => {
             onSelect={onSelect}
             status={status}
           />
-        </SearchCommand>,
-        options
+        </SearchCommand>
       ),
     };
   }

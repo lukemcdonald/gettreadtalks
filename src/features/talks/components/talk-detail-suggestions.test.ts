@@ -24,27 +24,21 @@ const EMPTY_FORM = {
 };
 
 describe('getVisibleTalkSuggestions', () => {
-  it('lists only the empty fields', () => {
+  it('hides suggestions for filled fields', () => {
     const visible = getVisibleTalkSuggestions(READY, {
       ...EMPTY_FORM,
       format: 'sermon',
+      scripture: 'John 3',
       speakerId: 'speaker_1' as Id<'speakers'>,
       title: 'Untitled',
     });
 
     expect(visible).toMatchObject({
       format: null,
-      scripture: 'Romans 8',
+      scripture: null,
       speakerName: null,
       title: null,
     });
-  });
-
-  it('hides a suggestion for a filled scripture', () => {
-    expect(
-      getVisibleTalkSuggestions(READY, { ...EMPTY_FORM, scripture: 'John 3' })
-        .scripture
-    ).toBeNull();
   });
 
   it('treats a whitespace-only title as empty and trims the suggestion', () => {

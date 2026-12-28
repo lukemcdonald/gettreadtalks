@@ -1,23 +1,13 @@
 import type { AuthUser } from '@/services/auth/types';
-import type { RenderOptions } from '@/test';
 
 import { render, screen } from '@/test';
 
+import { buildUser } from '../test.factory';
 import { AccountMenuView } from './account-menu-view';
 
 describe('AccountMenuView', () => {
-  function createUser(role: AuthUser['role']): AuthUser {
-    return {
-      _id: 'user-id' as AuthUser['_id'],
-      email: 'user@example.com',
-      image: undefined,
-      name: 'Test User',
-      role,
-    };
-  }
-
-  function setup(user: AuthUser | null, options?: RenderOptions) {
-    return render(<AccountMenuView user={user} />, options);
+  function setup(user: AuthUser | null) {
+    return render(<AccountMenuView user={user} />);
   }
 
   it('shows Sign In when signed out', () => {
@@ -25,12 +15,11 @@ describe('AccountMenuView', () => {
 
     const signInLinks = screen.getAllByRole('link', { name: 'Sign In' });
 
-    expect(signInLinks.length).toBeGreaterThan(0);
     expect(signInLinks[0]).toHaveAttribute('href', '/login');
   });
 
   it('shows account destinations for signed-in users', async () => {
-    const { click } = setup(createUser('user'));
+    const { click } = setup(buildUser('user'));
 
     await click(screen.getByRole('button', { name: 'Account menu' }));
 
@@ -57,7 +46,7 @@ describe('AccountMenuView', () => {
   });
 
   it('shows Content for admins', async () => {
-    const { click } = setup(createUser('admin'));
+    const { click } = setup(buildUser('admin'));
 
     await click(screen.getByTestId('account-menu'));
 

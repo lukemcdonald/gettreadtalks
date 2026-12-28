@@ -3,16 +3,12 @@ import { render, screen } from '@/test';
 import { SearchCommand, SearchCommandField } from './search-command';
 
 describe('SearchCommandField', () => {
-  function setup() {
-    return render(
+  it('focuses the input when the search icon is pressed', async () => {
+    const { click } = render(
       <SearchCommand groups={[]} onInputValueChange={() => {}} value="">
         <SearchCommandField isLoading={false} />
       </SearchCommand>
     );
-  }
-
-  it('focuses the input when the search icon is pressed', async () => {
-    const { click } = setup();
     const input = screen.getByRole('combobox', {
       name: 'Search talks, speakers, topics, and more',
     });

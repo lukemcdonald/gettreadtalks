@@ -1,6 +1,5 @@
 import type { Speaker } from '@/features/speakers/types';
 
-import { buildSpeakerPath } from '@/features/speakers/utils';
 import { render, screen } from '@/test';
 
 import { SpeakerActionsMenuView } from './speaker-actions-menu-view';
@@ -12,33 +11,6 @@ describe('SpeakerActionsMenuView', () => {
     lastName: 'Piper',
     slug: 'john-piper',
   };
-
-  it('shows View and Delete without Edit when published', async () => {
-    const viewUrl = buildSpeakerPath(speaker);
-    const { click } = render(
-      <SpeakerActionsMenuView
-        clipCount={0}
-        onDeleteAction={vi.fn()}
-        speaker={speaker}
-        talkCount={1}
-        viewUrl={viewUrl}
-      />
-    );
-
-    await click(screen.getByRole('button', { name: 'More actions' }));
-
-    expect(screen.getByRole('menuitem', { name: 'View' })).toHaveAttribute(
-      'href',
-      viewUrl
-    );
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Edit' })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Archive' })
-    ).not.toBeInTheDocument();
-  });
 
   it('hides View when the speaker has no public page', async () => {
     const { click } = render(

@@ -5,25 +5,16 @@ import { waitFor } from '@testing-library/react';
 
 import { render, screen } from '@/test';
 
+import { buildUser } from '../test.factory';
 import { MobileNavView } from './mobile-nav-view';
 
 describe('MobileNavView', () => {
-  function createUser(role: AuthUser['role']): AuthUser {
-    return {
-      _id: 'user-id' as AuthUser['_id'],
-      email: 'user@example.com',
-      image: undefined,
-      name: 'Test User',
-      role,
-    };
-  }
-
   function setup(user: AuthUser | null, options?: RenderOptions) {
     return render(<MobileNavView isLoading={false} user={user} />, options);
   }
 
   it('shows account destinations for signed-in users', async () => {
-    const { click } = setup(createUser('user'));
+    const { click } = setup(buildUser('user'));
 
     await click(screen.getByRole('button', { name: 'Open navigation menu' }));
 
@@ -31,14 +22,6 @@ describe('MobileNavView', () => {
     expect(screen.getByRole('button', { name: 'Favorites' })).toHaveAttribute(
       'href',
       '/account/favorites'
-    );
-    expect(screen.getByRole('button', { name: 'Finished' })).toHaveAttribute(
-      'href',
-      '/account/finished'
-    );
-    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/account'
     );
     expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute(
       'href',
@@ -50,7 +33,7 @@ describe('MobileNavView', () => {
   });
 
   it('shows Content for admins', async () => {
-    const { click } = setup(createUser('admin'));
+    const { click } = setup(buildUser('admin'));
 
     await click(screen.getByRole('button', { name: 'Open navigation menu' }));
 

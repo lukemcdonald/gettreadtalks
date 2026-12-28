@@ -17,22 +17,40 @@ describe('detectMediaType', () => {
 });
 
 describe('buildMediaJsonLd', () => {
-  it('gives VideoObject a thumbnail and a playback url', () => {
-    const results = [
-      buildMediaJsonLd('https://www.youtube.com/watch?v=jNQXAC9IVRw'),
-      buildMediaJsonLd('https://vimeo.com/123456789'),
-      buildMediaJsonLd('https://example.com/talk.mp4', {
-        thumbnailUrl: 'https://www.gettreadtalks.com/talks/og.png',
-      }),
-    ];
+  const SITE_THUMBNAIL_URL = 'https://www.gettreadtalks.com/talks/og.png';
 
-    for (const result of results) {
-      expect(result?.['@type']).toBe('VideoObject');
-      expect(result && 'thumbnailUrl' in result).toBe(true);
-      expect(result && ('embedUrl' in result || 'contentUrl' in result)).toBe(
-        true
-      );
-    }
+  it.each([
+    [
+      'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+      {
+        embedUrl: 'https://www.youtube.com/embed/jNQXAC9IVRw',
+        thumbnailUrl: [
+          'https://img.youtube.com/vi/jNQXAC9IVRw/hqdefault.jpg',
+          SITE_THUMBNAIL_URL,
+        ],
+      },
+    ],
+    [
+      'https://vimeo.com/123456789',
+      {
+        embedUrl: 'https://player.vimeo.com/video/123456789',
+        thumbnailUrl: [
+          'https://vumbnail.com/123456789.jpg',
+          SITE_THUMBNAIL_URL,
+        ],
+      },
+    ],
+    [
+      'https://example.com/talk.mp4',
+      {
+        contentUrl: 'https://example.com/talk.mp4',
+        thumbnailUrl: [SITE_THUMBNAIL_URL],
+      },
+    ],
+  ])('describes %s as a VideoObject', (url, expected) => {
+    expect(buildMediaJsonLd(url, { thumbnailUrl: SITE_THUMBNAIL_URL })).toEqual(
+      { '@type': 'VideoObject', ...expected }
+    );
   });
 
   it('uses AudioObject for audio and omits a media object otherwise', () => {

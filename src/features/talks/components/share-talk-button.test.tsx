@@ -1,7 +1,5 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
-import type { RenderOptions } from '@/test';
-import type { ComponentProps } from 'react';
 
 import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
@@ -18,18 +16,10 @@ describe('ShareTalkButton', () => {
     title: 'Romans 8',
   };
 
-  function setup(
-    props: Partial<ComponentProps<typeof ShareTalkButton>> = {},
-    options?: RenderOptions
-  ) {
-    return render(
-      <ShareTalkButton speaker={MOCK_SPEAKER} talk={MOCK_TALK} {...props} />,
-      options
-    );
-  }
-
   it('tracks talk_shared with the share method and talk props', async () => {
-    const { click } = setup();
+    const { click } = render(
+      <ShareTalkButton speaker={MOCK_SPEAKER} talk={MOCK_TALK} />
+    );
 
     await click(screen.getByRole('button'));
 

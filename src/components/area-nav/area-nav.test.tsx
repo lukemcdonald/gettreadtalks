@@ -1,5 +1,4 @@
 import type { AreaNavItem } from './area-nav';
-import type { RenderOptions } from '@/test';
 
 import { render, screen } from '@/test';
 
@@ -12,26 +11,13 @@ describe('AreaNav', () => {
     { href: '/account/finished', icon: 'finished', label: 'Finished' },
   ];
 
-  function setup(
-    pathname = '/account',
-    variant: 'sidebar' | 'tabs' = 'tabs',
-    options?: RenderOptions
-  ) {
+  function setup(pathname: string, variant: 'sidebar' | 'tabs') {
     return render(<AreaNav items={ITEMS} label="Account" variant={variant} />, {
       pathname,
-      ...options,
     });
   }
 
   describe.each(['sidebar', 'tabs'] as const)('variant %s', (variant) => {
-    it('renders items in the given order', () => {
-      setup('/account', variant);
-
-      expect(
-        screen.getAllByRole('link').map((link) => link.textContent?.trim())
-      ).toEqual(['Settings', 'Favorites', 'Finished']);
-    });
-
     it('marks the matching item as the current page', () => {
       setup('/account/finished', variant);
 

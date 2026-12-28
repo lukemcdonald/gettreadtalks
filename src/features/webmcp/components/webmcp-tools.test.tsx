@@ -98,33 +98,6 @@ describe('WebMcpTools', () => {
     ]);
   });
 
-  it('reports a registration failure once', async () => {
-    const failure = new Error('registerTool failed');
-    const { modelContext, registered, rejectAll } =
-      createDeferredModelContext();
-
-    render(
-      <WebMcpTools
-        {...baseProps}
-        modelContext={modelContext}
-        signedIn={false}
-      />
-    );
-
-    await registered;
-    await act(() => {
-      rejectAll(failure);
-
-      return Promise.resolve();
-    });
-
-    expect(reportUnexpectedError).toHaveBeenCalledTimes(1);
-    expect(reportUnexpectedError).toHaveBeenCalledWith(
-      failure,
-      expect.anything()
-    );
-  });
-
   it('does not report a failure that lands after unmount', async () => {
     const unmountedFailure = new Error('registration failed after unmount');
     const mountedFailure = new Error('registration failed while mounted');

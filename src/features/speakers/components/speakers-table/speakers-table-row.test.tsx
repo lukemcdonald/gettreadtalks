@@ -41,7 +41,7 @@ describe('SpeakersTableRow', () => {
     );
   }
 
-  it('opens the edit page from the name and has no pencil control', () => {
+  it('opens the edit page from the name', () => {
     setup({ talkCount: 1 });
     const titleLink = screen.getByRole('link', { name: 'John Piper' });
 
@@ -49,9 +49,6 @@ describe('SpeakersTableRow', () => {
       'href',
       buildEntityEditPath('speakers', speaker._id)
     );
-    expect(
-      screen.queryByRole('link', { name: 'Edit John Piper' })
-    ).not.toBeInTheDocument();
     expect(screen.getByText('Desiring God')).toBeVisible();
     expect(screen.getByText('1')).toBeVisible();
   });

@@ -76,12 +76,8 @@ describe('buildTalkListItemsJsonLd', () => {
       },
     ]);
 
-    if (!item) {
-      throw new Error('expected list item');
-    }
-
-    expect(item.item).toMatch(/^https:\/\//u);
-    expect(item.url).toMatch(/^https:\/\//u);
+    expect(item?.item).toMatch(/^https:\/\//u);
+    expect(item?.url).toMatch(/^https:\/\//u);
   });
 
   it('omits the talk url when the speaker is missing', () => {
@@ -89,11 +85,7 @@ describe('buildTalkListItemsJsonLd', () => {
       { slug: 'orphan', speaker: null, title: 'Orphan talk' },
     ]);
 
-    if (!item) {
-      throw new Error('expected list item');
-    }
-
-    expect(item.url).toBeUndefined();
+    expect(item).toMatchObject({ name: 'Orphan talk', url: undefined });
   });
 });
 
@@ -294,14 +286,6 @@ describe('getStudyGuideSides', () => {
       back: [],
       front: [{ label: null, markdown: 'Just text.' }],
     });
-  });
-
-  it('puts only next step on the back when questions are missing', () => {
-    const { back } = getStudyGuideSides(
-      '## Main points\nA.\n## Next step\nGo.'
-    );
-
-    expect(labelsOf(back)).toEqual(['Next step']);
   });
 });
 

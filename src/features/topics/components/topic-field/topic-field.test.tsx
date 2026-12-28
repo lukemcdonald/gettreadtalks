@@ -1,5 +1,4 @@
 import type { TopicId, TopicListItem } from '@/features/topics/types';
-import type { RenderOptions } from '@/test';
 
 import { useForm } from 'react-hook-form';
 
@@ -21,15 +20,7 @@ describe('TopicField', () => {
     },
   ];
 
-  function setup(
-    props: {
-      description?: string;
-      label?: string;
-      required?: boolean;
-      topics?: TopicListItem[];
-    } = {},
-    options?: RenderOptions
-  ) {
+  function setup() {
     function TopicFieldForm() {
       const form = useForm<{ topicIds: TopicId[] }>({
         defaultValues: { topicIds: [] },
@@ -41,13 +32,12 @@ describe('TopicField', () => {
             control={form.control}
             name="topicIds"
             topics={MOCK_TOPICS}
-            {...props}
           />
         </form>
       );
     }
 
-    return render(<TopicFieldForm />, options);
+    return render(<TopicFieldForm />);
   }
 
   it('sorts topics alphabetically in the combobox', async () => {

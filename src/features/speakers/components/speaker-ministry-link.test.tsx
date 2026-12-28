@@ -1,6 +1,4 @@
 import type { Speaker } from '@/features/speakers/types';
-import type { RenderOptions } from '@/test';
-import type { ComponentProps } from 'react';
 
 import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
@@ -17,14 +15,8 @@ describe('SpeakerMinistryLink', () => {
     websiteUrl: 'https://example.com',
   };
 
-  function setup(
-    props: Partial<ComponentProps<typeof SpeakerMinistryLink>> = {},
-    options?: RenderOptions
-  ) {
-    return render(
-      <SpeakerMinistryLink speaker={MOCK_SPEAKER} {...props} />,
-      options
-    );
+  function setup(speaker = MOCK_SPEAKER) {
+    return render(<SpeakerMinistryLink speaker={speaker} />);
   }
 
   it('links ministry to the website and tracks the click', async () => {
@@ -45,16 +37,14 @@ describe('SpeakerMinistryLink', () => {
   });
 
   it('renders ministry as text when there is no website', () => {
-    setup({ speaker: { ...MOCK_SPEAKER, websiteUrl: undefined } });
+    setup({ ...MOCK_SPEAKER, websiteUrl: undefined });
 
     expect(screen.getByText('Sample Chapel')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('tracks a website link when ministry is missing', async () => {
-    const { click } = setup({
-      speaker: { ...MOCK_SPEAKER, ministry: undefined },
-    });
+    const { click } = setup({ ...MOCK_SPEAKER, ministry: undefined });
     const link = screen.getByRole('link', { name: /website/iu });
 
     await click(link);
@@ -69,11 +59,9 @@ describe('SpeakerMinistryLink', () => {
 
   it('renders nothing when ministry and website are both missing', () => {
     const { container } = setup({
-      speaker: {
-        ...MOCK_SPEAKER,
-        ministry: undefined,
-        websiteUrl: undefined,
-      },
+      ...MOCK_SPEAKER,
+      ministry: undefined,
+      websiteUrl: undefined,
     });
 
     expect(container).toBeEmptyDOMElement();

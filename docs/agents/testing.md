@@ -27,7 +27,7 @@ Tests run the real code. Don't replace a module, global, or imported object with
 
 - **Network:** fake HTTP with MSW. Add handlers with `server.use()`; Convex tests use the `serve` helpers. A request with no handler fails the test.
 - **Server actions and Convex hooks:** the component takes them as props, and a thin container passes the real ones. Tests render the component and pass plain functions as those props.
-- **Navigation:** `render()` from `@/test` supplies Next's real router contexts. Pass `pathname`, `searchParams`, or `params`, and assert on the returned `router`.
+- **Navigation:** `render()` from `@/test` supplies Next's real router contexts. Pass `pathname` or `searchParams`, and assert on the returned `router`.
 - **Config:** set stable values in the Vitest project `env` and override per test with `vi.stubEnv`. Read env at call time, not at module load.
 
 ## Analytics

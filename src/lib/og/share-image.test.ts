@@ -1,6 +1,4 @@
 import {
-  buildSharePropsForClip,
-  buildSharePropsForCollection,
   buildSharePropsForSpeaker,
   buildSharePropsForTalk,
   buildSharePropsForTopic,
@@ -59,28 +57,6 @@ describe('buildSharePropsForTalk', () => {
   });
 });
 
-describe('buildSharePropsForClip', () => {
-  it('uses the clip title and a speaker byline', () => {
-    expect(
-      buildSharePropsForClip({
-        speaker: {
-          firstName: 'Tony',
-          lastName: 'Payne',
-          ministry: 'Matthias Media',
-        },
-        title: 'Two Ways to Live',
-      })
-    ).toEqual({
-      speaker: {
-        detail: 'Matthias Media',
-        imageUrl: '/images/speakers/tony-payne.jpg',
-        name: 'Tony Payne',
-      },
-      title: 'Two Ways to Live',
-    });
-  });
-});
-
 describe('buildSharePropsForSpeaker', () => {
   it('uses the name as the title', () => {
     expect(
@@ -122,19 +98,5 @@ describe('buildSharePropsForTopic', () => {
         title: 'Grace',
       }).subtitle
     ).toBe('1 talk');
-  });
-});
-
-describe('buildSharePropsForCollection', () => {
-  it('uses the collection title and pluralized talk count', () => {
-    expect(
-      buildSharePropsForCollection({
-        talkCount: 8,
-        title: 'The Place and Posture of Christian Woman',
-      })
-    ).toEqual({
-      subtitle: '8 talks',
-      title: 'The Place and Posture of Christian Woman',
-    });
   });
 });

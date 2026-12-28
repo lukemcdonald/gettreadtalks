@@ -63,22 +63,7 @@ describe('analytics client', () => {
     expect(recorder.tracks).toEqual([]);
   });
 
-  it('does not load Segment until the browser is idle', async () => {
-    const recorder = createSegmentRecorder();
-    const analytics = createAnalyticsClient({
-      loadSegment: recorder.loadSegment,
-    });
-
-    analytics.loadAnalytics();
-
-    expect(recorder.loads).toEqual([]);
-
-    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS);
-
-    expect(recorder.loads).toEqual([WRITE_KEY]);
-  });
-
-  it('queues track calls and flushes them in order after one load', async () => {
+  it('queues track calls until the browser is idle, then flushes them in order after one load', async () => {
     const recorder = createSegmentRecorder();
     const analytics = createAnalyticsClient({
       loadSegment: recorder.loadSegment,
@@ -96,6 +81,7 @@ describe('analytics client', () => {
       talk_slug: 'romans-8',
     });
 
+    expect(recorder.loads).toEqual([]);
     expect(recorder.tracks).toEqual([]);
 
     await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS);
