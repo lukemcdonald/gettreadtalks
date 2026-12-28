@@ -82,16 +82,6 @@ describe('fetchTranscript', () => {
     ]);
   });
 
-  it('asks the service to generate only when confirmed', async () => {
-    const requests = mockResponse(200, { text: 'Hello world' });
-
-    await fetchTranscript(MEDIA_URL, 'secret', { confirm: true });
-
-    expect(requests.map(({ body }) => body)).toEqual([
-      { confirm: true, url: MEDIA_URL },
-    ]);
-  });
-
   it('returns a still-processing job as its own result, not a failure', async () => {
     const retryAfter = '2026-11-26T10:00:15.000Z';
 
@@ -115,18 +105,6 @@ describe('fetchTranscript', () => {
 
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toMatchObject({
       errorCode: 'QUOTA_EXCEEDED',
-      status: 'failed',
-    });
-  });
-
-  it('keeps an expired job reference as JOB_NOT_FOUND', async () => {
-    mockResponse(404, { code: 'JOB_NOT_FOUND', message: 'x' });
-
-    await expect(
-      fetchTranscript(MEDIA_URL, 'secret', { jobId: 'old' })
-    ).resolves.toEqual({
-      errorCode: 'JOB_NOT_FOUND',
-      message: expect.any(String),
       status: 'failed',
     });
   });

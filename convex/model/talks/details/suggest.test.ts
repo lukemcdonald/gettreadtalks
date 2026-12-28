@@ -1,5 +1,3 @@
-import type { AiGatewayReplies } from '../../../test.setup';
-
 import { internal } from '../../../_generated/api';
 import {
   createConvexTest,
@@ -11,8 +9,16 @@ import {
 } from '../../../test.setup';
 import { DETAILS_SUGGEST_ERROR_MESSAGE } from '../detailsSuggest';
 
-function generateReturns(details: AiGatewayReplies['details']) {
-  return serveAiGateway({ details });
+const EMPTY_REPLY = {
+  format: '',
+  scripture: '',
+  speakerName: '',
+  title: '',
+  topics: [] as string[],
+};
+
+function generateReturns(details: Partial<typeof EMPTY_REPLY> = {}) {
+  return serveAiGateway({ details: { ...EMPTY_REPLY, ...details } });
 }
 
 async function seed({
@@ -24,11 +30,7 @@ async function seed({
 } = {}) {
   const t = createConvexTest();
   const { grace, prayer, talkId } = await t.run(async (ctx) => {
-    const speakerId = await insertSpeaker(ctx, {
-      firstName: 'John',
-      lastName: 'Owen',
-      slug: 'john-owen',
-    });
+    const speakerId = await insertSpeaker(ctx);
     // A filled summary and study leave details as the only step that generates.
     const id = await insertTalk(ctx, { speakerId, summary: 'Saved summary.' });
 
@@ -76,7 +78,7 @@ describe('talk detail suggestions', () => {
     generateReturns({
       format: 'homily',
       scripture: ' Romans 8 ',
-      speakerName: '',
+      speakerName: ' John Owen ',
       title: ' No Condemnation ',
       topics: ['grace', 'made-up', 'prayer'],
     });
@@ -88,6 +90,7 @@ describe('talk detail suggestions', () => {
     expect(saved?.format).toBeUndefined();
     expect(saved).toMatchObject({
       scripture: 'Romans 8',
+      speakerName: 'John Owen',
       status: 'ready',
       title: 'No Condemnation',
       topicIds: [grace, prayer],
@@ -99,13 +102,7 @@ describe('talk detail suggestions', () => {
       transcript: { sourceTitle: '  The Joy of the Lord  ' },
     });
 
-    generateReturns({
-      format: 'sermon',
-      scripture: '',
-      speakerName: '',
-      title: 'Something Else',
-      topics: [],
-    });
+    generateReturns({ title: 'Something Else' });
 
     await draftTalk();
 
@@ -121,13 +118,7 @@ describe('talk detail suggestions', () => {
       transcript: { sourceTitle: '   ' },
     });
 
-    generateReturns({
-      format: 'sermon',
-      scripture: '',
-      speakerName: '',
-      title: 'Something Else',
-      topics: [],
-    });
+    generateReturns({ title: 'Something Else' });
 
     await draftTalk();
 
@@ -140,13 +131,7 @@ describe('talk detail suggestions', () => {
     const { draftTalk } = await seed({
       transcript: { sourceDescription: 'Text: Romans 8:28' },
     });
-    const requests = generateReturns({
-      format: '',
-      scripture: '',
-      speakerName: '',
-      title: '',
-      topics: [],
-    });
+    const requests = generateReturns();
 
     await draftTalk();
 
@@ -163,13 +148,7 @@ describe('talk detail suggestions', () => {
       return hopeId;
     });
 
-    generateReturns({
-      format: 'sermon',
-      scripture: '',
-      speakerName: '',
-      title: '',
-      topics: ['grace', 'prayer', 'hope', 'faith'],
-    });
+    generateReturns({ topics: ['grace', 'prayer', 'hope', 'faith'] });
 
     await draftTalk();
 
@@ -181,7 +160,7 @@ describe('talk detail suggestions', () => {
   it('stores a plain failure when the generator errors', async () => {
     const { draftTalk, loadSuggestions } = await seed();
 
-    generateReturns('error');
+    serveAiGateway({ details: 'error' });
 
     await draftTalk();
 
@@ -194,21 +173,9 @@ describe('talk detail suggestions', () => {
   it('replaces earlier suggestions when drafted again', async () => {
     const { draftTalk, grace, loadSuggestions } = await seed();
 
-    generateReturns({
-      format: 'sermon',
-      scripture: 'John 3',
-      speakerName: '',
-      title: 'First',
-      topics: [],
-    });
+    generateReturns({ format: 'sermon', scripture: 'John 3' });
     await draftTalk();
-    generateReturns({
-      format: 'lecture',
-      scripture: '',
-      speakerName: '',
-      title: 'Second',
-      topics: ['grace'],
-    });
+    generateReturns({ format: 'lecture', topics: ['grace'] });
     await draftTalk();
 
     const saved = await loadSuggestions();

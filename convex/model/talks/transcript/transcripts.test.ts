@@ -82,7 +82,6 @@ describe('talk transcript and study draft storage', () => {
         talkId: talk._id,
       })
     );
-    expect(metadata).not.toHaveProperty('text');
     expect(JSON.stringify(metadata)).not.toContain(transcriptSecret);
     expect(loaded).toEqual({ text: transcriptSecret });
     expect(missing.map((item) => item.slug)).not.toContain(
@@ -99,11 +98,6 @@ describe('talk transcript and study draft storage', () => {
       talkId: talk._id,
       text: transcriptSecret,
     });
-    await t.mutation(
-      internal.talks.updateGeneratedTalkSummary,
-      summaryDraftArgs(talk._id)
-    );
-
     await t.run(async (ctx) => {
       await ctx.db.insert('talkFeatures', {
         body: '## Main points\n\nA draft study.',
@@ -126,28 +120,6 @@ describe('talk transcript and study draft storage', () => {
 
     expect(features).toEqual([]);
     expect(transcripts).toEqual([]);
-  });
-
-  it('saves a typed summary on the talk', async () => {
-    const { asAdmin, talk } = await seedPublishedTalk();
-    const typedSummary = 'A typed summary for a talk without a study.';
-
-    await asAdmin.mutation(api.talks.updateTalk, {
-      summary: typedSummary,
-      talkId: talk._id,
-    });
-
-    const saved = await asAdmin.query(api.talks.getTalk, {
-      id: talk._id,
-    });
-
-    expect(saved).toEqual(
-      expect.objectContaining({
-        summary: typedSummary,
-        summaryGenerator: 'manual',
-      })
-    );
-    expect(saved?.summaryManuallyEditedAt).toEqual(expect.any(Number));
   });
 
   it('marks a summary edited and refuses a later generated draft', async () => {

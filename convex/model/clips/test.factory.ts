@@ -1,29 +1,16 @@
+import type { Doc } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import type { Infer } from 'convex/values';
+import type { WithoutSystemFields } from 'convex/server';
 
-import { v } from 'convex/values';
-
-import { clipFields } from './schema';
-
-const MEDIA_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
-
-const clipValidator = v.object(clipFields);
-
-type ClipFields = Infer<typeof clipValidator>;
-
-export function makeClip(overrides: Partial<ClipFields> = {}): ClipFields {
-  return {
-    mediaUrl: MEDIA_URL,
+export async function insertClip(
+  ctx: MutationCtx,
+  overrides: Partial<WithoutSystemFields<Doc<'clips'>>> = {}
+) {
+  return await ctx.db.insert('clips', {
+    mediaUrl: 'https://www.youtube.com/watch?v=0SVTl4Xa5fY',
     slug: 'a-clip',
     status: 'published',
     title: 'A clip',
     ...overrides,
-  };
-}
-
-export async function insertClip(
-  ctx: MutationCtx,
-  { ...overrides }: Partial<ClipFields> = {}
-) {
-  return await ctx.db.insert('clips', makeClip(overrides));
+  });
 }

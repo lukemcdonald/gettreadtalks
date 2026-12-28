@@ -28,7 +28,6 @@ export * from './model/collections/test.factory';
 export * from './model/speakers/test.factory';
 export * from './model/talks/test.factory';
 export * from './model/topics/test.factory';
-export * from './model/users/test.factory';
 export * from './test.mcp';
 export * from './test.msw';
 export { server } from '../src/test/msw';
@@ -55,7 +54,7 @@ export function createConvexTest() {
   return t;
 }
 
-type ConvexTest = ReturnType<typeof createConvexTest>;
+export type ConvexTest = ReturnType<typeof createConvexTest>;
 
 /** Keeps scheduled functions, such as the transcript fetch a talk write starts, from running and reaching the network. */
 export function holdScheduledFunctions() {
@@ -90,16 +89,15 @@ export async function signInAs(
   params: {
     email: string;
     name?: string;
-    password?: string;
     role: 'admin' | 'user';
   }
 ) {
-  const { email, name, password = TEST_PASSWORD, role } = params;
+  const { email, name, role } = params;
   // The email component rate limits by client IP, which a test call lacks.
   const client = t.withRequestMetadata({ ip: '203.0.113.1' });
   const signUp = await client.mutation(api.auth.signUpWithEmailPassword, {
     email,
-    password,
+    password: TEST_PASSWORD,
   });
 
   if (!signUp.success) {
@@ -145,9 +143,7 @@ export const visibilitySlugs = {
   unpublishedOnlyTopic: 'unpublished-only-topic',
 };
 
-export async function seedVisibilityCatalog(
-  t: ReturnType<typeof createConvexTest>
-) {
+export async function seedVisibilityCatalog(t: ConvexTest) {
   await t.run(async (ctx) => {
     const draftSpeakerId = await insertSpeaker(ctx, {
       firstName: 'Draft',

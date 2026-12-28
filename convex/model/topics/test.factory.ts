@@ -1,28 +1,16 @@
-import type { Id } from '../../_generated/dataModel';
+import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import type { Infer } from 'convex/values';
-
-import { v } from 'convex/values';
-
-import { topicFields } from './schema';
-
-const topicValidator = v.object(topicFields);
-
-type TopicFields = Infer<typeof topicValidator>;
-
-export function makeTopic(overrides: Partial<TopicFields> = {}): TopicFields {
-  return {
-    slug: 'grace',
-    title: 'Grace',
-    ...overrides,
-  };
-}
+import type { WithoutSystemFields } from 'convex/server';
 
 export async function insertTopic(
   ctx: MutationCtx,
-  { ...overrides }: Partial<TopicFields> = {}
+  overrides: Partial<WithoutSystemFields<Doc<'topics'>>> = {}
 ) {
-  return await ctx.db.insert('topics', makeTopic(overrides));
+  return await ctx.db.insert('topics', {
+    slug: 'grace',
+    title: 'Grace',
+    ...overrides,
+  });
 }
 
 export async function insertTalkOnTopic(
