@@ -1,5 +1,4 @@
 import type { StatusType } from '@/lib/entities/types';
-import type { Route } from 'next';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { ArrowLeftIcon } from 'lucide-react';
@@ -79,7 +78,7 @@ export function EditorShell({
         <Link
           className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1 text-sm"
           data-testid="editor-back"
-          href={backHref as Route}
+          href={backHref}
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
           {backLabel}

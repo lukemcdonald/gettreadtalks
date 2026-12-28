@@ -1,7 +1,6 @@
 'use client';
 
 import type { CreateSpeakerFormData } from '@/features/speakers/schemas/speaker-form';
-import type { Route } from 'next';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -35,7 +34,7 @@ export function CreateSpeakerForm() {
     form,
     onSuccess: (data) => {
       toastManager.add({ title: 'Speaker created', type: 'success' });
-      router.replace(buildEntityEditPath('speakers', data.speakerId) as Route);
+      router.replace(buildEntityEditPath('speakers', data.speakerId));
     },
     submit: createSpeakerAction,
   });

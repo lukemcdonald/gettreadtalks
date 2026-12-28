@@ -1,7 +1,5 @@
 'use client';
 
-import type { Route } from 'next';
-
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -81,7 +79,7 @@ export function useUnsavedChangesGuard(isDirty: boolean) {
   return {
     onLeave: () => {
       if (pendingHref) {
-        router.push(pendingHref as Route);
+        router.push(pendingHref);
       }
 
       setPendingHref(null);

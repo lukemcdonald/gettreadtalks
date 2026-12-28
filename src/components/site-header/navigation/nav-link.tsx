@@ -1,4 +1,3 @@
-import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui';
@@ -27,7 +26,7 @@ export function NavLink({
     <Button
       className={cn('px-3', classes[isActive ? 'active' : 'default'])}
       data-testid={testId ?? `nav-${href.replace(/^\//u, '')}`}
-      render={<Link href={href as Route} />}
+      render={<Link href={href} />}
       size="xl"
       variant="ghost"
     >

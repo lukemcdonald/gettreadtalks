@@ -8,7 +8,6 @@ interface PaginationProps {
   continueCursor: string | null;
   hasNextPage: boolean;
   hasPrevPage: boolean;
-  itemCount: number;
 }
 
 /** Keeps one `prevCursor` per earlier page after the first, oldest first. */

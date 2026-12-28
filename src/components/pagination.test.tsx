@@ -8,7 +8,6 @@ async function press(name: 'Next' | 'Previous', searchParams: string) {
       continueCursor="next"
       hasNextPage
       hasPrevPage={new URLSearchParams(searchParams).has('cursor')}
-      itemCount={20}
     />,
     { pathname: '/talks', searchParams }
   );

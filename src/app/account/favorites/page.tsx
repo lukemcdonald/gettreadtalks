@@ -8,6 +8,7 @@ import {
   EmptyTitle,
   Tabs,
   TabsList,
+  TabsPanel,
   TabsTab,
 } from '@/components/ui';
 import { buildClipPath } from '@/features/clips/utils';
@@ -15,36 +16,14 @@ import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
 import { buildTalkPath } from '@/features/talks/utils';
 import { loadUserFavorites } from '@/features/users/queries/load-user-favorites';
 
+import { AccountTable } from '../_components/account-table';
 import {
   FavoriteClipRow,
   FavoriteSpeakerRow,
 } from './_components/favorite-entity-row';
 import { FavoriteTalkRow } from './_components/favorite-talk-row';
-import { FavoritesTabPanel } from './_components/favorites-tab-panel';
 
 type UserFavorites = Awaited<ReturnType<typeof loadUserFavorites>>;
-
-function FavoritesTab({
-  count,
-  label,
-  value,
-}: {
-  count: number;
-  label: string;
-  value: string;
-}) {
-  return (
-    <TabsTab value={value}>
-      {label}
-      <Badge
-        className="not-in-data-active:text-muted-foreground"
-        variant="outline"
-      >
-        {count}
-      </Badge>
-    </TabsTab>
-  );
-}
 
 function FavoritesEmpty() {
   return (
@@ -61,54 +40,6 @@ function FavoritesEmpty() {
   );
 }
 
-function FavoritesTabPanels({ clips, speakers, talks }: UserFavorites) {
-  return (
-    <>
-      <FavoritesTabPanel
-        items={talks}
-        label="Talk"
-        renderItem={(talk) => (
-          <FavoriteTalkRow
-            href={talk.speaker ? buildTalkPath(talk) : ''}
-            key={talk._id}
-            scripture={talk.scripture}
-            speaker={talk.speaker}
-            talkId={talk._id}
-            title={talk.title}
-          />
-        )}
-        value="talks"
-      />
-      <FavoritesTabPanel
-        items={speakers}
-        label="Speaker"
-        renderItem={(speaker) => (
-          <FavoriteSpeakerRow
-            href={buildSpeakerPath(speaker)}
-            key={speaker._id}
-            speakerId={speaker._id}
-            title={getSpeakerName(speaker)}
-          />
-        )}
-        value="speakers"
-      />
-      <FavoritesTabPanel
-        items={clips}
-        label="Clip"
-        renderItem={(clip) => (
-          <FavoriteClipRow
-            clipId={clip._id}
-            href={buildClipPath(clip)}
-            key={clip._id}
-            title={clip.title}
-          />
-        )}
-        value="clips"
-      />
-    </>
-  );
-}
-
 function FavoritesTabs({ clips, speakers, talks }: UserFavorites) {
   const tabs = [
     { count: talks.length, label: 'Talks', value: 'talks' },
@@ -121,16 +52,56 @@ function FavoritesTabs({ clips, speakers, talks }: UserFavorites) {
       <div className="border-input border-b px-6">
         <TabsList variant="underline">
           {tabs.map((tab) => (
-            <FavoritesTab
-              count={tab.count}
-              key={tab.value}
-              label={tab.label}
-              value={tab.value}
-            />
+            <TabsTab key={tab.value} value={tab.value}>
+              {tab.label}
+              <Badge
+                className="not-in-data-active:text-muted-foreground"
+                variant="outline"
+              >
+                {tab.count}
+              </Badge>
+            </TabsTab>
           ))}
         </TabsList>
       </div>
-      <FavoritesTabPanels clips={clips} speakers={speakers} talks={talks} />
+      <TabsPanel value="talks">
+        <AccountTable label="Talk">
+          {talks.map((talk) => (
+            <FavoriteTalkRow
+              href={talk.speaker ? buildTalkPath(talk) : ''}
+              key={talk._id}
+              scripture={talk.scripture}
+              speaker={talk.speaker}
+              talkId={talk._id}
+              title={talk.title}
+            />
+          ))}
+        </AccountTable>
+      </TabsPanel>
+      <TabsPanel value="speakers">
+        <AccountTable label="Speaker">
+          {speakers.map((speaker) => (
+            <FavoriteSpeakerRow
+              href={buildSpeakerPath(speaker)}
+              key={speaker._id}
+              speakerId={speaker._id}
+              title={getSpeakerName(speaker)}
+            />
+          ))}
+        </AccountTable>
+      </TabsPanel>
+      <TabsPanel value="clips">
+        <AccountTable label="Clip">
+          {clips.map((clip) => (
+            <FavoriteClipRow
+              clipId={clip._id}
+              href={buildClipPath(clip)}
+              key={clip._id}
+              title={clip.title}
+            />
+          ))}
+        </AccountTable>
+      </TabsPanel>
     </Tabs>
   );
 }

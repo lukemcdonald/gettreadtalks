@@ -19,7 +19,6 @@ export function SpeakerHeroDetails({
 }: SpeakerHeroDetailsProps) {
   const speakerName = getSpeakerName(speaker);
   const hasImage = !!getSpeakerAvatarUrl(speaker);
-  const hasMinistry = !!(speaker.ministry || speaker.websiteUrl);
   const isInline = variant === 'inline';
 
   return (
@@ -63,12 +62,10 @@ export function SpeakerHeroDetails({
                 {speaker.description}
               </p>
             )}
-            {hasMinistry && (
-              <SpeakerMinistryLink
-                className="text-muted-foreground"
-                speaker={speaker}
-              />
-            )}
+            <SpeakerMinistryLink
+              className="text-muted-foreground"
+              speaker={speaker}
+            />
           </>
         )}
       </div>

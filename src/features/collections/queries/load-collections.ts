@@ -25,7 +25,6 @@ async function loadCollectionCatalog(limit: number | null) {
       fetchQuery(api.collections.listCollections, {
         paginationOpts,
       }),
-    (collections) => collections,
     {
       cursor: null,
       numItems: limit ?? Number.POSITIVE_INFINITY,
@@ -58,8 +57,6 @@ export async function loadCollections({
 
   return {
     collections,
-    continueCursor: result.continueCursor,
-    isDone: result.isDone,
     speakers,
   };
 }

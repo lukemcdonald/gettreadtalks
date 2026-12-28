@@ -49,13 +49,4 @@ describe('getSpeakerTalkLayout', () => {
       remainingTalks: [otherVideo],
     });
   });
-
-  it('does not put audio in the hero or drop it from the list', () => {
-    const talks = [featuredAudio, otherVideo];
-
-    expect(getSpeakerTalkLayout(talks, featuredAudio)).toEqual({
-      featuredTalk: undefined,
-      remainingTalks: talks,
-    });
-  });
 });

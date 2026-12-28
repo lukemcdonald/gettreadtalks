@@ -1,7 +1,5 @@
 'use client';
 
-import type { Route } from 'next';
-
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -28,7 +26,7 @@ export function LogoutContent() {
         });
       }
 
-      router.push(redirectTo as Route);
+      router.push(redirectTo);
     };
 
     handleLogout();

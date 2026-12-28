@@ -1,30 +1,17 @@
 import { pluralize } from '@/utils/pluralize';
 
-export function formatTopicTalkCountPhrase(totalTalks: number) {
+/** The stored description, or a sentence with the talk count and, when given, the title. */
+export function formatTopicDescription(
+  description: string | undefined,
+  totalTalks: number,
+  title?: string
+) {
+  if (description) {
+    return description;
+  }
+
   const count = totalTalks === 1 ? 'this' : `these ${totalTalks}`;
+  const subject = title ? ` on ${title}` : '';
 
-  return `${count} Christ centered ${pluralize(totalTalks, 'talk', 'talks')}`;
-}
-
-export function formatTopicPageDescription(
-  description: string | undefined,
-  totalTalks: number
-) {
-  if (description) {
-    return description;
-  }
-
-  return `Elevate your spiritual heartbeat with ${formatTopicTalkCountPhrase(totalTalks)}.`;
-}
-
-export function formatTopicMetaDescription(
-  description: string | undefined,
-  title: string,
-  totalTalks: number
-) {
-  if (description) {
-    return description;
-  }
-
-  return `Elevate your spiritual heartbeat with ${formatTopicTalkCountPhrase(totalTalks)} on ${title}.`;
+  return `Elevate your spiritual heartbeat with ${count} Christ centered ${pluralize(totalTalks, 'talk', 'talks')}${subject}.`;
 }

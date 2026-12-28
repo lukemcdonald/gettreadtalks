@@ -2,7 +2,6 @@
 
 import type { CollectionFormData } from '../schemas/collection-form';
 import type { createCollectionAction as CreateCollectionAction } from '@/features/collections/actions/create-collection';
-import type { Route } from 'next';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -38,9 +37,7 @@ export function CreateCollectionForm({
     form,
     onSuccess: (data) => {
       toastManager.add({ title: 'Collection created', type: 'success' });
-      router.replace(
-        buildEntityEditPath('collections', data.collectionId) as Route
-      );
+      router.replace(buildEntityEditPath('collections', data.collectionId));
     },
     submit: createCollectionAction,
   });

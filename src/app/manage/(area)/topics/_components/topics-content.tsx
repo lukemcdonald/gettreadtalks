@@ -14,7 +14,6 @@ export async function ManageTopicsContent({
   const { cursor, search } = await searchParams;
   const result = await loadAllTopics({
     cursor,
-    limit: 50,
     search,
   });
 
@@ -25,7 +24,6 @@ export async function ManageTopicsContent({
       isDone={result.isDone}
       isEmpty={result.topics.length === 0}
       isFiltered={Boolean(search?.trim())}
-      itemCount={result.topics.length}
       resource="topics"
     >
       {result.topics.map(({ talkCount, topic }) => (

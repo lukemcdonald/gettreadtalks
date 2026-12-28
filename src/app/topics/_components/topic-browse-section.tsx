@@ -10,7 +10,7 @@ import { TalkCard } from '@/features/talks/components/talk-card';
 import { buildTopicPath } from '@/features/topics/utils';
 import { pluralize } from '@/utils';
 
-interface TopicBrowseSectionProps {
+export interface TopicBrowseSectionProps {
   talkCount: number;
   talks: TalkWithSpeaker[];
   topic: Pick<Topic, 'slug' | 'title'>;
@@ -52,20 +52,16 @@ export function TopicBrowseSection({
         }
       />
 
-      {talks.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No talks yet</p>
-      ) : (
-        <GridList columns={{ default: 1, md: 2 }}>
-          {talks.map((talk) => (
-            <TalkCard
-              headingLevel={3}
-              key={talk._id}
-              speaker={talk.speaker}
-              talk={talk}
-            />
-          ))}
-        </GridList>
-      )}
+      <GridList columns={{ default: 1, md: 2 }}>
+        {talks.map((talk) => (
+          <TalkCard
+            headingLevel={3}
+            key={talk._id}
+            speaker={talk.speaker}
+            talk={talk}
+          />
+        ))}
+      </GridList>
     </section>
   );
 }

@@ -63,11 +63,17 @@ describe('loadFullPage', () => {
       Promise.resolve(paginateArray(items, opts.cursor, opts.numItems));
   }
 
-  it('reads past rejected rows until the page is full', async () => {
+  it('reads past short pages until the page is full', async () => {
     const items = ['drop', 'keep-a', 'drop', 'keep-b', 'keep-c'];
-    const accept = (rows: string[]) =>
-      rows.filter((row) => row.startsWith('keep'));
-    const first = await loadFullPage(pageOf(items), accept, {
+    const loadKept = async (opts: PaginationOptions) => {
+      const result = await pageOf(items)(opts);
+
+      return {
+        ...result,
+        page: result.page.filter((row) => row.startsWith('keep')),
+      };
+    };
+    const first = await loadFullPage(loadKept, {
       cursor: null,
       numItems: 2,
     });
@@ -75,7 +81,7 @@ describe('loadFullPage', () => {
     expect(first.page).toEqual(['keep-a', 'keep-b']);
     expect(first.isDone).toBe(false);
 
-    const second = await loadFullPage(pageOf(items), accept, {
+    const second = await loadFullPage(loadKept, {
       cursor: first.continueCursor,
       numItems: 2,
     });
@@ -101,7 +107,6 @@ describe('loadFullPage', () => {
           paginateArray(items, opts.cursor, opts.numItems)
         );
       },
-      (rows) => rows,
       {
         cursor: null,
         numItems: Number.POSITIVE_INFINITY,
@@ -127,7 +132,6 @@ describe('loadFullPage', () => {
           page: [String(reads)],
         });
       },
-      (rows) => rows,
       {
         cursor: null,
         numItems: Number.POSITIVE_INFINITY,
@@ -151,7 +155,6 @@ describe('loadFullPage', () => {
             : { continueCursor: '', isDone: true, page: ['keep'] }
         );
       },
-      (rows) => rows,
       {
         cursor: null,
         maximumBytesRead: 2048,
@@ -170,7 +173,7 @@ describe('loadFullPage', () => {
     });
   });
 
-  it('keeps a later page when filtering empties the scanned rows', async () => {
+  it('stops at the read cap and returns the cursor to go on from', async () => {
     const seen: { cursor: string | null; maximumBytesRead?: number }[] = [];
     const result = await loadFullPage(
       (opts) => {
@@ -179,10 +182,9 @@ describe('loadFullPage', () => {
         return Promise.resolve({
           continueCursor: `page-${seen.length}`,
           isDone: false,
-          page: ['hidden'],
+          page: [],
         });
       },
-      () => [],
       {
         cursor: null,
         maximumBytesRead: 2048,
@@ -202,23 +204,6 @@ describe('loadFullPage', () => {
     expect(result.page).toEqual([]);
     expect(result.isDone).toBe(false);
     expect(result.continueCursor).toBe(`page-${seen.length}`);
-  });
-
-  it('ends when the source is done even if every row was rejected', async () => {
-    const result = await loadFullPage(
-      pageOf(['drop', 'drop']),
-      (rows) => rows.filter((row) => row === 'keep'),
-      {
-        cursor: null,
-        numItems: 2,
-      }
-    );
-
-    expect(result).toEqual({
-      continueCursor: '',
-      isDone: true,
-      page: [],
-    });
   });
 });
 

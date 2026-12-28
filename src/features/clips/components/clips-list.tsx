@@ -34,20 +34,9 @@ export async function ClipsList({ clips }: ClipsListProps) {
 
       {remainingClips.map((clip) => (
         <ClipCard
-          clip={{
-            slug: clip.slug,
-            title: clip.title,
-          }}
+          clip={clip}
           key={clip._id}
-          speaker={
-            clip.speaker
-              ? {
-                  firstName: clip.speaker.firstName,
-                  lastName: clip.speaker.lastName,
-                  slug: clip.speaker.slug,
-                }
-              : undefined
-          }
+          speaker={clip.speaker ?? undefined}
         />
       ))}
     </div>

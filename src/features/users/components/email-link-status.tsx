@@ -1,7 +1,6 @@
 'use client';
 
 import type { AuthUserError } from '@/services/auth/config';
-import type { Route } from 'next';
 
 import { CircleAlertIcon } from 'lucide-react';
 
@@ -10,7 +9,7 @@ import { Link } from '@/components/ui/link';
 import { formatAuthError } from '@/services/auth/config';
 
 interface EmailLinkStatusProps {
-  restartHref: Route;
+  restartHref: string;
   restartLabel: string;
   userError?: AuthUserError;
 }

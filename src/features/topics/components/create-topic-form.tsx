@@ -1,7 +1,6 @@
 'use client';
 
 import type { TopicFormData } from '@/features/topics/schemas/topic-form';
-import type { Route } from 'next';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -30,7 +29,7 @@ export function CreateTopicForm() {
     form,
     onSuccess: (data) => {
       toastManager.add({ title: 'Topic created', type: 'success' });
-      router.replace(buildEntityEditPath('topics', data.topicId) as Route);
+      router.replace(buildEntityEditPath('topics', data.topicId));
     },
     submit: createTopicAction,
   });

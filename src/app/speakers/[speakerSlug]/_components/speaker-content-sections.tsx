@@ -111,15 +111,7 @@ export function SpeakerContentSections({
             title="Clips"
           >
             {clips.slice(0, MAX_CLIPS).map((clip) => (
-              <ClipMediaCard
-                clip={{
-                  description: clip.description,
-                  slug: clip.slug,
-                  title: clip.title,
-                }}
-                headingLevel={3}
-                key={clip._id}
-              />
+              <ClipMediaCard clip={clip} headingLevel={3} key={clip._id} />
             ))}
           </FeaturedGrid>
         )}

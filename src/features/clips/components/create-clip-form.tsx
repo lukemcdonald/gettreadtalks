@@ -4,7 +4,6 @@ import type { ClipFormData } from '../schemas/clip-form';
 import type { createClipAction as CreateClipAction } from '@/features/clips/actions/create-clip';
 import type { SpeakerListItem } from '@/features/speakers/types';
 import type { TalkListItem } from '@/features/talks/types';
-import type { Route } from 'next';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -47,7 +46,7 @@ export function CreateClipForm({
     form,
     onSuccess: (data) => {
       toastManager.add({ title: 'Clip created', type: 'success' });
-      router.replace(buildEntityEditPath('clips', data.clipId) as Route);
+      router.replace(buildEntityEditPath('clips', data.clipId));
     },
     submit: createClipAction,
   });

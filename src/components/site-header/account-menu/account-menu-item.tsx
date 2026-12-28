@@ -1,6 +1,5 @@
 'use client';
 
-import type { Route } from 'next';
 import type { ComponentType, SVGProps } from 'react';
 
 import { MenuItem } from '@/components/ui';
@@ -28,7 +27,7 @@ export function AccountMenuItem({
         'min-h-10 w-full items-center justify-start px-3 py-2',
         className
       )}
-      render={<Link data-testid={testId} href={href as Route} />}
+      render={<Link data-testid={testId} href={href} />}
     >
       <Icon className="size-5" />
       {label}

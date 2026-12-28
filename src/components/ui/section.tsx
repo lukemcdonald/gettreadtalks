@@ -5,7 +5,7 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@/utils';
 
 interface SectionProps extends useRender.ComponentProps<'section'> {
-  spacing?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '3xl';
+  spacing?: 'sm' | 'lg' | 'xl' | '3xl';
 }
 
 const sectionVariants = cva('px-4 sm:px-6', {
@@ -13,10 +13,8 @@ const sectionVariants = cva('px-4 sm:px-6', {
     spacing: {
       '3xl': 'py-4 sm:py-6 md:py-12 lg:py-16 xl:py-20',
       lg: 'py-4 sm:py-6',
-      md: 'py-4',
       sm: 'py-3',
       xl: 'py-4 sm:py-6 md:py-12',
-      xs: 'py-2',
     },
   },
 });

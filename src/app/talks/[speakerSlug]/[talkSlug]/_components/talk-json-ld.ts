@@ -1,7 +1,7 @@
 import { buildMediaJsonLd } from '@/components/media-embed/utils';
 import { getSiteLanguage, site } from '@/configs/site';
-import { getSpeakerAvatarUrl } from '@/features/speakers/get-speaker-avatar-url';
-import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
+import { buildSpeakerCreatorJsonLd } from '@/features/speakers/json-ld';
+import { getSpeakerName } from '@/features/speakers/utils';
 import { buildTalkPath } from '@/features/talks/utils';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { getOrganizationJsonLd } from '@/lib/json-ld';
@@ -24,26 +24,6 @@ interface TalkJsonLdInput {
   talkSlug: string;
 }
 
-function getTalkCreatorJsonLd(
-  speaker: TalkJsonLdSpeaker | null,
-  speakerSlug: string
-) {
-  const name = getSpeakerName(speaker);
-
-  if (!name) {
-    return;
-  }
-
-  const imageUrl = getSpeakerAvatarUrl(speaker ?? {});
-
-  return {
-    '@type': 'Person' as const,
-    ...(imageUrl && { image: buildAbsoluteUrl(imageUrl) }),
-    name,
-    url: buildAbsoluteUrl(buildSpeakerPath({ slug: speakerSlug })),
-  };
-}
-
 function getTalkDescription(
   summary: string | null | undefined,
   title: string,
@@ -60,14 +40,6 @@ function getTalkDescription(
   return `${title}${byline}. ${site.description}`;
 }
 
-function getTalkUploadDate(talk: TalkJsonLdInput['talk']) {
-  if (!talk.publishedAt) {
-    return;
-  }
-
-  return new Date(talk.publishedAt).toISOString();
-}
-
 export function buildTalkJsonLd({
   speaker,
   speakerSlug,
@@ -79,20 +51,22 @@ export function buildTalkJsonLd({
   const talkUrl = buildAbsoluteUrl(
     buildTalkPath({ speaker: { slug: speakerSlug }, slug: talkSlug })
   );
-  const creator = getTalkCreatorJsonLd(speaker, speakerSlug);
-  const uploadDate = getTalkUploadDate(talk);
 
   return {
     '@context': 'https://schema.org',
     ...(buildMediaJsonLd(talk.mediaUrl, {
       thumbnailUrl: `${talkUrl}/opengraph-image`,
     }) ?? { '@type': 'CreativeWork' as const }),
-    ...(creator && { creator }),
+    ...(speaker && {
+      creator: buildSpeakerCreatorJsonLd({ ...speaker, slug: speakerSlug }),
+    }),
     description: getTalkDescription(summary, talk.title, speakerName),
     inLanguage: getSiteLanguage(),
     name: talk.title,
     publisher: getOrganizationJsonLd(),
-    ...(uploadDate && { uploadDate }),
+    ...(talk.publishedAt && {
+      uploadDate: new Date(talk.publishedAt).toISOString(),
+    }),
     url: talkUrl,
   };
 }

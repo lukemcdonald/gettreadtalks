@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { speakerRoles } from '@/convex/model/speakers/validators';
 
-const baseSpeakerSchema = z.object({
+export const createSpeakerSchema = z.object({
   description: z.string().optional(),
   firstName: z.string().trim().min(1, 'First name is required'),
   lastName: z.string().trim().min(1, 'Last name is required'),
@@ -11,9 +11,7 @@ const baseSpeakerSchema = z.object({
   websiteUrl: z.url('Must be a valid URL').or(z.literal('')),
 });
 
-export const createSpeakerSchema = baseSpeakerSchema;
-
-export const updateSpeakerSchema = baseSpeakerSchema.extend({
+export const updateSpeakerSchema = createSpeakerSchema.extend({
   featured: z.boolean().optional(),
   slug: z.string().trim().optional(),
 });

@@ -7,10 +7,10 @@ import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 
 import { Field, FieldError, FieldLabel } from '@/components/ui';
+import { sortSpeakersByName } from '@/features/speakers/utils';
 
 import { CreateSpeakerSheet } from '../create-speaker-sheet';
 import { SpeakerCombobox } from './speaker-combobox';
-import { getSortedSpeakers } from './speaker-field-utils';
 
 interface SpeakerFieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -38,7 +38,7 @@ export function SpeakerField<T extends FieldValues>({
               field={field}
               fieldState={fieldState}
               onAddSpeaker={() => setIsSheetOpen(true)}
-              speakers={getSortedSpeakers(localSpeakers)}
+              speakers={sortSpeakersByName(localSpeakers)}
             />
             {!!fieldState.error?.message && (
               <FieldError match>{fieldState.error.message}</FieldError>

@@ -2,11 +2,9 @@
 
 import type { ActionResult } from '@/lib/forms/types';
 
-import { fetchMutation } from 'convex/nextjs';
-
 import { api } from '@/convex/_generated/api';
 import { toConvexFormErrors } from '@/lib/forms/validation';
-import { getAuthToken } from '@/services/auth/server';
+import { fetchAuthMutation } from '@/services/auth/server';
 import { captureException } from '@/services/errors';
 import { ErrorCodes } from '@/services/errors/constants';
 import { getConvexErrorData, isConvexError } from '@/services/errors/convex';
@@ -16,14 +14,8 @@ export async function deleteAccount({
 }: {
   password: string;
 }): Promise<ActionResult<null>> {
-  const authToken = await getAuthToken();
-
   try {
-    const result = await fetchMutation(
-      api.users.deleteUser,
-      { password },
-      { token: authToken }
-    );
+    const result = await fetchAuthMutation(api.users.deleteUser, { password });
 
     if (result?.error === 'RATE_LIMITED') {
       return {

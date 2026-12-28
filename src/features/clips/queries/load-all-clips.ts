@@ -1,5 +1,3 @@
-'use server';
-
 import type { StatusFilterType } from '@/lib/entities/types';
 
 import { api } from '@/convex/_generated/api';
@@ -7,22 +5,17 @@ import { fetchAuthQuery } from '@/services/auth/server';
 
 interface LoadAllClipsProps {
   cursor?: string;
-  limit?: number;
   search?: string;
-  status?: StatusFilterType;
+  status: StatusFilterType;
 }
 
-/** Defaults to published. Pass status='all' for every status. */
-export async function loadAllClips(args?: LoadAllClipsProps) {
-  const { cursor, limit, search, status } = args ?? {};
-
-  const paginationOpts = {
-    cursor: cursor ?? null,
-    numItems: limit ?? 1000,
-  };
-
+export async function loadAllClips({
+  cursor,
+  search,
+  status,
+}: LoadAllClipsProps) {
   const result = await fetchAuthQuery(api.clips.listAllClips, {
-    paginationOpts,
+    paginationOpts: { cursor: cursor ?? null, numItems: 50 },
     search,
     status,
   });

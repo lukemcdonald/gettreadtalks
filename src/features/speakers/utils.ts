@@ -20,7 +20,7 @@ export function buildSpeakersPath(options?: { query?: { sort?: string } }) {
   return `/speakers${buildPathQuery(options?.query)}`;
 }
 
-export function sortSpeakersByName(speakers: Speaker[]) {
+export function sortSpeakersByName<T extends SpeakerNameFields>(speakers: T[]) {
   return speakers.toSorted((a, b) =>
     getSpeakerName(a).localeCompare(getSpeakerName(b))
   );

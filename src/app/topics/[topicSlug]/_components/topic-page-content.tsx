@@ -1,20 +1,22 @@
+import type { TopicTalksSearchParams } from '@/app/topics/[topicSlug]/_components/topic-talks';
+
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { buildTopicJsonLd } from '@/app/topics/[topicSlug]/_components/topic-json-ld';
 import {
   TopicHeaderSkeleton,
   TopicSidebarSkeleton,
 } from '@/app/topics/[topicSlug]/_components/topic-page-skeleton';
 import { TopicSidebar } from '@/app/topics/[topicSlug]/_components/topic-sidebar';
 import { TopicTalks } from '@/app/topics/[topicSlug]/_components/topic-talks';
-import { formatTopicPageDescription } from '@/app/topics/[topicSlug]/_components/topic-talks-description';
+import { formatTopicDescription } from '@/app/topics/[topicSlug]/_components/topic-talks-description';
 import { AdminActionsGroup } from '@/components/admin-actions-group';
 import { ArchiveBackLink } from '@/components/archive-back-link';
 import { JsonLd } from '@/components/json-ld';
 import { SidebarLayout } from '@/components/layouts';
 import { PageHeader } from '@/components/page-header';
 import { TalksListSkeleton } from '@/features/talks/components/talks-list-skeleton';
+import { buildTalkItemListJsonLd } from '@/features/talks/utils';
 import { loadTopicBySlug } from '@/features/topics/queries/load-topic-by-slug';
 import { buildTopicPath, buildTopicsPath } from '@/features/topics/utils';
 import { buildBreadcrumbJsonLd } from '@/lib/json-ld';
@@ -23,10 +25,7 @@ interface TopicPageContentProps {
   params: Promise<{
     topicSlug: string;
   }>;
-  searchParams: Promise<{
-    cursor?: string;
-    search?: string;
-  }>;
+  searchParams: Promise<TopicTalksSearchParams>;
 }
 
 async function TopicHeader({ topicSlug }: { topicSlug: string }) {
@@ -37,7 +36,7 @@ async function TopicHeader({ topicSlug }: { topicSlug: string }) {
   }
 
   const { talks, topic, totalTalks } = topicResult;
-  const description = formatTopicPageDescription(topic.description, totalTalks);
+  const description = formatTopicDescription(topic.description, totalTalks);
   const segments = [
     { href: buildTopicsPath(), label: 'Topics' },
     { href: buildTopicPath(topic), label: topic.title },
@@ -47,11 +46,11 @@ async function TopicHeader({ topicSlug }: { topicSlug: string }) {
     <>
       <JsonLd data={buildBreadcrumbJsonLd(segments)} />
       <JsonLd
-        data={buildTopicJsonLd({
+        data={buildTalkItemListJsonLd({
           description: topic.description,
+          path: buildTopicPath(topic),
           talks,
           title: topic.title,
-          topicSlug,
         })}
       />
       <ArchiveBackLink href={buildTopicsPath()} label="Topics" />

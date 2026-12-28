@@ -68,7 +68,6 @@ export function ManageTable({
   isDone,
   isEmpty,
   isFiltered = false,
-  itemCount,
   resource,
 }: {
   children?: ReactNode;
@@ -77,7 +76,6 @@ export function ManageTable({
   isDone?: boolean;
   isEmpty: boolean;
   isFiltered?: boolean;
-  itemCount?: number;
   resource: ManageResource;
 }) {
   if (isEmpty) {
@@ -99,14 +97,11 @@ export function ManageTable({
         <Header resource={resource} />
         <TableBody>{children}</TableBody>
       </Table>
-      {continueCursor === undefined ||
-      isDone === undefined ||
-      itemCount === undefined ? null : (
+      {continueCursor === undefined || isDone === undefined ? null : (
         <Pagination
           continueCursor={continueCursor}
           hasNextPage={!isDone}
           hasPrevPage={Boolean(cursor)}
-          itemCount={itemCount}
         />
       )}
     </div>

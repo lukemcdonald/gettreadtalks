@@ -6,10 +6,7 @@ import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
 
 interface SpeakerCardProps {
   headingLevel?: 2 | 3;
-  speaker: Pick<
-    Speaker,
-    'featured' | 'firstName' | 'lastName' | 'role' | 'slug'
-  >;
+  speaker: Pick<Speaker, 'firstName' | 'lastName' | 'role' | 'slug'>;
 }
 
 export function SpeakerCard({ headingLevel, speaker }: SpeakerCardProps) {

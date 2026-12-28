@@ -33,7 +33,6 @@ async function loadSpeakerCatalog(args: {
         search: args.search || undefined,
         sort: args.sort,
       }),
-    (speakers) => speakers,
     {
       cursor: null,
       numItems: args.limit ?? Number.POSITIVE_INFINITY,
@@ -60,8 +59,6 @@ export async function loadSpeakers({
   });
 
   return {
-    continueCursor: result.continueCursor,
-    isDone: result.isDone,
     speakers: result.page,
   };
 }

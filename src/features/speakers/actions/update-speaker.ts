@@ -1,6 +1,5 @@
 'use server';
 
-import 'server-only';
 import type { SpeakerId } from '../types';
 
 import { api } from '@/convex/_generated/api';

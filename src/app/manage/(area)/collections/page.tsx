@@ -1,12 +1,7 @@
 import type { ManageListSearchParams } from '@/components/manage-table';
 
-import { Suspense } from 'react';
-
 import { ManageCollectionsContent } from '@/app/manage/(area)/collections/_components/collections-content';
-import { ManageNewButton } from '@/components/manage-new-button';
-import { ManagePageHeader } from '@/components/manage-page-header';
-import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';
-import { Skeleton } from '@/components/ui';
+import { ManageListPage } from '@/components/manage-list-page';
 import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 interface ManageCollectionsPageProps {
@@ -17,20 +12,13 @@ export default function ManageCollectionsPage({
   searchParams,
 }: ManageCollectionsPageProps) {
   return (
-    <>
-      <ManagePageHeader
-        action={<ManageNewButton entity="collections" />}
-        title="Collections"
-      />
-      <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-        <ManageFilters
-          searchPlaceholder="Search collections..."
-          statusOptions={PUBLISH_STATUS_OPTIONS}
-        />
-      </Suspense>
-      <Suspense fallback={<ManageTableSkeleton resource="collections" />}>
-        <ManageCollectionsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <ManageListPage
+      entity="collections"
+      searchPlaceholder="Search collections..."
+      statusOptions={PUBLISH_STATUS_OPTIONS}
+      title="Collections"
+    >
+      <ManageCollectionsContent searchParams={searchParams} />
+    </ManageListPage>
   );
 }

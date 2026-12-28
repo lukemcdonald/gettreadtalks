@@ -1,9 +1,5 @@
 import type { User } from '@/services/auth/types';
 
-export function getCurrentUserQueryArgs(isAuthenticated: boolean) {
-  return isAuthenticated ? {} : 'skip';
-}
-
 export function getCurrentUserState({
   data,
   initialData,

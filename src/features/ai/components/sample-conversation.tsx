@@ -1,5 +1,4 @@
 import type { SampleConversation as SampleConversationData } from '@/features/ai/sample-conversations';
-import type { Route } from 'next';
 
 import { Link } from '@/components/ui/link';
 
@@ -45,10 +44,7 @@ export function SampleConversation({ conversation }: SampleConversationProps) {
 
 function ResultLink({ children, href }: { children: string; href: string }) {
   return (
-    <Link
-      className="font-medium underline underline-offset-4"
-      href={href as Route}
-    >
+    <Link className="font-medium underline underline-offset-4" href={href}>
       {children}
     </Link>
   );

@@ -1,21 +1,15 @@
-'use server';
-
 import { api } from '@/convex/_generated/api';
 import { fetchAuthQuery } from '@/services/auth/server';
 
 interface LoadAllTopicsProps {
   cursor?: string;
-  limit?: number;
   search?: string;
 }
 
-export async function loadAllTopics(args: LoadAllTopicsProps = {}) {
+export async function loadAllTopics({ cursor, search }: LoadAllTopicsProps) {
   const result = await fetchAuthQuery(api.topics.listAllTopics, {
-    paginationOpts: {
-      cursor: args.cursor ?? null,
-      numItems: args.limit ?? 50,
-    },
-    search: args.search,
+    paginationOpts: { cursor: cursor ?? null, numItems: 50 },
+    search,
   });
 
   return {

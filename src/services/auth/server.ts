@@ -4,7 +4,6 @@ import type {
   FunctionReference,
   FunctionReturnType,
 } from 'convex/server';
-import type { Route } from 'next';
 
 import { isTokenExpiring } from '@convex-dev/auth/ssr';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
@@ -76,7 +75,7 @@ const getCurrentUser = cache(async () => {
   }
 });
 
-const requireCurrentUser = async (redirectTo: Route<string> = '/login') => {
+const requireCurrentUser = async (redirectTo = '/login') => {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -86,7 +85,7 @@ const requireCurrentUser = async (redirectTo: Route<string> = '/login') => {
   return user;
 };
 
-const requireAdminUser = async (redirectTo?: Route<string>) => {
+const requireAdminUser = async (redirectTo?: string) => {
   const user = await requireCurrentUser(redirectTo);
 
   if (!isAdmin(user)) {
@@ -97,7 +96,6 @@ const requireAdminUser = async (redirectTo?: Route<string>) => {
 export {
   fetchAuthMutation,
   fetchAuthQuery,
-  getAuthToken,
   getCurrentUser,
   requireAdminUser,
   requireCurrentUser,

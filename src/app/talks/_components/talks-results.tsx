@@ -1,7 +1,8 @@
-import { TalksContent } from '@/app/talks/_components/talks-content';
 import { PUBLIC_LISTING_PAGE_SIZE } from '@/constants/ui';
 import { parseTalkFormat } from '@/convex/model/talks/validators';
+import { TalksContent } from '@/features/talks/components/talks-content';
 import { loadTalks } from '@/features/talks/queries/load-talks';
+import { buildTalksPath } from '@/features/talks/utils';
 import { parseSlugList } from '@/lib/search-params';
 
 export interface TalksSearchParams {
@@ -37,7 +38,10 @@ export async function TalksResults({ searchParams }: TalksResultsProps) {
 
   return (
     <TalksContent
+      clearPath={buildTalksPath()}
       continueCursor={result.continueCursor}
+      description="There are no talks available at this time."
+      filteredDescription="No talks match your current filters. Try adjusting your search or clearing filters."
       hasActiveFilters={Boolean(
         params.search ||
         format ||

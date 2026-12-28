@@ -1,6 +1,5 @@
 'use client';
 
-import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,7 +30,7 @@ export function AreaLayoutView({
         <Tabs
           className="gap-0"
           onValueChange={(href) => {
-            router.push(href as Route);
+            router.push(href);
           }}
           value={section.href}
         >

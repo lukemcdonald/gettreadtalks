@@ -8,26 +8,22 @@ import { CollectionCardSpeaker } from '@/features/collections/components/collect
 import { buildCollectionPath } from '@/features/collections/utils';
 import { pluralize } from '@/utils';
 
-const EMPTY_SPEAKERS: Pick<Speaker, 'firstName' | 'lastName' | 'slug'>[] = [];
-
 interface CollectionCardProps {
   collection: Pick<Collection, 'description' | 'slug' | 'title'>;
-  headingLevel?: 2 | 3;
-  speakers?: Pick<Speaker, 'firstName' | 'lastName' | 'slug'>[];
-  talkCount?: number;
+  speakers: Pick<Speaker, 'firstName' | 'lastName' | 'slug'>[];
+  talkCount: number;
 }
 
 export function CollectionCard({
   collection,
-  headingLevel,
-  speakers = EMPTY_SPEAKERS,
+  speakers,
   talkCount,
 }: CollectionCardProps) {
   return (
     <Card className="group card-interactive relative flex flex-col gap-3 border-0 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 space-y-0.5">
-          <MediaCardTitle level={headingLevel}>
+          <MediaCardTitle>
             <FauxLink
               data-testid="collection-card"
               href={buildCollectionPath(collection)}
@@ -43,11 +39,9 @@ export function CollectionCard({
           )}
         </div>
 
-        {talkCount !== undefined && (
-          <span className="text-muted-foreground shrink-0 pt-0.5 text-sm">
-            {talkCount} {pluralize(talkCount, 'talk', 'talks')}
-          </span>
-        )}
+        <span className="text-muted-foreground shrink-0 pt-0.5 text-sm">
+          {talkCount} {pluralize(talkCount, 'talk', 'talks')}
+        </span>
       </div>
 
       {speakers.length > 0 && (

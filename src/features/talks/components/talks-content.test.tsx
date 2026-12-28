@@ -1,22 +1,24 @@
 import { render, screen } from '@/test';
 
-import { TopicContent } from './topic-content';
+import { TalksContent } from './talks-content';
 
-describe('TopicContent', () => {
+describe('TalksContent', () => {
   function setup(hasActiveFilters: boolean) {
     return render(
-      <TopicContent
+      <TalksContent
+        clearPath="/topics/grace"
         continueCursor=""
+        description="No talks in this topic yet."
+        filteredDescription="No talks in this topic match your search."
         hasActiveFilters={hasActiveFilters}
         hasNextPage={false}
         hasPrevPage={false}
         talks={[]}
-        topicSlug="grace"
       />
     );
   }
 
-  it('says the topic has no talks when nothing is searched', () => {
+  it('shows the description when nothing is filtered', () => {
     setup(false);
 
     expect(screen.getByText('No talks in this topic yet.')).toBeVisible();
@@ -25,7 +27,7 @@ describe('TopicContent', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('says the search matched nothing and clears it back to the topic', async () => {
+  it('shows the filtered description and clears back to the given path', async () => {
     const { click, router } = setup(true);
 
     expect(

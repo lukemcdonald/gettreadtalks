@@ -1,5 +1,9 @@
 import { SpeakersList } from '@/features/speakers/components/speakers-list';
-import { loadSpeakersGrouped } from '@/features/speakers/queries/load-speakers-grouped';
+import { loadSpeakers } from '@/features/speakers/queries/load-speakers';
+import {
+  groupSpeakersByFeatured,
+  groupSpeakersByLastName,
+} from '@/features/speakers/utils';
 
 export interface SpeakersSearchParams {
   role?: string;
@@ -13,7 +17,11 @@ interface SpeakersResultsProps {
 
 export async function SpeakersResults({ searchParams }: SpeakersResultsProps) {
   const { role, search, sort } = await searchParams;
-  const groups = await loadSpeakersGrouped({ role, search, sort });
+  const { speakers } = await loadSpeakers({ role, search, sort });
+  const groups =
+    sort === 'featured'
+      ? groupSpeakersByFeatured(speakers)
+      : groupSpeakersByLastName(speakers);
   const hasActiveFilters = !!(search || role);
 
   return <SpeakersList groups={groups} hasActiveFilters={hasActiveFilters} />;

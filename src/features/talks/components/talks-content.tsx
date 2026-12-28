@@ -3,31 +3,34 @@ import type { TalkWithSpeaker } from '@/features/talks/types';
 import { ListEmpty } from '@/components/list-empty';
 import { Pagination } from '@/components/pagination';
 import { TalksList } from '@/features/talks/components/talks-list';
-import { buildTopicPath } from '@/features/topics/utils';
 
-interface TopicContentProps {
+interface TalksContentProps {
+  clearPath: string;
   continueCursor: string;
+  description: string;
+  filteredDescription: string;
   hasActiveFilters: boolean;
   hasNextPage: boolean;
   hasPrevPage: boolean;
   talks: TalkWithSpeaker[];
-  topicSlug: string;
 }
 
-export function TopicContent({
+export function TalksContent({
+  clearPath,
   continueCursor,
+  description,
+  filteredDescription,
   hasActiveFilters,
   hasNextPage,
   hasPrevPage,
   talks,
-  topicSlug,
-}: TopicContentProps) {
+}: TalksContentProps) {
   if (talks.length === 0) {
     return (
       <ListEmpty
-        clearPath={buildTopicPath({ slug: topicSlug })}
-        description="No talks in this topic yet."
-        filteredDescription="No talks in this topic match your search."
+        clearPath={clearPath}
+        description={description}
+        filteredDescription={filteredDescription}
         hasActiveFilters={hasActiveFilters}
         title="No talks found"
       />
@@ -41,7 +44,6 @@ export function TopicContent({
         continueCursor={continueCursor}
         hasNextPage={hasNextPage}
         hasPrevPage={hasPrevPage}
-        itemCount={talks.length}
       />
     </>
   );

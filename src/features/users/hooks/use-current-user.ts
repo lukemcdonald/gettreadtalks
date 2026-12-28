@@ -6,10 +6,7 @@ import { useConvexAuth, useQuery } from 'convex/react';
 
 import { api } from '@/convex/_generated/api';
 
-import {
-  getCurrentUserQueryArgs,
-  getCurrentUserState,
-} from './get-current-user-state';
+import { getCurrentUserState } from './get-current-user-state';
 
 /**
  * Live user query. Skip until Convex auth is ready; trust SSR `initialData`
@@ -19,7 +16,7 @@ export function useCurrentUser(initialData?: User | null) {
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const data = useQuery(
     api.users.getCurrentUser,
-    getCurrentUserQueryArgs(isAuthenticated)
+    isAuthenticated ? {} : 'skip'
   );
 
   return getCurrentUserState({
