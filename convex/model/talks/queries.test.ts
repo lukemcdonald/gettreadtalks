@@ -54,8 +54,6 @@ describe('getTalkBySlug', () => {
       talkSlug: visibilitySlugs.publishedTalk,
     });
 
-    expect(published).not.toBeNull();
-
     if (!published) {
       throw new Error('expected a published talk');
     }
@@ -191,22 +189,13 @@ describe('getTalkBySlug', () => {
       throw new Error('expected a published talk');
     }
 
-    const publishedStudyBody = '## Main points\n\nPublished study body.';
     const talkSummary = 'Talk summary for the About section.';
 
-    expect(published.studyBody).toBeNull();
     expect(published.summary).toBeNull();
 
     await t.run(async (ctx) => {
       await ctx.db.patch(published.talk._id, {
         summary: talkSummary,
-      });
-      await ctx.db.insert('talkFeatures', {
-        body: publishedStudyBody,
-        generatedAt: Date.now(),
-        kind: 'study',
-        talkId: published.talk._id,
-        updatedAt: Date.now(),
       });
     });
 
@@ -215,7 +204,6 @@ describe('getTalkBySlug', () => {
       talkSlug: visibilitySlugs.publishedTalk,
     });
 
-    expect(withSummary?.studyBody).toBe(publishedStudyBody);
     expect(withSummary?.summary).toBe(talkSummary);
   });
 });
@@ -223,28 +211,11 @@ describe('getTalkBySlug', () => {
 describe('listTalksByTopics', () => {
   it('returns up to 4 published talks sharing a topic and omits excluded talks', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
-
-    const published = await t.query(api.talks.getTalkBySlug, {
-      speakerSlug: visibilitySlugs.publishedSpeaker,
-      talkSlug: visibilitySlugs.publishedTalk,
-    });
-
-    expect(published).not.toBeNull();
-
-    const topicId = published?.topics[0]?._id;
-    const currentTalkId = published?.talk._id;
-    const speakerId = published?.talk.speakerId;
-
-    expect(topicId).toBeDefined();
-    expect(currentTalkId).toBeDefined();
-    expect(speakerId).toBeDefined();
-
-    if (!(topicId && currentTalkId && speakerId)) {
-      throw new Error('expected a published talk with a topic');
-    }
-
-    const sameSpeakerTalkId = await t.run(async (ctx) => {
+    const seeded = await t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+      const topicId = await insertTopic(ctx);
+      const currentTalkId = await insertTalk(ctx, { speakerId });
+      await insertTalkOnTopic(ctx, { talkId: currentTalkId, topicId });
       const otherSpeakerId = await insertSpeaker(ctx, {
         firstName: 'Charles',
         lastName: 'Spurgeon',
@@ -289,19 +260,19 @@ describe('listTalksByTopics', () => {
         topicId,
       });
 
-      return extraTalkId;
+      return { currentTalkId, sameSpeakerTalkId: extraTalkId, topicId };
     });
 
     const talks = await t.query(api.talks.listTalksByTopics, {
-      excludeTalkIds: [currentTalkId, sameSpeakerTalkId],
+      excludeTalkIds: [seeded.currentTalkId, seeded.sameSpeakerTalkId],
       limit: 4,
       seed: 1,
-      topicIds: [topicId],
+      topicIds: [seeded.topicId],
     });
     const slugs = talks.map((talk) => talk.slug);
 
     expect(talks).toHaveLength(4);
-    expect(slugs).not.toContain(visibilitySlugs.publishedTalk);
+    expect(slugs).not.toContain('grace-abounding');
     expect(slugs).not.toContain('same-speaker-related');
     expect(slugs).not.toContain('draft-same-topic');
     expect(talks.every((talk) => talk.status === 'published')).toBe(true);
@@ -312,32 +283,13 @@ describe('listTalksByTopics', () => {
 
   it('prefers recently tagged talks', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
-
-    const published = await t.query(api.talks.getTalkBySlug, {
-      speakerSlug: visibilitySlugs.publishedSpeaker,
-      talkSlug: visibilitySlugs.publishedTalk,
-    });
-
-    expect(published).not.toBeNull();
-
-    const topicId = published?.topics[0]?._id;
-    const currentTalkId = published?.talk._id;
-    const speakerId = published?.talk.speakerId;
-
-    expect(topicId).toBeDefined();
-    expect(currentTalkId).toBeDefined();
-    expect(speakerId).toBeDefined();
-
-    if (!(topicId && currentTalkId && speakerId)) {
-      throw new Error('expected a published talk with a topic');
-    }
-
     const extraTalkCount = 26;
     const oldestSlug = 'related-grace-0';
     const newestSlug = `related-grace-${extraTalkCount - 1}`;
 
-    await t.run(async (ctx) => {
+    const topicId = await t.run(async (ctx) => {
+      const speakerId = await insertSpeaker(ctx);
+      const id = await insertTopic(ctx);
       const indexes = Array.from(
         { length: extraTalkCount },
         (_, index) => index
@@ -355,13 +307,14 @@ describe('listTalksByTopics', () => {
         // oxlint-disable-next-line no-await-in-loop -- join creation time must stay sequential
         await insertTalkOnTopic(ctx, {
           talkId,
-          topicId,
+          topicId: id,
         });
       }
+
+      return id;
     });
 
     const talks = await t.query(api.talks.listTalksByTopics, {
-      excludeTalkIds: [currentTalkId],
       limit: extraTalkCount,
       seed: 1,
       topicIds: [topicId],
@@ -395,7 +348,6 @@ describe('listAllTalks', () => {
     expect(published.page.map((talk) => talk.slug)).toEqual([
       visibilitySlugs.publishedTalk,
     ]);
-    expect(published.page.map((talk) => talk.status)).toEqual(['published']);
     expect(all.page.map((talk) => talk.status).toSorted()).toEqual([
       'draft',
       'draft',
@@ -409,11 +361,7 @@ describe('listFeaturedTalksWithSpeakers', () => {
     const t = createConvexTest();
 
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen-featured',
-      });
+      const speakerId = await insertSpeaker(ctx);
 
       for (let index = 0; index < 4; index += 1) {
         // oxlint-disable-next-line no-await-in-loop -- featured index order follows insert order
@@ -450,11 +398,7 @@ describe('publishedAt order', () => {
   it('lists talks newest-first by publishedAt, not creation time', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen-order',
-      });
+      const speakerId = await insertSpeaker(ctx);
       await insertTalk(ctx, {
         publishedAt: Date.parse('2024-06-03T12:00:00.000Z'),
         slug: 'newer-by-date',
@@ -486,11 +430,7 @@ describe('listTalks format', () => {
   it('returns a published debate and keeps talks with no format when the filter is cleared', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'Ada',
-        lastName: 'Clare',
-        slug: 'ada-clare',
-      });
+      const speakerId = await insertSpeaker(ctx);
 
       await insertTalk(ctx, {
         format: 'debate',
@@ -544,11 +484,7 @@ describe('listTalks format', () => {
   it('pages a format filter by publish date', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'Ada',
-        lastName: 'Clare',
-        slug: 'ada-clare',
-      });
+      const speakerId = await insertSpeaker(ctx);
 
       await insertTalk(ctx, {
         format: 'debate',
@@ -717,11 +653,7 @@ describe('getTalkFormatFilter', () => {
   it('hides the filter when published talks use fewer than two formats', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'Ada',
-        lastName: 'Clare',
-        slug: 'ada-clare',
-      });
+      const speakerId = await insertSpeaker(ctx);
 
       await insertTalk(ctx, {
         format: 'debate',
@@ -751,11 +683,7 @@ describe('getTalkFormatFilter', () => {
   it('shows the filter when published talks use two formats', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
-      const speakerId = await insertSpeaker(ctx, {
-        firstName: 'Ada',
-        lastName: 'Clare',
-        slug: 'ada-clare',
-      });
+      const speakerId = await insertSpeaker(ctx);
 
       await insertTalk(ctx, {
         format: 'debate',

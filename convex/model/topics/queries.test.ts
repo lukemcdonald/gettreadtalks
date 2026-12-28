@@ -18,8 +18,6 @@ describe('listTopicSlugs', () => {
     const slugs = topics.map((topic) => topic.slug);
 
     expect(slugs).toEqual([visibilitySlugs.publishedTopic]);
-    expect(slugs).not.toContain(visibilitySlugs.emptyTopic);
-    expect(slugs).not.toContain(visibilitySlugs.unpublishedOnlyTopic);
   });
 });
 

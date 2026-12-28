@@ -1,28 +1,15 @@
+import type { Doc } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import type { Infer } from 'convex/values';
+import type { WithoutSystemFields } from 'convex/server';
 
-import { v } from 'convex/values';
-
-import { speakerFields } from './schema';
-
-const speakerValidator = v.object(speakerFields);
-
-type SpeakerFields = Infer<typeof speakerValidator>;
-
-export function makeSpeaker(
-  overrides: Partial<SpeakerFields> = {}
-): SpeakerFields {
-  return {
+export async function insertSpeaker(
+  ctx: MutationCtx,
+  overrides: Partial<WithoutSystemFields<Doc<'speakers'>>> = {}
+) {
+  return await ctx.db.insert('speakers', {
     firstName: 'John',
     lastName: 'Bunyan',
     slug: 'john-bunyan',
     ...overrides,
-  };
-}
-
-export async function insertSpeaker(
-  ctx: MutationCtx,
-  { ...overrides }: Partial<SpeakerFields> = {}
-) {
-  return await ctx.db.insert('speakers', makeSpeaker(overrides));
+  });
 }

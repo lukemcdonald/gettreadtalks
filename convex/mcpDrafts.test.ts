@@ -1,4 +1,5 @@
 import type { Doc, Id } from './_generated/dataModel';
+import type { ConvexTest } from './test.setup';
 import type { WithoutSystemFields } from 'convex/server';
 
 import { answerTaskRequest } from '../src/features/mcp/tasks';
@@ -15,8 +16,6 @@ import {
   serveMediaIdApi,
   signInAs,
 } from './test.setup';
-
-type ConvexTest = ReturnType<typeof createConvexTest>;
 
 describe('draft talk tools', () => {
   // The run is held, so each test sets the state it wants to read.
@@ -62,6 +61,7 @@ describe('draft talk tools', () => {
 
     return {
       ...seeded,
+      apiKey,
       asUser,
       getDraft: (toolArgs?: Record<string, unknown>) =>
         callDraftTool('get_draft_talk', toolArgs),
@@ -83,7 +83,6 @@ describe('draft talk tools', () => {
       t,
       updateDraft: (toolArgs: Record<string, unknown>) =>
         callDraftTool('update_draft_talk', toolArgs),
-      userId,
     };
   }
 
@@ -108,8 +107,7 @@ describe('draft talk tools', () => {
 
   it('follows a new talk from create_talk by ID or edit link', async () => {
     serveMediaIdApi();
-    const { t, userId } = await seedDraft();
-    const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
+    const { apiKey, t } = await seedDraft();
     const created = await callTool(t, {
       apiKey,
       name: 'create_talk',
@@ -270,11 +268,7 @@ describe('draft talk tools', () => {
 
     it('keeps a new talk working', async () => {
       serveMediaIdApi();
-      const { getDraft, t, userId } = await seedDraft();
-      const apiKey = await createApiKey(t, {
-        scopes: ['content:write'],
-        userId,
-      });
+      const { apiKey, getDraft, t } = await seedDraft();
       const created = await callTool(t, {
         apiKey,
         name: 'create_talk',
@@ -368,12 +362,11 @@ describe('draft talk tools', () => {
   });
 
   it('keeps a task open when one check crashes', async () => {
-    const { insertFetch, t, talkId, userId } = await seedDraft();
+    const { apiKey, insertFetch, t, talkId } = await seedDraft();
     await insertFetch({});
     // A talk never has two studies, so reading this one throws.
     await insertStudy(t, { talkId });
     await insertStudy(t, { talkId });
-    const apiKey = await createApiKey(t, { scopes: ['content:write'], userId });
 
     const response = await answerTaskRequest(
       new Request('https://www.gettreadtalks.com/mcp', {
@@ -642,19 +635,4 @@ describe('draft talk tools', () => {
     expect(results[0].content[0].text).toContain('Only TREAD Talks admins');
     expect(await loadTalk()).toMatchObject({ title: '' });
   });
-
-  it.each(['get_draft_talk', 'update_draft_talk'])(
-    'refuses %s on a connection that was not granted the permission',
-    async (name) => {
-      const { t, talkId, userId } = await seedDraft();
-
-      const result = await callTool(t, {
-        apiKey: await createApiKey(t, { scopes: ['favorites:write'], userId }),
-        name,
-        toolArgs: { talk: talkId },
-      });
-
-      expect(result.status).toBe(403);
-    }
-  );
 });

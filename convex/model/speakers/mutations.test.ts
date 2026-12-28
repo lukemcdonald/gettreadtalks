@@ -33,44 +33,26 @@ async function seedSpeaker() {
 }
 
 describe('updateSpeaker', () => {
-  it('clears each optional field sent as null and keeps the rest', async () => {
+  it('saves a new name, clears fields sent as null and keeps the rest', async () => {
     const { asAdmin, load, speakerId } = await seedSpeaker();
 
     await asAdmin.mutation(api.speakers.updateSpeaker, {
       description: null,
+      firstName: 'Jonathan',
       ministry: null,
       role: null,
       speakerId,
-      websiteUrl: null,
     });
     const speaker = await load();
 
     expect(speaker).toMatchObject({
-      firstName: 'John',
+      firstName: 'Jonathan',
       lastName: 'Bunyan',
-      slug: 'john-bunyan',
+      websiteUrl: 'https://example.com',
     });
     expect(speaker?.description).toBeUndefined();
     expect(speaker?.ministry).toBeUndefined();
     expect(speaker?.role).toBeUndefined();
-    expect(speaker?.websiteUrl).toBeUndefined();
-  });
-
-  it('keeps the fields an update leaves out', async () => {
-    const { asAdmin, load, speakerId } = await seedSpeaker();
-
-    await asAdmin.mutation(api.speakers.updateSpeaker, {
-      firstName: 'Jonathan',
-      speakerId,
-    });
-
-    expect(await load()).toMatchObject({
-      description: 'Preacher and writer.',
-      firstName: 'Jonathan',
-      ministry: 'Bedford Meeting',
-      role: 'Pastor',
-      websiteUrl: 'https://example.com',
-    });
   });
 });
 

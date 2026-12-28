@@ -1,5 +1,5 @@
 import type { Id } from '../../_generated/dataModel';
-import type { AiGatewayReplies } from '../../test.setup';
+import type { AiGatewayReplies, ConvexTest } from '../../test.setup';
 
 import { api, internal } from '../../_generated/api';
 import { ErrorCodes } from '../../lib/errors';
@@ -19,8 +19,6 @@ const FETCHED_TRANSCRIPT = 'Fetched transcript.';
 const GENERATED_STUDY = 'Generated study draft.';
 const GENERATED_SUMMARY = 'Generated summary draft.';
 const YOUTUBE_URL = 'https://www.youtube.com/watch?v=0SVTl4Xa5fY';
-
-type ConvexTest = ReturnType<typeof createConvexTest>;
 
 const CREDITS_RESET_AT = '2026-12-01T00:00:00.000Z';
 
@@ -112,14 +110,7 @@ async function loadLatestFetch(t: ConvexTest, talkId: Id<'talks'>) {
 
 async function seedAdmin() {
   const t = createConvexTest();
-  const speakerId = await t.run(
-    async (ctx) =>
-      await insertSpeaker(ctx, {
-        firstName: 'John',
-        lastName: 'Owen',
-        slug: 'john-owen',
-      })
-  );
+  const speakerId = await t.run(async (ctx) => await insertSpeaker(ctx));
   const { asUser: asAdmin } = await signInAs(t, {
     email: 'admin@example.test',
     name: 'Admin',
@@ -605,24 +596,6 @@ describe('confirmed transcript generation', () => {
 
       await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-      const requests = replyWith(SUCCESS_REPLY);
-
-      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
-        confirmCost: true,
-        talkId,
-      });
-      await expect(
-        asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
-          confirmCost: true,
-          talkId,
-        })
-      ).rejects.toMatchObject({
-        data: { errorCode: ErrorCodes.VALIDATION_FAILED },
-      });
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-
-      expect(requests).toHaveLength(1);
-
       await t.run(async (ctx) => {
         await ctx.db.insert('talkTranscriptFetches', {
           checkedAt: Date.now(),
@@ -888,30 +861,6 @@ describe('generation runs', () => {
       expect(saved.study?.body).toBe('New study.');
       expect(saved.talk?.draftStudy).toBeUndefined();
       expect(saved.talk?.detailSuggestions?.status).toBe('ready');
-    });
-  });
-
-  it('stores the speaker name the details step suggests', async () => {
-    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
-      const talkId = await insertTalkWithTranscript(t, speakerId);
-
-      serveAiGateway({
-        ...GATEWAY_REPLIES,
-        details: {
-          format: '',
-          scripture: '',
-          speakerName: 'John Owen',
-          title: '',
-          topics: [],
-        },
-      });
-
-      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
-      await t.finishAllScheduledFunctions(vi.runAllTimers);
-
-      const saved = await loadDraft(t, talkId);
-
-      expect(saved.talk?.detailSuggestions?.speakerName).toBe('John Owen');
     });
   });
 

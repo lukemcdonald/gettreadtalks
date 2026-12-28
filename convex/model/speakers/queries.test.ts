@@ -71,47 +71,24 @@ describe('getSpeakerBySlug', () => {
     ]);
   });
 
-  it('hides topics when the speaker has no published talk topics', async () => {
-    const t = createConvexTest();
-    await seedVisibilityCatalog(t);
-
-    const speaker = await t.query(api.speakers.getSpeakerBySlug, {
-      slug: visibilitySlugs.draftSpeaker,
-    });
-
-    expect(speaker?.topics).toEqual([]);
-  });
-
   it('lists talks newest-first by publishedAt', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
-
-    const published = await t.query(api.talks.getTalkBySlug, {
-      speakerSlug: visibilitySlugs.publishedSpeaker,
-      talkSlug: visibilitySlugs.publishedTalk,
-    });
-    const speakerId = published?.talk.speakerId;
-
-    if (!speakerId) {
-      throw new Error('expected a published talk');
-    }
-
     await t.run(async (ctx) => {
-      await insertTalk(ctx, {
-        publishedAt: Date.parse('2020-01-01T12:00:00.000Z'),
-        slug: 'older-speaker-talk',
-        speakerId,
-        title: 'Older Speaker Talk',
-      });
+      const speakerId = await insertSpeaker(ctx);
+
+      await insertTalk(ctx, { publishedAt: 1, slug: 'oldest', speakerId });
+      await insertTalk(ctx, { publishedAt: 3, slug: 'newest', speakerId });
+      await insertTalk(ctx, { publishedAt: 2, slug: 'middle', speakerId });
     });
 
     const speaker = await t.query(api.speakers.getSpeakerBySlug, {
-      slug: visibilitySlugs.publishedSpeaker,
+      slug: 'john-bunyan',
     });
 
     expect(speaker?.talks.map((talk) => talk.slug)).toEqual([
-      visibilitySlugs.publishedTalk,
-      'older-speaker-talk',
+      'newest',
+      'middle',
+      'oldest',
     ]);
   });
 

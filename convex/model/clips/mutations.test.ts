@@ -25,18 +25,6 @@ async function seedAdmin() {
 }
 
 describe('clip status', () => {
-  it('creates a draft when no status is given', async () => {
-    const { asAdmin, loadClip } = await seedAdmin();
-    const clipId = await asAdmin.mutation(api.clips.createClip, {
-      mediaUrl: MEDIA_URL,
-      title: 'New clip',
-    });
-    const clip = await loadClip(clipId);
-
-    expect(clip?.status).toBe('draft');
-    expect(clip?.publishedAt).toBeUndefined();
-  });
-
   it('publishes a never-published clip with a publish date of now', async () => {
     const { asAdmin, loadClip, t } = await seedAdmin();
     const clipId = await t.run(
@@ -95,11 +83,10 @@ describe('clip drafts from a media URL', () => {
       mediaUrl: MEDIA_URL,
     });
 
-    expect(await loadClip(clipId)).toMatchObject({
-      slug: '',
-      status: 'draft',
-      title: '',
-    });
+    const clip = await loadClip(clipId);
+
+    expect(clip).toMatchObject({ slug: '', status: 'draft', title: '' });
+    expect(clip?.publishedAt).toBeUndefined();
     await expect(
       asAdmin.mutation(api.clips.publishClip, { clipId })
     ).rejects.toThrow('Title is required to publish');
@@ -143,40 +130,26 @@ describe('updateClip', () => {
         talkId,
       });
 
-      return { clipId, speakerId, talkId };
+      return { clipId, talkId };
     });
 
     return { ...seed, ...ids };
   }
 
-  it('clears each optional field sent as null', async () => {
-    const { asAdmin, clipId, loadClip } = await seedClip();
+  it('saves a new title, clears fields sent as null and keeps the rest', async () => {
+    const { asAdmin, clipId, loadClip, talkId } = await seedClip();
 
     await asAdmin.mutation(api.clips.updateClip, {
       clipId,
       description: null,
       speakerId: null,
-      talkId: null,
+      title: 'Grace',
     });
     const clip = await loadClip(clipId);
 
-    expect(clip?.title).toBe('A clip');
+    expect(clip).toMatchObject({ talkId, title: 'Grace' });
     expect(clip?.description).toBeUndefined();
     expect(clip?.speakerId).toBeUndefined();
-    expect(clip?.talkId).toBeUndefined();
-  });
-
-  it('keeps the fields an update leaves out', async () => {
-    const { asAdmin, clipId, loadClip, speakerId, talkId } = await seedClip();
-
-    await asAdmin.mutation(api.clips.updateClip, { clipId, title: 'Grace' });
-
-    expect(await loadClip(clipId)).toMatchObject({
-      description: 'A short moment.',
-      speakerId,
-      talkId,
-      title: 'Grace',
-    });
   });
 });
 

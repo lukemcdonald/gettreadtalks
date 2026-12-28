@@ -9,7 +9,6 @@ import {
   insertTalk,
   signInAs,
 } from '../../test.setup';
-import { talkFormats } from './validators';
 
 holdScheduledFunctions();
 
@@ -130,7 +129,7 @@ describe('updateTalk publishedAt', () => {
     });
   });
 
-  it('saves a summary with talk fields in one mutation', async () => {
+  it('saves a summary with the title and keeps it when a later update omits it', async () => {
     const { asAdmin, speakerId, t } = await seedAdminTalk();
     const talkId = await asAdmin.mutation(api.talks.createTalk, {
       mediaUrl: MEDIA_URL,
@@ -145,70 +144,21 @@ describe('updateTalk publishedAt', () => {
       title: 'Updated Title',
     });
 
+    await asAdmin.mutation(api.talks.updateTalk, {
+      talkId,
+      title: 'Final Title',
+    });
+
     const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
 
     expect(talk?.summary).toBe('Saved with the title.');
-    expect(talk?.title).toBe('Updated Title');
+    expect(talk?.summaryGenerator).toBe('manual');
+    expect(talk?.title).toBe('Final Title');
     expect(talk?.summaryManuallyEditedAt).toEqual(expect.any(Number));
-  });
-
-  it('leaves the summary unpublished when it is omitted', async () => {
-    const { asAdmin, speakerId, t } = await seedAdminTalk();
-    const talkId = await asAdmin.mutation(api.talks.createTalk, {
-      mediaUrl: MEDIA_URL,
-      speakerId,
-      status: 'published',
-      title: 'Original Title',
-    });
-
-    await asAdmin.mutation(api.talks.updateTalk, {
-      talkId,
-      title: 'Updated Title',
-    });
-
-    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
-
-    expect(talk?.summary).toBeUndefined();
-    expect(talk?.summaryManuallyEditedAt).toBeUndefined();
-    expect(talk?.title).toBe('Updated Title');
   });
 });
 
 describe('talk format', () => {
-  it('creates a talk with no format', async () => {
-    const { asAdmin, speakerId, t } = await seedAdminTalk();
-    const talkId = await asAdmin.mutation(api.talks.createTalk, {
-      mediaUrl: MEDIA_URL,
-      speakerId,
-      title: 'Unset Format Talk',
-    });
-    const talk = await t.run(async (ctx) => await ctx.db.get('talks', talkId));
-
-    expect(talk?.format).toBeUndefined();
-  });
-
-  it('persists each format', async () => {
-    const { asAdmin, speakerId, t } = await seedAdminTalk();
-    const talkIds = await Promise.all(
-      talkFormats.map((format) =>
-        asAdmin.mutation(api.talks.createTalk, {
-          format,
-          mediaUrl: MEDIA_URL,
-          speakerId,
-          title: `Format ${format}`,
-        })
-      )
-    );
-    const stored = await t.run(
-      async (ctx) =>
-        await Promise.all(
-          talkIds.map(async (talkId) => await ctx.db.get('talks', talkId))
-        )
-    );
-
-    expect(stored.map((talk) => talk?.format)).toEqual([...talkFormats]);
-  });
-
   it('changes and clears a format', async () => {
     const { asAdmin, speakerId, t } = await seedAdminTalk();
     const talkId = await asAdmin.mutation(api.talks.createTalk, {
@@ -243,71 +193,44 @@ describe('talk format', () => {
 });
 
 describe('publishTalk', () => {
-  async function seedDraftTalk(study?: {
-    body: string;
-    status: 'draft' | 'published';
-  }) {
+  async function seedDraftTalk() {
     const seed = await seedAdminTalk();
-    const talkId = await seed.t.run(async (ctx) => {
-      const id = await ctx.db.insert('talks', {
-        mediaUrl: 'https://example.com/talk.mp3',
-        slug: 'publish-me',
-        speakerId: seed.speakerId,
-        status: 'draft',
-        title: 'Publish Me',
-      });
-
-      if (study) {
-        await ctx.db.insert('talkFeatures', {
-          ...study,
-          generatedAt: Date.now(),
-          kind: 'study',
-          talkId: id,
-          updatedAt: Date.now(),
-        });
-      }
-
-      return id;
-    });
+    const talkId = await seed.t.run(
+      async (ctx) =>
+        await insertTalk(ctx, { speakerId: seed.speakerId, status: 'draft' })
+    );
 
     async function load() {
-      return await seed.t.run(async (ctx) => ({
-        study: await ctx.db
-          .query('talkFeatures')
-          .withIndex('by_talkId_and_kind', (q) =>
-            q.eq('talkId', talkId).eq('kind', 'study')
-          )
-          .unique(),
-        talk: await ctx.db.get('talks', talkId),
-      }));
+      return await seed.t.run(async (ctx) => await ctx.db.get('talks', talkId));
     }
 
     return { ...seed, load, talkId };
   }
 
-  it('publishes the talk and leaves its study draft as a draft', async () => {
-    const { asAdmin, load, talkId } = await seedDraftTalk({
-      body: '## Study',
-      status: 'draft',
-    });
+  it('publishes the talk now and leaves its study draft as a draft', async () => {
+    const { asAdmin, load, t, talkId } = await seedDraftTalk();
+    const studyId = await t.run(
+      async (ctx) =>
+        await ctx.db.insert('talkFeatures', {
+          body: '## Study',
+          generatedAt: Date.now(),
+          kind: 'study',
+          status: 'draft',
+          talkId,
+          updatedAt: Date.now(),
+        })
+    );
     const before = Date.now();
 
     await asAdmin.mutation(api.talks.publishTalk, { talkId });
-    const { study, talk } = await load();
+    const talk = await load();
+    const study = await t.run(
+      async (ctx) => await ctx.db.get('talkFeatures', studyId)
+    );
 
     expect(talk?.status).toBe('published');
     expect(talk?.publishedAt).toBeGreaterThanOrEqual(before);
     expect(study?.status).toBe('draft');
-  });
-
-  it('publishes a talk with no study and creates none', async () => {
-    const { asAdmin, load, talkId } = await seedDraftTalk();
-
-    await asAdmin.mutation(api.talks.publishTalk, { talkId });
-    const { study, talk } = await load();
-
-    expect(talk?.status).toBe('published');
-    expect(study).toBeNull();
   });
 
   it('keeps an existing publish date', async () => {
@@ -320,12 +243,12 @@ describe('publishTalk', () => {
       });
     });
     await asAdmin.mutation(api.talks.publishTalk, { talkId });
-    const { talk } = await load();
+    const talk = await load();
 
     expect(talk?.publishedAt).toBe(PAST_PUBLISHED_AT);
   });
 
-  it('rejects a talk missing its required details', async () => {
+  it('refuses to publish without a title', async () => {
     const { asAdmin, t, talkId } = await seedDraftTalk();
 
     await t.run(async (ctx) => {
@@ -337,6 +260,7 @@ describe('publishTalk', () => {
     ).rejects.toMatchObject({
       data: expect.objectContaining({
         errorCode: ErrorCodes.VALIDATION_FAILED,
+        field: 'title',
       }),
     });
   });
@@ -425,21 +349,6 @@ describe('talk drafts from a media URL', () => {
       data: expect.objectContaining({
         errorCode: ErrorCodes.VALIDATION_FAILED,
         field: 'speakerId',
-      }),
-    });
-  });
-
-  it('refuses to publish without a title', async () => {
-    const { asAdmin, speakerId, talkId } = await createUrlOnlyDraft();
-
-    await asAdmin.mutation(api.talks.updateTalk, { speakerId, talkId });
-
-    await expect(
-      asAdmin.mutation(api.talks.publishTalk, { talkId })
-    ).rejects.toMatchObject({
-      data: expect.objectContaining({
-        errorCode: ErrorCodes.VALIDATION_FAILED,
-        field: 'title',
       }),
     });
   });

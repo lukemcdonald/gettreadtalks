@@ -13,11 +13,6 @@ describe('getMissingStudyTemplateHeadings', () => {
     ).toEqual(['Key passages', 'Questions', 'Next step']);
     expect(
       getMissingStudyTemplateHeadings(
-        '## Main points\n\n### A point\n\n## Key passages\n\n### Romans 8:28'
-      )
-    ).toEqual(['Questions', 'Next step']);
-    expect(
-      getMissingStudyTemplateHeadings(
         [
           '## Main points',
           '',

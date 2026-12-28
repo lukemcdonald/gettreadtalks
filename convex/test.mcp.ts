@@ -1,11 +1,9 @@
 import type { MutationCtx } from './_generated/server';
-import type { createConvexTest } from './test.setup';
+import type { ConvexTest } from './test.setup';
 
 import { internal } from './_generated/api';
 import { insertSpeaker } from './model/speakers/test.factory';
 import { insertTopic } from './model/topics/test.factory';
-
-type ConvexTest = ReturnType<typeof createConvexTest>;
 
 export async function createApiKey(
   t: ConvexTest,

@@ -32,37 +32,22 @@ async function seedCollection() {
 }
 
 describe('updateCollection', () => {
-  it('clears each optional field sent as null and keeps the rest', async () => {
+  it('saves a new title, clears fields sent as null and keeps the rest', async () => {
     const { asAdmin, collectionId, load } = await seedCollection();
 
     await asAdmin.mutation(api.collections.updateCollection, {
       collectionId,
       description: null,
-      url: null,
+      title: 'Romans',
     });
     const collection = await load();
 
     expect(collection).toMatchObject({
-      slug: 'a-collection',
-      title: 'A collection',
-    });
-    expect(collection?.description).toBeUndefined();
-    expect(collection?.url).toBeUndefined();
-  });
-
-  it('keeps the fields an update leaves out', async () => {
-    const { asAdmin, collectionId, load } = await seedCollection();
-
-    await asAdmin.mutation(api.collections.updateCollection, {
-      collectionId,
-      title: 'Romans',
-    });
-
-    expect(await load()).toMatchObject({
-      description: 'Talks on Romans.',
+      slug: 'romans',
       title: 'Romans',
       url: 'https://example.com',
     });
+    expect(collection?.description).toBeUndefined();
   });
 });
 
