@@ -7,7 +7,7 @@ import type {
 } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 
-import { Fieldset, Form } from '@/components/ui';
+import { Fieldset } from '@/components/ui';
 
 import { AuthFormError } from './auth-form-error';
 
@@ -26,13 +26,16 @@ export function AuthCardForm({
   ...delegated
 }: AuthCardFormProps & ComponentPropsWithoutRef<'form'>) {
   return (
-    <Form
+    // A plain form: the Coss Form runs the browser's own email check first and
+    // blocks the submit, so the message never shows.
+    <form
       className="flex w-full flex-col gap-6"
+      noValidate
       onSubmit={onSubmit}
       {...delegated}
     >
       <AuthFormError error={error} />
       <Fieldset disabled={isSubmitting}>{children}</Fieldset>
-    </Form>
+    </form>
   );
 }

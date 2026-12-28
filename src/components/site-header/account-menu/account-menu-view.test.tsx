@@ -32,7 +32,7 @@ describe('AccountMenuView', () => {
   it('shows account destinations for signed-in users', async () => {
     const { click } = setup(createUser('user'));
 
-    await click(screen.getByTestId('account-menu'));
+    await click(screen.getByRole('button', { name: 'Account menu' }));
 
     expect(screen.getByText('user@example.com')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Favorites' })).toHaveAttribute(

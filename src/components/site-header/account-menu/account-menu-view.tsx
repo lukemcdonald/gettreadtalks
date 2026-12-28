@@ -75,6 +75,7 @@ export function AccountMenuView({ user }: AccountMenuViewProps) {
         openOnHover
         render={
           <Button
+            aria-label="Account menu"
             className="size-10"
             data-testid="account-menu"
             size="icon-xl"
