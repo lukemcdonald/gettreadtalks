@@ -10,7 +10,7 @@ import { track } from '@/services/analytics';
 interface UseMediaTrackingOptions {
   mediaRef: RefObject<HTMLAudioElement | HTMLVideoElement | null>;
   mediaType: 'audio' | 'video';
-  trackingContext?: MediaTrackingContext;
+  trackingContext: MediaTrackingContext;
 }
 
 function playbackProgress(media: HTMLMediaElement) {
@@ -45,7 +45,7 @@ export function useMediaTracking({
   const hasPlayed = useRef(false);
 
   function handlePlay() {
-    if (!trackingContext || hasPlayed.current) {
+    if (hasPlayed.current) {
       return;
     }
     hasPlayed.current = true;
@@ -64,7 +64,7 @@ export function useMediaTracking({
   }
 
   function handlePause() {
-    if (!(trackingContext && mediaRef.current)) {
+    if (!mediaRef.current) {
       return;
     }
 
@@ -89,10 +89,6 @@ export function useMediaTracking({
   }
 
   function handleEnded() {
-    if (!trackingContext) {
-      return;
-    }
-
     if (trackingContext.entityType === 'talk') {
       track('talk_completed', buildTalkPlaybackProps(trackingContext));
     } else {

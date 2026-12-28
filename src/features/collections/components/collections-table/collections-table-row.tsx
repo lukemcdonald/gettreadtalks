@@ -1,5 +1,5 @@
-import type { ManageStatus } from '@/components/manage-table';
 import type { Collection } from '@/features/collections/types';
+import type { StatusType } from '@/lib/entities/types';
 
 import { ManageCountCell, ManageRow } from '@/components/manage-table';
 import { CollectionActionsMenu } from '@/features/collections/components/collection-actions-menu';
@@ -8,7 +8,7 @@ import { buildEntityEditPath } from '@/lib/entities/paths';
 
 interface CollectionsTableRowProps {
   collection: Collection;
-  status: ManageStatus;
+  status: StatusType;
   talkCount: number;
 }
 

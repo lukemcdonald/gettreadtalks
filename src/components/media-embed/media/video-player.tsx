@@ -8,7 +8,7 @@ import { useMediaTracking } from './use-media-tracking';
 
 interface VideoPlayerProps {
   src: string;
-  trackingContext?: MediaTrackingContext;
+  trackingContext: MediaTrackingContext;
 }
 
 export function VideoPlayer({ src, trackingContext }: VideoPlayerProps) {
@@ -20,20 +20,18 @@ export function VideoPlayer({ src, trackingContext }: VideoPlayerProps) {
   });
 
   return (
-    <div className="size-full">
-      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- no caption files for dynamically embedded media */}
-      <video
-        className="block size-full"
-        controls
-        onEnded={handleEnded}
-        onPause={handlePause}
-        onPlay={handlePlay}
-        preload="metadata"
-        ref={videoRef}
-        src={src}
-      >
-        Your browser does not support the video element.
-      </video>
-    </div>
+    // oxlint-disable-next-line jsx-a11y/media-has-caption -- no caption files for dynamically embedded media
+    <video
+      className="block size-full"
+      controls
+      onEnded={handleEnded}
+      onPause={handlePause}
+      onPlay={handlePlay}
+      preload="metadata"
+      ref={videoRef}
+      src={src}
+    >
+      Your browser does not support the video element.
+    </video>
   );
 }

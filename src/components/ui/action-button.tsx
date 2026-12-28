@@ -4,7 +4,6 @@ import { Button } from './primitives/button';
 
 interface ActionButtonProps {
   'data-testid'?: string;
-  disabled?: boolean;
   icon: LucideIcon;
   label: string;
   loading?: boolean;
@@ -15,7 +14,6 @@ interface ActionButtonProps {
 /** Labeled sidebar action; a pressed toggle fills its icon. */
 export function ActionButton({
   'data-testid': testId,
-  disabled,
   icon: Icon,
   label,
   loading,
@@ -26,7 +24,6 @@ export function ActionButton({
     <Button
       aria-pressed={pressed}
       data-testid={testId}
-      disabled={disabled}
       loading={loading}
       onClick={onClick}
       variant="secondary"

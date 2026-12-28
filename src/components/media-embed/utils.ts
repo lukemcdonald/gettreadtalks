@@ -54,12 +54,8 @@ export function isVideoMediaType(url?: string): boolean {
   if (!url) {
     return false;
   }
-  const mediaType = detectMediaType(url);
-  return (
-    mediaType.type === 'youtube' ||
-    mediaType.type === 'vimeo' ||
-    mediaType.type === 'video'
-  );
+
+  return ['video', 'vimeo', 'youtube'].includes(detectMediaType(url).type);
 }
 
 export function getVideoOpenGraphType(url?: string) {
@@ -68,34 +64,24 @@ export function getVideoOpenGraphType(url?: string) {
   }
 }
 
-function getJsonLdThumbnailUrls(url: string, fallbackThumbnailUrl?: string) {
-  const thumbnailUrls = [getVideoThumbnail(url), fallbackThumbnailUrl].filter(
-    (thumbnailUrl): thumbnailUrl is string => Boolean(thumbnailUrl)
-  );
-
-  if (thumbnailUrls.length === 0) {
-    return;
-  }
-
-  return { thumbnailUrl: thumbnailUrls };
-}
-
 export function buildMediaJsonLd(
-  url?: string,
-  options?: { thumbnailUrl?: string }
+  url: string | undefined,
+  options: { thumbnailUrl: string }
 ) {
   if (!url) {
     return;
   }
 
   const media = detectMediaType(url);
-  const thumbnails = getJsonLdThumbnailUrls(url, options?.thumbnailUrl);
+  const thumbnailUrl = [getVideoThumbnail(url), options.thumbnailUrl].filter(
+    (thumbnail) => thumbnail !== null
+  );
 
   if (media.type === 'youtube') {
     return {
       '@type': 'VideoObject' as const,
       embedUrl: `https://www.youtube.com/embed/${media.id}`,
-      ...thumbnails,
+      thumbnailUrl,
     };
   }
 
@@ -103,7 +89,7 @@ export function buildMediaJsonLd(
     return {
       '@type': 'VideoObject' as const,
       embedUrl: `https://player.vimeo.com/video/${media.id}`,
-      ...thumbnails,
+      thumbnailUrl,
     };
   }
 
@@ -111,7 +97,7 @@ export function buildMediaJsonLd(
     return {
       '@type': 'VideoObject' as const,
       contentUrl: media.src,
-      ...thumbnails,
+      thumbnailUrl,
     };
   }
 

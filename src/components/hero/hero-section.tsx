@@ -4,7 +4,6 @@ import Image from 'next/image';
 
 import { Button } from '@/components/ui';
 import { Link } from '@/components/ui/link';
-import { cn } from '@/utils';
 
 import { HeroTitle } from './hero-title';
 
@@ -14,17 +13,15 @@ interface HeroAction {
 }
 
 interface HeroSectionProps {
-  className?: string;
   description: string;
   imageAlt: string;
   imageSrc: string;
-  primaryAction?: HeroAction;
-  secondaryAction?: HeroAction;
+  primaryAction: HeroAction;
+  secondaryAction: HeroAction;
   title: string;
 }
 
 export function HeroSection({
-  className,
   description,
   imageAlt,
   imageSrc,
@@ -33,12 +30,7 @@ export function HeroSection({
   title,
 }: HeroSectionProps) {
   return (
-    <section
-      className={cn(
-        'flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-16',
-        className
-      )}
-    >
+    <section className="flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-16">
       <figure className="relative aspect-4/3 w-full overflow-hidden rounded-2xl shadow-2xl lg:aspect-3/2 lg:w-3/5">
         <Image
           alt={imageAlt}
@@ -59,29 +51,23 @@ export function HeroSection({
             {description}
           </p>
         </div>
-        {!!(primaryAction || secondaryAction) && (
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {!!primaryAction && (
-              <Button
-                data-testid="hero-primary"
-                render={<Link href={primaryAction.href as Route} />}
-                size="lg"
-              >
-                {primaryAction.label}
-              </Button>
-            )}
-            {!!secondaryAction && (
-              <Button
-                data-testid="hero-secondary"
-                render={<Link href={secondaryAction.href as Route} />}
-                size="lg"
-                variant="outline"
-              >
-                {secondaryAction.label}
-              </Button>
-            )}
-          </div>
-        )}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button
+            data-testid="hero-primary"
+            render={<Link href={primaryAction.href as Route} />}
+            size="lg"
+          >
+            {primaryAction.label}
+          </Button>
+          <Button
+            data-testid="hero-secondary"
+            render={<Link href={secondaryAction.href as Route} />}
+            size="lg"
+            variant="outline"
+          >
+            {secondaryAction.label}
+          </Button>
+        </div>
       </header>
     </section>
   );

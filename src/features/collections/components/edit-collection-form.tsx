@@ -1,9 +1,9 @@
 'use client';
 
 import type { CollectionFormData } from '../schemas/collection-form';
-import type { ManageStatus } from '@/components/manage-table';
 import type { updateCollectionAction as UpdateCollectionAction } from '@/features/collections/actions/update-collection';
 import type { Collection } from '@/features/collections/types';
+import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -21,7 +21,7 @@ import { CollectionFormFields } from './collection-form-fields';
 interface EditCollectionFormProps {
   collection: Collection;
   /** Published when the collection has a published talk; not editable here. */
-  status: ManageStatus;
+  status: StatusType;
   updateCollectionAction: typeof UpdateCollectionAction;
 }
 

@@ -1,7 +1,6 @@
 'use client';
 
 import type { EditorSaveState } from './editor-shell';
-import type { ManageStatus } from '@/components/manage-table';
 import type { AdminEntity } from '@/lib/entities/paths';
 import type { StatusType } from '@/lib/entities/types';
 import type { FormEventHandler, ReactNode } from 'react';
@@ -27,7 +26,7 @@ interface EntityEditorFormProps {
   saveLabel?: string;
   saveState?: EditorSaveState;
   /** Read-only status badge at the top of the sidebar; omit for types without a status. */
-  status?: ManageStatus | StatusType;
+  status?: StatusType;
   testId: string;
   title: string;
 }

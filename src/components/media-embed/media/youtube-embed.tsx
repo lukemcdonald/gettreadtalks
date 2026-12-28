@@ -33,7 +33,6 @@ export function YouTubeEmbed({ id, title }: YouTubeEmbedProps) {
       <div className="absolute inset-0 z-10">
         <LiteYouTubeEmbed
           id={id}
-          poster="hqdefault"
           thumbnail={posterUrl}
           title={title}
           wrapperClass="yt-lite size-full"

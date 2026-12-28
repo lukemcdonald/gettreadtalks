@@ -18,6 +18,8 @@ describe('detectMediaType', () => {
 
 describe('buildMediaJsonLd', () => {
   const SITE_THUMBNAIL_URL = 'https://www.gettreadtalks.com/talks/og.png';
+  const describeMedia = (url?: string) =>
+    buildMediaJsonLd(url, { thumbnailUrl: SITE_THUMBNAIL_URL });
 
   it.each([
     [
@@ -48,17 +50,18 @@ describe('buildMediaJsonLd', () => {
       },
     ],
   ])('describes %s as a VideoObject', (url, expected) => {
-    expect(buildMediaJsonLd(url, { thumbnailUrl: SITE_THUMBNAIL_URL })).toEqual(
-      { '@type': 'VideoObject', ...expected }
-    );
+    expect(describeMedia(url)).toEqual({
+      '@type': 'VideoObject',
+      ...expected,
+    });
   });
 
   it('uses AudioObject for audio and omits a media object otherwise', () => {
-    expect(buildMediaJsonLd('https://example.com/talk.mp3')?.['@type']).toBe(
+    expect(describeMedia('https://example.com/talk.mp3')?.['@type']).toBe(
       'AudioObject'
     );
-    expect(buildMediaJsonLd()).toBeUndefined();
-    expect(buildMediaJsonLd('https://example.com/notes')).toBeUndefined();
+    expect(describeMedia()).toBeUndefined();
+    expect(describeMedia('https://example.com/notes')).toBeUndefined();
   });
 });
 

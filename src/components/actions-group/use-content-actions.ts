@@ -13,18 +13,9 @@ import { getActionErrorMessage, isFailedActionResult } from './action-result';
 import { getContentMenuItems } from './get-content-menu-items';
 import { useEntityDeleteConfirm } from './use-entity-delete-confirm';
 
-type ContentActionsStateProps = Pick<
+type ContentActionsStateProps = Omit<
   ContentActionsGroupProps,
-  | 'additionalActions'
-  | 'content'
-  | 'contentType'
-  | 'disabled'
-  | 'editUrl'
-  | 'listUrl'
-  | 'onDeleteAction'
-  | 'onPublishAction'
-  | 'onUnpublishAction'
-  | 'viewUrl'
+  'className' | 'primaryAction'
 >;
 
 function toastContentAction({
@@ -48,13 +39,11 @@ function toastContentAction({
 }
 
 function usePublishToggle({
-  contentId,
   contentType,
   isPublished,
   onPublishAction,
   onUnpublishAction,
 }: {
-  contentId: ContentActionsGroupProps['content']['_id'];
   contentType: string;
   isPublished: boolean;
   onPublishAction?: ContentActionsGroupProps['onPublishAction'];
@@ -75,7 +64,7 @@ function usePublishToggle({
     const failureTitle = `Failed to ${verb} ${contentType}`;
 
     try {
-      const result = await action(contentId);
+      const result = await action();
 
       if (isFailedActionResult(result)) {
         toastContentAction({
@@ -117,7 +106,6 @@ export function useContentActions({
   additionalActions,
   content,
   contentType,
-  disabled,
   editUrl,
   listUrl,
   onDeleteAction,
@@ -126,7 +114,6 @@ export function useContentActions({
   viewUrl,
 }: ContentActionsStateProps) {
   const { isPending, publishToggle } = usePublishToggle({
-    contentId: content._id,
     contentType,
     isPublished: content.status === 'published',
     onPublishAction,
@@ -136,7 +123,6 @@ export function useContentActions({
     useEntityDeleteConfirm({
       deleteAction: onDeleteAction,
       failureTitle: `Failed to delete ${contentType}`,
-      id: content._id,
       listUrl,
       successTitle: `${capitalize(contentType)} deleted`,
     });
@@ -145,11 +131,11 @@ export function useContentActions({
     deleteDialogOpen,
     handleDelete,
     isDeleting,
-    isDisabled: disabled || isPending || isDeleting,
+    isDisabled: isPending || isDeleting,
     menuItems: getContentMenuItems({
       additionalActions,
       editUrl,
-      onDelete: onDeleteAction ? () => setDeleteDialogOpen(true) : undefined,
+      onDelete: () => setDeleteDialogOpen(true),
       publishToggle,
       viewUrl,
     }),

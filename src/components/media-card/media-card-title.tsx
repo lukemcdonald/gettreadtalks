@@ -1,27 +1,15 @@
-import type { ComponentProps } from 'react';
+import type { ReactNode } from 'react';
 
-import { cn } from '@/utils';
-
-type MediaCardTitleProps = ComponentProps<'h2'> & {
+interface MediaCardTitleProps {
+  children: ReactNode;
   level?: 2 | 3;
-};
+}
 
-export function MediaCardTitle({
-  children,
-  className,
-  level = 2,
-  ...delegated
-}: MediaCardTitleProps) {
+export function MediaCardTitle({ children, level = 2 }: MediaCardTitleProps) {
   const Heading = level === 3 ? 'h3' : 'h2';
 
   return (
-    <Heading
-      className={cn(
-        'line-clamp-2 text-base font-semibold text-balance',
-        className
-      )}
-      {...delegated}
-    >
+    <Heading className="line-clamp-2 text-base font-semibold text-balance">
       {children}
     </Heading>
   );

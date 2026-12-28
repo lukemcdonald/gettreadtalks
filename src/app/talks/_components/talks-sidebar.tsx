@@ -76,9 +76,7 @@ function TalksSidebar({
   ];
 
   return (
-    <BrowseFilters
-      search={{ paramName: 'search', placeholder: 'Search talks...' }}
-    >
+    <BrowseFilters searchPlaceholder="Search talks...">
       <ComboboxMultiFilter
         label="Speakers"
         name="speakers"

@@ -1,8 +1,4 @@
-// Customized components - re-export primitives and override/add customizations
-// Primitives - Vendor components from Coss UI (never edit directly)
-
 export * from './action-button';
-export * from './action-icon-button';
 export * from './bottom-drawer';
 export * from './code-block';
 export * from './combobox-multi-filter';
@@ -10,7 +6,6 @@ export * from './confirm-dialog';
 export * from './container';
 export * from './fields';
 export * from './fieldset';
-export * from './filter-popup';
 export * from './form';
 export * from './form-sheet';
 export * from './form-sheet-body';

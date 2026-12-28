@@ -35,7 +35,6 @@ export async function ClipsList({ clips }: ClipsListProps) {
       {remainingClips.map((clip) => (
         <ClipCard
           clip={{
-            description: clip.description,
             slug: clip.slug,
             title: clip.title,
           }}

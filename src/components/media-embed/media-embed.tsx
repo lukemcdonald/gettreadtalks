@@ -2,49 +2,46 @@
 
 import type { MediaTrackingContext } from './types';
 
+import { ExternalLinkIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
-import { cn } from '@/utils';
+import { Button } from '@/components/ui';
+import { Link } from '@/components/ui/link';
 
 import { AudioPlayer } from './media/audio-player';
-import { ExternalLinkButton } from './media/external-link-button';
 import { VideoPlayer } from './media/video-player';
 import { VimeoEmbed } from './media/vimeo-embed';
 import { YouTubeEmbed } from './media/youtube-embed';
-import { detectMediaType } from './utils';
+import { detectMediaType, isVideoMediaType } from './utils';
 import { VideoFrame } from './video-frame';
 
 interface MediaEmbedProps {
-  className?: string;
   mediaUrl: string;
-  title?: string;
-  trackingContext?: MediaTrackingContext;
+  title: string;
+  trackingContext: MediaTrackingContext;
 }
 
 export function MediaEmbed({
-  className,
   mediaUrl,
-  title = 'Media player',
+  title,
   trackingContext,
 }: MediaEmbedProps) {
   const pathname = usePathname();
   const media = detectMediaType(mediaUrl);
-  const isVideo =
-    media.type === 'video' ||
-    media.type === 'vimeo' ||
-    media.type === 'youtube';
-  const hasWrapper = media.type !== 'unknown';
   const content = (
     <>
       {media.type === 'audio' && (
         <AudioPlayer src={media.src} trackingContext={trackingContext} />
       )}
       {media.type === 'unknown' && (
-        <ExternalLinkButton
+        <Button
           className="rounded-full"
-          href={media.href}
-          label="Open Media"
-        />
+          render={<Link href={media.href} target="_blank" />}
+          size="xl"
+        >
+          <ExternalLinkIcon className="h-4 w-4" />
+          Open Media
+        </Button>
       )}
       {media.type === 'video' && (
         <VideoPlayer src={media.src} trackingContext={trackingContext} />
@@ -53,21 +50,13 @@ export function MediaEmbed({
       {media.type === 'youtube' && <YouTubeEmbed id={media.id} title={title} />}
     </>
   );
-  const wrapperClassName = cn(
-    !isVideo && 'text-center',
-    hasWrapper && className
-  );
 
-  if (isVideo) {
-    return (
-      <VideoFrame className={wrapperClassName} key={pathname}>
-        {content}
-      </VideoFrame>
-    );
+  if (isVideoMediaType(mediaUrl)) {
+    return <VideoFrame key={pathname}>{content}</VideoFrame>;
   }
 
   return (
-    <div className={wrapperClassName} key={pathname}>
+    <div className="text-center" key={pathname}>
       {content}
     </div>
   );

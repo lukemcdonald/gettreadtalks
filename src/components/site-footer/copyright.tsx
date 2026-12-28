@@ -2,10 +2,6 @@ import { cacheLife } from 'next/cache';
 
 import { site } from '@/configs/site';
 
-interface CopyrightProps {
-  className?: string;
-}
-
 // oxlint-disable-next-line require-await -- `use cache` requires an async function
 async function loadCopyrightYear() {
   'use cache';
@@ -14,11 +10,11 @@ async function loadCopyrightYear() {
   return new Date().getFullYear();
 }
 
-export async function Copyright({ className }: CopyrightProps) {
+export async function Copyright() {
   const year = await loadCopyrightYear();
 
   return (
-    <span className={className}>
+    <span>
       &copy; {site.name} {year}
     </span>
   );

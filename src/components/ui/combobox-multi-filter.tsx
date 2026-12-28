@@ -1,18 +1,18 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
 import { useId } from 'react';
 
 import { useFilterParam } from '@/hooks';
-import { cn } from '@/utils';
 
-import { FilterPopup } from './filter-popup';
 import {
   Combobox,
   ComboboxChip,
   ComboboxChips,
   ComboboxChipsInput,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxPopup,
   ComboboxValue,
 } from './primitives/combobox';
 import { Label } from './primitives/label';
@@ -23,21 +23,17 @@ interface FilterOption {
 }
 
 interface ComboboxMultiFilterProps {
-  className?: string;
-  label?: string;
+  label: string;
   name: string;
   options: FilterOption[];
-  placeholder?: string;
-  startAddon?: ReactNode;
+  placeholder: string;
 }
 
 export function ComboboxMultiFilter({
-  className,
   label,
   name,
   options,
-  placeholder = 'Select...',
-  startAddon,
+  placeholder,
 }: ComboboxMultiFilterProps) {
   const id = useId();
   const { current, isPending, update } = useFilterParam(name);
@@ -46,17 +42,13 @@ export function ComboboxMultiFilter({
     .map((value) => options.find((opt) => opt.value === value))
     .filter((opt): opt is FilterOption => opt !== undefined);
 
-  const handleChange = (newValue: FilterOption[] | null) => {
-    const joined =
-      newValue && newValue.length > 0
-        ? newValue.map((opt) => opt.value).join(',')
-        : null;
-    update(joined);
+  const handleChange = (newValue: FilterOption[]) => {
+    update(newValue.map((opt) => opt.value).join(','));
   };
 
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
-      {!!label && <Label htmlFor={id}>{label}</Label>}
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{label}</Label>
       <Combobox
         autoHighlight
         disabled={isPending}
@@ -65,7 +57,7 @@ export function ComboboxMultiFilter({
         onValueChange={handleChange}
         value={selectedOptions}
       >
-        <ComboboxChips startAddon={startAddon}>
+        <ComboboxChips>
           <ComboboxValue>
             {(value: FilterOption[]) => (
               <>
@@ -75,7 +67,7 @@ export function ComboboxMultiFilter({
                   </ComboboxChip>
                 ))}
                 <ComboboxChipsInput
-                  aria-label={label ?? name}
+                  aria-label={label}
                   id={id}
                   placeholder={value.length > 0 ? undefined : placeholder}
                   size="lg"
@@ -84,7 +76,16 @@ export function ComboboxMultiFilter({
             )}
           </ComboboxValue>
         </ComboboxChips>
-        <FilterPopup label={label} name={name} />
+        <ComboboxPopup aria-label={label}>
+          <ComboboxEmpty>No items found.</ComboboxEmpty>
+          <ComboboxList>
+            {(option: FilterOption) => (
+              <ComboboxItem key={option.value} value={option}>
+                {option.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxPopup>
       </Combobox>
     </div>
   );

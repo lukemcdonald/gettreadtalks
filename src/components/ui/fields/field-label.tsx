@@ -9,13 +9,12 @@ type FieldLabelProps = ComponentProps<typeof BaseFieldLabel> & {
 };
 
 export function FieldLabel({
-  className,
   required,
   children,
   ...delegated
 }: FieldLabelProps) {
   return (
-    <BaseFieldLabel className={className} {...delegated}>
+    <BaseFieldLabel {...delegated}>
       {children}
       {!!required && <span className="text-destructive">*</span>}
     </BaseFieldLabel>

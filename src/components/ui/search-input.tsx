@@ -11,18 +11,16 @@ import { Label } from './primitives/label';
 interface SearchInputProps {
   className?: string;
   label?: string;
-  paramName?: string;
-  placeholder?: string;
+  placeholder: string;
 }
 
 export function SearchInput({
   className,
   label,
-  paramName = 'search',
-  placeholder = 'Search...',
+  placeholder,
 }: SearchInputProps) {
   const id = useId();
-  const [value, setValue] = useDebouncedSearchParam(paramName);
+  const [value, setValue] = useDebouncedSearchParam('search');
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>

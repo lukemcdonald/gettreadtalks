@@ -6,17 +6,12 @@ import { DrawerFooter } from '@/components/ui/primitives/drawer';
 interface FormSheetBodyProps {
   children: ReactNode;
   footer: ReactNode;
-  scrollable?: boolean;
 }
 
-export function FormSheetBody({
-  children,
-  footer,
-  scrollable = true,
-}: FormSheetBodyProps) {
+export function FormSheetBody({ children, footer }: FormSheetBodyProps) {
   return (
     <>
-      <BottomDrawerPanel scrollable={scrollable}>{children}</BottomDrawerPanel>
+      <BottomDrawerPanel>{children}</BottomDrawerPanel>
 
       <DrawerFooter className="shrink-0">{footer}</DrawerFooter>
     </>

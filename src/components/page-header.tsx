@@ -2,17 +2,11 @@ import type { ReactNode } from 'react';
 
 import { cva } from 'class-variance-authority';
 
-import { cn } from '@/utils';
-
 const titleVariants = cva('tracking-tight text-balance', {
-  defaultVariants: {
-    size: 'md',
-  },
   variants: {
     size: {
-      lg: 'font-base text-4xl sm:text-5xl lg:text-6xl',
-      md: 'font-base text-3xl sm:text-4xl',
-      sm: 'text-2xl',
+      lg: 'text-4xl sm:text-5xl lg:text-6xl',
+      md: 'text-3xl sm:text-4xl',
     },
   },
 });
@@ -22,26 +16,23 @@ const descriptionVariants = cva('text-muted-foreground', {
     size: {
       lg: 'mt-4 text-xl sm:text-2xl',
       md: 'mt-3 text-xl',
-      sm: 'text-base',
     },
   },
 });
 
 interface PageHeaderProps {
-  className?: string;
   description?: ReactNode;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'md' | 'lg';
   title: string;
 }
 
 export function PageHeader({
-  className,
   description,
   size = 'md',
   title,
 }: PageHeaderProps) {
   return (
-    <header className={cn('max-w-prose min-w-0 space-y-2', className)}>
+    <header className="max-w-prose min-w-0 space-y-2">
       <h1 className={titleVariants({ size })}>{title}</h1>
       {!!description && (
         <div className={descriptionVariants({ size })}>{description}</div>

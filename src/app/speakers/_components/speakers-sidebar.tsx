@@ -25,9 +25,7 @@ export function SpeakersSidebar({ speakers }: SpeakersSidebarProps) {
   ];
 
   return (
-    <BrowseFilters
-      search={{ paramName: 'search', placeholder: 'Search speakers...' }}
-    >
+    <BrowseFilters searchPlaceholder="Search speakers...">
       <SelectFilter
         label="Role"
         name="role"

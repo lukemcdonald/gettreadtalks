@@ -4,69 +4,54 @@ import { MobileFilterDrawer, SearchInput } from '@/components/ui';
 
 import { SidebarContent } from './sidebar-content';
 
-interface BrowseFiltersSearch {
-  paramName?: string;
-  placeholder: string;
-}
-
 interface BrowseFiltersProps {
   children: ReactNode;
-  search?: BrowseFiltersSearch;
+  searchPlaceholder?: string;
 }
 
-interface BrowseFilterPaneProps {
-  children: ReactNode;
-  search?: BrowseFiltersSearch;
-}
+function MobileBrowseFilters({
+  children,
+  searchPlaceholder,
+}: BrowseFiltersProps) {
+  if (!searchPlaceholder) {
+    return (
+      <div className="md:hidden">
+        <MobileFilterDrawer>{children}</MobileFilterDrawer>
+      </div>
+    );
+  }
 
-function BrowseSearch({
-  className,
-  label,
-  search,
-}: {
-  className?: string;
-  label?: string;
-  search: BrowseFiltersSearch;
-}) {
   return (
-    <SearchInput
-      className={className}
-      label={label}
-      paramName={search.paramName}
-      placeholder={search.placeholder}
-    />
-  );
-}
-
-function MobileBrowseFilters({ children, search }: BrowseFilterPaneProps) {
-  return (
-    <div className={search ? 'flex items-center gap-2 md:hidden' : 'md:hidden'}>
-      {search ? <BrowseSearch className="flex-1" search={search} /> : null}
-      <MobileFilterDrawer variant={search ? 'icon' : 'default'}>
-        {children}
-      </MobileFilterDrawer>
+    <div className="flex items-center gap-2 md:hidden">
+      <SearchInput className="flex-1" placeholder={searchPlaceholder} />
+      <MobileFilterDrawer variant="icon">{children}</MobileFilterDrawer>
     </div>
   );
 }
 
-function DesktopBrowseFilters({ children, search }: BrowseFilterPaneProps) {
+function DesktopBrowseFilters({
+  children,
+  searchPlaceholder,
+}: BrowseFiltersProps) {
   return (
     <div className="hidden md:flex md:flex-col md:gap-5">
-      {search ? <BrowseSearch label="Search" search={search} /> : null}
+      {searchPlaceholder ? (
+        <SearchInput label="Search" placeholder={searchPlaceholder} />
+      ) : null}
       {children}
     </div>
   );
 }
 
 /**
- * Responsive browse-page filters: inline search + icon drawer on mobile,
- * full sidebar on desktop. Omit `search` for filter-only pages.
+ * Responsive browse-page filters: inline search + icon drawer on mobile, full
+ * sidebar on desktop. Omit `searchPlaceholder` for filter-only pages.
  */
-export function BrowseFilters({ children, search }: BrowseFiltersProps) {
+export function BrowseFilters(props: BrowseFiltersProps) {
   return (
     <SidebarContent>
-      <MobileBrowseFilters search={search}>{children}</MobileBrowseFilters>
-      <DesktopBrowseFilters search={search}>{children}</DesktopBrowseFilters>
+      <MobileBrowseFilters {...props} />
+      <DesktopBrowseFilters {...props} />
     </SidebarContent>
   );
 }

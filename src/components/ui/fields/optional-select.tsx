@@ -12,19 +12,10 @@ import { FieldLabel } from './field-label';
 
 const NONE_VALUE = '';
 
-function toOptionalValue<T extends string>(value: string | null | undefined) {
-  if (!value) {
-    return;
-  }
-
-  return value as T;
-}
-
 interface OptionalSelectProps<T extends string> {
   items: { label: string; value: T }[];
   label: string;
   name: string;
-  noneLabel?: string;
   onValueChange: (value: T | undefined) => void;
   value?: T;
 }
@@ -33,11 +24,10 @@ export function OptionalSelect<T extends string>({
   items,
   label,
   name,
-  noneLabel = 'None',
   onValueChange,
   value,
 }: OptionalSelectProps<T>) {
-  const options = [{ label: noneLabel, value: NONE_VALUE }, ...items];
+  const options = [{ label: 'None', value: NONE_VALUE }, ...items];
 
   return (
     <Field name={name}>
@@ -46,7 +36,7 @@ export function OptionalSelect<T extends string>({
         items={options}
         name={name}
         onValueChange={(nextValue) => {
-          onValueChange(toOptionalValue<T>(nextValue));
+          onValueChange((nextValue || undefined) as T | undefined);
         }}
         value={value ?? NONE_VALUE}
       >

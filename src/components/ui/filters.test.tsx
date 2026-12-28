@@ -13,8 +13,13 @@ const options = [
 function Filters() {
   return (
     <>
-      <SearchInput label="Search" />
-      <ComboboxMultiFilter label="Speakers" name="speakers" options={options} />
+      <SearchInput label="Search" placeholder="Search talks..." />
+      <ComboboxMultiFilter
+        label="Speakers"
+        name="speakers"
+        options={options}
+        placeholder="All Speakers"
+      />
       <SelectFilter label="Format" name="format" options={options} />
       <SortSelect label="Sort by" options={options} />
     </>
@@ -48,7 +53,12 @@ describe('filters', () => {
 
   it('types into one box and lists the matches', async () => {
     const { type } = render(
-      <ComboboxMultiFilter label="Speakers" name="speakers" options={options} />
+      <ComboboxMultiFilter
+        label="Speakers"
+        name="speakers"
+        options={options}
+        placeholder="All Speakers"
+      />
     );
     const input = screen.getByRole('combobox', { name: 'Speakers' });
 

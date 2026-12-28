@@ -20,62 +20,36 @@ import { useActiveFilterCount } from '@/hooks';
 
 interface MobileFilterDrawerProps {
   children: ReactNode;
-  label?: string;
-  onOpenChange?: (open: boolean) => void;
-  open?: boolean;
-  showCount?: boolean;
-  title?: string;
   variant?: 'default' | 'icon';
 }
 
-interface FilterCountBadgeProps {
-  count: number;
-  isIcon: boolean;
-}
-
-interface FilterTriggerProps {
-  count: number;
-  label: string;
-  showCount: boolean;
-}
-
-function FilterCountBadge({ count, isIcon }: FilterCountBadgeProps) {
-  if (isIcon) {
-    return (
-      <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex size-[18px] items-center justify-center rounded-full text-[10px] font-semibold">
-        {count}
-      </span>
-    );
-  }
-
-  return (
-    <Badge size="sm" variant="secondary">
-      {count}
-    </Badge>
-  );
-}
-
-function IconFilterTrigger({ count, label, showCount }: FilterTriggerProps) {
+function IconFilterTrigger({ count }: { count: number }) {
   return (
     <DrawerTrigger
-      render={<Button aria-label={label} size="icon-lg" variant="outline" />}
+      render={<Button aria-label="Filters" size="icon-lg" variant="outline" />}
     >
       <SlidersHorizontalIcon />
-      {showCount && count > 0 && <FilterCountBadge count={count} isIcon />}
+      {count > 0 && (
+        <span className="bg-primary text-primary-foreground absolute -top-1.5 -right-1.5 flex size-[18px] items-center justify-center rounded-full text-[10px] font-semibold">
+          {count}
+        </span>
+      )}
     </DrawerTrigger>
   );
 }
 
-function DefaultFilterTrigger({ count, label, showCount }: FilterTriggerProps) {
+function DefaultFilterTrigger({ count }: { count: number }) {
   return (
     <DrawerTrigger
       className="w-full"
       render={<Button size="sm" variant="outline" />}
     >
       <SlidersHorizontalIcon />
-      {label}
-      {showCount && count > 0 && (
-        <FilterCountBadge count={count} isIcon={false} />
+      Filters
+      {count > 0 && (
+        <Badge size="sm" variant="secondary">
+          {count}
+        </Badge>
       )}
     </DrawerTrigger>
   );
@@ -83,11 +57,6 @@ function DefaultFilterTrigger({ count, label, showCount }: FilterTriggerProps) {
 
 export function MobileFilterDrawer({
   children,
-  label = 'Filters',
-  onOpenChange,
-  open,
-  showCount = true,
-  title,
   variant = 'default',
 }: MobileFilterDrawerProps) {
   const count = useActiveFilterCount();
@@ -95,11 +64,11 @@ export function MobileFilterDrawer({
     variant === 'icon' ? IconFilterTrigger : DefaultFilterTrigger;
 
   return (
-    <BottomDrawer onOpenChange={onOpenChange} open={open}>
-      <FilterTrigger count={count} label={label} showCount={showCount} />
+    <BottomDrawer>
+      <FilterTrigger count={count} />
       <BottomDrawerPopup>
         <DrawerHeader>
-          <DrawerTitle>{title ?? label}</DrawerTitle>
+          <DrawerTitle>Filters</DrawerTitle>
         </DrawerHeader>
         <BottomDrawerPanel>
           <div className="flex flex-col gap-5 pb-2">{children}</div>

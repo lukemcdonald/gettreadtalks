@@ -214,14 +214,12 @@ export function AreaNav({ items, label, variant }: AreaNavProps) {
       return;
     }
 
-    const element = scroller;
+    const updateEdges = () => {
+      const maxScroll = scroller.scrollWidth - scroller.clientWidth;
 
-    function updateEdges() {
-      const maxScroll = element.scrollWidth - element.clientWidth;
-
-      setShowStartFade(element.scrollLeft > 1);
-      setShowEndFade(maxScroll > 1 && element.scrollLeft < maxScroll - 1);
-    }
+      setShowStartFade(scroller.scrollLeft > 1);
+      setShowEndFade(maxScroll > 1 && scroller.scrollLeft < maxScroll - 1);
+    };
 
     if (items.some((item) => isAreaNavItemActive(item, pathname))) {
       activeRef.current?.scrollIntoView({
@@ -232,16 +230,13 @@ export function AreaNav({ items, label, variant }: AreaNavProps) {
     }
 
     updateEdges();
-    element.addEventListener('scroll', updateEdges, { passive: true });
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(updateEdges);
-    observer?.observe(element);
+    scroller.addEventListener('scroll', updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(scroller);
 
     return () => {
-      element.removeEventListener('scroll', updateEdges);
-      observer?.disconnect();
+      scroller.removeEventListener('scroll', updateEdges);
+      observer.disconnect();
     };
   }, [items, pathname, variant]);
 
