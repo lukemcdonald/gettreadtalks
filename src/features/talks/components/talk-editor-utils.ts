@@ -11,12 +11,6 @@ export interface TalkUrlChange {
   oldUrl: string;
 }
 
-export type TalkMainAction = 'publish' | 'save';
-
-export function getTalkMainAction(savedStatus: Talk['status']): TalkMainAction {
-  return savedStatus === 'published' ? 'save' : 'publish';
-}
-
 const PUBLISH_REQUIRED_FIELDS = [
   ['mediaUrl', 'Media URL'],
   ['title', 'Title'],
@@ -36,12 +30,12 @@ export function getTalkFormValues(talk: TalkWithTopicIds): TalkFormData {
     collectionOrder: talk.collectionId ? talk.collectionOrder : undefined,
     featured: talk.featured ?? false,
     format: talk.format ?? '',
-    mediaUrl: talk.mediaUrl ?? '',
+    mediaUrl: talk.mediaUrl,
     publishedAt: talk.publishedAt ? formatUtcDate(talk.publishedAt) : '',
     scripture: talk.scripture ?? '',
-    slug: talk.slug ?? '',
+    slug: talk.slug,
     speakerId: talk.speakerId,
-    title: talk.title ?? '',
+    title: talk.title,
     topicIds: talk.topicIds,
   };
 }

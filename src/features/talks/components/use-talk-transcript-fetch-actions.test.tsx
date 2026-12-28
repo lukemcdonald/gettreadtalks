@@ -101,6 +101,12 @@ describe('useTalkTranscriptFetchActions', () => {
     }
   );
 
+  it('allows a fetch after a failure with no retry time', () => {
+    const { result } = renderActions({ status: 'failed' });
+
+    expect(result.current.canFetch).toBe(true);
+  });
+
   it('blocks a fetch while a run is pending', () => {
     const { result } = renderActions({ status: 'pending' });
 

@@ -6,15 +6,6 @@ export type Talk = Doc<'talks'>;
 export type TalkFeature = Doc<'talkFeatures'>;
 export type TalkId = Id<'talks'>;
 export type TalkTranscriptFetch = Doc<'talkTranscriptFetches'>;
-export type TalkWithoutTranscript = Talk & {
-  lastError: {
-    cost?: TalkTranscriptFetch['cost'];
-    errorCode: TalkTranscriptFetch['errorCode'];
-    message: string;
-    retryAfter?: number;
-  } | null;
-};
-
 export type TalkListItem = Pick<Talk, '_id' | 'title'>;
 
 export type TalkWithSpeaker = Talk & {

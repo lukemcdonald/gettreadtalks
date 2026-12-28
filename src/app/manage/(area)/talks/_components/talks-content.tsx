@@ -25,7 +25,6 @@ export async function ManageTalksContent({
   const status = parsePublishStatus(statusParam);
   const result = await loadAllTalks({
     cursor,
-    limit: 50,
     search,
     status,
   });

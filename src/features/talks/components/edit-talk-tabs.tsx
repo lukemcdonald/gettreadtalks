@@ -11,14 +11,7 @@ interface EditTalkTabsProps {
 
 export function EditTalkTabs({ onValueChange, value }: EditTalkTabsProps) {
   return (
-    <Tabs
-      onValueChange={(next) => {
-        if (next === 'content' || next === 'study' || next === 'transcript') {
-          onValueChange(next);
-        }
-      }}
-      value={value}
-    >
+    <Tabs onValueChange={onValueChange} value={value}>
       <TabsList
         aria-label="Edit talk sections"
         className="w-full justify-start"

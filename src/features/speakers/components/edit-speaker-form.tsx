@@ -7,10 +7,7 @@ import type { StatusType } from '@/lib/entities/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import {
-  EntityEditorForm,
-  getEditorSaveState,
-} from '@/components/editor-shell';
+import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
 import { updateSpeakerAction } from '@/features/speakers/actions/update-speaker';
 import { updateSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
@@ -51,16 +48,12 @@ export function EditSpeakerForm({ speaker, status }: EditSpeakerFormProps) {
 
   return (
     <EntityEditorForm
-      backLabel="Speakers"
       entity="speakers"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}
       isPending={isPending}
       onSubmit={handleSubmit}
-      saveState={getEditorSaveState({
-        isDirty: form.formState.isDirty,
-        isPending,
-      })}
+      showSaveState
       status={status}
       testId="speaker-editor"
       title={getSpeakerName(speaker)}

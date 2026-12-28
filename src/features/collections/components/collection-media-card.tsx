@@ -16,7 +16,6 @@ export function CollectionMediaCard({
 }: CollectionMediaCardProps) {
   return (
     <MediaCard
-      ariaLabel={collection.title}
       headingLevel={headingLevel}
       href={buildCollectionPath(collection)}
       media={

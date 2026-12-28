@@ -79,7 +79,6 @@ export function TalkEditorContainer({
         <TalkTranscriptFetch
           hasTranscript={Boolean(transcript)}
           mediaUrl={talk.mediaUrl}
-          showLabel={false}
           talkId={talkId}
         />
       }

@@ -14,7 +14,6 @@ import {
   getStudyJumpLinks,
   getStudyParts,
   getSummaryLead,
-  isTranscriptFetchCoolingDown,
 } from './utils';
 
 describe('buildTalkPath', () => {
@@ -89,19 +88,6 @@ describe('buildTalkListItemsJsonLd', () => {
   });
 });
 
-describe('isTranscriptFetchCoolingDown', () => {
-  const retryAfter = Date.UTC(2026, 9, 24, 20, 0, 0);
-  const now = retryAfter - 1000;
-
-  it('cools down failed fetches until retryAfter passes', () => {
-    const fetch = { retryAfter, status: 'failed' };
-
-    expect(isTranscriptFetchCoolingDown(fetch, now)).toBe(true);
-    expect(isTranscriptFetchCoolingDown(fetch, retryAfter)).toBe(false);
-    expect(isTranscriptFetchCoolingDown({ status: 'failed' }, now)).toBe(false);
-  });
-});
-
 describe('formatTranscriptFetchFailure with a cost', () => {
   const creditsResetAt = Date.UTC(2026, 11, 1, 12);
 
@@ -150,14 +136,31 @@ describe('formatTranscriptFetchFailure with a cost', () => {
 });
 
 describe('formatTalkMetaDescription', () => {
-  it('returns nothing when there is no summary or talk', () => {
-    expect(formatTalkMetaDescription(null)).toBeUndefined();
-    expect(formatTalkMetaDescription('   ')).toBeUndefined();
+  it('describes the talk when there is no summary', () => {
+    expect(
+      formatTalkMetaDescription('   ', {
+        speakerName: 'Martyn Lloyd-Jones',
+        title: 'The Cross',
+      })
+    ).toMatch(/^The Cross is a Christ centered talk by Martyn Lloyd-Jones\. /u);
+  });
+
+  it('uses only the first sentence when its length suits a description', () => {
+    const sentence =
+      'Lloyd-Jones shows why the cross is the only ground a sinner has to boast in.';
+
+    expect(
+      formatTalkMetaDescription(`${sentence} He then turns to the world.`, {
+        title: 'The Cross',
+      })
+    ).toBe(sentence);
   });
 
   it('collapses whitespace and keeps a short summary whole', () => {
     expect(
-      formatTalkMetaDescription('Justification is a gift,\n\nnot a wage.')
+      formatTalkMetaDescription('Justification is a gift,\n\nnot a wage.', {
+        title: 'Justified',
+      })
     ).toBe('Justification is a gift, not a wage.');
   });
 });
@@ -165,6 +168,7 @@ describe('formatTalkMetaDescription', () => {
 describe('getStudyJumpLinks', () => {
   it('links each top-level heading in order and ignores deeper ones', () => {
     const body = [
+      'Intro.',
       '## Main points',
       '### A father who runs',
       'Body.',

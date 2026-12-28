@@ -50,9 +50,7 @@ export function getTalkGenerationStatusForViewer({
   });
 }
 
-export type TalkNextStep =
-  | { action: 'confirm-cost' | 'retry-transcript'; step: 'transcript' }
-  | { action: 'review'; step: 'study' };
+export type TalkNextStep = 'confirm-cost' | 'retry-transcript' | 'review';
 
 /**
  * The one pipeline step that needs the admin next, or `null` when nothing is
@@ -70,16 +68,16 @@ export function getTalkNextStep({
   const { study, transcript } = stages;
 
   if (transcript.kind === 'waiting') {
-    return { action: 'confirm-cost', step: 'transcript' };
+    return 'confirm-cost';
   }
 
   if (transcript.kind === 'failed' && canRetryTranscript) {
-    return { action: 'retry-transcript', step: 'transcript' };
+    return 'retry-transcript';
   }
 
   // A generated study stays a step until someone opens or edits it; it goes live with the talk.
   if (study.kind === 'saved' && !isStudyReviewed) {
-    return { action: 'review', step: 'study' };
+    return 'review';
   }
 
   return null;

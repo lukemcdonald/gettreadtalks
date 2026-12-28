@@ -12,10 +12,7 @@ import {
   buildEntityEditPath,
   buildPathQuery,
 } from '@/lib/entities/paths';
-import {
-  META_DESCRIPTION_MAX_LENGTH,
-  formatMetaDescription,
-} from '@/lib/metadata';
+import { META_DESCRIPTION_MAX_LENGTH } from '@/lib/metadata';
 
 export function buildTalkPath(
   talk: Pick<Talk, 'slug'> & {
@@ -53,8 +50,6 @@ export function getEditTalkTab(tab: string | null): EditTalkTab {
   return tab === 'study' || tab === 'transcript' ? tab : 'content';
 }
 
-export { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
-
 function formatTranscriptRetryAfter(retryAfter: number) {
   return new Intl.DateTimeFormat(undefined, {
     day: 'numeric',
@@ -64,13 +59,6 @@ function formatTranscriptRetryAfter(retryAfter: number) {
     timeZoneName: 'short',
     year: 'numeric',
   }).format(new Date(retryAfter));
-}
-
-export function isTranscriptFetchCoolingDown(
-  fetch: { retryAfter?: number; status?: string } | null,
-  now = Date.now()
-) {
-  return fetch?.status === 'failed' && (fetch.retryAfter ?? 0) > now;
 }
 
 function formatCredits(credits: number) {
@@ -187,34 +175,23 @@ export function formatTalkMetaTitle(title: string, speakerName?: string) {
 
 export function formatTalkMetaDescription(
   summary: string | null,
-  talk?: { speakerName?: string; title: string }
+  talk: { speakerName?: string; title: string }
 ) {
-  const text = summary?.trim();
+  const text = summary?.replaceAll(/\s+/gu, ' ').trim();
 
-  if (text) {
-    const normalized = text.replaceAll(/\s+/gu, ' ');
-    const sentence = normalized.match(/^[^.!?]+[.!?]/u)?.[0]?.trim();
+  if (!text) {
+    const byline = talk.speakerName ? ` by ${talk.speakerName}` : '';
 
-    if (
-      sentence &&
-      sentence.length >= 70 &&
-      sentence.length <= META_DESCRIPTION_MAX_LENGTH
-    ) {
-      return sentence;
-    }
-
-    return formatMetaDescription(normalized);
+    return `${talk.title} is a Christ centered talk${byline}. ${site.description}`;
   }
 
-  if (!talk) {
-    return;
-  }
+  const sentence = text.match(/^[^.!?]+[.!?]/u)?.[0];
 
-  const byline = talk.speakerName ? ` by ${talk.speakerName}` : '';
-
-  return formatMetaDescription(
-    `${talk.title} is a Christ centered talk${byline}. ${site.description}`
-  );
+  return sentence &&
+    sentence.length >= 70 &&
+    sentence.length <= META_DESCRIPTION_MAX_LENGTH
+    ? sentence
+    : text;
 }
 
 export function buildTalkListItemsJsonLd(
@@ -257,7 +234,7 @@ export const STUDY_MARKDOWN_ELEMENTS = [
   'ul',
 ];
 
-const STUDY_TOP_HEADING_PATTERN = /^ {0,3}##[ \t]+(?<label>.+?)[ \t#]*$/gmu;
+const STUDY_PART_HEADING = /^ {0,3}##[ \t]+(?<label>.+?)[ \t#]*$/mu;
 const MARKDOWN_LINK_PATTERN = /\[(?<text>[^\]]*)\]\([^)]*\)/gu;
 const MARKDOWN_EMPHASIS_PATTERN = /[*_`~]/gu;
 
@@ -269,17 +246,12 @@ function toPlainHeadingText(markdown: string) {
 
 /** Jump links for the study's `##` headings; ids match the anchors `TalkStudyContent` renders. */
 export function getStudyJumpLinks(markdown: string | null | undefined) {
-  return [...(markdown ?? '').matchAll(STUDY_TOP_HEADING_PATTERN)].map(
-    (match) => {
-      const label = toPlainHeadingText(match.groups?.label ?? '');
-
-      return { href: `#${slugify(label)}`, label };
-    }
+  return getStudyParts(markdown).flatMap(({ label }) =>
+    label ? [{ href: `#${slugify(label)}`, label }] : []
   );
 }
 
 const STUDY_PART_START = /^(?= {0,3}##[ \t])/mu;
-const STUDY_PART_HEADING = new RegExp(STUDY_TOP_HEADING_PATTERN.source, 'mu');
 const STUDY_GUIDE_BACK_LABELS = new Set(['next step', 'questions']);
 
 export interface StudyPart {

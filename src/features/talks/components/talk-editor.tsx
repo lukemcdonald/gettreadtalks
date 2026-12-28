@@ -23,6 +23,7 @@ import {
   useListReturnPath,
 } from '@/components/editor-shell';
 import { FormError } from '@/components/ui';
+import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 import {
   EditTalkStudyPanel,
   TalkStudySection,
@@ -40,7 +41,6 @@ import {
   hasTalkEditorAttention,
 } from '@/features/talks/components/talk-editor-sidebar';
 import {
-  getTalkMainAction,
   resolveStudyGuidePath,
   resolveTalkPublicPath,
 } from '@/features/talks/components/talk-editor-utils';
@@ -56,9 +56,6 @@ import {
   TALK_EDITOR_PART_TAB,
   useTalkEditor,
 } from '@/features/talks/components/use-talk-editor';
-import { hasTalkTranscriptSource } from '@/features/talks/utils';
-
-const FORM_ID = 'talk-editor-form';
 
 export interface TalkEditorProps extends TalkEditorServerActions {
   collections: CollectionListItem[];
@@ -122,8 +119,7 @@ export function TalkEditor({
   );
   const isPublished = talk.status === 'published';
   const publicPath = resolveTalkPublicPath(talk, speakers);
-  const mainAction = getTalkMainAction(talk.status);
-  const isPublishBlocked = mainAction === 'publish' && hasDetailsErrors;
+  const isPublishBlocked = !isPublished && hasDetailsErrors;
   const saveState = getEditorSaveState({
     isDirty: editor.isDirty,
     isPending: isSaving,
@@ -151,14 +147,6 @@ export function TalkEditor({
     topics,
   });
 
-  function handleMainAction() {
-    if (mainAction === 'publish') {
-      editor.handlePublish();
-    } else {
-      editor.handleSave();
-    }
-  }
-
   const isMainActionPending = isSaving || editor.isPublishing;
   const attention = {
     actionError: editor.actionError,
@@ -174,9 +162,8 @@ export function TalkEditor({
         generation={pipeline?.generation}
         isGenerateDisabled={isGenerateDisabled}
         isPending={isMainActionPending}
-        mainAction={mainAction}
         onDeleteAction={() => destroyTalkAction(talk._id)}
-        onMainAction={handleMainAction}
+        onMainAction={isPublished ? editor.handleSave : editor.handlePublish}
         onSaveDraft={editor.handleSave}
         onUnpublish={editor.handleUnpublish}
         saveState={saveState}
@@ -251,7 +238,6 @@ export function TalkEditor({
           {tabs.tab === 'content' ? (
             <form
               className="space-y-4"
-              id={FORM_ID}
               onSubmit={(event) => {
                 event.preventDefault();
                 editor.handleSave();

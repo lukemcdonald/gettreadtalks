@@ -1,6 +1,6 @@
 import type { AdminEntity } from '@/lib/entities/paths';
 
-import { ADMIN_LIST_PATHS, buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 const STORAGE_PREFIX = 'manage-list:';
 const LIST_PATH_PATTERN = /^\/manage\/(?<entity>[a-z]+)(?:\/(?<sub>[a-z]+))?$/u;
@@ -40,9 +40,9 @@ export function resolveListReturnPath(entity: AdminEntity) {
   try {
     return (
       sessionStorage.getItem(`${STORAGE_PREFIX}${entity}`) ??
-      buildAdminListPath(entity)
+      ADMIN_LIST_PATHS[entity]
     );
   } catch {
-    return buildAdminListPath(entity);
+    return ADMIN_LIST_PATHS[entity];
   }
 }

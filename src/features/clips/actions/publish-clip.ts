@@ -12,10 +12,7 @@ import { fetchAuthMutation } from '@/services/auth/server';
 export async function publishClipAction(clipId: ClipId) {
   return await runAdminFormAction({
     data: clipId,
-    mutate: async (id) => {
-      await fetchAuthMutation(api.clips.publishClip, { clipId: id });
-      return null;
-    },
+    mutate: (id) => fetchAuthMutation(api.clips.publishClip, { clipId: id }),
     schema: zid('clips'),
   });
 }

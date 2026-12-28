@@ -5,7 +5,7 @@ import type { FunctionReturnType } from 'convex/server';
 import type { ReactNode } from 'react';
 
 import { Badge } from '@/components/ui';
-import { hasTalkTranscriptSource } from '@/features/talks/utils';
+import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 
 export function EditTalkTranscriptPanel({
   editor,

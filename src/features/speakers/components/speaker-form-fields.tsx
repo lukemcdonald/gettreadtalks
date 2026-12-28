@@ -9,7 +9,6 @@ import {
   SelectField,
   TextField,
   TextareaField,
-  UrlField,
 } from '@/components/ui';
 import { speakerRoles } from '@/convex/model/speakers/validators';
 
@@ -79,11 +78,12 @@ export function SpeakerFormFields({
         rows={3}
       />
 
-      <UrlField
+      <TextField
         control={control}
         label="Website URL"
         name="websiteUrl"
         placeholder="https://example.com"
+        type="url"
       />
 
       {mode === 'edit' && (

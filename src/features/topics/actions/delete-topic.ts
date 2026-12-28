@@ -1,6 +1,5 @@
 'use server';
 
-import 'server-only';
 import type { TopicId } from '../types';
 
 import { zid } from 'convex-helpers/server/zod4';
@@ -12,10 +11,7 @@ import { fetchAuthMutation } from '@/services/auth/server';
 export async function deleteTopicAction(topicId: TopicId) {
   return await runAdminFormAction({
     data: topicId,
-    mutate: async (id) => {
-      await fetchAuthMutation(api.topics.destroyTopic, { id });
-      return null;
-    },
+    mutate: (id) => fetchAuthMutation(api.topics.destroyTopic, { id }),
     schema: zid('topics'),
   });
 }

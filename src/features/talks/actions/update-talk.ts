@@ -1,6 +1,5 @@
 'use server';
 
-import 'server-only';
 import type { TalkFormData } from '../schemas/talk-form';
 import type { TalkId } from '../types';
 import type { ActionResult } from '@/lib/forms/types';

@@ -1,5 +1,3 @@
-'use server';
-
 import type { StatusFilterType } from '@/lib/entities/types';
 
 import { api } from '@/convex/_generated/api';
@@ -7,22 +5,17 @@ import { fetchAuthQuery } from '@/services/auth/server';
 
 interface LoadAllTalksProps {
   cursor?: string;
-  limit?: number;
   search?: string;
-  status?: StatusFilterType;
+  status: StatusFilterType;
 }
 
-/** Defaults to published. Pass status='all' for every status. */
-// fallow-ignore-next-line complexity
-export async function loadAllTalks(args: LoadAllTalksProps = {}) {
-  const paginationOpts = {
-    cursor: args.cursor ?? null,
-    numItems: args.limit ?? 50,
-  };
-  const { search, status = 'published' } = args;
-
+export async function loadAllTalks({
+  cursor,
+  search,
+  status,
+}: LoadAllTalksProps) {
   const result = await fetchAuthQuery(api.talks.listAllTalks, {
-    paginationOpts,
+    paginationOpts: { cursor: cursor ?? null, numItems: 50 },
     search,
     status,
   });

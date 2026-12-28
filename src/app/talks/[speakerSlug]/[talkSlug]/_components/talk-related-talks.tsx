@@ -20,7 +20,7 @@ export async function TalkRelatedTalks({
   topics,
 }: TalkRelatedTalksProps) {
   const speakerTalks = speaker
-    ? await loadRandomTalksBySpeaker(speaker._id, excludeTalkId, 5)
+    ? await loadRandomTalksBySpeaker(speaker._id, excludeTalkId)
     : [];
   const topicTalks = await loadTalksByTopics(
     topics.map((topic) => topic._id),

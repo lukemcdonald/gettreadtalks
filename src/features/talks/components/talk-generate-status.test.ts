@@ -306,16 +306,13 @@ describe('getTalkNextStep', () => {
           transcript: { kind: 'waiting' },
         },
       })
-    ).toEqual({ action: 'confirm-cost', step: 'transcript' });
+    ).toBe('confirm-cost');
   });
 
   it('offers a transcript retry only when retrying is allowed', () => {
     const stages = { ...settled, transcript: { kind: 'failed' } } as const;
 
-    expect(nextStep({ stages })).toEqual({
-      action: 'retry-transcript',
-      step: 'transcript',
-    });
+    expect(nextStep({ stages })).toBe('retry-transcript');
     expect(nextStep({ canRetryTranscript: false, stages })).toBeNull();
   });
 
@@ -329,9 +326,9 @@ describe('getTalkNextStep', () => {
   });
 
   it('points at an unreviewed generated study', () => {
-    expect(
-      nextStep({ stages: { ...settled, study: { kind: 'saved' } } })
-    ).toEqual({ action: 'review', step: 'study' });
+    expect(nextStep({ stages: { ...settled, study: { kind: 'saved' } } })).toBe(
+      'review'
+    );
   });
 
   it('offers nothing once every stage is settled or reviewed', () => {

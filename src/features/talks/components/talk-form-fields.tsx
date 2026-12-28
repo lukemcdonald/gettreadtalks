@@ -1,7 +1,7 @@
 'use client';
 
 import type { CollectionListItem } from '@/features/collections/types';
-import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
+import type { SpeakerListItem } from '@/features/speakers/types';
 import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { TalkId } from '@/features/talks/types';
@@ -19,7 +19,6 @@ import {
   PublicPathLink,
   SelectField,
   TextField,
-  UrlField,
 } from '@/components/ui';
 import { talkFormats } from '@/convex/model/talks/validators';
 import { SpeakerField } from '@/features/speakers/components/speaker-field';
@@ -45,7 +44,6 @@ interface TalkFormFieldsProps {
   collections: CollectionListItem[];
   fetchRepeatTalk?: FetchRepeatTalk;
   form: UseFormReturn<TalkFormData>;
-  onSpeakerCreated?: (speakerId: SpeakerId) => void;
   publicPath?: string;
   speakers: SpeakerListItem[];
   talkId?: TalkId;
@@ -108,7 +106,6 @@ export function TalkFormFields({
   collections,
   fetchRepeatTalk,
   form,
-  onSpeakerCreated,
   publicPath,
   speakers,
   talkId,
@@ -118,12 +115,13 @@ export function TalkFormFields({
 
   return (
     <div className="space-y-4">
-      <UrlField
+      <TextField
         control={control}
         label="Media URL"
         name="mediaUrl"
         placeholder="https://example.com/audio.mp3"
         required
+        type="url"
       />
 
       <RepeatTalkWarning
@@ -149,13 +147,7 @@ export function TalkFormFields({
         name="slug"
       />
 
-      <SpeakerField
-        control={control}
-        label="Speaker"
-        name="speakerId"
-        onSpeakerCreated={onSpeakerCreated}
-        speakers={speakers}
-      />
+      <SpeakerField control={control} name="speakerId" speakers={speakers} />
 
       <TextField
         control={control}

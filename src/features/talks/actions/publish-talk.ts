@@ -1,6 +1,5 @@
 'use server';
 
-import 'server-only';
 import type { TalkId } from '../types';
 
 import { zid } from 'convex-helpers/server/zod4';
@@ -12,10 +11,7 @@ import { fetchAuthMutation } from '@/services/auth/server';
 export async function publishTalkAction(talkId: TalkId) {
   return await runAdminFormAction({
     data: talkId,
-    mutate: async (id) => {
-      await fetchAuthMutation(api.talks.publishTalk, { talkId: id });
-      return null;
-    },
+    mutate: (id) => fetchAuthMutation(api.talks.publishTalk, { talkId: id }),
     schema: zid('talks'),
   });
 }

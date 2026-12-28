@@ -6,18 +6,12 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { api } from '@/convex/_generated/api';
 import { getTimeSeed } from '@/convex/lib/rotateContent';
 
-export async function loadFeaturedTalks(limit = 6) {
+export async function loadFeaturedTalks() {
   cacheLife('hours');
   cacheTag('talks');
 
-  const result = await fetchQuery(api.talks.listFeaturedTalksWithSpeakers, {
-    limit,
+  return await fetchQuery(api.talks.listFeaturedTalksWithSpeakers, {
+    limit: 6,
     seed: getTimeSeed('daily'),
   });
-
-  return {
-    continueCursor: null,
-    isDone: true,
-    talks: result ?? [],
-  };
 }

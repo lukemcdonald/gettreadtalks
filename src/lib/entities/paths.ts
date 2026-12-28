@@ -19,10 +19,6 @@ export function buildAbsoluteUrl(path: string) {
   return `${site.url}${path}`;
 }
 
-export function buildAdminListPath(entity: AdminEntity) {
-  return ADMIN_LIST_PATHS[entity];
-}
-
 export function getLoginRedirect(path: string) {
   return `/login?redirect=${encodeURIComponent(path)}`;
 }

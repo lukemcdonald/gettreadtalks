@@ -2,7 +2,7 @@ import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 import type { ComponentProps } from 'react';
 
 import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 import { render, screen } from '@/test';
 
 import { TalkActionsMenuView } from './talk-actions-menu-view';
@@ -101,6 +101,6 @@ describe('TalkActionsMenuView', () => {
 
     expect(onDeleteAction).toHaveBeenCalledWith(talk._id);
     expect(await screen.findByText('Talk deleted')).toBeInTheDocument();
-    expect(router.push).toHaveBeenCalledWith(buildAdminListPath('talks'));
+    expect(router.push).toHaveBeenCalledWith(ADMIN_LIST_PATHS.talks);
   });
 });

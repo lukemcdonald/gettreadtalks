@@ -34,12 +34,12 @@ export function useToggleTalkFeatured({
     }
   }
 
-  const { clearOptimistic, isActive, isLoading, toggle } = useOptimisticToggle({
+  const { clearOptimistic, isActive, toggle } = useOptimisticToggle({
     data: talk.featured ?? false,
     onToggle: (next) => {
       void setFeatured(next);
     },
   });
 
-  return { isFeatured: isActive, isLoading, toggle };
+  return { isFeatured: isActive, toggle };
 }

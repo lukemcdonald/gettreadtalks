@@ -1,6 +1,5 @@
 'use client';
 
-import type { EditorSaveState } from './editor-shell';
 import type { AdminEntity } from '@/lib/entities/paths';
 import type { StatusType } from '@/lib/entities/types';
 import type { FormEventHandler, ReactNode } from 'react';
@@ -8,15 +7,15 @@ import type { FieldErrors, FieldValues } from 'react-hook-form';
 
 import { ManageStatusBadge } from '@/components/manage-table/manage-status-badge';
 import { Button, FormError } from '@/components/ui';
+import { capitalize } from '@/utils';
 
-import { EditorShell } from './editor-shell';
+import { EditorShell, getEditorSaveState } from './editor-shell';
 import { UnsavedChangesDialog } from './unsaved-changes-dialog';
 import { useListReturnPath } from './use-list-return-path';
 import { useUnsavedChangesGuard } from './use-unsaved-changes-guard';
 
 interface EntityEditorFormProps {
   actions?: ReactNode;
-  backLabel: string;
   children: ReactNode;
   entity: AdminEntity;
   error?: FieldErrors<FieldValues>['root'];
@@ -24,7 +23,7 @@ interface EntityEditorFormProps {
   isPending: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
   saveLabel?: string;
-  saveState?: EditorSaveState;
+  showSaveState?: boolean;
   /** Read-only status badge at the top of the sidebar; omit for types without a status. */
   status?: StatusType;
   testId: string;
@@ -33,7 +32,6 @@ interface EntityEditorFormProps {
 
 export function EntityEditorForm({
   actions,
-  backLabel,
   children,
   entity,
   error,
@@ -41,7 +39,7 @@ export function EntityEditorForm({
   isPending,
   onSubmit,
   saveLabel = 'Save',
-  saveState,
+  showSaveState = false,
   status,
   testId,
   title,
@@ -72,8 +70,10 @@ export function EntityEditorForm({
         </>
       }
       backHref={backHref}
-      backLabel={backLabel}
-      saveState={saveState}
+      backLabel={capitalize(entity)}
+      saveState={
+        showSaveState ? getEditorSaveState({ isDirty, isPending }) : undefined
+      }
       testId={testId}
       title={title}
     >

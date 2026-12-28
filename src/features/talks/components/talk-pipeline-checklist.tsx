@@ -32,7 +32,7 @@ const PIPELINE_STEPS = [
   'details',
 ] as const satisfies readonly PipelineStep[];
 
-const STEP_LABEL = {
+export const STEP_LABEL = {
   details: 'Details',
   study: 'Study',
   summary: 'Summary',
@@ -43,7 +43,7 @@ export const NEXT_STEP_ACTION_LABEL = {
   'confirm-cost': 'Confirm cost',
   'retry-transcript': 'Retry',
   review: 'Review',
-} as const satisfies Record<TalkNextStep['action'], string>;
+} as const satisfies Record<TalkNextStep, string>;
 
 const STEP_TAB = {
   details: 'content',
@@ -157,7 +157,7 @@ export function getTalkPipeline({
   );
 
   function handleNextStep() {
-    switch (nextStep?.action) {
+    switch (nextStep) {
       case 'confirm-cost': {
         transcriptFetch.confirmCost(hasTranscript);
         break;
@@ -167,7 +167,7 @@ export function getTalkPipeline({
         break;
       }
       case 'review': {
-        onShowTab(STEP_TAB[nextStep.step]);
+        onShowTab(STEP_TAB.study);
         break;
       }
       default: {
@@ -187,7 +187,7 @@ export function getTalkPipeline({
     },
     handleNextStep,
     isNextStepDisabled:
-      nextStep?.action === 'confirm-cost' && !transcriptFetch.canFetch,
+      nextStep === 'confirm-cost' && !transcriptFetch.canFetch,
     nextStep,
     stages,
   };

@@ -64,20 +64,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 12,
   },
-  intro: { marginTop: SECTION_GAP },
   itemHeading: { fontWeight: 600, marginTop: 8 },
   listItem: { flexDirection: 'row', marginTop: 4 },
   listItemBody: { flex: 1 },
   listMarker: { color: GRAY, marginTop: 4, width: 14 },
   logo: { height: LOGO_HEIGHT, width: LOGO_WIDTH },
-  logoLabel: {
-    color: GRAY,
-    fontSize: 8,
-    fontWeight: 600,
-    letterSpacing: 1.2,
-    marginTop: 6,
-    textTransform: 'uppercase',
-  },
+  logoLabel: { marginTop: 6 },
   meta: { color: GRAY, marginTop: 4 },
   notes: { flexGrow: 1 },
   notesSpace: { flexGrow: 1, minHeight: MIN_NOTES_SPACE },
@@ -105,7 +97,6 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: { fontSize: 20, fontWeight: 600, lineHeight: 1.2 },
-  titleBlock: { marginTop: SECTION_GAP },
 });
 
 interface ListItemProps {
@@ -236,17 +227,19 @@ function StudyGuideDocument({
         <View style={styles.header}>
           <View>
             <Image src={LOGO_PNG_PATH} style={styles.logo} />
-            <Text style={styles.logoLabel}>Study guide</Text>
+            <Text style={[styles.sectionHeading, styles.logoLabel]}>
+              Study guide
+            </Text>
           </View>
           <Link src={talkUrl}>
             <Image src={qrCodeDataUrl} style={styles.qr} />
           </Link>
         </View>
-        <View style={styles.titleBlock}>
+        <View style={styles.section}>
           <Text style={styles.title}>{title}</Text>
           {byline ? <Text style={styles.meta}>{byline}</Text> : null}
         </View>
-        {intro ? <Text style={styles.intro}>{intro}</Text> : null}
+        {intro ? <Text style={styles.section}>{intro}</Text> : null}
         {front.map((part, index) => (
           <StudyGuidePart key={`${index}:${part.label}`} part={part} />
         ))}

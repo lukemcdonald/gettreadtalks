@@ -1,7 +1,6 @@
 'use client';
 
 import type { EditorSaveState } from '@/components/editor-shell';
-import type { TalkMainAction } from '@/features/talks/components/talk-editor-utils';
 import type { TalkPipeline } from '@/features/talks/components/talk-pipeline-checklist';
 import type { TalkEditorPart } from '@/features/talks/components/use-talk-editor';
 import type { Talk } from '@/features/talks/types';
@@ -13,20 +12,10 @@ import { ContentActionsGroup } from '@/components/actions-group';
 import { Button } from '@/components/ui';
 import {
   NEXT_STEP_ACTION_LABEL,
+  STEP_LABEL,
   TalkPipelineChecklist,
 } from '@/features/talks/components/talk-pipeline-checklist';
-import { buildAdminListPath } from '@/lib/entities/paths';
-
-const TALK_MAIN_ACTION_LABEL = {
-  publish: 'Publish',
-  save: 'Save',
-} as const satisfies Record<TalkMainAction, string>;
-
-const TALK_EDITOR_PART_LABEL = {
-  details: 'Details',
-  study: 'Study',
-  transcript: 'Transcript',
-} as const satisfies Record<TalkEditorPart, string>;
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 interface TalkEditorAttention {
   actionError: string | null;
@@ -58,7 +47,6 @@ export function TalkEditorActions({
   generation,
   isGenerateDisabled,
   isPending,
-  mainAction,
   onDeleteAction,
   onMainAction,
   onSaveDraft,
@@ -71,7 +59,6 @@ export function TalkEditorActions({
   generation: NonNullable<TalkPipeline>['generation'] | undefined;
   isGenerateDisabled: boolean;
   isPending: boolean;
-  mainAction: TalkMainAction;
   onDeleteAction: () => Promise<ActionResult<null>>;
   onMainAction: () => void;
   onSaveDraft: () => void;
@@ -81,7 +68,7 @@ export function TalkEditorActions({
   testId: string;
   viewUrl?: string;
 }) {
-  const isDraft = mainAction === 'publish';
+  const isPublished = talk.status === 'published';
   const isRunning = generation?.isRunning ?? false;
 
   return (
@@ -89,7 +76,7 @@ export function TalkEditorActions({
       additionalActions={[
         {
           disabled: isPending,
-          hidden: !isDraft,
+          hidden: isPublished,
           label: 'Save draft',
           onClick: onSaveDraft,
         },
@@ -110,11 +97,11 @@ export function TalkEditorActions({
       className="w-full"
       content={talk}
       contentType="talk"
-      listUrl={buildAdminListPath('talks')}
+      listUrl={ADMIN_LIST_PATHS.talks}
       onDeleteAction={onDeleteAction}
       onUnpublishAction={onUnpublish}
       primaryAction={{
-        label: TALK_MAIN_ACTION_LABEL[mainAction],
+        label: isPublished ? 'Save' : 'Publish',
         loading: isPending,
         onClick: onMainAction,
         saveState,
@@ -138,7 +125,7 @@ function FailedPartNotice({
       data-testid="editor-save-failed"
       role="alert"
     >
-      <span>{TALK_EDITOR_PART_LABEL[part]} not saved</span>
+      <span>{STEP_LABEL[part]} not saved</span>
       <Button onClick={onOpen} size="sm" type="button" variant="outline">
         Show
       </Button>
@@ -163,7 +150,7 @@ function NextStepButton({ pipeline }: { pipeline: NonNullable<TalkPipeline> }) {
       type="button"
       variant="outline"
     >
-      {NEXT_STEP_ACTION_LABEL[nextStep.action]}
+      {NEXT_STEP_ACTION_LABEL[nextStep]}
     </Button>
   );
 }

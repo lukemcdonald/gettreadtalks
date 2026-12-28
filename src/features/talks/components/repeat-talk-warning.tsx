@@ -12,8 +12,8 @@ import { useEffect, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import { Alert, AlertTitle, Link } from '@/components/ui';
+import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 import { resolveTalkPublicPath } from '@/features/talks/components/talk-editor-utils';
-import { hasTalkTranscriptSource } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { reportUnexpectedError } from '@/services/errors';
 

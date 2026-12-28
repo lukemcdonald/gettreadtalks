@@ -4,13 +4,11 @@ import type { TalkTranscriptFetch as TranscriptFetch } from '@/features/talks/ty
 
 import { useState } from 'react';
 
-import { Button, ConfirmDialog, Field, FieldLabel } from '@/components/ui';
+import { Button, ConfirmDialog, Field } from '@/components/ui';
+import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 import { isTranscriptFetchAwaitingConfirmation } from '@/convex/model/talks/generation/status';
 import { NO_TRANSCRIPT_SOURCE_MESSAGE } from '@/convex/model/talks/summary/prompt';
-import {
-  formatTranscriptFetchFailure,
-  hasTalkTranscriptSource,
-} from '@/features/talks/utils';
+import { formatTranscriptFetchFailure } from '@/features/talks/utils';
 import { formatErrorMessage } from '@/services/errors';
 
 // fallow-ignore-next-line complexity
@@ -35,27 +33,6 @@ function getTranscriptFetchStatusText(
   return hasTranscript ? 'Saved' : 'None';
 }
 
-function RefetchTranscriptDialog({
-  onConfirm,
-  onOpenChange,
-  open,
-}: {
-  onConfirm: () => void;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) {
-  return (
-    <ConfirmDialog
-      confirmLabel="Re-fetch"
-      description="This replaces the saved transcript, including any edits. Hand-edited studies are left as they are."
-      onConfirm={onConfirm}
-      onOpenChange={onOpenChange}
-      open={open}
-      title="Fetch this transcript again?"
-    />
-  );
-}
-
 interface TalkTranscriptFetchViewProps {
   canFetch: boolean;
   error: Error | null;
@@ -63,7 +40,6 @@ interface TalkTranscriptFetchViewProps {
   hasTranscript: boolean;
   mediaUrl: string;
   onRefetch: () => void;
-  showLabel?: boolean;
 }
 
 // fallow-ignore-next-line complexity
@@ -73,23 +49,14 @@ function TalkTranscriptFetchControls({
   fetch,
   hasTranscript,
   onRefetch,
-  showLabel,
-}: Omit<TalkTranscriptFetchViewProps, 'mediaUrl' | 'showLabel'> & {
-  showLabel: boolean;
-}) {
+}: Omit<TalkTranscriptFetchViewProps, 'mediaUrl'>) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const saved = hasTranscript || fetch?.status === 'success';
-  const disabled = !canFetch;
   const statusText = getTranscriptFetchStatusText(fetch, saved);
   const awaitingConfirmation = isTranscriptFetchAwaitingConfirmation(fetch);
 
-  function handleRefetch() {
-    setConfirmOpen(true);
-  }
-
   return (
     <Field>
-      {showLabel ? <FieldLabel>Transcript</FieldLabel> : null}
       <div className="flex w-full flex-wrap items-center gap-2">
         <p
           aria-live="polite"
@@ -100,8 +67,10 @@ function TalkTranscriptFetchControls({
         </p>
         {saved && !awaitingConfirmation ? (
           <Button
-            disabled={disabled}
-            onClick={handleRefetch}
+            disabled={!canFetch}
+            onClick={() => {
+              setConfirmOpen(true);
+            }}
             size="sm"
             type="button"
             variant="ghost"
@@ -124,13 +93,16 @@ function TalkTranscriptFetchControls({
           transcript editor.
         </p>
       ) : null}
-      <RefetchTranscriptDialog
+      <ConfirmDialog
+        confirmLabel="Re-fetch"
+        description="This replaces the saved transcript, including any edits. Hand-edited studies are left as they are."
         onConfirm={() => {
           setConfirmOpen(false);
           onRefetch();
         }}
         onOpenChange={setConfirmOpen}
         open={confirmOpen}
+        title="Fetch this transcript again?"
       />
     </Field>
   );
@@ -138,13 +110,11 @@ function TalkTranscriptFetchControls({
 
 export function TalkTranscriptFetchView({
   mediaUrl,
-  showLabel = true,
   ...delegated
 }: TalkTranscriptFetchViewProps) {
   if (!hasTalkTranscriptSource(mediaUrl)) {
     return (
       <Field>
-        {showLabel ? <FieldLabel>Transcript</FieldLabel> : null}
         <p
           className="text-muted-foreground text-sm"
           data-testid="transcript-status"
@@ -155,5 +125,5 @@ export function TalkTranscriptFetchView({
     );
   }
 
-  return <TalkTranscriptFetchControls showLabel={showLabel} {...delegated} />;
+  return <TalkTranscriptFetchControls {...delegated} />;
 }

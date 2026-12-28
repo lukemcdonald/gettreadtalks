@@ -1,55 +1,59 @@
 'use client';
 
-import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
+import type { SpeakerListItem } from '@/features/speakers/types';
 import type { Control, FieldPath, FieldValues } from 'react-hook-form';
 
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 
-import { SpeakerFieldControl } from './speaker-field-control';
+import { Field, FieldError, FieldLabel } from '@/components/ui';
+
+import { CreateSpeakerSheet } from '../create-speaker-sheet';
+import { SpeakerCombobox } from './speaker-combobox';
 import { getSortedSpeakers } from './speaker-field-utils';
 
 interface SpeakerFieldProps<T extends FieldValues> {
   control: Control<T>;
-  description?: string;
-  label?: string;
   name: FieldPath<T>;
-  onSpeakerCreated?: (speakerId: SpeakerId) => void;
-  required?: boolean;
   speakers: SpeakerListItem[];
 }
 
 export function SpeakerField<T extends FieldValues>({
   control,
-  description,
-  label = 'Speaker',
   name,
-  onSpeakerCreated,
-  required,
   speakers: initialSpeakers,
 }: SpeakerFieldProps<T>) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [localSpeakers, setLocalSpeakers] =
-    useState<SpeakerListItem[]>(initialSpeakers);
-  const sortedSpeakers = getSortedSpeakers(localSpeakers);
+  const [localSpeakers, setLocalSpeakers] = useState(initialSpeakers);
 
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <SpeakerFieldControl
-          description={description}
-          field={field}
-          fieldState={fieldState}
-          isSheetOpen={isSheetOpen}
-          label={label}
-          onSpeakerCreated={onSpeakerCreated}
-          required={required}
-          setIsSheetOpen={setIsSheetOpen}
-          setLocalSpeakers={setLocalSpeakers}
-          speakers={sortedSpeakers}
-        />
+        <>
+          <Field invalid={fieldState.invalid} name={field.name}>
+            <FieldLabel htmlFor={field.name}>Speaker</FieldLabel>
+            <SpeakerCombobox
+              field={field}
+              fieldState={fieldState}
+              onAddSpeaker={() => setIsSheetOpen(true)}
+              speakers={getSortedSpeakers(localSpeakers)}
+            />
+            {!!fieldState.error?.message && (
+              <FieldError match>{fieldState.error.message}</FieldError>
+            )}
+          </Field>
+          <CreateSpeakerSheet
+            onOpenChange={setIsSheetOpen}
+            onSpeakerCreated={(newSpeaker) => {
+              setLocalSpeakers((previous) => [...previous, newSpeaker]);
+              field.onChange(newSpeaker._id);
+              setIsSheetOpen(false);
+            }}
+            open={isSheetOpen}
+          />
+        </>
       )}
     />
   );

@@ -8,10 +8,7 @@ import type { StatusType } from '@/lib/entities/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import {
-  EntityEditorForm,
-  getEditorSaveState,
-} from '@/components/editor-shell';
+import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
@@ -51,16 +48,12 @@ export function EditCollectionForm({
 
   return (
     <EntityEditorForm
-      backLabel="Collections"
       entity="collections"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}
       isPending={isPending}
       onSubmit={handleSubmit}
-      saveState={getEditorSaveState({
-        isDirty: form.formState.isDirty,
-        isPending,
-      })}
+      showSaveState
       status={status}
       testId="collection-editor"
       title={collection.title}

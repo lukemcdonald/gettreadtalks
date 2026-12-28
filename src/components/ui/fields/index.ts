@@ -10,4 +10,3 @@ export { PublicPathLink } from './public-path-link';
 export { SelectField } from './select-field';
 export { TextField } from './text-field';
 export { TextareaField } from './textarea-field';
-export { UrlField } from './url-field';
