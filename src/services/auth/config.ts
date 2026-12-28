@@ -72,7 +72,8 @@ export function formatAuthError(userError: AuthUserError): string {
     }
     case 'OTHER_ERROR': {
       reportUnexpectedError(userError.cause, {
-        fingerprint: ['auth', 'unexpected'],
+        // Sentry fills in its own grouping, so different failures stay apart.
+        fingerprint: ['auth', 'unexpected', '{{ default }}'],
       });
       return USER_ERROR_MESSAGE;
     }

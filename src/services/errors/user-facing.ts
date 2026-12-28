@@ -21,7 +21,7 @@ export function reportUnexpectedError(
   options: ErrorReportOptions = {}
 ): string {
   const detail = rawErrorDetail(error);
-  const key = options.fingerprint?.join(':') ?? detail;
+  const key = [...(options.fingerprint ?? []), detail].join(':');
 
   if (!reported.has(key)) {
     reported.add(key);
@@ -32,7 +32,7 @@ export function reportUnexpectedError(
 
     captureException(error instanceof Error ? error : new Error(detail), {
       context: options.context,
-      fingerprint: options.fingerprint ?? ['error', 'unexpected'],
+      fingerprint: options.fingerprint,
       level: options.level ?? 'error',
       tags: options.tags,
     });
