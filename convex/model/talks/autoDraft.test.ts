@@ -223,6 +223,31 @@ describe('auto draft', () => {
     });
   });
 
+  it('keeps the notes the AI writes about its summary until an edited summary is saved', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const flags = ['The scripture field does not match the talk.'];
+
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        summary: { flags, summary: GENERATED_SUMMARY },
+      });
+      const talkId = await createTalk(asAdmin, speakerId, 'Flagged Talk');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      const generated = await loadDraft(t, talkId);
+
+      expect(generated.talk?.summaryFlags).toEqual(flags);
+
+      await asAdmin.mutation(api.talks.updateTalk, {
+        summary: 'Edited summary.',
+        talkId,
+      });
+      const edited = await loadDraft(t, talkId);
+
+      expect(edited.talk?.summaryFlags).toBeUndefined();
+    });
+  });
+
   it('keeps the summary and study when suggesting details fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       serveAiGateway({ ...GATEWAY_REPLIES, details: 'error' });
@@ -646,6 +671,33 @@ describe('confirmed transcript generation', () => {
       ).rejects.toMatchObject({
         data: { errorCode: ErrorCodes.VALIDATION_FAILED },
       });
+    });
+  });
+
+  it('saves a transcript pasted instead of paying, and stops asking', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'Pasted Talk');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      expect(await loadLatestFetch(t, talkId)).toMatchObject({
+        errorCode: 'NEEDS_CONFIRMATION',
+      });
+
+      await asAdmin.mutation(api.talks.updateTalkTranscript, {
+        talkId,
+        text: ' Pasted transcript. ',
+      });
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript).toMatchObject({
+        source: 'manual',
+        status: 'done',
+        text: 'Pasted transcript.',
+      });
+      expect(saved.talk?.hasTranscript).toBe(true);
+      expect(await loadLatestFetch(t, talkId)).toBeNull();
     });
   });
 

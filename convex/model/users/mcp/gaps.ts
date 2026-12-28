@@ -119,7 +119,8 @@ function getSaved(args: {
   return {
     study: Boolean(study?.body.trim()) && study?.status !== 'draft',
     summary: Boolean(talk.summary?.trim()),
-    transcript: stages.transcript.kind === 'ready',
+    transcript:
+      talk.hasTranscript === true || stages.transcript.kind === 'ready',
   };
 }
 

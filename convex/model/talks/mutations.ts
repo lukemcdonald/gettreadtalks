@@ -11,7 +11,6 @@ import { internalMutation, mutation } from '../../_generated/server';
 import {
   throwConvexError,
   throwDuplicateSlug,
-  throwNotFound,
   throwValidationError,
 } from '../../lib/errors';
 import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
@@ -25,6 +24,7 @@ import { statusType } from '../../lib/validators';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
 import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
+import { isTranscriptFetchAwaitingConfirmation } from './generation/status';
 import {
   deleteTalkWithRelations,
   insertTalkTranscript,
@@ -631,6 +631,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
   return {
     draftSummary: undefined,
     summary,
+    summaryFlags: undefined,
     summaryGeneratedAt: talk.summaryGeneratedAt ?? editedAt,
     summaryGenerator: talk.summaryGenerator ?? 'manual',
     summaryManuallyEditedAt: editedAt,
@@ -640,6 +641,7 @@ function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
 /** Never overwrites a manually edited summary. */
 export const updateGeneratedTalkSummary = internalMutation({
   args: {
+    flags: v.optional(v.array(v.string())),
     generationRunId: v.optional(v.string()),
     generator: v.string(),
     summary: v.string(),
@@ -662,6 +664,7 @@ export const updateGeneratedTalkSummary = internalMutation({
     await ctx.db.patch(args.talkId, {
       draftSummary: undefined,
       summary: args.summary,
+      summaryFlags: args.flags?.length ? args.flags : undefined,
       summaryGeneratedAt: Date.now(),
       summaryGenerator: args.generator,
     });
@@ -709,18 +712,31 @@ export const updateTalkTranscript = mutation({
       throwValidationError('Transcript cannot be empty', 'text');
     }
 
-    const transcript =
-      (await getOneFrom(ctx.db, 'talkTranscripts', 'by_talkId', talkId)) ??
-      throwNotFound('Transcript not found', {
-        resource: 'talkTranscript',
-        resourceId: talkId,
-      });
+    await getOrThrow(ctx, { id: talkId, table: 'talks' });
 
-    await ctx.db.patch(transcript._id, {
-      text: trimmed,
+    const fetch = await loadLatestTalkTranscriptFetch(ctx, { talkId });
+
+    // Saving text by hand answers the question of paying to generate it.
+    if (fetch && isTranscriptFetchAwaitingConfirmation(fetch)) {
+      await ctx.db.delete(fetch._id);
+    }
+
+    const transcript = await getOneFrom(
+      ctx.db,
+      'talkTranscripts',
+      'by_talkId',
+      talkId
+    );
+
+    if (transcript) {
+      await ctx.db.patch(transcript._id, { text: trimmed });
+
+      return transcript._id;
+    }
+
+    return await insertTalkTranscript(ctx, {
+      fields: { source: 'manual', status: 'done', talkId, text: trimmed },
     });
-
-    return transcript._id;
   },
   returns: v.id('talkTranscripts'),
 });

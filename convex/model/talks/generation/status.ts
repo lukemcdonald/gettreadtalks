@@ -99,19 +99,20 @@ function getTranscriptStage({
   hasSource: boolean;
   hasTranscript: boolean;
 }): TalkGenerationStage {
+  // Checked first: fetching a saved transcript again can need confirmation too.
+  if (isTranscriptFetchAwaitingConfirmation(fetch)) {
+    return {
+      kind: 'waiting',
+      message: formatTranscriptConfirmMessage(fetch?.message),
+    };
+  }
+
   if (hasTranscript || fetch?.status === 'success') {
     return { kind: 'ready' };
   }
 
   if (fetch?.status === 'pending') {
     return { kind: 'fetching' };
-  }
-
-  if (isTranscriptFetchAwaitingConfirmation(fetch)) {
-    return {
-      kind: 'waiting',
-      message: formatTranscriptConfirmMessage(fetch?.message),
-    };
   }
 
   if (fetch?.status === 'failed' && isTranscriptSourceUnsupported(fetch)) {

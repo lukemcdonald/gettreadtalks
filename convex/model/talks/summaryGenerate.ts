@@ -134,7 +134,7 @@ export async function saveGeneratedTalkSummary(
   }
 ) {
   try {
-    const { summary } = await generateTalkSummaryObject({
+    const { flags, summary } = await generateTalkSummaryObject({
       scripture: args.source.scripture,
       speaker: args.source.speaker,
       title: args.source.title,
@@ -142,6 +142,7 @@ export async function saveGeneratedTalkSummary(
     });
 
     await ctx.runMutation(internal.talks.updateGeneratedTalkSummary, {
+      flags,
       generationRunId: args.generationRunId,
       generator: TALK_SUMMARY_MODEL,
       summary,
