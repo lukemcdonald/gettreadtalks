@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import { useFilterParam } from '@/hooks';
 import { cn } from '@/utils';
 
@@ -30,12 +32,13 @@ export function SortSelect({
   options,
   paramName = 'sort',
 }: SortSelectProps) {
+  const id = useId();
   const { current, isPending, updateUnlessDefault } = useFilterParam(paramName);
   const defaultSort = firstSortValue(options);
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={paramName}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select
         disabled={isPending}
         items={options}
@@ -44,7 +47,7 @@ export function SortSelect({
         }}
         value={current ?? defaultSort}
       >
-        <SelectTrigger id={paramName} size="lg">
+        <SelectTrigger id={id} size="lg">
           <SelectValue />
         </SelectTrigger>
         <SelectPopup>

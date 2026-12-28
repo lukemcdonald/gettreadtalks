@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import { FILTER_ALL } from '@/constants/ui';
 import { useFilterParam } from '@/hooks';
 import { cn } from '@/utils';
@@ -35,6 +37,7 @@ export function SelectFilter({
   options,
   placeholder,
 }: SelectFilterProps) {
+  const id = useId();
   const { current, isPending, updateUnlessDefault } = useFilterParam(name);
   const filterOptions = getFilterOptions(options, placeholder);
   const value = resolveSelectFilterValue(
@@ -47,7 +50,7 @@ export function SelectFilter({
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select
         disabled={isPending}
         items={filterOptions}
@@ -57,7 +60,7 @@ export function SelectFilter({
         }}
         value={value}
       >
-        <SelectTrigger id={name} size="lg">
+        <SelectTrigger id={id} size="lg">
           <SelectValue />
         </SelectTrigger>
         <SelectPopup>

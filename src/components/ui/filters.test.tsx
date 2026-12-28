@@ -1,0 +1,63 @@
+import { render, screen, within } from '@/test';
+
+import { ComboboxMultiFilter } from './combobox-multi-filter';
+import { SearchInput } from './search-input';
+import { SelectFilter } from './select-filter';
+import { SortSelect } from './sort-select';
+
+const options = [
+  { label: 'John Bunyan', value: 'john-bunyan' },
+  { label: 'John Owen', value: 'john-owen' },
+];
+
+function Filters() {
+  return (
+    <>
+      <SearchInput label="Search" />
+      <ComboboxMultiFilter label="Speakers" name="speakers" options={options} />
+      <SelectFilter label="Format" name="format" options={options} />
+      <SortSelect label="Sort by" options={options} />
+    </>
+  );
+}
+
+describe('filters', () => {
+  it.each(['Search', 'Speakers', 'Format', 'Sort by'])(
+    'ties the %s label to its own field when the page has two copies',
+    (label) => {
+      render(
+        <>
+          <div data-testid="sidebar">
+            <Filters />
+          </div>
+          <div data-testid="drawer">
+            <Filters />
+          </div>
+        </>
+      );
+
+      for (const testId of ['sidebar', 'drawer']) {
+        const container = screen.getByTestId(testId);
+        const { control } =
+          within(container).getByText<HTMLLabelElement>(label);
+
+        expect(container).toContainElement(control);
+      }
+    }
+  );
+
+  it('types into one box and lists the matches', async () => {
+    const { type } = render(
+      <ComboboxMultiFilter label="Speakers" name="speakers" options={options} />
+    );
+    const input = screen.getByRole('combobox', { name: 'Speakers' });
+
+    await type(input, 'bun');
+
+    expect(await screen.findByRole('option')).toHaveTextContent('John Bunyan');
+    expect(input).toHaveValue('bun');
+    expect(
+      screen.queryByPlaceholderText('Search speakers...')
+    ).not.toBeInTheDocument();
+  });
+});
