@@ -149,7 +149,11 @@ function ConsentForm({
 
       if (redirectUrl) {
         navigate(redirectUrl);
-        return;
+
+        // A web address replaces this page. An app link leaves it open.
+        if (/^https?:/iu.test(redirectUrl)) {
+          return;
+        }
       }
 
       onDecided(decision);

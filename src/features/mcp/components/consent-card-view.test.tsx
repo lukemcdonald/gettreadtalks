@@ -127,6 +127,20 @@ describe('ConsentCardView', () => {
     expect(navigate).toHaveBeenCalledWith(redirectUrl);
   });
 
+  it('says it is done after opening an app, because this page stays open', async () => {
+    const redirectUrl = 'cursor://anysphere.cursor/callback?code=abc';
+    const navigate = vi.fn();
+    const { click } = renderCard({
+      authorize: buildAnswer({ redirectUrl }).respond,
+      navigate,
+    });
+
+    await click(screen.getByRole('button', { name: 'Allow' }));
+
+    expect(await screen.findByTestId('consent-done')).toBeVisible();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(redirectUrl);
+  });
+
   it('keeps a device request from being approved until the code is confirmed', async () => {
     const authorize = buildAnswer({ redirectUrl: null });
     const navigate = vi.fn();
