@@ -53,8 +53,10 @@ export * from "./field"; // Uses custom wrapper
 
 ## Updating Components
 
-When updating via `components.json`:
+Run `pnpm update:ui`, then review and commit the diff. The script also undoes the changes the Coss CLI makes outside this directory that we do not want:
 
-1. Components are synced here automatically
-2. Internal relative imports may need manual updates
-3. Extensions should continue working if API is compatible
+- Removes `src/lib/utils.ts`, a second `cn`. Ours is in `src/utils`.
+- Restores our shorter `src/hooks/use-media-query.ts`.
+- Formats `src/assets/theme.css`, so only real token changes show.
+
+Then run `pnpm typecheck`: it fails if an extension or our `useMediaQuery` no longer fits.
