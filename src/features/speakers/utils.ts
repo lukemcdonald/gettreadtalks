@@ -26,6 +26,17 @@ export function sortSpeakersByName(speakers: Speaker[]) {
   );
 }
 
+function buildSpeakerGroup(letter: string, speakers: Speaker[]) {
+  const items = speakers.toSorted((a, b) =>
+    a.lastName.localeCompare(b.lastName)
+  );
+  const [first] = items;
+  const last = items.at(-1);
+  const range = first && last ? `${first.lastName}—${last.lastName}` : letter;
+
+  return { items, letter, range };
+}
+
 export function groupSpeakersByLastName(speakers: Speaker[]) {
   const grouped = new Map<string, Speaker[]>();
 
@@ -41,20 +52,16 @@ export function groupSpeakersByLastName(speakers: Speaker[]) {
   }
 
   return [...grouped.entries()]
-    .map(([letter, items]) => {
-      const sorted = items.toSorted((a, b) =>
-        a.lastName.localeCompare(b.lastName)
-      );
-      const [first] = sorted;
-      const last = sorted.at(-1);
-      const range =
-        first && last ? `${first.lastName}—${last.lastName}` : letter;
-
-      return {
-        items: sorted,
-        letter,
-        range,
-      };
-    })
+    .map(([letter, items]) => buildSpeakerGroup(letter, items))
     .toSorted((a, b) => a.letter.localeCompare(b.letter));
+}
+
+export function groupSpeakersByFeatured(speakers: Speaker[]) {
+  const featured = speakers.filter((speaker) => speaker.featured);
+  const others = speakers.filter((speaker) => !speaker.featured);
+
+  return [
+    ...(featured.length > 0 ? [buildSpeakerGroup('Featured', featured)] : []),
+    ...groupSpeakersByLastName(others),
+  ];
 }
