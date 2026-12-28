@@ -239,13 +239,28 @@ describe('getHeaderSearchState', () => {
 });
 
 describe('getBrowseCommandGroups', () => {
-  it('adds favorites when signed in', () => {
-    const getHrefs = (isSignedIn: boolean) =>
-      getBrowseCommandGroups(isSignedIn)[0]?.items.map((item) => item.href);
+  it('lists browse destinations and favorites when signed in', () => {
+    const [browse] = getBrowseCommandGroups(true);
 
-    expect(getHrefs(true)).toEqual([
-      ...(getHrefs(false) ?? []),
-      '/account/favorites',
+    expect(browse?.items.map((item) => [item.label, item.href])).toEqual([
+      ['Talks', '/talks'],
+      ['Speakers', '/speakers'],
+      ['Topics', '/topics'],
+      ['Collections', '/collections'],
+      ['Clips', '/clips'],
+      ['Favorites', '/account/favorites'],
+    ]);
+  });
+
+  it('leaves out favorites when signed out', () => {
+    const [browse] = getBrowseCommandGroups(false);
+
+    expect(browse?.items.map((item) => item.label)).toEqual([
+      'Talks',
+      'Speakers',
+      'Topics',
+      'Collections',
+      'Clips',
     ]);
   });
 });

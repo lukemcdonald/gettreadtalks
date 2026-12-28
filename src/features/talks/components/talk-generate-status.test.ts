@@ -226,11 +226,14 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('keeps saved content when a later attempt failed', () => {
+  it.each([
+    { name: 'a later attempt failed', problem: 'returned an error' },
+    { name: 'the service is Off', problem: 'is not configured' },
+  ])('keeps saved content when $name', ({ problem }) => {
     expect(
       status({
-        draftStudy: 'Study service returned an error.',
-        draftSummary: 'Summary service returned an error.',
+        draftStudy: `Study service ${problem}.`,
+        draftSummary: `Summary service ${problem}.`,
         fetch: { status: 'success' },
         hasTranscript: true,
         study: { hasBody: true },

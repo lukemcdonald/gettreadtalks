@@ -27,7 +27,7 @@ export function createTestRouter() {
   } satisfies AppRouterInstance;
 }
 
-export type TestRouter = ReturnType<typeof createTestRouter>;
+type TestRouter = ReturnType<typeof createTestRouter>;
 
 export function RouterProvider({
   children,
