@@ -3,6 +3,7 @@ import { ErrorCodes } from '../../lib/errors';
 import {
   createConvexTest,
   holdScheduledFunctions,
+  insertClip,
   insertCollection,
   insertSpeaker,
   insertTalk,
@@ -564,4 +565,29 @@ describe('talk collection', () => {
 
     expect(await load()).toMatchObject({ collectionId, collectionOrder: 2 });
   });
+});
+
+describe('destroyTalk clips', () => {
+  it.each([
+    { clipStatus: 'published', talkStatus: 'published' },
+    { clipStatus: 'draft', talkStatus: 'draft' },
+  ] as const)(
+    'leaves the clip of a $talkStatus talk $clipStatus with no talk',
+    async ({ clipStatus, talkStatus }) => {
+      const { asAdmin, speakerId, t } = await seedAdminTalk();
+      const { clipId, talkId } = await t.run(async (ctx) => {
+        const id = await insertTalk(ctx, { speakerId, status: talkStatus });
+
+        return { clipId: await insertClip(ctx, { talkId: id }), talkId: id };
+      });
+
+      await asAdmin.mutation(api.talks.destroyTalk, { talkId });
+      const clip = await t.run(
+        async (ctx) => await ctx.db.get('clips', clipId)
+      );
+
+      expect(clip).toMatchObject({ status: clipStatus });
+      expect(clip?.talkId).toBeUndefined();
+    }
+  );
 });

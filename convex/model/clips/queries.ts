@@ -13,11 +13,8 @@ import {
   loadSpeakerIdsBySlugs,
 } from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
-import {
-  enrichWithSpeaker,
-  paginateArray,
-  toPublicTalk,
-} from '../../lib/utils';
+import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
+import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc } from '../../lib/validators/schema';
 import { statusFilterType } from '../../lib/validators/shared';
 import { canViewContent, loadCurrentUser, requireAdmin } from '../auth/helpers';
@@ -104,22 +101,27 @@ export const getClipBySlug = query({
       return null;
     }
 
-    const [speaker, talk] = await Promise.all([
+    const [speaker, clipTalk] = await Promise.all([
       clip.speakerId ? ctx.db.get('speakers', clip.speakerId) : null,
       clip.talkId ? ctx.db.get('talks', clip.talkId) : null,
     ]);
 
+    // The talk's URL needs its own speaker, which the clip's can differ from.
+    const [talk = null] = await enrichWithSpeaker(ctx, {
+      items: clipTalk ? [clipTalk] : [],
+    });
+
     return {
       clip,
       speaker,
-      talk: talk ? toPublicTalk(talk) : null,
+      talk,
     };
   },
   returns: v.nullable(
     v.object({
       clip: doc('clips'),
       speaker: doc('speakers').nullable(),
-      talk: doc('talks').nullable(),
+      talk: v.nullable(talkWithSpeakerValidator),
     })
   ),
 });

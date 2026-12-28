@@ -585,12 +585,12 @@ export const destroyTalk = mutation({
 
     await requireAdmin(ctx);
 
-    await getOrThrow(ctx, {
+    const talk = await getOrThrow(ctx, {
       id: talkId,
       table: 'talks',
     });
 
-    await deleteTalkWithRelations(ctx, talkId);
+    await deleteTalkWithRelations(ctx, talk);
 
     return null;
   },

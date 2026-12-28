@@ -1,7 +1,7 @@
 import type { MetadataSidebarLayout } from '@/components/metadata-sidebar';
 import type { Clip } from '@/features/clips/types';
 import type { Speaker } from '@/features/speakers/types';
-import type { Talk } from '@/features/talks/types';
+import type { TalkWithSpeaker } from '@/features/talks/types';
 
 import { AdminEditButton } from '@/components/admin-edit-button';
 import { FeaturedGrid } from '@/components/featured-grid';
@@ -21,7 +21,7 @@ import { FavoriteClipButton } from '@/features/users/components/favorite-clip-bu
 interface ClipContentProps {
   clip: Clip;
   speaker: Speaker | null;
-  talk: Talk | null;
+  talk: TalkWithSpeaker | null;
 }
 
 function ClipMetadataSidebar({
@@ -63,7 +63,7 @@ function ClipRelatedSections({
           sticky
           title="From the Talk"
         >
-          <TalkCard headingLevel={3} speaker={speaker} talk={talk} />
+          <TalkCard headingLevel={3} speaker={talk.speaker} talk={talk} />
         </FeaturedGrid>
       )}
 

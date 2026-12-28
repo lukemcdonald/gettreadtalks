@@ -151,8 +151,9 @@ export const updateClip = mutation({
       assertClipPublishable({ ...clip, ...updates });
     }
 
-    // A new title moves the slug; clearing a draft's title keeps the old one.
-    if (updates.title) {
+    // A new title moves the slug, and a clip without one gets one. The edit form
+    // sends the title on every save, so an unchanged title keeps the public URL.
+    if (updates.title && (updates.title !== clip.title || !clip.slug)) {
       const newSlug = await generateSlug(ctx, {
         baseText: updates.title,
         excludeId: clipId,

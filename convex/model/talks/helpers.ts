@@ -498,40 +498,61 @@ export async function insertTalkTranscript(
 
 /**
  * Deletes a talk with its study, transcripts, fetches, topic links, favorites
- * and finished marks. Clips keep their optional talkId.
+ * and finished marks. Its clips stay without a talk. Those of an unpublished
+ * talk were hidden with it, so they become drafts instead of going public.
  */
 export async function deleteTalkWithRelations(
   ctx: MutationCtx,
-  talkId: Id<'talks'>
+  talk: Doc<'talks'>
 ) {
-  const [favorites, features, fetches, finished, talksOnTopics, transcripts] =
-    await Promise.all([
-      ctx.db
-        .query('userFavoriteTalks')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkFeatures')
-        .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscriptFetches')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('userFinishedTalks')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talksOnTopics')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-      ctx.db
-        .query('talkTranscripts')
-        .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-        .collect(),
-    ]);
+  const talkId = talk._id;
+  const [
+    clips,
+    favorites,
+    features,
+    fetches,
+    finished,
+    talksOnTopics,
+    transcripts,
+  ] = await Promise.all([
+    ctx.db
+      .query('clips')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('userFavoriteTalks')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('talkFeatures')
+      .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('talkTranscriptFetches')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('userFinishedTalks')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('talksOnTopics')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('talkTranscripts')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+  ]);
 
+  await Promise.all(
+    clips.map((clip) =>
+      ctx.db.patch(clip._id, {
+        status: talk.status === 'published' ? clip.status : 'draft',
+        talkId: undefined,
+      })
+    )
+  );
   await deleteAll(ctx, { items: favorites });
   await deleteAll(ctx, { items: features });
   await deleteAll(ctx, { items: fetches });

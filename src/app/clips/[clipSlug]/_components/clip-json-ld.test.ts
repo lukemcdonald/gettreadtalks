@@ -37,4 +37,18 @@ describe('buildClipJsonLd', () => {
     expect(missing['@type']).toBe('CreativeWork');
     expect(missing.url).toMatch(/^https:\/\//u);
   });
+
+  it("links the talk under the talk's own speaker", () => {
+    const jsonLd = buildClipJsonLd({
+      clip: { slug: 'the-cross-clip', title: 'The Cross clip' },
+      speaker,
+      talk: {
+        slug: 'the-cross',
+        speaker: { firstName: 'John', lastName: 'Owen', slug: 'john-owen' },
+        title: 'The Cross',
+      },
+    });
+
+    expect(jsonLd.isPartOf?.url).toMatch(/\/talks\/john-owen\/the-cross$/u);
+  });
 });

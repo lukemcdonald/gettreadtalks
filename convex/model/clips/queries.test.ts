@@ -1,6 +1,9 @@
 import { api } from '../../_generated/api';
 import {
   createConvexTest,
+  insertClip,
+  insertSpeaker,
+  insertTalk,
   seedVisibilityCatalog,
   signInAs,
   visibilitySlugs,
@@ -60,6 +63,25 @@ describe('getClipBySlug', () => {
 
     expect(published?.clip.slug).toBe(visibilitySlugs.clipOnPublishedTalk);
     expect(unpublishedParent).toBeNull();
+  });
+
+  it("returns the talk with its own speaker, not the clip's", async () => {
+    const t = createConvexTest();
+    await t.run(async (ctx) => {
+      const talkId = await insertTalk(ctx, {
+        speakerId: await insertSpeaker(ctx, { slug: 'talk-speaker' }),
+      });
+
+      await insertClip(ctx, {
+        speakerId: await insertSpeaker(ctx, { slug: 'clip-speaker' }),
+        talkId,
+      });
+    });
+
+    const result = await t.query(api.clips.getClipBySlug, { slug: 'a-clip' });
+
+    expect(result?.speaker?.slug).toBe('clip-speaker');
+    expect(result?.talk?.speaker?.slug).toBe('talk-speaker');
   });
 });
 
