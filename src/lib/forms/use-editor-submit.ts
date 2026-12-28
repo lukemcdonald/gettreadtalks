@@ -3,9 +3,11 @@
 import type { ActionResult } from '@/lib/forms/types';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
+import { unstable_rethrow } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
 import { setServerErrors } from '@/lib/forms/react-hook-form';
+import { reportUnexpectedError } from '@/services/errors';
 
 interface UseEditorSubmitOptions<
   TFieldValues extends FieldValues,
@@ -42,7 +44,8 @@ export function resetToSubmittedValues<TFieldValues extends FieldValues>(
 
 /**
  * Runs a page editor's form action, maps server errors onto the form, and
- * on success makes the submitted values the saved baseline. Stays pending
+ * on success makes the submitted values the saved baseline. A request that
+ * fails outright shows a plain form error. Stays pending
  * through any navigation `onSuccess` starts. Resolves `true` on success.
  */
 export function useEditorSubmit<
@@ -62,9 +65,19 @@ export function useEditorSubmit<
 
     setIsSubmitting(true);
 
-    const result = await submit(values).finally(() => {
-      setIsSubmitting(false);
-    });
+    const result = await submit(values)
+      .catch((error: unknown) => {
+        // A redirect from the action is not a failed save.
+        unstable_rethrow(error);
+
+        return {
+          errors: { _form: reportUnexpectedError(error) },
+          success: false as const,
+        };
+      })
+      .finally(() => {
+        setIsSubmitting(false);
+      });
 
     if (!result.success) {
       setServerErrors(form.setError, result.errors);
