@@ -1,5 +1,3 @@
-import type { ContentSortOption } from '../../lib/sort';
-
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import {
   paginationOptsValidator,
@@ -8,10 +6,7 @@ import {
 import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
-import {
-  filterClipsWithPublishedTalk,
-  loadSpeakerIdsBySlugs,
-} from '../../lib/filters';
+import { loadSpeakerIdsBySlugs } from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
 import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
@@ -93,18 +88,14 @@ export const getClipBySlug = query({
       return null;
     }
 
-    const publishedClips = await filterClipsWithPublishedTalk(ctx, {
-      clips: [clip],
-    });
-
-    if (publishedClips.length === 0) {
-      return null;
-    }
-
     const [speaker, clipTalk] = await Promise.all([
       clip.speakerId ? ctx.db.get('speakers', clip.speakerId) : null,
       clip.talkId ? ctx.db.get('talks', clip.talkId) : null,
     ]);
+
+    if (clip.talkId && clipTalk?.status !== 'published') {
+      return null;
+    }
 
     // The talk's URL needs its own speaker, which the clip's can differ from.
     const [talk = null] = await enrichWithSpeaker(ctx, {
@@ -165,15 +156,12 @@ export const listClips = query({
     if (hasSpeakerFilter) {
       const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
-      clips =
-        speakerIds.size > 0
-          ? clips.filter(
-              (clip) => clip.speakerId && speakerIds.has(clip.speakerId)
-            )
-          : [];
+      clips = clips.filter(
+        (clip) => clip.speakerId && speakerIds.has(clip.speakerId)
+      );
     }
 
-    clips.sort(getContentComparator(sort as ContentSortOption));
+    clips.sort(getContentComparator(sort));
 
     const { continueCursor, isDone, page } = paginateArray(
       clips,

@@ -1,5 +1,6 @@
 import type { Id } from '../../_generated/dataModel';
 import type { ActionCtx } from '../../_generated/server';
+import type { TalkDetailsPromptInput } from './details/prompt';
 import type { TalkDetailSuggestions } from './validators';
 
 import { v } from 'convex/values';
@@ -25,15 +26,6 @@ const MAX_TOPICS = 500;
 /** Ends the model call well inside the Convex action limit so the run can still store failed. */
 const GENERATE_TIMEOUT_MS = 120_000;
 
-interface TalkDetailsSource {
-  scripture: string;
-  sourceDescription: string;
-  sourceTitle: string;
-  speaker: string;
-  title: string;
-  transcript: string;
-}
-
 export const loadTopicsForSuggestions = internalQuery({
   args: {},
   handler: async (ctx) => {
@@ -46,9 +38,7 @@ export const loadTopicsForSuggestions = internalQuery({
   ),
 });
 
-async function generateTalkDetailsObject(
-  input: Parameters<typeof buildTalkDetailsPrompt>[0]
-) {
+async function generateTalkDetailsObject(input: TalkDetailsPromptInput) {
   const { generateObject } = await import('ai');
   const { object } = await generateObject({
     abortSignal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
@@ -61,38 +51,26 @@ async function generateTalkDetailsObject(
   return object;
 }
 
-async function setSuggestions(
-  ctx: ActionCtx,
-  args: {
-    generationRunId?: string;
-    talkId: Id<'talks'>;
-    value: TalkDetailSuggestions;
-  }
-): Promise<boolean> {
-  return await ctx.runMutation(
-    internal.talks.updateTalkDetailSuggestions,
-    args
-  );
-}
-
 /** Generates and stores suggestions, replacing earlier ones. Never writes a talk field. */
 export async function saveSuggestedTalkDetails(
   ctx: ActionCtx,
   args: {
     generationRunId?: string;
-    source: TalkDetailsSource;
+    source: Omit<TalkDetailsPromptInput, 'topics'>;
     talkId: Id<'talks'>;
   }
 ) {
   const { generationRunId, source, talkId } = args;
 
-  if (
-    !(await setSuggestions(ctx, {
+  async function setSuggestions(value: TalkDetailSuggestions) {
+    return await ctx.runMutation(internal.talks.updateTalkDetailSuggestions, {
       generationRunId,
       talkId,
-      value: { status: 'pending' },
-    }))
-  ) {
+      value,
+    });
+  }
+
+  if (!(await setSuggestions({ status: 'pending' }))) {
     return;
   }
 
@@ -114,24 +92,19 @@ export async function saveSuggestedTalkDetails(
       ),
     ].slice(0, MAX_SUGGESTED_TOPICS);
 
-    await setSuggestions(ctx, {
-      generationRunId,
-      talkId,
-      value: {
-        format: parseTalkFormat(generated.format.trim()),
-        generatedAt: Date.now(),
-        scripture: generated.scripture.trim() || undefined,
-        speakerName: generated.speakerName.trim() || undefined,
-        status: 'ready',
-        title: source.sourceTitle.trim() || generated.title.trim() || undefined,
-        topicIds,
-      },
+    await setSuggestions({
+      format: parseTalkFormat(generated.format.trim()),
+      generatedAt: Date.now(),
+      scripture: generated.scripture.trim() || undefined,
+      speakerName: generated.speakerName.trim() || undefined,
+      status: 'ready',
+      title: source.sourceTitle.trim() || generated.title.trim() || undefined,
+      topicIds,
     });
   } catch {
-    await setSuggestions(ctx, {
-      generationRunId,
-      talkId,
-      value: { message: DETAILS_SUGGEST_ERROR_MESSAGE, status: 'failed' },
+    await setSuggestions({
+      message: DETAILS_SUGGEST_ERROR_MESSAGE,
+      status: 'failed',
     });
   }
 }

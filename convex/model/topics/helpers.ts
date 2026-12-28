@@ -9,19 +9,6 @@ import { filterTopicsWithPublishedTalks } from '../../lib/filters';
 import { byTitle } from '../../lib/sort';
 import { UNFILTERED_SEARCH_MULTIPLIER } from '../search/helpers';
 
-export function toTopicUpdates(fields: {
-  description?: string;
-  title?: string;
-}) {
-  const updates = { ...fields };
-
-  if (updates.description === '') {
-    updates.description = undefined;
-  }
-
-  return updates;
-}
-
 function publishedTopicsQuery(ctx: QueryCtx) {
   return ctx.db.query('topics').withIndex('by_title');
 }
@@ -81,10 +68,6 @@ export async function listPublishedTopicsForTalks(
   ctx: QueryCtx,
   args: { talkIds: Id<'talks'>[] }
 ) {
-  if (args.talkIds.length === 0) {
-    return [];
-  }
-
   const joinPages = await Promise.all(
     args.talkIds.map((talkId) =>
       getManyFrom(ctx.db, 'talksOnTopics', 'by_talkId', talkId)

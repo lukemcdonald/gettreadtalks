@@ -1,6 +1,6 @@
 import type { Doc } from '../../_generated/dataModel';
 import type { QueryCtx } from '../../_generated/server';
-import type { PublishStateFilter } from '../../lib/types';
+import type { StatusFilterType } from '../../lib/types';
 import type { AdminListPageArgs, SearchArgs } from '../search/helpers';
 import type { PaginationOptions } from 'convex/server';
 
@@ -16,6 +16,14 @@ import {
   searchPhrases,
   uniqueById,
 } from '../search/helpers';
+
+export function toSpeakerSummary(speaker: Doc<'speakers'>) {
+  return {
+    firstName: speaker.firstName,
+    lastName: speaker.lastName,
+    slug: speaker.slug,
+  };
+}
 
 function publishedSpeakersQuery(ctx: QueryCtx) {
   return ctx.db.query('speakers').withIndex('by_lastName').order('asc');
@@ -119,7 +127,7 @@ async function filterSpeakersByStatus(
   ctx: QueryCtx,
   args: {
     speakers: Doc<'speakers'>[];
-    status: PublishStateFilter;
+    status: StatusFilterType;
   }
 ) {
   if (args.status === 'all') {

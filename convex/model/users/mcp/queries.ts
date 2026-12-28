@@ -6,7 +6,7 @@ import { v } from 'convex/values';
 
 import { internalQuery } from '../../../_generated/server';
 import { getSiteUrl } from '../../../lib/siteUrl';
-import { statusType } from '../../../lib/validators';
+import { statusType } from '../../../lib/validators/shared';
 import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,

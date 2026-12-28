@@ -1,12 +1,8 @@
-import type { Infer } from 'convex/values';
-
+import { literals } from 'convex-helpers/validators';
 import { defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
-import { timestampFields } from '../../lib/validators';
-import { affiliateLinkTypes } from './validators';
-
-export type AffiliateLinkType = Infer<typeof affiliateLinkTypes>;
+import { timestampFields } from '../../lib/validators/shared';
 
 export const affiliateLinkFields = {
   ...timestampFields,
@@ -16,7 +12,7 @@ export const affiliateLinkFields = {
   imageUrl: v.optional(v.string()),
   slug: v.string(),
   title: v.string(),
-  type: affiliateLinkTypes,
+  type: literals('app', 'book', 'movie', 'music', 'podcast'),
   url: v.string(),
 };
 

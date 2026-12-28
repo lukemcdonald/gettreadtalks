@@ -134,15 +134,11 @@ export const updateCollection = mutation({
         throwValidationError('Title cannot be empty', 'title');
       }
 
-      const newSlug = await generateSlug(ctx, {
+      updates.slug = await generateSlug(ctx, {
         baseText: updates.title,
         excludeId: collectionId,
         table: 'collections',
       });
-
-      if (newSlug !== collection.slug) {
-        updates.slug = newSlug;
-      }
     }
 
     updates.updatedAt = Date.now();

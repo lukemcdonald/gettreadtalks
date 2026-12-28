@@ -1,5 +1,3 @@
-export type RotationPeriod = 'daily' | 'weekly' | 'hourly';
-
 interface RotateContentOptions {
   count?: number;
   /** Rotation bucket, usually `getTimeSeed(period)`. Callers pass it so queries never read the clock. */
@@ -11,53 +9,29 @@ const LCG_MODULUS = 2 ** 32;
 const LCG_MULTIPLIER = 1_664_525;
 const MS_PER_HOUR = 1000 * 60 * 60;
 const MS_PER_DAY = MS_PER_HOUR * 24;
-const MS_PER_WEEK = MS_PER_DAY * 7;
+const PERIOD_MS = { daily: MS_PER_DAY, hourly: MS_PER_HOUR };
 
-export function getRotationPeriodMs(period: RotationPeriod): number {
-  switch (period) {
-    case 'hourly': {
-      return MS_PER_HOUR;
-    }
-    case 'weekly': {
-      return MS_PER_WEEK;
-    }
-    default: {
-      return MS_PER_DAY;
-    }
-  }
-}
+export type RotationPeriod = keyof typeof PERIOD_MS;
 
 export function getTimeSeed(period: RotationPeriod, now = Date.now()): number {
-  return Math.floor(now / getRotationPeriodMs(period));
+  return Math.floor(now / PERIOD_MS[period]);
 }
 
 export function secondsUntilNextRotation(
   period: RotationPeriod,
   now = Date.now()
 ): number {
-  const interval = getRotationPeriodMs(period);
+  const interval = PERIOD_MS[period];
   const remainingMs = interval - (now % interval);
 
   return Math.max(1, Math.ceil(remainingMs / 1000));
 }
 
-function normalizeRotationSeed(seed: number) {
-  if (!Number.isFinite(seed)) {
-    return 0;
-  }
-
-  const wrapped = Math.trunc(seed) % LCG_MODULUS;
-
-  if (wrapped < 0) {
-    return wrapped + LCG_MODULUS;
-  }
-
-  return wrapped;
-}
-
 function seededShuffle<T>(array: T[], seed: number): T[] {
   const shuffled = [...array];
-  let currentSeed = normalizeRotationSeed(seed);
+  // Clients can send any number, so wrap it into range and turn NaN into 0.
+  let currentSeed =
+    ((Math.trunc(seed) % LCG_MODULUS) + LCG_MODULUS) % LCG_MODULUS || 0;
 
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     currentSeed = (LCG_MULTIPLIER * currentSeed + LCG_INCREMENT) % LCG_MODULUS;

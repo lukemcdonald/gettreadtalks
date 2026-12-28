@@ -207,17 +207,11 @@ function parseTranscriptFetchCost(
     return;
   }
 
-  const fields = {
+  return {
     creditsLeft: parseCredits(cost.creditsLeft),
+    creditsResetAt,
     durationSeconds: parseCredits(cost.durationSeconds),
     estimatedCredits: parseCredits(cost.estimatedCredits),
-  };
-
-  return {
-    ...Object.fromEntries(
-      Object.entries(fields).filter(([, field]) => field !== undefined)
-    ),
-    creditsResetAt,
   };
 }
 
@@ -334,31 +328,6 @@ interface TranscriptFetchFailure {
   status: 'failed';
 }
 
-function toCompleteTalkTranscriptFetchArgs(
-  result: Exclude<TranscriptFetchResult, TranscriptFetchProcessing>,
-  runId: Id<'talkTranscriptFetches'>,
-  talkId: Id<'talks'>
-) {
-  return {
-    runId,
-    talkId,
-    ...(result.status === 'failed'
-      ? {
-          cost: result.cost,
-          errorCode: result.errorCode,
-          message: result.message,
-          retryAfter: result.retryAfter,
-          status: 'failed' as const,
-        }
-      : {
-          sourceDescription: result.description,
-          sourceTitle: result.title,
-          status: 'success' as const,
-          text: result.text,
-        }),
-  };
-}
-
 async function fetchAndCompleteTalkTranscript(
   ctx: ActionCtx,
   args: {
@@ -389,10 +358,8 @@ async function fetchAndCompleteTalkTranscript(
       ),
       internal.talks.fetchTalkTranscript,
       {
-        ...(args.continueDraft ? { continueDraft: true } : {}),
-        ...(args.generationRunId
-          ? { generationRunId: args.generationRunId }
-          : {}),
+        continueDraft: args.continueDraft,
+        generationRunId: args.generationRunId,
         jobId: result.jobId,
         mediaUrl: result.mediaUrl,
         runId: args.runId,
@@ -404,7 +371,16 @@ async function fetchAndCompleteTalkTranscript(
   }
 
   await ctx.runMutation(internal.talks.completeTalkTranscriptFetch, {
-    ...toCompleteTalkTranscriptFetchArgs(result, args.runId, args.talkId),
+    runId: args.runId,
+    talkId: args.talkId,
+    ...(result.status === 'failed'
+      ? result
+      : {
+          sourceDescription: result.description,
+          sourceTitle: result.title,
+          status: result.status,
+          text: result.text,
+        }),
     ...(args.continueDraft ? { keepExistingTranscript: true } : {}),
   });
 

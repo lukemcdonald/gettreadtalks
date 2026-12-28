@@ -252,8 +252,6 @@ export async function requireAdminForMcp(
       'Only TREAD Talks admins can use the tools for draft talks and content gaps. Do not retry.'
     );
   }
-
-  return user;
 }
 
 /** Skips a media ID that is a page address, since a page can hold several videos. */

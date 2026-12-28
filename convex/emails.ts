@@ -1,4 +1,4 @@
-import type { ActionCtx, MutationCtx } from './_generated/server';
+import type { ActionCtx } from './_generated/server';
 import type { EmailId, SendEmailOptions } from '@convex-dev/resend';
 import type { ReactElement } from 'react';
 
@@ -114,9 +114,9 @@ export const sendWelcomeEmail = internalAction({
 
       await sendTrackedEmail(ctx, {
         emailParams: {
-          from: getFromAddress(),
+          from: `${site.name} <${FROM_EMAIL}>`,
           html,
-          replyTo: [getReplyToAddress()],
+          replyTo: [site.email.reply],
           subject: `Welcome to ${site.name}!`,
           text,
           to: args.email,
@@ -143,14 +143,6 @@ function shouldSkipTestModeSend(to: string) {
   );
 }
 
-function getFromAddress() {
-  return `${site.name} <${FROM_EMAIL}>`;
-}
-
-function getReplyToAddress() {
-  return site.email.reply;
-}
-
 /**
  * Resend's errorMessage can echo back the recipient's address; strip it
  * before this text reaches Sentry or the logs.
@@ -164,12 +156,12 @@ function redactEmailAddresses(message: string): string {
  * every send function tracks failures the same way.
  */
 async function sendTrackedEmail(
-  ctx: ActionCtx | MutationCtx,
+  ctx: ActionCtx,
   args: {
     emailParams: SendEmailOptions;
     kind: EmailKind;
   }
-): Promise<EmailId> {
+): Promise<void> {
   const emailId = await resend.sendEmail(ctx, args.emailParams);
 
   try {
@@ -190,8 +182,6 @@ async function sendTrackedEmail(
       formatErrorMessage(error)
     );
   }
-
-  return emailId;
 }
 
 async function reportEmailFailure(params: {

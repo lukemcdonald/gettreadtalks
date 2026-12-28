@@ -1,27 +1,5 @@
 import { STUDY_TEMPLATE } from './template';
 
-export interface TalkStudyPromptInput {
-  scripture: string;
-  speaker: string;
-  title: string;
-  transcript: string;
-}
-
-export function buildTalkStudyPrompt({
-  scripture,
-  speaker,
-  title,
-  transcript,
-}: TalkStudyPromptInput) {
-  return [
-    `title: ${title}`,
-    `speaker: ${speaker.trim() || '(unknown, call them "the speaker")'}`,
-    `scripture: ${scripture.trim() || '(empty)'}`,
-    'transcript:',
-    transcript,
-  ].join('\n');
-}
-
 export const TALK_STUDY_SYSTEM_PROMPT = `You are drafting study notes for a Christian sermon or talk on the TREAD Talks website. One person will study alone: personal, reflective, moving toward a next step of obedience. The notes should also work in a group.
 
 Write from the transcript only. Return Markdown that follows this template:

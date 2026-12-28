@@ -159,11 +159,8 @@ function toMediaUrl(html: string) {
   }
 
   const mp3 = MP3_URL.exec(html)?.[0];
-  const parsed = mp3 ? parseUrl(toDecodedEntities(mp3)) : null;
 
-  return parsed && (parsed.protocol === 'http:' || parsed.protocol === 'https:')
-    ? parsed.href
-    : null;
+  return mp3 ? (parseUrl(toDecodedEntities(mp3))?.href ?? null) : null;
 }
 
 /** Follows redirects by hand so a hop off the ministry sites is never requested. Null means a hop was refused. */

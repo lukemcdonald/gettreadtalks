@@ -20,10 +20,10 @@ import {
   slugify,
   talkSlugExistsForSpeaker,
 } from '../../lib/utils';
-import { statusType } from '../../lib/validators';
+import { statusType } from '../../lib/validators/shared';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
 import { requireAdmin } from '../auth/helpers';
-import { clearTalkDraftStep, isStaleGenerationRun } from './autoDraft';
+import { isStaleGenerationRun } from './autoDraft';
 import { isTranscriptFetchAwaitingConfirmation } from './generation/status';
 import {
   deleteTalkWithRelations,
@@ -405,20 +405,15 @@ function normalizeTalkUpdates(
 async function applyTalkUpdateFollowUps(
   ctx: MutationCtx,
   {
-    summary,
     talk,
     topicIds,
     updates,
   }: {
-    summary: string | undefined;
     talk: Doc<'talks'>;
     topicIds: Id<'topics'>[] | undefined;
     updates: Partial<Doc<'talks'>>;
   }
 ) {
-  if (summary !== undefined) {
-    await clearTalkDraftStep(ctx, { step: 'summary', talkId: talk._id });
-  }
   if (topicIds !== undefined) {
     await setTalkTopics(ctx, { talkId: talk._id, topicIds });
   }
@@ -500,7 +495,7 @@ export async function saveTalkUpdate(
   }
 
   await ctx.db.patch(talkId, updates);
-  await applyTalkUpdateFollowUps(ctx, { summary, talk, topicIds, updates });
+  await applyTalkUpdateFollowUps(ctx, { talk, topicIds, updates });
 }
 
 export const updateTalk = mutation({
@@ -580,9 +575,7 @@ export const destroyTalk = mutation({
   args: {
     talkId: v.id('talks'),
   },
-  handler: async (ctx, args) => {
-    const { talkId } = args;
-
+  handler: async (ctx, { talkId }) => {
     await requireAdmin(ctx);
 
     const talk = await getOrThrow(ctx, {
@@ -621,10 +614,6 @@ export const upsertTalkTranscript = internalMutation({
   returns: v.id('talkTranscripts'),
 });
 
-function hasManuallyEditedTalkSummary(talk: Doc<'talks'>) {
-  return talk.summaryManuallyEditedAt !== undefined;
-}
-
 function getTalkSummaryPatch(talk: Doc<'talks'>, summary: string) {
   const editedAt = Date.now();
 
@@ -657,7 +646,7 @@ export const updateGeneratedTalkSummary = internalMutation({
       return args.talkId;
     }
 
-    if (hasManuallyEditedTalkSummary(talk)) {
+    if (talk.summaryManuallyEditedAt !== undefined) {
       throwConvexError(409, 'Summary already edited');
     }
 
@@ -777,10 +766,7 @@ export const createTalkTranscriptFetch = mutation({
     if (confirmCost) {
       const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
 
-      if (
-        latest?.status !== 'failed' ||
-        latest.errorCode !== 'NEEDS_CONFIRMATION'
-      ) {
+      if (!isTranscriptFetchAwaitingConfirmation(latest)) {
         throwValidationError(
           'This transcript is not waiting for cost confirmation.'
         );

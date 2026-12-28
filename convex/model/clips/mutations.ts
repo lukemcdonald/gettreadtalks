@@ -6,7 +6,7 @@ import { mutation } from '../../_generated/server';
 import { throwValidationError } from '../../lib/errors';
 import { getPublishedAt } from '../../lib/publishedAt';
 import { clearNullFields, generateSlug, getOrThrow } from '../../lib/utils';
-import { statusType } from '../../lib/validators';
+import { statusType } from '../../lib/validators/shared';
 import { requireAdmin } from '../auth/helpers';
 import { deleteClipWithRelations } from './helpers';
 
@@ -154,15 +154,11 @@ export const updateClip = mutation({
     // A new title moves the slug, and a clip without one gets one. The edit form
     // sends the title on every save, so an unchanged title keeps the public URL.
     if (updates.title && (updates.title !== clip.title || !clip.slug)) {
-      const newSlug = await generateSlug(ctx, {
+      updates.slug = await generateSlug(ctx, {
         baseText: updates.title,
         excludeId: clipId,
         table: 'clips',
       });
-
-      if (newSlug !== clip.slug) {
-        updates.slug = newSlug;
-      }
     }
 
     if (status !== undefined) {

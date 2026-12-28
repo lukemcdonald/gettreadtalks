@@ -84,18 +84,6 @@ export async function listPublishedTalksPage(
   return await publishedTalksQuery(ctx).paginate(args.paginationOpts);
 }
 
-function publishedTalksForCollectionQuery(
-  ctx: QueryCtx,
-  args: { collectionId: Id<'collections'> }
-) {
-  return ctx.db
-    .query('talks')
-    .withIndex('by_collectionId_and_collectionOrder', (q) =>
-      q.eq('collectionId', args.collectionId)
-    )
-    .filter((q) => q.eq(q.field('status'), 'published'));
-}
-
 export async function listPublishedTalksForCollection(
   ctx: QueryCtx,
   args: {
@@ -103,9 +91,12 @@ export async function listPublishedTalksForCollection(
     limit?: number;
   }
 ) {
-  const talks = publishedTalksForCollectionQuery(ctx, {
-    collectionId: args.collectionId,
-  });
+  const talks = ctx.db
+    .query('talks')
+    .withIndex('by_collectionId_and_collectionOrder', (q) =>
+      q.eq('collectionId', args.collectionId)
+    )
+    .filter((q) => q.eq(q.field('status'), 'published'));
 
   return await (args.limit ? talks.take(args.limit) : talks.collect());
 }
@@ -281,22 +272,9 @@ export async function searchTalksByTitleOrSpeaker(
 ) {
   const [titleHits, speakerTalks] = await Promise.all([
     args.status === 'published'
-      ? searchPublishedTalks(ctx, {
-          format: args.format,
-          limit: args.limit,
-          queryText: args.queryText,
-        })
-      : searchTalks(ctx, {
-          limit: args.limit,
-          queryText: args.queryText,
-          status: args.status,
-        }),
-    loadTalksByNamedSpeakers(ctx, {
-      format: args.format,
-      limit: args.limit,
-      queryText: args.queryText,
-      status: args.status,
-    }),
+      ? searchPublishedTalks(ctx, args)
+      : searchTalks(ctx, args),
+    loadTalksByNamedSpeakers(ctx, args),
   ]);
 
   return uniqueById<Doc<'talks'>>([...titleHits, ...speakerTalks]).slice(
@@ -355,9 +333,7 @@ export async function searchPublishedTalksByTitleOrSpeaker(
   args: PublishedTalkSearchArgs
 ) {
   return await searchTalksByTitleOrSpeaker(ctx, {
-    format: args.format,
-    limit: args.limit,
-    queryText: args.queryText,
+    ...args,
     status: 'published',
   });
 }
@@ -392,17 +368,6 @@ export async function enrichWithSpeakerAndTopics<
   });
 }
 
-function collectionTitleForTalk(
-  collectionId: Id<'collections'> | undefined,
-  titlesByCollectionId: Map<Id<'collections'>, string>
-) {
-  if (!collectionId) {
-    return null;
-  }
-
-  return titlesByCollectionId.get(collectionId) ?? null;
-}
-
 async function featuredClipTitleForTalk(
   ctx: QueryCtx,
   args: { talkId: Id<'talks'> }
@@ -419,16 +384,9 @@ async function loadCollectionTitles(
   ctx: QueryCtx,
   args: { talks: { collectionId?: Id<'collections'> }[] }
 ) {
-  const collectionIds = [
-    ...new Set(
-      args.talks.flatMap((talk) =>
-        talk.collectionId ? [talk.collectionId] : []
-      )
-    ),
-  ];
-  const collections = await Promise.all(
-    collectionIds.map((collectionId) => ctx.db.get('collections', collectionId))
-  );
+  const collections = await getAll(ctx.db, [
+    ...new Set(args.talks.flatMap((talk) => talk.collectionId ?? [])),
+  ]);
 
   return new Map(
     collections.flatMap((collection) =>
@@ -450,10 +408,9 @@ export async function enrichTalksForAdmin(
 
   return await asyncMap(talksWithTopics, async (talk) => ({
     ...talk,
-    collectionTitle: collectionTitleForTalk(
-      talk.collectionId,
-      titlesByCollectionId
-    ),
+    collectionTitle:
+      (talk.collectionId && titlesByCollectionId.get(talk.collectionId)) ??
+      null,
     featuredClipTitle: await featuredClipTitleForTalk(ctx, {
       talkId: talk._id,
     }),
@@ -506,21 +463,9 @@ export async function deleteTalkWithRelations(
   talk: Doc<'talks'>
 ) {
   const talkId = talk._id;
-  const [
-    clips,
-    favorites,
-    features,
-    fetches,
-    finished,
-    talksOnTopics,
-    transcripts,
-  ] = await Promise.all([
+  const [clips, ...relations] = await Promise.all([
     ctx.db
       .query('clips')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect(),
-    ctx.db
-      .query('userFavoriteTalks')
       .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
       .collect(),
     ctx.db
@@ -528,19 +473,23 @@ export async function deleteTalkWithRelations(
       .withIndex('by_talkId_and_kind', (q) => q.eq('talkId', talkId))
       .collect(),
     ctx.db
-      .query('talkTranscriptFetches')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect(),
-    ctx.db
-      .query('userFinishedTalks')
-      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
-      .collect(),
-    ctx.db
       .query('talksOnTopics')
       .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
       .collect(),
     ctx.db
+      .query('talkTranscriptFetches')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
       .query('talkTranscripts')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('userFavoriteTalks')
+      .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
+      .collect(),
+    ctx.db
+      .query('userFinishedTalks')
       .withIndex('by_talkId', (q) => q.eq('talkId', talkId))
       .collect(),
   ]);
@@ -553,12 +502,7 @@ export async function deleteTalkWithRelations(
       })
     )
   );
-  await deleteAll(ctx, { items: favorites });
-  await deleteAll(ctx, { items: features });
-  await deleteAll(ctx, { items: fetches });
-  await deleteAll(ctx, { items: finished });
-  await deleteAll(ctx, { items: talksOnTopics });
-  await deleteAll(ctx, { items: transcripts });
+  await deleteAll(ctx, { items: relations.flat() });
   await ctx.db.delete(talkId);
 }
 

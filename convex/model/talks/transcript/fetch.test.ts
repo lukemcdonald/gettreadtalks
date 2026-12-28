@@ -308,10 +308,9 @@ describe('fetchTranscript cost replies', () => {
     const partial = await fetchTranscript(MEDIA_URL, 'secret');
 
     expect(partial).toMatchObject({
-      cost: { estimatedCredits: 42 },
+      cost: { creditsLeft: undefined, estimatedCredits: 42 },
       errorCode: 'NEEDS_CONFIRMATION',
     });
-    expect(partial).not.toHaveProperty('cost.creditsLeft');
 
     mockResponse(402, {
       code: 'NEEDS_CONFIRMATION',

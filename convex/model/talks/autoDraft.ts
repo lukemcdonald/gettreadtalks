@@ -1,5 +1,5 @@
 import type { Doc, Id } from '../../_generated/dataModel';
-import type { ActionCtx, MutationCtx } from '../../_generated/server';
+import type { ActionCtx } from '../../_generated/server';
 
 import { v } from 'convex/values';
 
@@ -45,21 +45,6 @@ function hasExistingDraft(text: string | null | undefined, locked: boolean) {
   return locked || Boolean(text?.trim());
 }
 
-export async function clearTalkDraftStep(
-  ctx: MutationCtx,
-  args: {
-    step: DraftStep;
-    talkId: Id<'talks'>;
-  }
-) {
-  await ctx.db.patch(
-    args.talkId,
-    args.step === 'study'
-      ? { draftStudy: undefined }
-      : { draftSummary: undefined }
-  );
-}
-
 /** Returns false, writing nothing, when the run that sent it was canceled or replaced. */
 export const setTalkDraftStep = internalMutation({
   args: {
@@ -76,15 +61,6 @@ export const setTalkDraftStep = internalMutation({
 
     if (isStaleGenerationRun(talk, generationRunId)) {
       return false;
-    }
-
-    if (value === undefined) {
-      await clearTalkDraftStep(ctx, {
-        step,
-        talkId,
-      });
-
-      return true;
     }
 
     await ctx.db.patch(

@@ -1,7 +1,7 @@
 import { defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
-import { statusType, timestampFields } from '../../lib/validators';
+import { statusType, timestampFields } from '../../lib/validators/shared';
 
 export const clipFields = {
   ...timestampFields,

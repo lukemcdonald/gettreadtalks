@@ -1,12 +1,12 @@
+import type { Doc } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { StatusType } from '../../lib/types';
-import type { AdminUser, User } from './types';
 
 import { getAuthUserId } from '@convex-dev/auth/server';
 
 import { throwAuthRequired, throwForbidden } from '../../lib/errors';
 
-export type UserRole = 'admin' | 'user';
+type User = Doc<'users'>;
 
 export async function loadCurrentUser(
   ctx: QueryCtx | MutationCtx
@@ -43,14 +43,10 @@ export function canViewContent(user: User | null, status: StatusType): boolean {
   return isAdmin(user) || status === 'published';
 }
 
-export async function requireAdmin(
-  ctx: QueryCtx | MutationCtx
-): Promise<AdminUser> {
+export async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   const user = await requireAuth(ctx);
 
   if (!isAdmin(user)) {
     throwForbidden('Admin access required');
   }
-
-  return user as AdminUser;
 }

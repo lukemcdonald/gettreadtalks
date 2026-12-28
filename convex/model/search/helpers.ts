@@ -1,12 +1,12 @@
 import type { QueryCtx } from '../../_generated/server';
-import type { PublishStateFilter, StatusFilterType } from '../../lib/types';
+import type { StatusFilterType } from '../../lib/types';
 import type { PaginationOptions, PaginationResult } from 'convex/server';
 
 import { paginationOptsValidator } from 'convex/server';
 import { v } from 'convex/values';
 
-import { paginateSearchOrList } from '../../lib/utils';
-import { publishStateFilter } from '../../lib/validators/shared';
+import { paginateArray } from '../../lib/utils';
+import { statusFilterType } from '../../lib/validators/shared';
 import { requireAdmin } from '../auth/helpers';
 import { normalizeSearchQuery } from './normalize';
 
@@ -15,7 +15,7 @@ export { normalizeSearchQuery } from './normalize';
 export interface AdminListPageArgs {
   paginationOpts: PaginationOptions;
   search?: string;
-  status: PublishStateFilter;
+  status: StatusFilterType;
 }
 
 export interface SearchArgs {
@@ -30,7 +30,7 @@ export type StatusSearchArgs = SearchArgs & {
 export const adminListArgs = {
   paginationOpts: paginationOptsValidator,
   search: v.optional(v.string()),
-  status: v.optional(publishStateFilter),
+  status: v.optional(statusFilterType),
 };
 
 export const DEFAULT_SEARCH_LIMIT = 12;
@@ -111,12 +111,13 @@ export async function listAllAdmin<T, TPage>(
   await requireAdmin(ctx);
 
   const queryText = normalizeSearchQuery(args.search ?? '');
-  const result = await paginateSearchOrList({
-    listPage: args.listPage,
-    paginationOpts: args.paginationOpts,
-    queryText,
-    search: () => args.searchItems(queryText),
-  });
+  const result = queryText
+    ? paginateArray(
+        await args.searchItems(queryText),
+        args.paginationOpts.cursor,
+        args.paginationOpts.numItems
+      )
+    : await args.listPage();
 
   return {
     ...result,

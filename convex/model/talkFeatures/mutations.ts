@@ -6,7 +6,7 @@ import { internalMutation, mutation } from '../../_generated/server';
 import { throwConvexError } from '../../lib/errors';
 import { getOrThrow } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
-import { clearTalkDraftStep, isStaleGenerationRun } from '../talks/autoDraft';
+import { isStaleGenerationRun } from '../talks/autoDraft';
 import { hasReviewedTalkFeature, loadTalkFeature } from './helpers';
 import { talkFeatureKind } from './validators';
 
@@ -54,10 +54,7 @@ export const saveTalkFeatureDraft = internalMutation({
       featureId = await ctx.db.insert('talkFeatures', fields);
     }
 
-    await clearTalkDraftStep(ctx, {
-      step: 'study',
-      talkId: args.talkId,
-    });
+    await ctx.db.patch(args.talkId, { draftStudy: undefined });
 
     return featureId;
   },
@@ -103,10 +100,7 @@ export const updateTalkFeature = mutation({
       });
     }
 
-    await clearTalkDraftStep(ctx, {
-      step: 'study',
-      talkId: args.talkId,
-    });
+    await ctx.db.patch(args.talkId, { draftStudy: undefined });
 
     return featureId;
   },

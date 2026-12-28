@@ -178,7 +178,6 @@ export const listUserFavorites = query({
     clips: v.array(
       v.object({
         _id: v.id('clips'),
-        favoriteId: v.id('userFavoriteClips'),
         slug: v.string(),
         title: v.string(),
       })
@@ -186,13 +185,11 @@ export const listUserFavorites = query({
     speakers: v.array(
       speakerSummaryValidator.extend({
         _id: v.id('speakers'),
-        favoriteId: v.id('userFavoriteSpeakers'),
       })
     ),
     talks: v.array(
       v.object({
         _id: v.id('talks'),
-        favoriteId: v.id('userFavoriteTalks'),
         scripture: v.optional(v.string()),
         slug: v.string(),
         speaker: v.nullable(speakerSummaryValidator),
@@ -223,7 +220,6 @@ export const listUserFinishedTalks = query({
   returns: v.array(
     v.object({
       _id: v.id('talks'),
-      finishedId: v.id('userFinishedTalks'),
       slug: v.string(),
       speaker: v.nullable(speakerSummaryValidator),
       title: v.string(),

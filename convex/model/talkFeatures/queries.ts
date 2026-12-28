@@ -11,13 +11,10 @@ export const getTalkFeature = query({
     kind: talkFeatureKind,
     talkId: v.id('talks'),
   },
-  handler: async (ctx, { kind, talkId }) => {
+  handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await loadTalkFeature(ctx, {
-      kind,
-      talkId,
-    });
+    return await loadTalkFeature(ctx, args);
   },
   returns: doc('talkFeatures').nullable(),
 });
@@ -28,15 +25,10 @@ export const getTalkFeatureProgress = query({
     kind: talkFeatureKind,
     talkId: v.id('talks'),
   },
-  handler: async (ctx, { kind, talkId }) => {
+  handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return toTalkFeatureProgress(
-      await loadTalkFeature(ctx, {
-        kind,
-        talkId,
-      })
-    );
+    return toTalkFeatureProgress(await loadTalkFeature(ctx, args));
   },
   returns: v.union(v.null(), v.object({ hasBody: v.boolean() })),
 });

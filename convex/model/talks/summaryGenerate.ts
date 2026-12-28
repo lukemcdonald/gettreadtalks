@@ -1,5 +1,6 @@
 import type { Doc, Id } from '../../_generated/dataModel';
-import type { ActionCtx, QueryCtx } from '../../_generated/server';
+import type { ActionCtx } from '../../_generated/server';
+import type { TalkSummaryPromptInput } from './summary/prompt';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -20,27 +21,11 @@ import {
   talkSummaryOutputSchema,
 } from './summary/prompt';
 
-interface TalkSummarySource {
-  mediaUrl: string;
-  scripture: string;
-  sourceDescription: string;
-  sourceTitle: string;
-  speaker: string;
-  summary: string;
-  summaryManuallyEdited: boolean;
-  title: string;
-  transcript: string | null;
-}
-
-export type TalkSummaryWithTranscript = TalkSummarySource & {
-  transcript: string;
-};
-
 function toTalkSummarySource(
   speaker: Doc<'speakers'> | null,
   talk: Doc<'talks'>,
   transcript: Doc<'talkTranscripts'> | null
-): TalkSummarySource {
+) {
   return {
     mediaUrl: talk.mediaUrl,
     scripture: talk.scripture ?? '',
@@ -55,40 +40,28 @@ function toTalkSummarySource(
   };
 }
 
-async function readTalkSummarySource(
-  ctx: QueryCtx,
-  args: { talkId: Id<'talks'> }
-) {
-  const talk = await getOrThrow(ctx, {
-    id: args.talkId,
-    table: 'talks',
-  });
-  const speaker = talk.speakerId
-    ? await getOrThrow(ctx, { id: talk.speakerId, table: 'speakers' })
-    : null;
-  const transcript = await getOneFrom(
-    ctx.db,
-    'talkTranscripts',
-    'by_talkId',
-    args.talkId
-  );
-
-  return toTalkSummarySource(speaker, talk, transcript);
-}
-
 export const loadTalkDraftSource = internalQuery({
   args: {
     talkId: v.id('talks'),
   },
   handler: async (ctx, { talkId }) => {
-    const source = await readTalkSummarySource(ctx, { talkId });
+    const talk = await getOrThrow(ctx, { id: talkId, table: 'talks' });
+    const speaker = talk.speakerId
+      ? await getOrThrow(ctx, { id: talk.speakerId, table: 'speakers' })
+      : null;
+    const transcript = await getOneFrom(
+      ctx.db,
+      'talkTranscripts',
+      'by_talkId',
+      talkId
+    );
     const feature = await loadTalkFeature(ctx, {
       kind: 'study',
       talkId,
     });
 
     return {
-      ...source,
+      ...toTalkSummarySource(speaker, talk, transcript),
       studyBody: feature?.body ?? '',
       studyReviewed: hasReviewedTalkFeature(feature),
     };
@@ -108,12 +81,7 @@ export const loadTalkDraftSource = internalQuery({
   }),
 });
 
-async function generateTalkSummaryObject(input: {
-  scripture: string;
-  speaker: string;
-  title: string;
-  transcript: string;
-}) {
+async function generateTalkSummaryObject(input: TalkSummaryPromptInput) {
   const { generateObject } = await import('ai');
   const { object } = await generateObject({
     model: TALK_SUMMARY_MODEL,
@@ -129,17 +97,12 @@ export async function saveGeneratedTalkSummary(
   ctx: ActionCtx,
   args: {
     generationRunId?: string;
-    source: TalkSummaryWithTranscript;
+    source: TalkSummaryPromptInput;
     talkId: Id<'talks'>;
   }
 ) {
   try {
-    const { flags, summary } = await generateTalkSummaryObject({
-      scripture: args.source.scripture,
-      speaker: args.source.speaker,
-      title: args.source.title,
-      transcript: args.source.transcript,
-    });
+    const { flags, summary } = await generateTalkSummaryObject(args.source);
 
     await ctx.runMutation(internal.talks.updateGeneratedTalkSummary, {
       flags,

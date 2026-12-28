@@ -1,5 +1,4 @@
 import type { Doc } from '../../_generated/dataModel';
-import type { SpeakerSortOption } from '../../lib/sort';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import {
@@ -17,7 +16,7 @@ import { rotateContent } from '../../lib/rotateContent';
 import { byPublishedAt, getSpeakerComparator } from '../../lib/sort';
 import { paginateArray, toPublicTalk } from '../../lib/utils';
 import { doc, docs } from '../../lib/validators/schema';
-import { publishState } from '../../lib/validators/shared';
+import { statusType } from '../../lib/validators/shared';
 import { requireAdmin } from '../auth/helpers';
 import {
   LIST_SEARCH_LIMIT,
@@ -39,7 +38,7 @@ const speakerAdminPageValidator = paginationResultValidator(
   v.object({
     clipCount: v.number(),
     speaker: doc('speakers'),
-    status: publishState,
+    status: statusType,
     talkCount: v.number(),
   })
 );
@@ -100,9 +99,7 @@ export const getSpeakerBySlug = query({
         talkIds: talks.map((talk) => talk._id),
       }),
     ]);
-    const collections = collectionsData.filter(
-      (col): col is Doc<'collections'> => col !== null
-    );
+    const collections = collectionsData.filter((item) => item !== null);
 
     return {
       clips,
@@ -208,19 +205,13 @@ export const listSpeakers = query({
       speakers = speakers.filter((speaker) => speaker.role === role);
     }
 
-    speakers.sort(getSpeakerComparator(sort as SpeakerSortOption));
+    speakers.sort(getSpeakerComparator(sort));
 
-    const { continueCursor, isDone, page } = paginateArray(
+    return paginateArray(
       speakers,
       paginationOpts.cursor,
       paginationOpts.numItems
     );
-
-    return {
-      continueCursor,
-      isDone,
-      page,
-    };
   },
   returns: speakerPageValidator,
 });

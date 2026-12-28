@@ -18,18 +18,8 @@ export type TalkFormat = (typeof talkFormats)[number];
 export const talkFormat = literals(...talkFormats);
 
 export function parseTalkFormat(value?: string | null) {
-  if (!value) {
-    return;
-  }
-
   return talkFormats.find((format) => format === value);
 }
-
-export const talkDetailSuggestionsStatus = v.union(
-  v.literal('failed'),
-  v.literal('pending'),
-  v.literal('ready')
-);
 
 export const talkDetailSuggestions = v.object({
   format: v.optional(talkFormat),
@@ -39,7 +29,7 @@ export const talkDetailSuggestions = v.object({
   scripture: v.optional(v.string()),
   /** Matched to a speaker by name in the editor; the talk's speaker is never set from it. */
   speakerName: v.optional(v.string()),
-  status: talkDetailSuggestionsStatus,
+  status: literals('failed', 'pending', 'ready'),
   title: v.optional(v.string()),
   topicIds: v.optional(v.array(v.id('topics'))),
 });

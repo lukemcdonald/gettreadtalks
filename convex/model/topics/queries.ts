@@ -1,5 +1,3 @@
-import type { TopicSortOption } from '../../lib/sort';
-
 import { asyncMap } from 'convex-helpers';
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import {
@@ -9,7 +7,7 @@ import {
 import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
-import { getTopicComparator } from '../../lib/sort';
+import { byFeatured, getTopicComparator } from '../../lib/sort';
 import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc } from '../../lib/validators/schema';
@@ -178,11 +176,7 @@ export const listTopicsWithCount = query({
       };
     });
 
-    const results = topicsWithCounts.filter((item) => item.count > 0);
-
-    results.sort(getTopicComparator(sort as TopicSortOption));
-
-    return results;
+    return topicsWithCounts.toSorted(getTopicComparator(sort));
   },
   returns: v.array(
     v.object({
@@ -202,20 +196,14 @@ export const listTopicsWithTalks = query({
 
     const topics = await listPublishedTopics(ctx, { limit });
 
-    const topicsWithTalks = await asyncMap(topics, async (topic) => {
+    return await asyncMap(topics, async (topic) => {
       const publishedTalks = await listPublishedTalksForTopic(ctx, {
         topicId: topic._id,
       });
 
-      publishedTalks.sort((a, b) => {
-        if (a.featured && !b.featured) {
-          return -1;
-        }
-        if (!a.featured && b.featured) {
-          return 1;
-        }
-        return b._creationTime - a._creationTime;
-      });
+      publishedTalks.sort(
+        (a, b) => byFeatured(a, b) || b._creationTime - a._creationTime
+      );
 
       const limitedTalks = publishedTalks.slice(0, talksPerTopic);
       const talksWithSpeakers = await enrichWithSpeaker(ctx, {
@@ -228,8 +216,6 @@ export const listTopicsWithTalks = query({
         topic,
       };
     });
-
-    return topicsWithTalks.filter((item) => item.talkCount > 0);
   },
   returns: v.array(
     v.object({
