@@ -170,6 +170,12 @@ describe('list_content_gaps states', () => {
       },
     },
     {
+      expected: { transcript: 'needs_admin' },
+      missing: [],
+      name: 'fetching a saved transcript again needs its cost confirmed',
+      seed: { fetch: { errorCode: 'NEEDS_CONFIRMATION', status: 'failed' } },
+    },
+    {
       expected: {
         study: 'not_possible',
         summary: 'not_possible',

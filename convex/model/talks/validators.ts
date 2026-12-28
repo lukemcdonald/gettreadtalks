@@ -53,6 +53,8 @@ export const privateTalkFields = {
   draftSummary: v.optional(v.string()),
   /** The generation run allowed to write drafts; canceling clears it so a stale run's saves are dropped. */
   generationRunId: v.optional(v.string()),
+  /** What the AI asks a person to check in the summary it wrote. Saving an edited summary clears it. */
+  summaryFlags: v.optional(v.array(v.string())),
 };
 
 export const talkTranscriptQuality = v.union(

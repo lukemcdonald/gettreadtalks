@@ -120,6 +120,18 @@ describe('getUrlChangeForTalk', () => {
     ).toBeNull();
   });
 
+  it('builds the title url when a custom slug is emptied', () => {
+    expect(
+      getUrlChangeForTalk(
+        publishedTalk({ slug: 'galatians-6' }),
+        formData({ slug: '' })
+      )
+    ).toEqual({
+      newUrl: '/talks/<speaker>/the-cross',
+      oldUrl: '/talks/<speaker>/galatians-6',
+    });
+  });
+
   it('builds urls when the slug changes', () => {
     expect(
       getUrlChangeForTalk(

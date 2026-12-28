@@ -127,8 +127,15 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('waits on a cost confirmation instead of calling it failed', () => {
+  it.each([
+    { hasTranscript: false, name: 'waits on a cost confirmation' },
+    {
+      hasTranscript: true,
+      name: 'waits on a cost confirmation to replace a saved transcript',
+    },
+  ])('$name', ({ hasTranscript }) => {
     const { transcript } = status({
+      hasTranscript,
       fetch: {
         cost: { creditsLeft: 100, creditsResetAt: Date.UTC(2026, 11, 1, 12) },
         errorCode: 'NEEDS_CONFIRMATION',

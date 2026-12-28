@@ -39,7 +39,14 @@ export function FormSheet({
       testId={testId}
       title={title}
     >
-      <form className="contents" onSubmit={onSubmit}>
+      <form
+        className="contents"
+        onSubmit={(event) => {
+          // React events bubble through the portal to a form that opened this sheet.
+          event.stopPropagation();
+          onSubmit(event);
+        }}
+      >
         <FormSheetBody
           footer={
             <>

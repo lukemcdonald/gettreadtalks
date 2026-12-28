@@ -48,6 +48,27 @@ describe('useEditorSubmit', () => {
     expect(result.current.isDirty).toBe(true);
   });
 
+  it('shows a plain error and keeps the edit when the request fails', async () => {
+    const { result } = setup(() => Promise.reject(new Error('Network down')));
+
+    act(() => {
+      result.current.form.setValue('title', 'New', { shouldDirty: true });
+    });
+
+    let saved: boolean | undefined;
+
+    await act(async () => {
+      saved = await result.current.editor.submitValues({ title: 'New' });
+    });
+
+    expect(saved).toBe(false);
+    expect(result.current.errors.root?.message).toBe(
+      'Something went wrong. Please try again.'
+    );
+    expect(result.current.editor.isPending).toBe(false);
+    expect(result.current.isDirty).toBe(true);
+  });
+
   it('resets dirty state to the saved values on success', async () => {
     const onSuccess = vi.fn();
     const { result } = renderHook(() => {

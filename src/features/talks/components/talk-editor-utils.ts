@@ -55,7 +55,8 @@ export function getUrlChangeForTalk(
   }
 
   const oldTalkSlug = talk.slug;
-  const newTalkSlug = data.slug ? slugify(data.slug) : oldTalkSlug;
+  // The server falls back to the title the same way.
+  const newTalkSlug = slugify(data.slug ?? '') || slugify(data.title);
   const slugChanged = newTalkSlug !== oldTalkSlug;
   const speakerChanged = data.speakerId !== talk.speakerId;
 

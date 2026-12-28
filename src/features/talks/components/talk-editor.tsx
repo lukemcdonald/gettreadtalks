@@ -116,8 +116,10 @@ export function TalkEditor({
   const isGenerateDisabled =
     mediaUrl.trim() !== talk.mediaUrl.trim() ||
     !(summary.hasTranscript || hasTalkTranscriptSource(talk.mediaUrl));
-  const hasDetailsErrors =
-    Object.keys(details.form.formState.errors).length > 0;
+  // The root error is a failed save, not a detail to fix.
+  const hasDetailsErrors = Object.keys(details.form.formState.errors).some(
+    (name) => name !== 'root'
+  );
   const isPublished = talk.status === 'published';
   const publicPath = resolveTalkPublicPath(talk, speakers);
   const mainAction = getTalkMainAction(talk.status);
@@ -266,7 +268,10 @@ export function TalkEditor({
                 talkId={talk._id}
                 topics={topics}
               />
-              <TalkSummaryFields form={summary.form} />
+              <TalkSummaryFields
+                flags={live.talk?.summaryFlags}
+                form={summary.form}
+              />
             </form>
           ) : null}
           {tabs.tab === 'study' ? <EditTalkStudyPanel study={study} /> : null}

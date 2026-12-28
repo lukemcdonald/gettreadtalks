@@ -6,9 +6,18 @@ import type { FunctionReturnType } from 'convex/server';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { TriangleAlertIcon } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { Field, FieldError, FieldLabel, Textarea } from '@/components/ui';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Field,
+  FieldError,
+  FieldLabel,
+  Textarea,
+} from '@/components/ui';
 import { talkSummaryFormSchema } from '@/features/talks/schemas/talk-study-form';
 
 export function useTalkSummaryEditorForm(talk: { summary?: string } | null) {
@@ -54,8 +63,10 @@ export function useTalkSummaryForm({
 }
 
 export function TalkSummaryFields({
+  flags,
   form,
 }: {
+  flags?: string[];
   form: UseFormReturn<TalkSummaryFormData>;
 }) {
   return (
@@ -63,6 +74,19 @@ export function TalkSummaryFields({
       <Field className="contents">
         <FieldLabel htmlFor="summary">Summary</FieldLabel>
       </Field>
+      {flags?.length ? (
+        <Alert data-testid="talk-summary-flags" role="none" variant="warning">
+          <TriangleAlertIcon aria-hidden />
+          <AlertTitle>The AI asked for a check of this summary</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc space-y-1 pl-4">
+              {flags.map((flag) => (
+                <li key={flag}>{flag}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       <Controller
         control={form.control}
         name="summary"

@@ -61,6 +61,7 @@ interface TalkOverrides {
   scripture?: string;
   speakerId?: Talk['speakerId'];
   status?: Talk['status'];
+  summaryFlags?: string[];
   title?: string;
 }
 
@@ -740,6 +741,39 @@ describe('TalkEditor', () => {
       'Something went wrong. Please try again.'
     );
     expect(mainButton()).not.toHaveAttribute('data-loading');
+  });
+
+  it('keeps Publish available and says so when a draft fails to save', async () => {
+    const { click, type } = renderEditor({
+      responses: {
+        updateTalkAction: () => Promise.reject(new Error('Network down')),
+      },
+      speakerId: SPEAKERS[0]?._id,
+      speakers: SPEAKERS,
+    });
+
+    await type(screen.getByRole('textbox', { name: /Title/u }), ' again');
+    await openMenu(click);
+    await click(screen.getByRole('menuitem', { name: 'Save draft' }));
+
+    expect(await screen.findByTestId('editor-save-failed')).toHaveTextContent(
+      'Details not saved'
+    );
+    expect(
+      screen.getByText('Something went wrong. Please try again.')
+    ).toBeVisible();
+    expect(screen.queryByTestId('editor-publish-reason')).toBeNull();
+    expect(mainButton()).toHaveAttribute('data-save-state', 'dirty');
+  });
+
+  it('lists the notes the AI left about the summary', () => {
+    renderEditor({
+      summaryFlags: ['The scripture field does not match the talk.'],
+    });
+
+    expect(screen.getByTestId('talk-summary-flags')).toHaveTextContent(
+      'The scripture field does not match the talk.'
+    );
   });
 
   it('moves the transcript fetch to the sidebar on the Transcript tab', async () => {
