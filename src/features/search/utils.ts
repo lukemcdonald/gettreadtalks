@@ -1,7 +1,6 @@
 import type {
   CommandSearchGroup,
   CommandSearchItem,
-  HeaderSearchStatus,
   SearchHit,
   SearchResultType,
   SiteSearchResult,
@@ -40,10 +39,6 @@ const SEARCH_GROUP_LABELS: Record<SearchResultType, string> = {
   topic: 'Topics',
 };
 
-function formatSearchGroupLabel(type: SearchResultType) {
-  return SEARCH_GROUP_LABELS[type];
-}
-
 export function formatSearchHotkeyLabel(userAgent = '') {
   return /Mac|iPhone|iPad|iPod/u.test(userAgent) ? '⌘K' : 'Ctrl K';
 }
@@ -67,13 +62,6 @@ export function isSearchHotkey(event: {
   return event.key.toLowerCase() === 'k';
 }
 
-export function getHeaderSearchQueryAfterClose(
-  query: string,
-  didNavigate: boolean
-) {
-  return didNavigate ? '' : query;
-}
-
 export function openHeaderSearch() {
   window.dispatchEvent(new Event(OPEN_HEADER_SEARCH_EVENT));
 }
@@ -95,22 +83,14 @@ export function buildSearchPageHref(query: string) {
 }
 
 export function toSearchHits(result: SiteSearchResult): SearchHit[] {
-  const talks = result.talks.flatMap((talk) => {
-    if (!talk.speaker) {
-      return [];
-    }
-
-    return [
-      {
-        href: buildTalkPath(talk),
-        id: talk._id,
-        scripture: talk.scripture,
-        subtitle: getSpeakerName(talk.speaker),
-        title: talk.title,
-        type: 'talk' as const,
-      },
-    ];
-  });
+  const talks = result.talks.map((talk) => ({
+    href: buildTalkPath(talk),
+    id: talk._id,
+    scripture: talk.scripture,
+    subtitle: getSpeakerName(talk.speaker),
+    title: talk.title,
+    type: 'talk' as const,
+  }));
 
   const speakers = result.speakers.map((speaker) => ({
     href: buildSpeakerPath(speaker),
@@ -148,7 +128,7 @@ export function toSearchHits(result: SiteSearchResult): SearchHit[] {
 export function groupSearchHits(hits: SearchHit[]) {
   return SEARCH_RESULT_TYPES.map((type) => ({
     hits: hits.filter((hit) => hit.type === type),
-    label: formatSearchGroupLabel(type),
+    label: SEARCH_GROUP_LABELS[type],
     type,
   })).filter((group) => group.hits.length > 0);
 }
@@ -178,7 +158,8 @@ export function getBrowseCommandGroups(
   ];
 }
 
-export function getHeaderSearchState({
+/** The groups to list under the header search input. Empty means no results. */
+export function getHeaderSearchGroups({
   hits,
   isPending,
   isSignedIn,
@@ -190,56 +171,20 @@ export function getHeaderSearchState({
   isSignedIn: boolean;
   previousHits: SearchHit[] | null;
   value: string;
-}): { groups: CommandSearchGroup[]; status: HeaderSearchStatus } {
+}): CommandSearchGroup[] {
   if (!value.trim()) {
-    return {
-      groups: getBrowseCommandGroups(isSignedIn),
-      status: 'idle',
-    };
+    return getBrowseCommandGroups(isSignedIn);
   }
 
-  if (isPending) {
-    if (previousHits === null) {
-      return {
-        groups: getBrowseCommandGroups(isSignedIn),
-        status: 'loading',
-      };
-    }
-
-    if (previousHits.length > 0) {
-      return {
-        groups: toCommandGroups(previousHits, ''),
-        status: 'loading',
-      };
-    }
-
-    return {
-      groups: [],
-      status: 'empty',
-    };
+  if (!isPending) {
+    return toCommandGroups(hits, value);
   }
 
-  if (hits.length > 0) {
-    return {
-      groups: toCommandGroups(hits, value),
-      status: 'results',
-    };
+  if (previousHits === null) {
+    return getBrowseCommandGroups(isSignedIn);
   }
 
-  return {
-    groups: [],
-    status: 'empty',
-  };
-}
-
-/** The search page lists every type except pages, so page hits don't count. */
-function shouldShowViewAllResults(
-  hits: SearchHit[],
-  limit = SEARCH_DROPDOWN_LIMIT
-) {
-  return groupSearchHits(hits).some(
-    (group) => group.type !== 'page' && group.hits.length >= limit
-  );
+  return toCommandGroups(previousHits, '');
 }
 
 export function getSearchSelectionAnalytics({
@@ -267,10 +212,6 @@ export function getSearchSelectionAnalytics({
 
   const position = hits.findIndex((hit) => hit.id === itemValue);
 
-  if (position === -1) {
-    return null;
-  }
-
   const hit = hits[position];
 
   if (!hit) {
@@ -288,7 +229,8 @@ export function toCommandGroups(
   hits: SearchHit[],
   query: string
 ): CommandSearchGroup[] {
-  const groups = groupSearchHits(hits).map((group) => ({
+  const hitGroups = groupSearchHits(hits);
+  const groups = hitGroups.map((group) => ({
     items: group.hits.map((hit) => ({
       href: hit.href,
       label: hit.title,
@@ -299,8 +241,13 @@ export function toCommandGroups(
     value: group.label,
   }));
   const trimmedQuery = query.trim();
+  // The search page lists every type except pages, so page hits don't count.
+  const hasMoreHits = hitGroups.some(
+    (group) =>
+      group.type !== 'page' && group.hits.length >= SEARCH_DROPDOWN_LIMIT
+  );
 
-  if (!trimmedQuery || groups.length === 0 || !shouldShowViewAllResults(hits)) {
+  if (!(trimmedQuery && hasMoreHits)) {
     return groups;
   }
 

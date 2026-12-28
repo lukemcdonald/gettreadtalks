@@ -1,5 +1,3 @@
-'use client';
-
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 
@@ -29,16 +27,8 @@ export function useFilterParam(name: string) {
   }
 
   function updateUnlessDefault(value: string | null, defaultValue: string) {
-    update(valueToKeep(value, defaultValue));
+    update(value === defaultValue ? null : value);
   }
 
   return { current, isPending, update, updateUnlessDefault };
-}
-
-function valueToKeep(value: string | null, defaultValue: string) {
-  if (value && value !== defaultValue) {
-    return value;
-  }
-
-  return null;
 }

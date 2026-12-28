@@ -1,5 +1,3 @@
-'use client';
-
 import type { HeaderSearchAction } from '@/features/search/header-search-state';
 import type { Dispatch } from 'react';
 

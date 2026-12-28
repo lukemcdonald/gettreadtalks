@@ -1,5 +1,4 @@
 import 'server-only';
-import type { AdminUser } from '@/services/auth/types';
 import type {
   FunctionArgs,
   FunctionReference,
@@ -87,20 +86,12 @@ const requireCurrentUser = async (redirectTo: Route<string> = '/login') => {
   return user;
 };
 
-const requireAdminUser = async (
-  redirectTo: Route<string> = '/login'
-): Promise<AdminUser> => {
-  const user = await getCurrentUser();
-
-  if (!user) {
-    redirect(redirectTo);
-  }
+const requireAdminUser = async (redirectTo?: Route<string>) => {
+  const user = await requireCurrentUser(redirectTo);
 
   if (!isAdmin(user)) {
     redirect('/');
   }
-
-  return user as AdminUser;
 };
 
 export {

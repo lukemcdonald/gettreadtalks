@@ -5,30 +5,19 @@ import { after } from 'next/server';
 
 import { LOG_ANALYTICS_TO_CONSOLE } from '@/constants/env';
 
-import { isSegmentEnabled } from './enabled';
+import { getEnabledWriteKey } from './enabled';
 import { logAnalytics } from './log';
 
 const SEGMENT_TRACK_URL = 'https://api.segment.io/v1/track';
 
-interface ServerTrackPayload<E extends keyof EventMap = keyof EventMap> {
+interface ServerTrackPayload {
   anonymousId: string;
-  event: E;
-  properties: EventMap[E] extends Record<string, never>
-    ? Record<string, never>
-    : EventMap[E];
-  userId?: string;
-}
-
-function getSegmentWriteKey() {
-  const writeKey = process.env.SEGMENT_WRITE_KEY;
-
-  return isSegmentEnabled(writeKey, process.env.NEXT_PUBLIC_SEGMENT_ENABLED)
-    ? writeKey
-    : undefined;
+  event: 'mcp_tool_called';
+  properties: EventMap['mcp_tool_called'];
 }
 
 async function sendSegmentTrack(payload: ServerTrackPayload) {
-  const writeKey = getSegmentWriteKey();
+  const writeKey = getEnabledWriteKey(process.env.SEGMENT_WRITE_KEY);
 
   if (!writeKey) {
     return;
@@ -41,7 +30,6 @@ async function sendSegmentTrack(payload: ServerTrackPayload) {
       properties: payload.properties,
       timestamp: new Date().toISOString(),
       type: 'track',
-      ...(payload.userId ? { userId: payload.userId } : {}),
     }),
     headers: {
       Authorization: `Basic ${Buffer.from(`${writeKey}:`).toString('base64')}`,
@@ -59,14 +47,17 @@ async function sendSegmentTrack(payload: ServerTrackPayload) {
 /**
  * Run analytics after the response. No-op without a write key or console logging.
  */
-export function scheduleServerTrack(build: () => Promise<ServerTrackPayload>) {
-  if (!(getSegmentWriteKey() || LOG_ANALYTICS_TO_CONSOLE)) {
+export function scheduleServerTrack(build: () => ServerTrackPayload) {
+  if (!(
+    getEnabledWriteKey(process.env.SEGMENT_WRITE_KEY) ||
+    LOG_ANALYTICS_TO_CONSOLE
+  )) {
     return;
   }
 
   const run = async () => {
     try {
-      const payload = await build();
+      const payload = build();
 
       logAnalytics(payload.event, payload.properties);
       await sendSegmentTrack(payload);

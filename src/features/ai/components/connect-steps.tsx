@@ -8,20 +8,18 @@ import {
   TabsTrigger,
 } from '@/components/ui';
 import { Link } from '@/components/ui/link';
+import { buildAbsoluteUrl } from '@/lib/entities/paths';
 
 import { CopyLine } from './copy-line';
 
-interface ConnectStepsProps {
-  mcpUrl: string;
-}
+const MCP_URL = buildAbsoluteUrl('/mcp');
+const CURSOR_CONFIG = JSON.stringify(
+  { mcpServers: { gettreadtalks: { url: MCP_URL } } },
+  null,
+  2
+);
 
-export function ConnectSteps({ mcpUrl }: ConnectStepsProps) {
-  const cursorConfig = JSON.stringify(
-    { mcpServers: { gettreadtalks: { url: mcpUrl } } },
-    null,
-    2
-  );
-
+export function ConnectSteps() {
   return (
     <Tabs className="gap-4" defaultValue="claude">
       <TabsList activateOnFocus aria-label="Your AI app">
@@ -31,7 +29,7 @@ export function ConnectSteps({ mcpUrl }: ConnectStepsProps) {
       </TabsList>
       <TabsContent value="claude">
         <Steps note="Works on every plan. The Free plan allows one custom connector.">
-          <CopyAddressStep mcpUrl={mcpUrl} />
+          <CopyAddressStep />
           <Step number={1}>
             Open{' '}
             <ExternalLink href="https://claude.ai/customize/connectors">
@@ -45,7 +43,7 @@ export function ConnectSteps({ mcpUrl }: ConnectStepsProps) {
       </TabsContent>
       <TabsContent value="chatgpt">
         <Steps note="Needs a paid plan and the web app. On a work plan, an admin may need to add it.">
-          <CopyAddressStep mcpUrl={mcpUrl} />
+          <CopyAddressStep />
           <Step number={1}>
             Open{' '}
             <ExternalLink href="https://chatgpt.com/plugins">
@@ -69,7 +67,7 @@ export function ConnectSteps({ mcpUrl }: ConnectStepsProps) {
             <div className="space-y-3">
               <p>Copy this config.</p>
               <CodeBlock
-                code={cursorConfig}
+                code={CURSOR_CONFIG}
                 copyLabel="Copy the Cursor config"
               />
             </div>
@@ -86,12 +84,12 @@ export function ConnectSteps({ mcpUrl }: ConnectStepsProps) {
   );
 }
 
-function CopyAddressStep({ mcpUrl }: ConnectStepsProps) {
+function CopyAddressStep() {
   return (
     <Step number={0}>
       <div className="-my-3">
-        <CopyLine testId="copy-mcp-url" text={mcpUrl}>
-          Copy <strong>{mcpUrl.replace('https://', '')}</strong>
+        <CopyLine text={MCP_URL}>
+          Copy <strong>{MCP_URL.replace('https://', '')}</strong>
         </CopyLine>
       </div>
     </Step>

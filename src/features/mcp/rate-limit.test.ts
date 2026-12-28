@@ -1,3 +1,4 @@
+import { consumeMcpRateLimit } from './consume-rate-limit';
 import {
   buildMcpRateLimitKey,
   createMcpRateLimitedHandler,
@@ -11,54 +12,41 @@ function mcpRequest(headers: Record<string, string>) {
 }
 
 describe('buildMcpRateLimitKey', () => {
-  it('ignores a client-sent cf-connecting-ip header', () => {
-    const key = buildMcpRateLimitKey(
-      mcpRequest({
-        'cf-connecting-ip': '1.1.1.1',
-        'x-real-ip': '9.9.9.9',
-      })
-    );
+  const buildKey = (headers: Record<string, string>) =>
+    buildMcpRateLimitKey(mcpRequest(headers), 'server-secret');
 
-    expect(key).toBe('9.9.9.9');
-  });
-
-  it('uses the first x-forwarded-for entry without x-real-ip', () => {
-    const key = buildMcpRateLimitKey(
-      mcpRequest({
+  it.each<{ headers: Record<string, string>; trustedIp: string }>([
+    {
+      headers: { 'cf-connecting-ip': '1.1.1.1', 'x-real-ip': '9.9.9.9' },
+      trustedIp: '9.9.9.9',
+    },
+    {
+      headers: { 'x-forwarded-for': '8.8.8.8', 'x-real-ip': '9.9.9.9' },
+      trustedIp: '9.9.9.9',
+    },
+    {
+      headers: {
         'cf-connecting-ip': '1.1.1.1',
         'x-forwarded-for': '8.8.8.8, 10.0.0.1',
-      })
-    );
+      },
+      trustedIp: '8.8.8.8',
+    },
+  ])('hashes $trustedIp from $headers', ({ headers, trustedIp }) => {
+    const key = buildKey(headers);
 
-    expect(key).toBe('8.8.8.8');
+    expect(key).toBe(buildKey({ 'x-real-ip': trustedIp }));
+    expect(key).not.toContain(trustedIp);
   });
+});
 
-  it('prefers x-real-ip over x-forwarded-for', () => {
-    const key = buildMcpRateLimitKey(
-      mcpRequest({
-        'x-forwarded-for': '8.8.8.8',
-        'x-real-ip': '9.9.9.9',
-      })
-    );
+describe('consumeMcpRateLimit', () => {
+  it('denies in production when the secret is missing', async () => {
+    vi.stubEnv('MCP_LIMITER_SECRET', undefined);
+    vi.stubEnv('NODE_ENV', 'production');
 
-    expect(key).toBe('9.9.9.9');
-  });
-
-  it('hashes the trusted ip when a server secret is set', () => {
-    const spoofed = buildMcpRateLimitKey(
-      mcpRequest({
-        'x-forwarded-for': '8.8.8.8',
-        'x-real-ip': '9.9.9.9',
-      }),
-      'server-secret'
-    );
-    const trusted = buildMcpRateLimitKey(
-      mcpRequest({ 'x-real-ip': '9.9.9.9' }),
-      'server-secret'
-    );
-
-    expect(spoofed).toBe(trusted);
-    expect(spoofed).not.toBe('9.9.9.9');
+    await expect(consumeMcpRateLimit(mcpRequest({}))).resolves.toMatchObject({
+      ok: false,
+    });
   });
 });
 

@@ -1,5 +1,3 @@
-'use client';
-
 import { useSearchParams } from 'next/navigation';
 
 const EXCLUDED_PARAMS = new Set(['cursor', 'prevCursor', 'search', 'sort']);

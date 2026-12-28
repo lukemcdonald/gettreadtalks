@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { site } from '@/configs/site';
 import { getSpeakerAvatarUrl } from '@/features/speakers/get-speaker-avatar-url';
+import { getSpeakerName } from '@/features/speakers/utils';
 import {
   LOGO_ASPECT_RATIO,
   LOGO_PNG_PATH,
@@ -41,8 +42,8 @@ interface ShareSpeaker {
 }
 
 interface ShareSpeakerSource {
-  firstName?: string;
-  lastName?: string;
+  firstName: string;
+  lastName: string;
   ministry?: string;
   role?: string;
   slug?: string;
@@ -74,12 +75,10 @@ export function buildSharePropsForCollection(input: ShareCountedInput) {
 }
 
 export function buildSharePropsForSpeaker(speaker: ShareSpeakerSource) {
-  const mapped = toShareSpeaker(speaker);
-
   return {
-    speaker: mapped,
+    speaker: toShareSpeaker(speaker),
     speakerPlacement: 'title' as const,
-    title: mapped?.name ?? '',
+    title: getSpeakerName(speaker),
   };
 }
 
@@ -118,16 +117,10 @@ function toShareSpeaker(
     return;
   }
 
-  const name = `${speaker.firstName ?? ''} ${speaker.lastName ?? ''}`.trim();
-
-  if (!name) {
-    return;
-  }
-
   return {
     detail: speaker.ministry || speaker.role,
     imageUrl: getSpeakerAvatarUrl(speaker),
-    name,
+    name: getSpeakerName(speaker),
   };
 }
 
@@ -172,14 +165,7 @@ function ShareImageTemplate({
   speakerSrc,
   subtitle,
   title,
-}: {
-  logoSrc: string;
-  speaker?: ShareSpeaker;
-  speakerPlacement: 'byline' | 'title';
-  speakerSrc?: string;
-  subtitle?: string;
-  title: string;
-}) {
+}: ShareImageInput & { logoSrc: string; speakerSrc?: string }) {
   return (
     <div
       style={{
@@ -223,28 +209,15 @@ function ShareImageFooter({
   speakerPlacement,
   speakerSrc,
   subtitle,
-}: {
-  speaker?: ShareSpeaker;
-  speakerPlacement: 'byline' | 'title';
-  speakerSrc?: string;
-  subtitle?: string;
-}) {
-  if (speaker && speakerPlacement === 'title') {
-    return (
-      <SpeakerMeta
-        avatarSize={AVATAR_MD}
-        detail={speaker.detail}
-        photoSrc={speakerSrc}
-      />
-    );
-  }
-
+}: Omit<ShareImageInput, 'title'> & { speakerSrc?: string }) {
   if (speaker) {
+    const isTitle = speakerPlacement === 'title';
+
     return (
       <SpeakerMeta
-        avatarSize={AVATAR_SM}
+        avatarSize={isTitle ? AVATAR_MD : AVATAR_SM}
         detail={speaker.detail}
-        name={speaker.name}
+        name={isTitle ? undefined : speaker.name}
         photoSrc={speakerSrc}
       />
     );

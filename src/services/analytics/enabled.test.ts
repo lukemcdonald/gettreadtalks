@@ -1,20 +1,17 @@
-import { isSegmentEnabled } from './enabled';
+import { getEnabledWriteKey } from './enabled';
 
-describe('isSegmentEnabled', () => {
-  it('stays off when the enabled flag is unset', () => {
-    expect(isSegmentEnabled('write-key')).toBe(false);
+describe('getEnabledWriteKey', () => {
+  it.each([undefined, 'false'])('stays off when the flag is %s', (flag) => {
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', flag);
+
+    expect(getEnabledWriteKey('write-key')).toBeUndefined();
   });
 
-  it('stays off when the enabled flag is false', () => {
-    expect(isSegmentEnabled('write-key', 'false')).toBe(false);
-  });
+  it('returns only a set key when the flag is true', () => {
+    vi.stubEnv('NEXT_PUBLIC_SEGMENT_ENABLED', 'true');
 
-  it('stays off without a write key', () => {
-    expect(isSegmentEnabled()).toBe(false);
-    expect(isSegmentEnabled('', 'true')).toBe(false);
-  });
-
-  it('enables when a write key is set and the flag is true', () => {
-    expect(isSegmentEnabled('write-key', 'true')).toBe(true);
+    expect(getEnabledWriteKey()).toBeUndefined();
+    expect(getEnabledWriteKey('')).toBeUndefined();
+    expect(getEnabledWriteKey('write-key')).toBe('write-key');
   });
 });

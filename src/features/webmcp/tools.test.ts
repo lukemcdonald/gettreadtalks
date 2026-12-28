@@ -25,6 +25,8 @@ const romansTalk = {
   topicSlugs: ['grace'],
 };
 
+type FunctionReference = Parameters<typeof getFunctionName>[0];
+
 interface RegisteredTool {
   execute: (input: Record<string, unknown>) => unknown;
   name: string;
@@ -56,44 +58,37 @@ function getExecute(tools: RegisteredTool[], name: string) {
 }
 
 describe('registerWebMcpTools', () => {
-  it('is a no-op when modelContext is missing', async () => {
-    const navigate = vi.fn();
-    const searchTalks = vi.fn();
-
-    await registerWebMcpTools({
-      document: {},
-      navigate,
-      origin,
-      searchTalks,
-      signal: new AbortController().signal,
-    });
-
-    expect(navigate).not.toHaveBeenCalled();
-    expect(searchTalks).not.toHaveBeenCalled();
-  });
-
   it('search_talks returns formatted talks and navigates to the search page', async () => {
     const navigate = vi.fn();
     const { modelContext, tools } = createModelContext();
-    const searches: { limit: number; search: string }[] = [];
-    const searchTalks = (args: { limit: number; search: string }) => {
-      searches.push(args);
+    const queries: { args: unknown; name: string }[] = [];
+    const query = (reference: FunctionReference, args: unknown) => {
+      queries.push({ args, name: getFunctionName(reference) });
 
-      return Promise.resolve({ talks: [romansTalk] });
+      return Promise.resolve({ page: [romansTalk] });
     };
 
     await registerWebMcpTools({
-      document: { modelContext },
+      modelContext,
       navigate,
       origin,
-      searchTalks,
+      query: query as unknown as ConvexReactClient['query'],
       signal: new AbortController().signal,
     });
 
     const result = await getExecute(tools, 'search_talks')({ query: 'Romans' });
 
     expect(navigate).toHaveBeenCalledWith(buildSearchPageHref('Romans'));
-    expect(searches).toEqual([{ limit: 5, search: 'Romans' }]);
+    expect(queries).toEqual([
+      {
+        args: {
+          paginationOpts: { cursor: null, numItems: 5 },
+          search: 'Romans',
+          sort: 'recent',
+        },
+        name: 'talks:listTalks',
+      },
+    ]);
     expect(result).toEqual({
       talks: [
         {
@@ -141,10 +136,10 @@ describe('registerWebMcpTools', () => {
       const { modelContext, tools } = createModelContext();
 
       await registerWebMcpTools({
-        document: { modelContext },
+        modelContext,
         navigate,
         origin: pageOrigin,
-        searchTalks: vi.fn(),
+        query: vi.fn(),
         signal: new AbortController().signal,
       });
 
@@ -155,8 +150,6 @@ describe('registerWebMcpTools', () => {
     }
   );
 });
-
-type FunctionReference = Parameters<typeof getFunctionName>[0];
 
 const talkId = 'talks:romans' as Id<'talks'>;
 
@@ -182,7 +175,7 @@ describe('registerSignedInWebMcpTools', () => {
     const { modelContext, tools } = createModelContext();
 
     await registerSignedInWebMcpTools({
-      document: { modelContext },
+      modelContext,
       mutate: mutate as unknown as ConvexReactClient['mutation'],
       origin,
       query: query as unknown as ConvexReactClient['query'],

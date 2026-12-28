@@ -1,31 +1,39 @@
-'use client';
+import type { ActionResult } from '@/lib/forms/types';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
-import type { UseFormSheetSubmitOptions } from '@/lib/forms/use-form-sheet-submit';
-import type { FieldValues } from 'react-hook-form';
+import { useEffect, useLayoutEffect, useTransition } from 'react';
 
-import { useEffect, useLayoutEffect } from 'react';
-
-import { useFormSheetSubmit } from '@/lib/forms/use-form-sheet-submit';
+import { setServerErrors } from '@/lib/forms/react-hook-form';
 
 interface UseCreateFormSheetOptions<
   TFieldValues extends FieldValues,
   TResult,
   TValues extends FieldValues = TFieldValues,
-> extends UseFormSheetSubmitOptions<TFieldValues, TResult, TValues> {
+> {
+  // oxlint-disable-next-line typescript/no-explicit-any -- matches react-hook-form's own context default
+  form: UseFormReturn<TFieldValues, any, TValues>;
+  onOpenChange: (open: boolean) => void;
+  onSuccess?: (data: TResult, values: TValues) => void;
   open: boolean;
+  submit: (values: TValues) => Promise<ActionResult<TResult>>;
 }
 
-/** Form sheet submit that also clears the form whenever the sheet closes or unmounts. */
+/**
+ * Runs a form action in a transition, maps server errors onto the form, and
+ * closes on success. The form clears whenever the sheet closes or unmounts.
+ */
 export function useCreateFormSheet<
   TFieldValues extends FieldValues,
   TResult,
   TValues extends FieldValues = TFieldValues,
 >({
+  form,
+  onOpenChange,
+  onSuccess,
   open,
-  ...delegated
+  submit,
 }: UseCreateFormSheetOptions<TFieldValues, TResult, TValues>) {
-  const { form } = delegated;
-  const { handleSubmit, isPending } = useFormSheetSubmit(delegated);
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!open) {
@@ -33,11 +41,25 @@ export function useCreateFormSheet<
     }
   }, [form, open]);
 
-  // Route sheets stay `open`; navigating away hides them with Activity instead of unmounting.
+  // Navigating away hides an open sheet with Activity instead of unmounting it.
   useLayoutEffect(() => () => form.reset(), [form]);
 
+  function submitValues(values: TValues) {
+    startTransition(async () => {
+      const result = await submit(values);
+
+      if (!result.success) {
+        setServerErrors(form.setError, result.errors);
+        return;
+      }
+
+      onSuccess?.(result.data, values);
+      onOpenChange(false);
+    });
+  }
+
   return {
-    handleSubmit,
+    handleSubmit: form.handleSubmit(submitValues),
     isPending,
   };
 }

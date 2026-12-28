@@ -5,20 +5,13 @@ import { render, screen } from '@/test';
 
 import { useCreateFormSheet } from './use-create-form-sheet';
 
-function CreateForm({
-  closeOnSuccess,
-  onSuccess,
-}: {
-  closeOnSuccess?: boolean;
-  onSuccess: () => void;
-}) {
+function CreateForm({ onSuccess }: { onSuccess: () => void }) {
   const form = useForm({ defaultValues: { title: '' } });
   const { handleSubmit } = useCreateFormSheet({
-    closeOnSuccess,
     form,
     onOpenChange: vi.fn(),
     onSuccess,
-    // Route sheets are always open; navigation hides them with Activity.
+    // Navigation hides an open sheet with Activity.
     open: true,
     submit: () => Promise.resolve({ data: {}, success: true as const }),
   });
@@ -36,40 +29,34 @@ function CreateForm({
 }
 
 function Harness({
-  closeOnSuccess,
   onSuccess,
   visible,
 }: {
-  closeOnSuccess?: boolean;
   onSuccess: () => void;
   visible: boolean;
 }) {
   return (
     <Activity mode={visible ? 'visible' : 'hidden'}>
-      <CreateForm closeOnSuccess={closeOnSuccess} onSuccess={onSuccess} />
+      <CreateForm onSuccess={onSuccess} />
     </Activity>
   );
 }
 
 describe('useCreateFormSheet', () => {
-  it.each([true, false])(
-    'opens empty again after a create (closeOnSuccess: %s)',
-    async (closeOnSuccess) => {
-      const created = Promise.withResolvers<undefined>();
-      const props = {
-        closeOnSuccess,
-        onSuccess: () => created.resolve(undefined),
-      };
-      const { rerender, ...user } = render(<Harness {...props} visible />);
+  it('opens empty again after a create', async () => {
+    const created = Promise.withResolvers<undefined>();
+    const onSuccess = () => created.resolve(undefined);
+    const { rerender, ...user } = render(
+      <Harness onSuccess={onSuccess} visible />
+    );
 
-      await user.type(screen.getByRole('textbox'), 'The Cross');
-      await user.click(screen.getByRole('button', { name: 'Create' }));
-      await created.promise;
+    await user.type(screen.getByRole('textbox'), 'The Cross');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await created.promise;
 
-      rerender(<Harness {...props} visible={false} />);
-      rerender(<Harness {...props} visible />);
+    rerender(<Harness onSuccess={onSuccess} visible={false} />);
+    rerender(<Harness onSuccess={onSuccess} visible />);
 
-      expect(screen.getByRole('textbox')).toHaveValue('');
-    }
-  );
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
 });

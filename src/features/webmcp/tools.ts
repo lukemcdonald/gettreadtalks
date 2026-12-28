@@ -1,4 +1,3 @@
-import type { SpeakerRecord, TalkRecord } from '@/features/mcp/format';
 import type { ConvexReactClient } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
 import type { WebMCP } from 'webmcp-types';
@@ -10,11 +9,6 @@ import { formatTalk } from '@/features/mcp/format';
 import { buildSearchPageHref } from '@/features/search/utils';
 
 import { withToolTracking } from './analytics';
-
-type SearchTalks = (args: {
-  limit: number;
-  search: string;
-}) => Promise<{ talks: (TalkRecord & { speaker: SpeakerRecord | null })[] }>;
 
 const SEARCH_LIMIT = 5;
 const TALK_PATH = /^\/talks\/(?<speakerSlug>[^/]+)\/(?<talkSlug>[^/]+)$/u;
@@ -48,9 +42,6 @@ const talkFlagTools = [
   },
 ] as const;
 
-type TalkQuery = ConvexReactClient['query'];
-type TalkMutation = ConvexReactClient['mutation'];
-
 function toolError(code: string, error: string, retryable = false) {
   return { code, error, retryable };
 }
@@ -77,39 +68,19 @@ function resolveTalkHref(talk: string, origin: string) {
   }
 }
 
-export function createSearchTalks(
-  query: ConvexReactClient['query']
-): SearchTalks {
-  return async ({ limit, search }) => {
-    const result = await query(api.talks.listTalks, {
-      paginationOpts: { cursor: null, numItems: limit },
-      search,
-      sort: 'recent',
-    });
-
-    return { talks: result.page };
-  };
-}
-
 export async function registerWebMcpTools({
-  document: documentLike,
+  modelContext,
   navigate,
   origin,
-  searchTalks,
+  query,
   signal,
 }: {
-  document: { modelContext?: Pick<WebMCP.ModelContext, 'registerTool'> };
+  modelContext: Pick<WebMCP.ModelContext, 'registerTool'>;
   navigate: (href: string) => void;
   origin: string;
-  searchTalks: SearchTalks;
+  query: ConvexReactClient['query'];
   signal: AbortSignal;
 }) {
-  const { modelContext } = documentLike;
-
-  if (typeof modelContext?.registerTool !== 'function') {
-    return;
-  }
-
   await Promise.all([
     modelContext.registerTool(
       {
@@ -120,8 +91,8 @@ export async function registerWebMcpTools({
           'Searches published talks by title or speaker and opens the site search. Use when the user wants to find a sermon.',
         execute: withToolTracking(
           'search_talks',
-          async ({ query }: { query: string }) => {
-            const normalizedQuery = normalizeSearchQuery(query);
+          async (input: { query: string }) => {
+            const normalizedQuery = normalizeSearchQuery(input.query);
 
             if (!normalizedQuery) {
               return toolError('INVALID_QUERY', 'A search query is required.');
@@ -130,11 +101,12 @@ export async function registerWebMcpTools({
             navigate(buildSearchPageHref(normalizedQuery));
 
             try {
-              const { talks } = await searchTalks({
-                limit: SEARCH_LIMIT,
+              const { page } = await query(api.talks.listTalks, {
+                paginationOpts: { cursor: null, numItems: SEARCH_LIMIT },
                 search: normalizedQuery,
+                sort: 'recent',
               });
-              const formatted = talks.map((talk) =>
+              const formatted = page.map((talk) =>
                 formatTalk(talk, talk.speaker)
               );
 
@@ -201,26 +173,20 @@ export async function registerWebMcpTools({
 }
 
 export async function registerSignedInWebMcpTools({
-  document: documentLike,
+  modelContext,
   mutate,
   origin,
   query,
   refreshLists,
   signal,
 }: {
-  document: { modelContext?: Pick<WebMCP.ModelContext, 'registerTool'> };
-  mutate: TalkMutation;
+  modelContext: Pick<WebMCP.ModelContext, 'registerTool'>;
+  mutate: ConvexReactClient['mutation'];
   origin: string;
-  query: TalkQuery;
+  query: ConvexReactClient['query'];
   refreshLists: () => Promise<void>;
   signal: AbortSignal;
 }) {
-  const { modelContext } = documentLike;
-
-  if (typeof modelContext?.registerTool !== 'function' || signal.aborted) {
-    return;
-  }
-
   await Promise.all(
     talkFlagTools.map((tool) =>
       modelContext.registerTool(
@@ -247,9 +213,7 @@ export async function registerSignedInWebMcpTools({
                 return resolved;
               }
 
-              let loaded:
-                | FunctionReturnType<typeof api.talks.getTalkBySlug>
-                | undefined;
+              let loaded: FunctionReturnType<typeof api.talks.getTalkBySlug>;
 
               try {
                 loaded = await query(api.talks.getTalkBySlug, {
@@ -264,7 +228,7 @@ export async function registerSignedInWebMcpTools({
                 );
               }
 
-              if (!(loaded?.talk && loaded.talk.status === 'published')) {
+              if (loaded?.talk.status !== 'published') {
                 return toolError(
                   'NOT_FOUND',
                   'That talk is not available. Use search_talks to find a published talk.'

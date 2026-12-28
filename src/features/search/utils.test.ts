@@ -1,3 +1,5 @@
+import type { SiteSearchResult } from '@/features/search/types';
+
 import {
   BROWSE_SEARCH_GROUP,
   SEARCH_DROPDOWN_LIMIT,
@@ -5,7 +7,7 @@ import {
   buildSearchPageHref,
   formatSearchHotkeyLabel,
   getBrowseCommandGroups,
-  getHeaderSearchState,
+  getHeaderSearchGroups,
   getSearchQuery,
   getSearchSelectionAnalytics,
   isSearchHotkey,
@@ -72,12 +74,6 @@ const result = {
       },
       title: 'Sample Sermon on Romans 8',
     },
-    {
-      _id: 'talk2',
-      slug: 'missing-speaker',
-      speaker: null,
-      title: 'Orphan Talk',
-    },
   ],
   topics: [
     {
@@ -86,7 +82,7 @@ const result = {
       title: 'Grace',
     },
   ],
-};
+} as SiteSearchResult;
 
 describe('getSearchQuery', () => {
   it('trims a string and uses the first repeated param', () => {
@@ -103,7 +99,7 @@ describe('buildSearchPageHref', () => {
 });
 
 describe('toSearchHits', () => {
-  it('maps published results to canonical links and skips talks without speakers', () => {
+  it('maps results to canonical links', () => {
     expect(toSearchHits(result)).toEqual([
       {
         href: '/talks/john-doe/sample-sermon-on-romans-8',
@@ -162,25 +158,25 @@ describe('formatSearchHotkeyLabel', () => {
   });
 });
 
-describe('getHeaderSearchState', () => {
+describe('getHeaderSearchGroups', () => {
   const hits = toSearchHits(result);
 
   it('keeps browse while the first query loads and hides view all when every group is visible', () => {
-    const idle = getHeaderSearchState({
+    const idle = getHeaderSearchGroups({
       hits,
       isPending: false,
       isSignedIn: false,
       previousHits: null,
       value: '',
     });
-    const firstLoad = getHeaderSearchState({
+    const firstLoad = getHeaderSearchGroups({
       hits: [],
       isPending: true,
       isSignedIn: false,
       previousHits: null,
       value: 'grace',
     });
-    const results = getHeaderSearchState({
+    const results = getHeaderSearchGroups({
       hits,
       isPending: false,
       isSignedIn: false,
@@ -188,17 +184,14 @@ describe('getHeaderSearchState', () => {
       value: 'grace',
     });
 
-    expect(idle.status).toBe('idle');
-    expect(idle.groups[0]?.value).toBe(BROWSE_SEARCH_GROUP);
-    expect(firstLoad.status).toBe('loading');
-    expect(firstLoad.groups[0]?.value).toBe(BROWSE_SEARCH_GROUP);
-    expect(results.status).toBe('results');
-    expect(results.groups.at(-1)?.value).not.toBe(VIEW_ALL_SEARCH_GROUP);
+    expect(idle[0]?.value).toBe(BROWSE_SEARCH_GROUP);
+    expect(firstLoad[0]?.value).toBe(BROWSE_SEARCH_GROUP);
+    expect(results.at(-1)?.value).not.toBe(VIEW_ALL_SEARCH_GROUP);
   });
 
   it('appends view all when a type hits the dropdown limit', () => {
     const cappedHits = cappedTalkHits();
-    const results = getHeaderSearchState({
+    const results = getHeaderSearchGroups({
       hits: cappedHits,
       isPending: false,
       isSignedIn: false,
@@ -206,13 +199,13 @@ describe('getHeaderSearchState', () => {
       value: 'talk',
     });
 
-    expect(results.groups.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
-    expect(results.groups.at(-1)?.items[0]?.href).toBe('/search?search=talk');
-    expect(results.groups.at(-1)?.items[0]?.label).toBe('View all results');
+    expect(results.at(-1)?.value).toBe(VIEW_ALL_SEARCH_GROUP);
+    expect(results.at(-1)?.items[0]?.href).toBe('/search?search=talk');
+    expect(results.at(-1)?.items[0]?.label).toBe('View all results');
   });
 
   it('keeps previous hits while refining and hides view all until settled', () => {
-    const pending = getHeaderSearchState({
+    const pending = getHeaderSearchGroups({
       hits: [],
       isPending: true,
       isSignedIn: false,
@@ -220,12 +213,11 @@ describe('getHeaderSearchState', () => {
       value: 'talk',
     });
 
-    expect(pending.status).toBe('loading');
-    expect(pending.groups.map((group) => group.value)).toEqual(['Talks']);
+    expect(pending.map((group) => group.value)).toEqual(['Talks']);
   });
 
   it('keeps the empty state while a later query loads', () => {
-    const pendingEmpty = getHeaderSearchState({
+    const pendingEmpty = getHeaderSearchGroups({
       hits: [],
       isPending: true,
       isSignedIn: false,
@@ -233,8 +225,7 @@ describe('getHeaderSearchState', () => {
       value: 'zzzz',
     });
 
-    expect(pendingEmpty.status).toBe('empty');
-    expect(pendingEmpty.groups).toEqual([]);
+    expect(pendingEmpty).toEqual([]);
   });
 });
 

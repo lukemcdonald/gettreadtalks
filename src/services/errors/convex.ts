@@ -1,25 +1,10 @@
-import type { ErrorContext, Fingerprint, SentryConfig } from './types';
+import type { ErrorContext, Fingerprint } from './types';
 import type { Value } from 'convex/values';
 
 import { ConvexError } from 'convex/values';
 
 import { ErrorCodes } from './constants';
 import { reportUnexpectedError, toUserErrorMessage } from './user-facing';
-
-const STATUS_TO_SHOULD_LOG: Record<number, boolean> = {
-  400: false,
-  401: false,
-  402: true,
-  403: false,
-  404: false,
-  409: false,
-  422: false,
-  429: false,
-  500: true,
-  501: false,
-  502: true,
-  503: true,
-};
 
 export function isConvexError(error: unknown): error is ConvexError<Value> {
   return error instanceof ConvexError;
@@ -51,7 +36,7 @@ export function formatErrorMessage(error: unknown): string {
   return reportUnexpectedError(error);
 }
 
-export function getSentryConfig(error: unknown): SentryConfig {
+export function getSentryConfig(error: unknown) {
   const data = getConvexErrorData(error);
   const {
     errorCode = ErrorCodes.UNKNOWN_ERROR,
@@ -64,9 +49,7 @@ export function getSentryConfig(error: unknown): SentryConfig {
 
   // A thrown Convex "Server Error" or a network failure is not a ConvexError and
   // carries no status, so it is always unexpected and always reported.
-  const shouldLog = statusCode
-    ? (STATUS_TO_SHOULD_LOG[statusCode] ?? true)
-    : !isConvexError(error);
+  const shouldLog = statusCode ? statusCode >= 500 : !isConvexError(error);
 
   let fingerprint: Fingerprint | undefined;
 

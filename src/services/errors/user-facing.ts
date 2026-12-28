@@ -11,16 +11,12 @@ const DEVELOPER_DETAIL =
 
 const reported = new Set<string>();
 
-function looksLikeDeveloperError(message: string): boolean {
-  return DEVELOPER_DETAIL.test(message);
-}
-
 /** Report an unexpected error once, log it in development, and return a safe user message. */
 export function reportUnexpectedError(
   error: unknown,
   options: ErrorReportOptions = {}
 ): string {
-  const detail = rawErrorDetail(error);
+  const detail = error instanceof Error ? error.message : String(error);
   const key = [...(options.fingerprint ?? []), detail].join(':');
 
   if (!reported.has(key)) {
@@ -30,42 +26,18 @@ export function reportUnexpectedError(
       console.error(error);
     }
 
-    captureException(error instanceof Error ? error : new Error(detail), {
-      context: options.context,
-      fingerprint: options.fingerprint,
-      level: options.level ?? 'error',
-      tags: options.tags,
-    });
+    captureException(
+      error instanceof Error ? error : new Error(detail),
+      options
+    );
   }
 
   return USER_ERROR_MESSAGE;
 }
 
-export function toUserErrorMessage(
-  message: string | undefined,
-  fallback = USER_ERROR_MESSAGE
-): string {
-  if (!message) {
-    return fallback;
-  }
-
-  if (!looksLikeDeveloperError(message)) {
-    return message;
-  }
-
-  reportUnexpectedError(message);
-
-  return fallback;
-}
-
-function rawErrorDetail(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  if (typeof error === 'string') {
-    return error;
-  }
-
-  return String(error);
+/** The message itself, or a generic one when it would show config or a stack trace. */
+export function toUserErrorMessage(message: string): string {
+  return DEVELOPER_DETAIL.test(message)
+    ? reportUnexpectedError(message)
+    : message;
 }

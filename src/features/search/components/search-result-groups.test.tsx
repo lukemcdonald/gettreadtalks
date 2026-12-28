@@ -1,6 +1,4 @@
 import type { SearchHit } from '@/features/search/types';
-import type { RenderOptions } from '@/test';
-import type { ComponentProps } from 'react';
 
 import { expectTracked, expectTrackedTimes, render, screen } from '@/test';
 
@@ -25,24 +23,10 @@ describe('SearchResultGroups', () => {
   ];
   const MOCK_QUERY = 'grace';
 
-  function setup(
-    props: Partial<ComponentProps<typeof SearchResultGroups>> = {},
-    options?: RenderOptions
-  ) {
-    return render(
-      <SearchResultGroups hits={MOCK_HITS} query={MOCK_QUERY} {...props} />,
-      options
-    );
-  }
-
-  it('renders nothing when there are no hits', () => {
-    const { container } = setup({ hits: [], query: 'zzzz' });
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it('groups hits and tracks a page result click with its list position', async () => {
-    const { click } = setup();
+    const { click } = render(
+      <SearchResultGroups hits={MOCK_HITS} query={MOCK_QUERY} />
+    );
 
     expect(screen.getByRole('heading', { name: 'Talks' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Topics' })).toBeInTheDocument();

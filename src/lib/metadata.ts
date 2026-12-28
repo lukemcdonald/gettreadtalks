@@ -66,16 +66,6 @@ function trimAtWordBoundary(text: string, maxLength: number) {
   return trimmed.slice(0, previousSpace);
 }
 
-function getShareImages(hasGeneratedShareImage?: boolean) {
-  if (hasGeneratedShareImage) {
-    return {};
-  }
-
-  return {
-    images: [DEFAULT_SHARE_IMAGE],
-  };
-}
-
 export function formatMetaDescription(text: string | null | undefined) {
   const normalized = text?.trim().replaceAll(/\s+/gu, ' ');
 
@@ -105,37 +95,18 @@ export function buildPageMetadata({
     alternates: {
       canonical: canonicalUrl,
     },
+    openGraph: {
+      ...(hasGeneratedShareImage ? {} : { images: [DEFAULT_SHARE_IMAGE] }),
+      locale: site.locale,
+      siteName: site.name,
+      type: openGraphType ?? 'website',
+      url: canonicalUrl,
+    },
     title,
   };
 
   if (metaDescription) {
     metadata.description = metaDescription;
-  }
-
-  if (openGraphType === 'profile') {
-    metadata.openGraph = {
-      ...getShareImages(hasGeneratedShareImage),
-      locale: site.locale,
-      siteName: site.name,
-      type: 'profile',
-      url: canonicalUrl,
-    };
-  } else if (openGraphType === 'video.other') {
-    metadata.openGraph = {
-      ...getShareImages(hasGeneratedShareImage),
-      locale: site.locale,
-      siteName: site.name,
-      type: 'video.other',
-      url: canonicalUrl,
-    };
-  } else {
-    metadata.openGraph = {
-      ...getShareImages(hasGeneratedShareImage),
-      locale: site.locale,
-      siteName: site.name,
-      type: 'website',
-      url: canonicalUrl,
-    };
   }
 
   return metadata;

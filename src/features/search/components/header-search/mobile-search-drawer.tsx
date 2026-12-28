@@ -22,7 +22,6 @@ export function MobileSearchDrawer({
   onSelect,
   onValueChange,
   open,
-  status,
   value,
 }: SearchOverlayProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,11 +50,7 @@ export function MobileSearchDrawer({
           <SearchCommandField isLoading={isLoading} ref={inputRef} />
           <BottomDrawerPanel className="p-0" scrollable={false}>
             <CommandPanel className="h-full min-h-0">
-              <SearchCommandResults
-                groups={groups}
-                onSelect={onSelect}
-                status={status}
-              />
+              <SearchCommandResults groups={groups} onSelect={onSelect} />
             </CommandPanel>
           </BottomDrawerPanel>
         </SearchCommand>

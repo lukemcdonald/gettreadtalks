@@ -39,7 +39,7 @@ const searchTalkValidator = v.object({
   _id: v.id('talks'),
   scripture: v.optional(v.string()),
   slug: v.string(),
-  speaker: v.nullable(speakerSummaryValidator),
+  speaker: speakerSummaryValidator,
   title: v.string(),
 });
 

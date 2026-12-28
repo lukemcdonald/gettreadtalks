@@ -20,12 +20,23 @@ function loadWebMcpTools() {
   return import('@/features/webmcp/tools');
 }
 
-async function runRegistration(
-  register: (
-    tools: Awaited<ReturnType<typeof loadWebMcpTools>>
-  ) => Promise<void>,
+type Register = (
+  tools: Awaited<ReturnType<typeof loadWebMcpTools>>,
   signal: AbortSignal
-) {
+) => Promise<void>;
+
+/** Starts a registration and returns the effect cleanup that undoes it. */
+function startRegistration(register: Register) {
+  const controller = new AbortController();
+
+  void runRegistration(register, controller.signal);
+
+  return () => {
+    controller.abort();
+  };
+}
+
+async function runRegistration(register: Register, signal: AbortSignal) {
   try {
     const tools = await loadWebMcpTools();
 
@@ -33,7 +44,7 @@ async function runRegistration(
       return;
     }
 
-    await register(tools);
+    await register(tools, signal);
   } catch (error) {
     if (!signal.aborted) {
       reportUnexpectedError(error, { tags: { feature: 'webmcp' } });
@@ -54,23 +65,15 @@ export function WebMcpTools({
       return;
     }
 
-    const controller = new AbortController();
-
-    void runRegistration(
-      (tools) =>
-        tools.registerWebMcpTools({
-          document: { modelContext },
-          navigate,
-          origin: window.location.origin,
-          searchTalks: tools.createSearchTalks(query),
-          signal: controller.signal,
-        }),
-      controller.signal
+    return startRegistration((tools, signal) =>
+      tools.registerWebMcpTools({
+        modelContext,
+        navigate,
+        origin: window.location.origin,
+        query,
+        signal,
+      })
     );
-
-    return () => {
-      controller.abort();
-    };
   }, [modelContext, navigate, query]);
 
   useEffect(() => {
@@ -78,24 +81,16 @@ export function WebMcpTools({
       return;
     }
 
-    const controller = new AbortController();
-
-    void runRegistration(
-      (tools) =>
-        tools.registerSignedInWebMcpTools({
-          document: { modelContext },
-          mutate,
-          origin: window.location.origin,
-          query,
-          refreshLists,
-          signal: controller.signal,
-        }),
-      controller.signal
+    return startRegistration((tools, signal) =>
+      tools.registerSignedInWebMcpTools({
+        modelContext,
+        mutate,
+        origin: window.location.origin,
+        query,
+        refreshLists,
+        signal,
+      })
     );
-
-    return () => {
-      controller.abort();
-    };
   }, [modelContext, mutate, query, refreshLists, signedIn]);
 
   return null;

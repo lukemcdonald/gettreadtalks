@@ -1,7 +1,5 @@
 import type { SearchHit } from '@/features/search/types';
 
-import { getHeaderSearchQueryAfterClose } from '@/features/search/utils';
-
 export type HeaderSearchAction =
   | { didNavigate?: boolean; type: 'close' }
   | { type: 'open' }
@@ -59,24 +57,16 @@ export function headerSearchReducer(
       return {
         ...state,
         previousHits: getPreviousHitsAfterValueChange({
-          hasQuery: action.hasQuery,
-          hits: action.hits,
-          isPending: action.isPending,
-          nextValue: action.nextValue,
+          ...action,
           previousHits: state.previousHits,
         }),
         value: action.nextValue,
       };
     }
     case 'close': {
-      return {
-        open: false,
-        previousHits: action.didNavigate ? null : state.previousHits,
-        value: getHeaderSearchQueryAfterClose(
-          state.value,
-          Boolean(action.didNavigate)
-        ),
-      };
+      return action.didNavigate
+        ? INITIAL_HEADER_SEARCH_STATE
+        : { ...state, open: false };
     }
     case 'open': {
       return { ...state, open: true };

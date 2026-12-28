@@ -1,4 +1,4 @@
-import type { CollectionSortOption } from '@/convex/lib/sort';
+import type { TalkCountSortOption } from '@/convex/lib/sort';
 
 import { fetchQuery } from 'convex/nextjs';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -48,7 +48,7 @@ export async function loadCollections({
     : allCollections;
 
   const collections = filtered.toSorted(
-    getCollectionComparator(sort as CollectionSortOption)
+    getCollectionComparator(sort as TalkCountSortOption)
   );
 
   const speakersMap = new Map(

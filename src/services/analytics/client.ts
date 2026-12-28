@@ -2,7 +2,7 @@
 
 import type { Analytics } from '@segment/analytics-next';
 
-import { isSegmentEnabled } from './enabled';
+import { getEnabledWriteKey } from './enabled';
 import { logAnalytics } from './log';
 import { getPageContext, sanitizePageProperties } from './page-context';
 
@@ -10,14 +10,6 @@ const IDLE_LOAD_TIMEOUT_MS = 2000;
 
 interface AnalyticsClientOptions {
   loadSegment: (writeKey: string) => Promise<Analytics>;
-}
-
-function getSegmentWriteKey() {
-  const writeKey = process.env.NEXT_PUBLIC_SEGMENT_WRITE_KEY;
-
-  return isSegmentEnabled(writeKey, process.env.NEXT_PUBLIC_SEGMENT_ENABLED)
-    ? writeKey
-    : undefined;
 }
 
 async function loadSegmentBrowser(writeKey: string) {
@@ -79,7 +71,9 @@ export function createAnalyticsClient({ loadSegment }: AnalyticsClientOptions) {
   }
 
   function getClient() {
-    const writeKey = getSegmentWriteKey();
+    const writeKey = getEnabledWriteKey(
+      process.env.NEXT_PUBLIC_SEGMENT_WRITE_KEY
+    );
 
     if (!writeKey) {
       return Promise.resolve();

@@ -84,7 +84,6 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         talk: {
           slug: romansTalk.slug,
           speaker: john,
-          status: 'published',
           title: romansTalk.title,
         },
       });
@@ -312,31 +311,6 @@ describe('loadCollection', () => {
     expect(result.isError).toBe(true);
     expect(body.error).toBe('Collection not found.');
   });
-
-  it('returns not found when a collection has no published talks', async () => {
-    const result = await loadCollection(
-      { slug: 'empty-series' },
-      createCatalog({
-        loadCollectionBySlug: (slug) => {
-          if (slug !== 'empty-series') {
-            return Promise.resolve(null);
-          }
-
-          return Promise.resolve({
-            collection: {
-              slug: 'empty-series',
-              title: 'Empty Series',
-            },
-            talks: [],
-          });
-        },
-      })
-    );
-    const body = parseToolJson(result);
-
-    expect(result.isError).toBe(true);
-    expect(body.error).toBe('Collection not found.');
-  });
 });
 
 describe('listClips', () => {
@@ -410,7 +384,6 @@ describe('loadClip', () => {
             talk: {
               slug: romansTalk.slug,
               speaker: john,
-              status: 'published',
               title: romansTalk.title,
             },
           }),
@@ -421,37 +394,6 @@ describe('loadClip', () => {
     expect(body.talk).toMatchObject({
       url: 'https://www.gettreadtalks.com/talks/john-doe/sample-sermon-on-romans-8',
     });
-  });
-
-  it('returns not found when the parent talk is unpublished', async () => {
-    const result = await loadClip(
-      { slug: 'draft-parent-clip' },
-      createCatalog({
-        loadClipBySlug: (slug) => {
-          if (slug !== 'draft-parent-clip') {
-            return Promise.resolve(null);
-          }
-
-          return Promise.resolve({
-            clip: {
-              slug: 'draft-parent-clip',
-              title: 'Clip on a draft talk',
-            },
-            speaker: john,
-            talk: {
-              slug: 'draft-talk',
-              speaker: john,
-              status: 'draft',
-              title: 'Draft Talk',
-            },
-          });
-        },
-      })
-    );
-    const body = parseToolJson(result);
-
-    expect(result.isError).toBe(true);
-    expect(body.error).toBe('Clip not found.');
   });
 });
 
