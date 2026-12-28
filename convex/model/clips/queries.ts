@@ -14,6 +14,7 @@ import {
 } from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
 import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
+import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc } from '../../lib/validators/schema';
 import { statusFilterType } from '../../lib/validators/shared';
 import { canViewContent, loadCurrentUser, requireAdmin } from '../auth/helpers';
@@ -120,9 +121,7 @@ export const getClipBySlug = query({
     v.object({
       clip: doc('clips'),
       speaker: doc('speakers').nullable(),
-      talk: v.nullable(
-        doc('talks').extend({ speaker: doc('speakers').nullable() })
-      ),
+      talk: v.nullable(talkWithSpeakerValidator),
     })
   ),
 });
