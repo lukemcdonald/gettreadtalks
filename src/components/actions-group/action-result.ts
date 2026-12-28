@@ -14,5 +14,8 @@ export function isFailedActionResult(
 export function getActionErrorMessage(
   result: Extract<ActionResult<unknown>, { success: false }>
 ) {
-  return result.errors._form ?? result.errors.root ?? 'An error occurred';
+  const { _form, root, ...fieldErrors } = result.errors;
+  const [firstFieldError] = Object.values(fieldErrors);
+
+  return _form ?? root ?? firstFieldError ?? 'An error occurred';
 }
