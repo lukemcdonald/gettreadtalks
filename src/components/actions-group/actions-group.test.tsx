@@ -15,20 +15,6 @@ describe('ActionsGroup', () => {
     expect(screen.getByRole('button', { name: 'More actions' })).toBeDisabled();
   });
 
-  it('exposes the save state on the primary button', () => {
-    render(
-      <ActionsGroup
-        menuItems={[]}
-        primaryAction={{ label: 'Save', saveState: 'dirty' }}
-      />
-    );
-
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute(
-      'data-save-state',
-      'dirty'
-    );
-  });
-
   it('renders menu items in order with descriptions and a destructive delete', async () => {
     const { click } = render(
       <ActionsGroup

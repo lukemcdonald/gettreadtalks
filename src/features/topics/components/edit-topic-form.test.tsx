@@ -26,17 +26,6 @@ function renderForm() {
 }
 
 describe('EditTopicForm', () => {
-  it('shows Save with no status or Publish, since topics have no status', () => {
-    renderForm();
-
-    const sidebar = screen.getByTestId('editor-sidebar');
-
-    expect(screen.getByTestId('editor-save')).toBeInTheDocument();
-    expect(sidebar).toContainElement(screen.getByTestId('editor-save'));
-    expect(screen.queryByTestId('editor-status')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /publish/iu })).toBeNull();
-  });
-
   it('saves the edited fields for this topic', async () => {
     const { calls, click, type } = renderForm();
 

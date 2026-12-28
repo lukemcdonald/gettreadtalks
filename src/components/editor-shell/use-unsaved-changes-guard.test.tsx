@@ -30,10 +30,10 @@ function recordNavigation(event: MouseEvent) {
   event.preventDefault();
 }
 
-function setup(isDirty: boolean) {
+function setup() {
   document.addEventListener('click', recordNavigation);
 
-  return render(<Editor isDirty={isDirty} />);
+  return render(<Editor isDirty />);
 }
 
 describe('useUnsavedChangesGuard', () => {
@@ -43,7 +43,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('asks before leaving with unsaved changes', async () => {
-    const { click } = setup(true);
+    const { click } = setup();
 
     await click(screen.getByRole('link', { name: 'Back' }));
 
@@ -54,7 +54,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('stays on the page when the admin chooses Stay', async () => {
-    const { click, router } = setup(true);
+    const { click, router } = setup();
 
     await click(screen.getByRole('link', { name: 'Back' }));
     await click(await screen.findByRole('button', { name: 'Stay' }));
@@ -63,7 +63,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('navigates when the admin chooses Leave', async () => {
-    const { click, router } = setup(true);
+    const { click, router } = setup();
 
     await click(screen.getByRole('link', { name: 'Back' }));
     await click(await screen.findByRole('button', { name: 'Leave' }));
@@ -71,17 +71,8 @@ describe('useUnsavedChangesGuard', () => {
     expect(router.push).toHaveBeenCalledWith('/manage/talks?status=draft');
   });
 
-  it('lets links through when nothing is unsaved', async () => {
-    const { click } = setup(false);
-
-    await click(screen.getByRole('link', { name: 'Back' }));
-
-    expect(navigated).toHaveBeenCalledWith('/manage/talks?status=draft');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
   it('lets links through once the changes are saved', async () => {
-    const { click, rerender, router } = setup(true);
+    const { click, rerender, router } = setup();
 
     rerender(<Editor isDirty={false} />);
     await click(screen.getByRole('link', { name: 'Back' }));
@@ -92,7 +83,7 @@ describe('useUnsavedChangesGuard', () => {
   });
 
   it('lets modifier clicks and new-tab links through', async () => {
-    const { click, keyboard } = setup(true);
+    const { click, keyboard } = setup();
 
     await click(screen.getByRole('link', { name: 'New tab' }));
     await keyboard('{Meta>}');

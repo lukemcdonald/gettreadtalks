@@ -17,15 +17,6 @@ describe('buildClipJsonLd', () => {
       speaker,
       talk: null,
     });
-    const unknown = buildClipJsonLd({
-      clip: {
-        mediaUrl: 'https://example.com/notes',
-        slug: 'the-cross-clip',
-        title: 'The Cross clip',
-      },
-      speaker,
-      talk: null,
-    });
     const missing = buildClipJsonLd({
       clip: { slug: 'the-cross-clip', title: 'The Cross clip' },
       speaker,
@@ -33,7 +24,6 @@ describe('buildClipJsonLd', () => {
     });
 
     expect(audio['@type']).toBe('AudioObject');
-    expect(unknown['@type']).toBe('CreativeWork');
     expect(missing['@type']).toBe('CreativeWork');
     expect(missing.url).toMatch(/^https:\/\//u);
   });

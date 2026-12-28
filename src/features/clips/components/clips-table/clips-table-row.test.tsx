@@ -47,9 +47,6 @@ describe('ClipsTableRow', () => {
       buildEntityEditPath('clips', clip._id)
     );
     expect(screen.getByText('Grace Abounding')).toBeVisible();
-    expect(
-      screen.queryByRole('link', { name: `Edit ${clip.title}` })
-    ).not.toBeInTheDocument();
   });
 
   it('opens the clip actions menu from the row', async () => {

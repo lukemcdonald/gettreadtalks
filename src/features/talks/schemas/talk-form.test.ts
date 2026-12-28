@@ -1,5 +1,3 @@
-import type { TalkFormData } from './talk-form';
-
 import {
   getTalkCreateFormValues,
   talkFormSchema,
@@ -48,24 +46,10 @@ describe('talkFormSchema format', () => {
   });
 });
 
-function createTalkInput(format: TalkFormData['format']) {
-  return toCreateTalkInput({
-    featured: false,
-    format,
-    mediaUrl: talkFields.mediaUrl,
-    publishedAt: '',
-    speakerId: talkFields.speakerId as TalkFormData['speakerId'],
-    title: talkFields.title,
-    topicIds: [],
-  });
-}
-
-describe('talk create format', () => {
-  it('starts with no format so a suggested format can fill it', () => {
-    expect(getTalkCreateFormValues().format).toBe('');
-  });
-
-  it('omits an empty format', () => {
-    expect(createTalkInput('')).not.toHaveProperty('format');
+describe('toCreateTalkInput', () => {
+  it('omits the empty format a new talk starts with', () => {
+    expect(toCreateTalkInput(getTalkCreateFormValues())).not.toHaveProperty(
+      'format'
+    );
   });
 });

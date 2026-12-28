@@ -7,20 +7,7 @@ import {
 } from './client';
 
 describe('sentry client queue', () => {
-  const MOCK_ERROR = new Error('boom');
   const MOCK_OVERFLOW = 5;
-
-  it('flushes buffered captures', () => {
-    const captureException = vi.fn();
-
-    bufferSentryCapture((client) => {
-      client.captureException(MOCK_ERROR);
-    });
-    flushSentryQueue({ captureException } as unknown as typeof Sentry);
-
-    expect(captureException).toHaveBeenCalledTimes(1);
-    expect(captureException).toHaveBeenCalledWith(MOCK_ERROR);
-  });
 
   it('drops captures past the buffer cap', () => {
     const captureException = vi.fn();

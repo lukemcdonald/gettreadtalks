@@ -7,14 +7,12 @@ test('Talk listing search filters results', async ({ talksPage }) => {
 
   await expect(talksPage.page).toHaveURL(/search=romans/u);
   await expect(
-    talksPage.page
-      .getByTestId('talk-card')
-      .filter({ hasText: PREVIEW_TALKS.ROMANS_8.title })
+    talksPage.talkCards.filter({ hasText: PREVIEW_TALKS.ROMANS_8.title })
   ).toBeVisible();
   await expect(
-    talksPage.page
-      .getByTestId('talk-card')
-      .filter({ hasText: PREVIEW_TALKS.THE_PRODIGAL_SON.title })
+    talksPage.talkCards.filter({
+      hasText: PREVIEW_TALKS.THE_PRODIGAL_SON.title,
+    })
   ).toHaveCount(0);
 });
 
@@ -25,11 +23,8 @@ test('Talk listing format filter shows the matching talk card', async ({
   await talksPage.filterByFormat('Debate');
 
   await expect(talksPage.page).toHaveURL(/format=debate/u);
-
-  const cards = talksPage.page.getByTestId('talk-card');
-
-  await expect(cards).toHaveCount(1);
-  await expect(cards).toHaveAttribute(
+  await expect(talksPage.talkCards).toHaveCount(1);
+  await expect(talksPage.talkCards).toHaveAttribute(
     'href',
     talkPath(PREVIEW_TALKS.THE_PRODIGAL_SON)
   );

@@ -1,4 +1,3 @@
-import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
 import { expectTracked, expectTrackedTimes, mockedTrack, render } from '@/test';
@@ -10,16 +9,14 @@ describe('SearchPageAnalytics', () => {
   const MOCK_RESULT_COUNT = 4;
 
   function setup(
-    props: Partial<ComponentProps<typeof SearchPageAnalytics>> = {},
-    options?: RenderOptions
+    props: Partial<ComponentProps<typeof SearchPageAnalytics>> = {}
   ) {
     return render(
       <SearchPageAnalytics
         query={MOCK_QUERY}
         resultCount={MOCK_RESULT_COUNT}
         {...props}
-      />,
-      options
+      />
     );
   }
 
@@ -52,7 +49,7 @@ describe('SearchPageAnalytics', () => {
     });
   });
 
-  it('does not track an empty query change as a new search when counts stay the same', () => {
+  it('does not track again when rerendered with the same search', () => {
     const { rerender } = setup();
 
     mockedTrack().mockClear();

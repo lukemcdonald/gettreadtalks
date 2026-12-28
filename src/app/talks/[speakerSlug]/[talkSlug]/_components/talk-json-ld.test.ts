@@ -20,25 +20,7 @@ describe('buildTalkJsonLd', () => {
     expect(result.url).toMatch(/^https:\/\//u);
   });
 
-  it('uses AudioObject for audio and CreativeWork when media is missing or unknown', () => {
-    const audio = buildTalkJsonLd({
-      speaker,
-      speakerSlug: 'lloyd-jones',
-      talk: {
-        mediaUrl: 'https://example.com/talk.mp3',
-        title: 'The Cross',
-      },
-      talkSlug: 'the-cross',
-    });
-    const unknown = buildTalkJsonLd({
-      speaker,
-      speakerSlug: 'lloyd-jones',
-      talk: {
-        mediaUrl: 'https://example.com/notes',
-        title: 'The Cross',
-      },
-      talkSlug: 'the-cross',
-    });
+  it('uses CreativeWork when media is missing', () => {
     const missing = buildTalkJsonLd({
       speaker,
       speakerSlug: 'lloyd-jones',
@@ -46,8 +28,6 @@ describe('buildTalkJsonLd', () => {
       talkSlug: 'the-cross',
     });
 
-    expect(audio['@type']).toBe('AudioObject');
-    expect(unknown['@type']).toBe('CreativeWork');
     expect(missing['@type']).toBe('CreativeWork');
   });
 

@@ -37,7 +37,7 @@ describe('FavoriteButtonView', () => {
     }
   );
 
-  it('disables while the change is saving', () => {
+  it('is disabled until the saved state loads', () => {
     setup({ isFavorited: true, isLoading: true });
 
     expect(screen.getByTestId('favorite-talk')).toBeDisabled();

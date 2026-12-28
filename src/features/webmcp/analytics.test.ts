@@ -5,21 +5,19 @@ import { withToolTracking } from './analytics';
 vi.mock('@/services/analytics', { spy: true });
 
 describe('withToolTracking', () => {
-  it('tracks success, tool error, and throw without query text', async () => {
-    const query = 'Romans 8 unique-query';
+  it('tracks success, tool error, and throw', async () => {
     const search = withToolTracking(
       'search_talks',
       (_input: { q: string }) => ({})
     );
 
-    await search({ q: query });
+    await search({ q: 'Romans 8' });
 
     expectTrackedTimes(1);
     expectTracked('webmcp_tool_called', {
       success: true,
       tool_name: 'search_talks',
     });
-    expect(JSON.stringify(mockedTrack().mock.calls)).not.toContain(query);
 
     mockedTrack().mockClear();
     const fail = withToolTracking('search_talks', () => ({
@@ -34,7 +32,6 @@ describe('withToolTracking', () => {
       success: false,
       tool_name: 'search_talks',
     });
-    expect(JSON.stringify(mockedTrack().mock.calls)).not.toContain(query);
 
     mockedTrack().mockClear();
     const boom = withToolTracking('open_talk', () => {

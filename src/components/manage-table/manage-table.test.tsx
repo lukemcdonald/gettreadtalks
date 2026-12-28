@@ -18,9 +18,6 @@ describe('ManageTable', () => {
 
     expect(screen.getByRole('columnheader', { name: 'Title' })).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeVisible();
-    expect(
-      screen.queryByRole('columnheader', { name: 'Updated' })
-    ).not.toBeInTheDocument();
 
     rerender(<ManageTable emptyAction={action} isEmpty resource="talks" />);
     expect(

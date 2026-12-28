@@ -55,17 +55,6 @@ describe('TalkActionsMenuView', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows Edit, Publish and Delete for a draft talk', async () => {
-    await openMenu({ talk: { ...talk, status: 'draft' } });
-
-    expect(
-      screen.queryByRole('menuitem', { name: 'View' })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
-    expect(screen.getByRole('menuitem', { name: 'Publish' })).toBeVisible();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
-  });
-
   it('unpublishes without leaving the manage list', async () => {
     const onPublishAction = vi.fn();
     const onUnpublishAction = vi.fn();

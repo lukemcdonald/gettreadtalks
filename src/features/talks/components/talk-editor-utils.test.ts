@@ -10,17 +10,6 @@ import {
 const speakerId = 'speakers:jones' as Talk['speakerId'];
 const otherSpeakerId = 'speakers:piper' as Talk['speakerId'];
 
-function publishedTalk(overrides: Partial<Talk> = {}): Talk {
-  return {
-    _creationTime: 0,
-    _id: 'talks:the-cross' as Talk['_id'],
-    slug: 'the-cross',
-    speakerId,
-    status: 'published',
-    ...overrides,
-  } as Talk;
-}
-
 function talkWithTopics(
   overrides: Partial<TalkWithTopicIds> = {}
 ): TalkWithTopicIds {
@@ -51,13 +40,7 @@ function formData(overrides: Partial<TalkFormData> = {}): TalkFormData {
 
 describe('getTalkFormValues', () => {
   it('omits collection order when the talk has no collection', () => {
-    const talk = talkWithTopics({
-      collectionId: undefined,
-      collectionOrder: 3,
-      featured: undefined,
-      mediaUrl: '',
-      scripture: undefined,
-    });
+    const talk = talkWithTopics({ collectionOrder: 3, mediaUrl: '' });
 
     expect(getTalkFormValues(talk)).toEqual({
       collectionId: undefined,
@@ -78,15 +61,9 @@ describe('getTalkFormValues', () => {
     const talk = talkWithTopics({
       collectionId: 'collections:romans' as Talk['collectionId'],
       collectionOrder: 3,
-      featured: true,
-      mediaUrl: 'https://example.com/talk',
-      scripture: 'Romans 8',
     });
 
-    expect(getTalkFormValues(talk)).toMatchObject({
-      collectionOrder: 3,
-      publishedAt: '',
-    });
+    expect(getTalkFormValues(talk).collectionOrder).toBe(3);
   });
 
   it('formats publishedAt as a UTC calendar date', () => {
@@ -103,27 +80,27 @@ describe('getTalkFormValues', () => {
 describe('getUrlChangeForTalk', () => {
   it('returns null when the talk is not published', () => {
     expect(
-      getUrlChangeForTalk(publishedTalk({ status: 'draft' }), formData())
+      getUrlChangeForTalk(talkWithTopics({ status: 'draft' }), formData())
     ).toBeNull();
   });
 
   it('returns null when slug and speaker stay the same', () => {
-    expect(getUrlChangeForTalk(publishedTalk(), formData())).toBeNull();
+    expect(getUrlChangeForTalk(talkWithTopics(), formData())).toBeNull();
   });
 
   it('returns null when an empty or equivalent slug keeps the existing talk slug', () => {
     expect(
-      getUrlChangeForTalk(publishedTalk(), formData({ slug: '' }))
+      getUrlChangeForTalk(talkWithTopics(), formData({ slug: '' }))
     ).toBeNull();
     expect(
-      getUrlChangeForTalk(publishedTalk(), formData({ slug: 'The Cross!' }))
+      getUrlChangeForTalk(talkWithTopics(), formData({ slug: 'The Cross!' }))
     ).toBeNull();
   });
 
   it('builds the title url when a custom slug is emptied', () => {
     expect(
       getUrlChangeForTalk(
-        publishedTalk({ slug: 'galatians-6' }),
+        talkWithTopics({ slug: 'galatians-6' }),
         formData({ slug: '' })
       )
     ).toEqual({
@@ -135,7 +112,7 @@ describe('getUrlChangeForTalk', () => {
   it('builds urls when the slug changes', () => {
     expect(
       getUrlChangeForTalk(
-        publishedTalk(),
+        talkWithTopics(),
         formData({ slug: 'No Condemnation' })
       )
     ).toEqual({
@@ -147,7 +124,7 @@ describe('getUrlChangeForTalk', () => {
   it('uses a new-speaker placeholder when the speaker changes', () => {
     expect(
       getUrlChangeForTalk(
-        publishedTalk(),
+        talkWithTopics(),
         formData({ speakerId: otherSpeakerId })
       )
     ).toEqual({

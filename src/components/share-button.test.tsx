@@ -1,4 +1,3 @@
-import type { RenderOptions } from '@/test';
 import type { ComponentProps } from 'react';
 
 import { render, screen } from '@/test';
@@ -9,11 +8,8 @@ describe('ShareButton', () => {
   const MOCK_TITLE = 'Romans 8';
   const PREVIOUS_CLIPBOARD = 'previous clipboard text';
 
-  function setup(
-    props: Partial<ComponentProps<typeof ShareButton>> = {},
-    options?: RenderOptions
-  ) {
-    return render(<ShareButton title={MOCK_TITLE} {...props} />, options);
+  function setup(props: Partial<ComponentProps<typeof ShareButton>> = {}) {
+    return render(<ShareButton title={MOCK_TITLE} {...props} />);
   }
 
   it('uses the share sheet when one is available', async () => {

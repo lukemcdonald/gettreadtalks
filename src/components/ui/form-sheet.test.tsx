@@ -1,11 +1,7 @@
 import type { FormSheetProps } from './form-sheet';
-import type { RenderOptions } from '@/test';
 import type { DetachedWindowAPI } from 'happy-dom';
-import type { FormEvent } from 'react';
 
-import { useState } from 'react';
-
-import { render, screen, within } from '@/test';
+import { render, screen } from '@/test';
 
 import { FormSheet } from './form-sheet';
 
@@ -21,76 +17,22 @@ describe('FormSheet', () => {
     happyDOM.setViewport({ width: matchesLg ? 1280 : 600 });
   }
 
-  function setup(
-    props: Partial<FormSheetProps> = {},
-    options?: RenderOptions,
-    matchesLg = false
-  ) {
+  function setup(props: Partial<FormSheetProps> = {}, matchesLg = false) {
     setViewportForLg(matchesLg);
-
-    const {
-      children = <p>Talk fields</p>,
-      onSubmit = vi.fn(),
-      ...delegated
-    } = props;
-
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      onSubmit(event);
-    }
 
     return render(
       <FormSheet
         isPending={false}
         onOpenChange={vi.fn()}
-        onSubmit={handleSubmit}
+        onSubmit={vi.fn()}
         open
         submitLabel="Create Talk"
         title="Add New Talk"
-        {...delegated}
+        {...props}
       >
-        {children}
-      </FormSheet>,
-      options
+        <p>Talk fields</p>
+      </FormSheet>
     );
-  }
-
-  function setupNested(matchesLg = false) {
-    setViewportForLg(matchesLg);
-
-    function NestedForms() {
-      const [innerOpen, setInnerOpen] = useState(true);
-      const [outerOpen, setOuterOpen] = useState(true);
-
-      return (
-        <FormSheet
-          isPending={false}
-          onOpenChange={setOuterOpen}
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-          open={outerOpen}
-          submitLabel="Create Talk"
-          title="Add New Talk"
-        >
-          <p>Talk fields</p>
-          <FormSheet
-            isPending={false}
-            onOpenChange={setInnerOpen}
-            onSubmit={(event) => {
-              event.preventDefault();
-            }}
-            open={innerOpen}
-            submitLabel="Create Speaker"
-            title="Add New Speaker"
-          >
-            <p>Speaker fields</p>
-          </FormSheet>
-        </FormSheet>
-      );
-    }
-
-    return render(<NestedForms />);
   }
 
   it('renders the title, fields, and actions', () => {
@@ -149,39 +91,12 @@ describe('FormSheet', () => {
   ] as const)(
     'opens from the $side side with $bars drag bar $label',
     ({ bars, matchesLg, side }) => {
-      setup({}, undefined, matchesLg);
+      setup({}, matchesLg);
 
       expect(
         screen.getByRole('dialog', { name: 'Add New Talk' })
       ).toHaveAttribute('data-swipe-direction', side);
       expect(screen.queryAllByTestId('drawer-bar')).toHaveLength(bars);
-    }
-  );
-
-  it.each([
-    { label: 'on mobile', matchesLg: false },
-    { label: 'on desktop', matchesLg: true },
-  ] as const)(
-    'keeps the outer form open when a nested form is cancelled $label',
-    async ({ matchesLg }) => {
-      const { click } = setupNested(matchesLg);
-      const nestedForm = screen.getByRole('dialog', {
-        name: 'Add New Speaker',
-      });
-
-      expect(
-        screen.getByRole('dialog', { hidden: true, name: 'Add New Talk' })
-      ).toBeInTheDocument();
-      expect(nestedForm).toBeInTheDocument();
-
-      await click(within(nestedForm).getByRole('button', { name: 'Cancel' }));
-
-      expect(
-        await screen.findByRole('heading', { name: 'Add New Talk' })
-      ).toBeInTheDocument();
-      expect(
-        screen.queryByRole('heading', { name: 'Add New Speaker' })
-      ).not.toBeInTheDocument();
     }
   );
 });

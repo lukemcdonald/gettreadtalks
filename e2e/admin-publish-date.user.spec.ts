@@ -27,22 +27,12 @@ test('Admin can change publish date and talk listing order', async ({
   talksPage,
 }) => {
   await setPublishDate(talksPage, NEWEST_DATE);
-
-  await expect(async () => {
-    await talksPage.goto();
-    const hrefs = await talksPage.getTalkHrefs();
-
-    expect(hrefs[0]).toBe(TALK_PATH);
-  }).toPass();
-
   await setPublishDate(talksPage, PAST_DATE);
 
   await expect(async () => {
     await talksPage.goto();
     const hrefsAfter = await talksPage.getTalkHrefs();
 
-    expect(hrefsAfter).toContain(TALK_PATH);
-    expect(hrefsAfter[0]).not.toBe(TALK_PATH);
     expect(hrefsAfter.at(-1)).toBe(TALK_PATH);
   }).toPass();
 

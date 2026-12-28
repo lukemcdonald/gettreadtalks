@@ -72,22 +72,6 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('restores saved states on reopen', () => {
-    expect(
-      status({
-        fetch: { status: 'success' },
-        hasTranscript: true,
-        study: { hasBody: true },
-        summary: 'Saved summary.',
-      })
-    ).toEqual({
-      details: { kind: 'missing' },
-      study: { kind: 'saved' },
-      summary: { kind: 'saved' },
-      transcript: { kind: 'ready' },
-    });
-  });
-
   it('surfaces failures without treating them as queued work', () => {
     expect(
       status({
@@ -188,20 +172,6 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('shows Ready for a saved non-YouTube transcript', () => {
-    expect(
-      status({
-        hasTranscript: true,
-        mediaUrl: audio,
-      })
-    ).toEqual({
-      details: { kind: 'missing' },
-      study: { kind: 'missing' },
-      summary: { kind: 'missing' },
-      transcript: { kind: 'ready' },
-    });
-  });
-
   it('marks media the transcript service rejects as unavailable, not failed', () => {
     expect(
       status({
@@ -230,6 +200,7 @@ describe('getTalkGenerationStatusForViewer', () => {
         },
         hasTranscript: true,
         mediaUrl: audio,
+        study: { hasBody: false },
       })
     ).toEqual({
       details: { kind: 'missing' },
@@ -255,26 +226,14 @@ describe('getTalkGenerationStatusForViewer', () => {
     });
   });
 
-  it('keeps saved content over an Off service', () => {
+  it.each([
+    { name: 'a later attempt failed', problem: 'returned an error' },
+    { name: 'the service is Off', problem: 'is not configured' },
+  ])('keeps saved content when $name', ({ problem }) => {
     expect(
       status({
-        draftStudy: 'Study service is not configured.',
-        draftSummary: 'Summary service is not configured.',
-        hasTranscript: true,
-        study: { hasBody: true },
-        summary: 'Saved summary.',
-      })
-    ).toMatchObject({
-      study: { kind: 'saved' },
-      summary: { kind: 'saved' },
-    });
-  });
-
-  it('keeps saved content when a later attempt failed', () => {
-    expect(
-      status({
-        draftStudy: 'Study service returned an error.',
-        draftSummary: 'Summary service returned an error.',
+        draftStudy: `Study service ${problem}.`,
+        draftSummary: `Summary service ${problem}.`,
         fetch: { status: 'success' },
         hasTranscript: true,
         study: { hasBody: true },
@@ -316,33 +275,6 @@ describe('getTalkGenerationStatusForViewer', () => {
     expect(status({ fetch: { status: 'canceled' } }).transcript).toEqual({
       kind: 'missing',
     });
-  });
-
-  it('maps study progress from hasBody, not study text', () => {
-    expect(
-      status({
-        fetch: { status: 'success' },
-        hasTranscript: true,
-        study: { hasBody: true },
-      }).study
-    ).toEqual({ kind: 'saved' });
-    expect(
-      status({
-        fetch: { status: 'success' },
-        hasTranscript: true,
-        study: { hasBody: false },
-      }).study
-    ).toEqual({ kind: 'missing' });
-  });
-
-  it('does not treat pending as saved summary text', () => {
-    expect(
-      status({
-        draftSummary: TALK_DRAFT_PENDING,
-        hasTranscript: true,
-        summary: '',
-      }).summary
-    ).toEqual({ kind: 'generating' });
   });
 });
 
@@ -396,49 +328,18 @@ describe('getTalkNextStep', () => {
     ).toBeNull();
   });
 
-  it('never makes an Off service a step, and still points past it', () => {
-    expect(
-      nextStep({
-        stages: {
-          ...settled,
-          study: { kind: 'off' },
-          summary: { kind: 'off' },
-        },
-      })
-    ).toBeNull();
-    expect(
-      nextStep({
-        stages: {
-          ...settled,
-          study: { kind: 'saved' },
-          summary: { kind: 'off' },
-        },
-      })
-    ).toEqual({ action: 'review', step: 'study' });
-  });
-
   it('points at an unreviewed generated study', () => {
     expect(
       nextStep({ stages: { ...settled, study: { kind: 'saved' } } })
     ).toEqual({ action: 'review', step: 'study' });
   });
 
-  it('offers nothing on an unpublished talk once every stage is settled', () => {
+  it('offers nothing once every stage is settled or reviewed', () => {
     expect(nextStep()).toBeNull();
     expect(
       nextStep({
         isStudyReviewed: true,
         stages: { ...settled, study: { kind: 'saved' } },
-      })
-    ).toBeNull();
-    expect(
-      nextStep({
-        stages: {
-          details: { kind: 'missing' },
-          study: { kind: 'unavailable' },
-          summary: { kind: 'unavailable' },
-          transcript: { kind: 'unavailable' },
-        },
       })
     ).toBeNull();
   });

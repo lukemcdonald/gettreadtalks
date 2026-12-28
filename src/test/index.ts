@@ -1,6 +1,5 @@
 import type { RouterOptions } from './router';
 import type { RenderOptions as RtlRenderOptions } from '@testing-library/react';
-import type { Options as UserEventOptions } from '@testing-library/user-event';
 import type { ReactElement, ReactNode } from 'react';
 
 import { render as rtlRender } from '@testing-library/react';
@@ -17,31 +16,16 @@ export { createTestRouter, RouterProvider } from './router';
 export { act, renderHook, screen, within } from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
 
-export { delay, http, HttpResponse } from 'msw';
+export { http, HttpResponse } from 'msw';
 
-export type { RouterOptions, TestRouter } from './router';
-export type { JsonBodyType } from 'msw';
-
-export type RenderOptions = Omit<RtlRenderOptions, 'wrapper'> &
-  RouterOptions & {
-    userEvent?: UserEventOptions;
-  };
-
-export type TestProps<T> = Partial<T> & Record<`data-${string}`, string>;
+export type RenderOptions = Omit<RtlRenderOptions, 'wrapper'> & RouterOptions;
 
 export function render(
   ui: ReactElement,
-  {
-    params = {},
-    pathname = '/',
-    searchParams,
-    userEvent: userEventOptions,
-    ...options
-  }: RenderOptions = {}
+  { pathname = '/', searchParams, ...options }: RenderOptions = {}
 ) {
   const router = createTestRouter();
   const routerValues = {
-    params,
     pathname,
     router,
     searchParams: new URLSearchParams(searchParams),
@@ -56,7 +40,7 @@ export function render(
   }
 
   const result = rtlRender(ui, { ...options, wrapper: Providers });
-  const user = userEvent.setup(userEventOptions);
+  const user = userEvent.setup();
 
   return { ...result, ...user, router };
 }

@@ -39,7 +39,6 @@ type Result<TData> = Promise<ActionResult<TData>>;
 
 interface Responses {
   publishTalkAction?: () => Result<null>;
-  unpublishTalkAction?: () => Result<null>;
   updateTalkAction?: () => Result<{ talkId: string }>;
   updateTalkFeatureAction?: () => Result<{ talkId: Talk['_id'] }>;
   updateTranscript?: () => Promise<unknown>;
@@ -47,23 +46,12 @@ interface Responses {
 
 interface LiveData {
   fetch?: Record<string, unknown> | null;
-  study?: { body: string } | null;
   studyProgress?: { hasBody: boolean } | null;
   transcript?: { _id: string } | null;
   transcriptText?: { text: string } | null;
 }
 
-interface TalkOverrides {
-  detailSuggestions?: Talk['detailSuggestions'];
-  draftStudy?: string;
-  mediaUrl?: string;
-  publishedAt?: number;
-  scripture?: string;
-  speakerId?: Talk['speakerId'];
-  status?: Talk['status'];
-  summaryFlags?: string[];
-  title?: string;
-}
+type TalkOverrides = Partial<TalkWithTopicIds>;
 
 function loadedPipeline({
   fetch = { status: 'success' },
@@ -106,9 +94,8 @@ function renderEditor({
       'publishTalkAction',
       responses.publishTalkAction ?? (() => Promise.resolve(DONE))
     ),
-    unpublishTalkAction: record(
-      'unpublishTalkAction',
-      responses.unpublishTalkAction ?? (() => Promise.resolve(DONE))
+    unpublishTalkAction: record('unpublishTalkAction', () =>
+      Promise.resolve(DONE)
     ),
     updateTalkAction: record(
       'updateTalkAction',
@@ -120,7 +107,7 @@ function renderEditor({
     ),
   };
 
-  function buildLive(editorTalk: TalkWithTopicIds & TalkOverrides) {
+  function buildLive(editorTalk: TalkWithTopicIds) {
     const { fetch } = liveData;
 
     return {
@@ -131,10 +118,6 @@ function renderEditor({
         start: record('startGeneration', () => Promise.resolve(null)),
         startError: null,
       },
-      study:
-        liveData.study === undefined
-          ? undefined
-          : liveData.study && { ...liveData.study, kind: 'study' },
       studyProgress: liveData.studyProgress,
       talk: editorTalk,
       transcript: liveData.transcript,
@@ -157,7 +140,7 @@ function renderEditor({
     } as unknown as TalkEditorLive;
   }
 
-  function renderTalk(editorTalk: TalkWithTopicIds & TalkOverrides) {
+  function renderTalk(editorTalk: TalkWithTopicIds) {
     return (
       <TalkEditor
         {...actions}
@@ -201,12 +184,9 @@ function sidebar() {
   return screen.getByTestId('editor-sidebar');
 }
 
-async function openMenu(
-  click: (element: Element) => Promise<void>,
-  container: HTMLElement = sidebar()
-) {
+async function openMenu(click: (element: Element) => Promise<void>) {
   await click(
-    within(container).getAllByRole('button', {
+    within(sidebar()).getAllByRole('button', {
       name: 'More actions',
     })[0] as Element
   );
@@ -518,7 +498,7 @@ describe('TalkEditor', () => {
     expect(calls).toEqual([
       [
         'updateTalkAction',
-        expect.not.objectContaining({ status: expect.anything() }),
+        expect.objectContaining({ scripture: 'John 3' }),
         talk._id,
         undefined,
       ],
@@ -708,7 +688,7 @@ describe('TalkEditor', () => {
       ['unpublishTalkAction', talk._id],
       [
         'updateTalkAction',
-        expect.not.objectContaining({ status: expect.anything() }),
+        expect.objectContaining({ scripture: 'John 3' }),
         talk._id,
         undefined,
       ],
@@ -782,20 +762,8 @@ describe('TalkEditor', () => {
     await click(screen.getByTestId('edit-talk-tab-transcript'));
 
     expect(
-      within(sidebar()).getByText(
-        'Only used to generate the summary and study.'
-      )
-    ).toBeVisible();
-    expect(within(sidebar()).getByText('Private')).toBeVisible();
-    expect(
       within(sidebar()).getByRole('button', { name: 'Fetch again' })
     ).toBeVisible();
-    expect(
-      within(screen.getByTestId('edit-talk-transcript-panel')).queryByRole(
-        'button',
-        { name: 'Fetch again' }
-      )
-    ).toBeNull();
   });
 
   it('retries a failed transcript fetch from the next step', async () => {

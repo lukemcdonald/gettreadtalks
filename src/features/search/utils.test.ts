@@ -8,7 +8,6 @@ import {
   getHeaderSearchState,
   getSearchQuery,
   getSearchSelectionAnalytics,
-  groupSearchHits,
   isSearchHotkey,
   toCommandGroups,
   toSearchHits,
@@ -144,21 +143,6 @@ describe('toSearchHits', () => {
   });
 });
 
-describe('groupSearchHits', () => {
-  it('groups hits by type in nav order', () => {
-    const groups = groupSearchHits(toSearchHits(result));
-
-    expect(groups.map((group) => group.label)).toEqual([
-      'Talks',
-      'Speakers',
-      'Topics',
-      'Collections',
-      'Clips',
-    ]);
-    expect(groups[2]?.hits[0]?.href).toBe('/topics/grace');
-  });
-});
-
 describe('formatSearchHotkeyLabel', () => {
   it('shows the Apple glyph on Apple user agents', () => {
     expect(
@@ -256,25 +240,27 @@ describe('getHeaderSearchState', () => {
 
 describe('getBrowseCommandGroups', () => {
   it('lists browse destinations and favorites when signed in', () => {
-    const signedOut = getBrowseCommandGroups(false);
+    const [browse] = getBrowseCommandGroups(true);
 
-    expect(signedOut[0]?.value).toBe(BROWSE_SEARCH_GROUP);
-    expect(signedOut[0]?.items.map((item) => item.label)).toEqual([
+    expect(browse?.items.map((item) => [item.label, item.href])).toEqual([
+      ['Talks', '/talks'],
+      ['Speakers', '/speakers'],
+      ['Topics', '/topics'],
+      ['Collections', '/collections'],
+      ['Clips', '/clips'],
+      ['Favorites', '/account/favorites'],
+    ]);
+  });
+
+  it('leaves out favorites when signed out', () => {
+    const [browse] = getBrowseCommandGroups(false);
+
+    expect(browse?.items.map((item) => item.label)).toEqual([
       'Talks',
       'Speakers',
       'Topics',
       'Collections',
       'Clips',
-    ]);
-    expect(
-      getBrowseCommandGroups(true)[0]?.items.map((item) => item.href)
-    ).toEqual([
-      '/talks',
-      '/speakers',
-      '/topics',
-      '/collections',
-      '/clips',
-      '/account/favorites',
     ]);
   });
 });

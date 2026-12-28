@@ -7,7 +7,6 @@ export class TalksPage {
   readonly createEditor: Locator;
   readonly editor: Locator;
   readonly favorite: Locator;
-  readonly firstTalk: Locator;
   readonly newTalk: Locator;
   readonly page: Page;
   readonly publishDate: Locator;
@@ -34,7 +33,6 @@ export class TalksPage {
     this.studyPanel = this.editor.getByTestId('edit-talk-study-panel');
     this.studyTab = this.editor.getByTestId('edit-talk-tab-study');
     this.talkCards = page.getByRole('link').and(page.getByTestId('talk-card'));
-    this.firstTalk = this.talkCards.first();
     this.transcript = this.editor.getByTestId('talk-transcript');
     this.transcriptTab = this.editor.getByTestId('edit-talk-tab-transcript');
     this.talkHeading = page.getByRole('heading', { level: 1 });
@@ -94,11 +92,9 @@ export class TalksPage {
   }
 
   async getTalkHrefs() {
-    const hrefs = await this.talkCards.evaluateAll((cards) =>
+    return await this.talkCards.evaluateAll((cards) =>
       cards.map((card) => card.getAttribute('href') ?? '')
     );
-
-    return hrefs;
   }
 
   async goto() {
@@ -114,7 +110,8 @@ export class TalksPage {
   }
 
   async openFirst() {
-    await this.openTalkAt(0);
+    await this.talkCards.first().click();
+    await this.page.waitForURL(/\/talks\/[^/]+\/[^/]+$/u);
   }
 
   async openNewTalk() {
@@ -127,11 +124,6 @@ export class TalksPage {
 
   async openTranscriptTab() {
     await this.transcriptTab.click();
-  }
-
-  async openTalkAt(index: number) {
-    await this.talkCards.nth(index).click();
-    await this.page.waitForURL(/\/talks\/[^/]+\/[^/]+$/u);
   }
 
   /** Saves every changed part of a published talk and waits for the save to finish. */
@@ -158,17 +150,7 @@ export class TalksPage {
   }
 
   async toggleFavorite() {
-    const revalidated = this.page.waitForResponse((response) => {
-      const request = response.request();
-      const isRevalidation =
-        request.method() === 'POST' &&
-        Boolean(request.headers()['next-action']);
-
-      return isRevalidation;
-    });
-
-    await this.favorite.click();
-    await revalidated;
+    await this.waitForServerAction(() => this.favorite.click());
   }
 
   async waitForServerAction(action: () => Promise<void>) {

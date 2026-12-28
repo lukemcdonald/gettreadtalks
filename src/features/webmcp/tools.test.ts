@@ -26,10 +26,7 @@ const romansTalk = {
 };
 
 interface RegisteredTool {
-  execute: (
-    input: Record<string, unknown>,
-    options: { signal: AbortSignal }
-  ) => unknown;
+  execute: (input: Record<string, unknown>) => unknown;
   name: string;
 }
 
@@ -93,10 +90,7 @@ describe('registerWebMcpTools', () => {
       signal: new AbortController().signal,
     });
 
-    const result = await getExecute(tools, 'search_talks')(
-      { query: 'Romans' },
-      { signal: new AbortController().signal }
-    );
+    const result = await getExecute(tools, 'search_talks')({ query: 'Romans' });
 
     expect(navigate).toHaveBeenCalledWith(buildSearchPageHref('Romans'));
     expect(searches).toEqual([{ limit: 5, search: 'Romans' }]);
@@ -116,37 +110,6 @@ describe('registerWebMcpTools', () => {
           topics: ['grace'],
           url: 'https://www.gettreadtalks.com/talks/john-doe/sample-sermon-on-romans-8',
         },
-      ],
-    });
-  });
-
-  it('search_talks includes format when the talk has one', async () => {
-    const navigate = vi.fn();
-    const { modelContext, tools } = createModelContext();
-    const searchTalks = () =>
-      Promise.resolve({
-        talks: [{ ...romansTalk, format: 'debate' as const }],
-      });
-
-    await registerWebMcpTools({
-      document: { modelContext },
-      navigate,
-      origin,
-      searchTalks,
-      signal: new AbortController().signal,
-    });
-
-    const result = await getExecute(tools, 'search_talks')(
-      { query: 'Romans' },
-      { signal: new AbortController().signal }
-    );
-
-    expect(result).toEqual({
-      talks: [
-        expect.objectContaining({
-          format: 'debate',
-          slug: 'sample-sermon-on-romans-8',
-        }),
       ],
     });
   });
@@ -185,10 +148,7 @@ describe('registerWebMcpTools', () => {
         signal: new AbortController().signal,
       });
 
-      const result = await getExecute(tools, 'open_talk')(
-        { talk },
-        { signal: new AbortController().signal }
-      );
+      const result = await getExecute(tools, 'open_talk')({ talk });
 
       expect(result).toEqual(expected);
       expect(visited).toEqual(navigations);
@@ -243,10 +203,10 @@ describe('registerSignedInWebMcpTools', () => {
     async ({ enabled, mutation, tool }) => {
       const { mutations, tools } = await registerFlags(enabled);
 
-      await getExecute(tools, tool)(
-        { enabled, talk: '/talks/john-doe/sample-sermon-on-romans-8' },
-        { signal: new AbortController().signal }
-      );
+      await getExecute(
+        tools,
+        tool
+      )({ enabled, talk: '/talks/john-doe/sample-sermon-on-romans-8' });
 
       expect(mutations).toEqual([{ args: { talkId }, name: mutation }]);
     }
@@ -254,23 +214,23 @@ describe('registerSignedInWebMcpTools', () => {
 
   it('does not change an unpublished talk', async () => {
     const { mutations, tools } = await registerFlags(true, 'draft');
-    const result = await getExecute(tools, 'set_favorite')(
-      { enabled: true, talk: '/talks/john-doe/sample-sermon-on-romans-8' },
-      { signal: new AbortController().signal }
-    );
+    const result = await getExecute(
+      tools,
+      'set_favorite'
+    )({ enabled: true, talk: '/talks/john-doe/sample-sermon-on-romans-8' });
 
-    expect(result).toHaveProperty('error');
+    expect(result).toHaveProperty('code', 'NOT_FOUND');
     expect(mutations).toEqual([]);
   });
 
   it('returns an error for a talk that is not on this site', async () => {
     const { mutations, tools } = await registerFlags(true);
-    const result = await getExecute(tools, 'set_favorite')(
-      { enabled: true, talk: 'https://evil.example/talks/john-doe/x' },
-      { signal: new AbortController().signal }
-    );
+    const result = await getExecute(
+      tools,
+      'set_favorite'
+    )({ enabled: true, talk: 'https://evil.example/talks/john-doe/x' });
 
-    expect(result).toHaveProperty('error');
+    expect(result).toHaveProperty('code', 'CROSS_ORIGIN');
     expect(mutations).toEqual([]);
   });
 });

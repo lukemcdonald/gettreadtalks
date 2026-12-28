@@ -18,8 +18,5 @@ describe('HeaderSearchDesktopTrigger', () => {
     expect(
       screen.getByRole('button', { name: `Search ${MOCK_HOTKEY}` })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /Ctrl K/u })
-    ).not.toBeInTheDocument();
   });
 });

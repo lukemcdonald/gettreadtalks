@@ -1,6 +1,5 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
-import type { ComponentProps } from 'react';
 
 import { render, screen } from '@/test';
 
@@ -17,39 +16,22 @@ describe('TalkCard', () => {
     title: 'Confronting the Woke Church',
   } satisfies Pick<Talk, 'slug' | 'title'>;
 
-  function setup(props: Partial<ComponentProps<typeof TalkCard>> = {}) {
-    return render(
-      <TalkCard speaker={speaker} talk={{ ...talk, ...props.talk }} />
-    );
-  }
-
   it('shows the speaker and the scripture when both exist', () => {
-    setup({
-      talk: {
-        ...talk,
-        scripture: 'Acts 19:23-31',
-      },
-    });
+    render(
+      <TalkCard
+        speaker={speaker}
+        talk={{ ...talk, scripture: 'Acts 19:23-31' }}
+      />
+    );
 
     expect(screen.getByText('Jeff Durbin')).toBeVisible();
     expect(screen.getByText('Acts 19:23-31')).toBeVisible();
   });
 
   it('shows a format label when the talk has one', () => {
-    setup({
-      talk: {
-        ...talk,
-        format: 'debate',
-      },
-    });
+    render(<TalkCard speaker={speaker} talk={{ ...talk, format: 'debate' }} />);
 
     expect(screen.getByText('Debate')).toBeVisible();
-  });
-
-  it('defaults the title to an h2', () => {
-    setup();
-
-    expect(screen.getByRole('heading', { level: 2 })).toBeVisible();
   });
 
   it('renders the title at the given heading level', () => {

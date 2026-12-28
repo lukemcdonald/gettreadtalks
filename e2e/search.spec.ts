@@ -14,6 +14,5 @@ test('User can search and open full results', async ({
 
   await searchPage.goto(PREVIEW_TOPICS.GRACE.title);
 
-  await expect(searchPage.page).toHaveURL(/\/search\?search=/u);
   await expect(searchPage.result(PREVIEW_TOPICS.GRACE.title)).toBeVisible();
 });

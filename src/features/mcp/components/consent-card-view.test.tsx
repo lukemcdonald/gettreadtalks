@@ -92,40 +92,30 @@ describe('ConsentCardView', () => {
     expect(screen.getByText(/evilapp:/u)).toBeVisible();
   });
 
-  it('approves and then goes to the returned redirect', async () => {
-    const redirectUrl = 'https://claude.ai/api/mcp/auth_callback?code=abc';
-    const authorize = buildAnswer({ redirectUrl });
-    const navigate = vi.fn();
-    const { click } = renderCard({ authorize: authorize.respond, navigate });
+  it.each([
+    { approve: true, button: 'Allow' },
+    { approve: false, button: 'Deny' },
+  ])(
+    '$button answers and then goes to the returned redirect',
+    async ({ approve, button }) => {
+      const redirectUrl = 'https://claude.ai/api/mcp/auth_callback?state=abc';
+      const authorize = buildAnswer({ redirectUrl });
+      const navigate = vi.fn();
+      const { click } = renderCard({ authorize: authorize.respond, navigate });
 
-    await click(screen.getByRole('button', { name: 'Allow' }));
+      await click(screen.getByRole('button', { name: button }));
 
-    expect(authorize.calls).toHaveBeenCalledWith({
-      approve: true,
-      requestId: 'request-1',
-    });
-    expect(navigate).toHaveBeenCalledWith(redirectUrl);
-    // The browser is leaving, so the decision cannot be made twice.
-    for (const button of screen.getAllByRole('button')) {
-      expect(button).toBeDisabled();
+      expect(authorize.calls).toHaveBeenCalledWith({
+        approve,
+        requestId: 'request-1',
+      });
+      expect(navigate).toHaveBeenCalledWith(redirectUrl);
+      // The browser is leaving, so the decision cannot be made twice.
+      for (const action of screen.getAllByRole('button')) {
+        expect(action).toBeDisabled();
+      }
     }
-  });
-
-  it('denies and follows the returned redirect', async () => {
-    const redirectUrl =
-      'https://claude.ai/api/mcp/auth_callback?error=access_denied';
-    const authorize = buildAnswer({ redirectUrl });
-    const navigate = vi.fn();
-    const { click } = renderCard({ authorize: authorize.respond, navigate });
-
-    await click(screen.getByRole('button', { name: 'Deny' }));
-
-    expect(authorize.calls).toHaveBeenCalledWith({
-      approve: false,
-      requestId: 'request-1',
-    });
-    expect(navigate).toHaveBeenCalledWith(redirectUrl);
-  });
+  );
 
   it('says it is done after opening an app, because this page stays open', async () => {
     const redirectUrl = 'cursor://anysphere.cursor/callback?code=abc';

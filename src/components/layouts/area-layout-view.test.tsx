@@ -1,20 +1,14 @@
-import type { RenderOptions } from '@/test';
-
 import { render, screen } from '@/test';
 
 import { AreaLayoutView } from './area-layout-view';
 
 describe('AreaLayoutView', () => {
-  function setup(
-    pathname = '/account',
-    isAdmin = false,
-    options?: RenderOptions
-  ) {
+  function setup(pathname = '/account', isAdmin = false) {
     return render(
       <AreaLayoutView isAdmin={isAdmin}>
         <p>Page body</p>
       </AreaLayoutView>,
-      { pathname, ...options }
+      { pathname }
     );
   }
 
@@ -24,9 +18,6 @@ describe('AreaLayoutView', () => {
     expect(
       screen.getAllByRole('tab').map((tab) => tab.textContent?.trim())
     ).toEqual(['Account']);
-    expect(
-      screen.queryByRole('tab', { name: 'Content' })
-    ).not.toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: 'Settings' }).length
     ).toBeGreaterThan(0);

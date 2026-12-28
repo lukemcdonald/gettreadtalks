@@ -22,7 +22,6 @@ describe('useDebouncedSearchParam', () => {
     function wrapper({ children }: { children: ReactNode }) {
       return (
         <RouterProvider
-          params={{}}
           pathname="/talks"
           router={router}
           searchParams={searchParams}
