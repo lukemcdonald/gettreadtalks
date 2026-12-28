@@ -33,14 +33,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Read Node version
-        id: node
-        run: echo "version=$(tr -d 'v[:space:]' < .nvmrc)" >> "${GITHUB_OUTPUT}"
       - name: Install pnpm and Node.js
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ steps.node.outputs.version }}
       - run: pnpm check
       - run: pnpm typecheck
 
@@ -54,14 +50,10 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      - name: Read Node version
-        id: node
-        run: echo "version=$(tr -d 'v[:space:]' < .nvmrc)" >> "${GITHUB_OUTPUT}"
       - name: Install pnpm and Node.js
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ steps.node.outputs.version }}
       - run: pnpm test --shard=${{ matrix.shard }}/3
 
   # The required check. It passes only when lint, types, and every test shard pass.
@@ -84,18 +76,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Read Node version
-        id: node
-        run: echo "version=$(tr -d 'v[:space:]' < .nvmrc)" >> "${GITHUB_OUTPUT}"
       - name: Install pnpm and Node.js
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ steps.node.outputs.version }}
       - name: Audit new issues vs PR base
-        run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          pnpm exec fallow audit --base "origin/${{ github.base_ref }}"
+        run: pnpm exec fallow audit --base "origin/${{ github.base_ref }}"
 
   e2e:
     name: E2E
@@ -128,11 +114,6 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          if [[ -z "${PR_NUMBER}" ]]; then
-            echo "Provide a pull request number."
-            exit 1
-          fi
-
           sha="${SHA}"
           head_repo="${HEAD_REPO}"
           if [[ -z "${sha}" || -z "${head_repo}" ]]; then
@@ -199,24 +180,19 @@ jobs:
 
           echo "Add VERCEL_AUTOMATION_BYPASS_SECRET as an Actions secret, or also as a Dependabot secret."
           exit 1
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
+      - if: steps.e2e-secrets.outputs.available == 'true'
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.sha }}
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
-        name: Read Node version
-        id: node
-        run: echo "version=$(tr -d 'v[:space:]' < .nvmrc)" >> "${GITHUB_OUTPUT}"
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
+      - if: steps.e2e-secrets.outputs.available == 'true'
         name: Install pnpm and Node.js
         uses: pnpm/setup@v3
         with:
           cache: true
-          runtime: node@${{ steps.node.outputs.version }}
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
+      - if: steps.e2e-secrets.outputs.available == 'true'
         name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps --only-shell chromium
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
+      - if: steps.e2e-secrets.outputs.available == 'true'
         name: Wait for Vercel preview
         id: preview
         env:
@@ -267,7 +243,7 @@ jobs:
           url="${url%/}"
           echo "Preview URL: ${url}"
           echo "url=${url}" >> "${GITHUB_OUTPUT}"
-      - if: steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true'
+      - if: steps.e2e-secrets.outputs.available == 'true'
         name: Run Playwright
         env:
           E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
@@ -275,12 +251,10 @@ jobs:
           PLAYWRIGHT_BASE_URL: ${{ steps.preview.outputs.url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: pnpm test:e2e
-      - if: ${{ !cancelled() && steps.changes.outputs.run == 'true' && steps.e2e-secrets.outputs.available == 'true' }}
+      - if: ${{ !cancelled() && steps.e2e-secrets.outputs.available == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: ignore
           name: playwright-report
-          path: |
-            playwright-report/
-            test-results/301/
+          path: playwright-report/
           retention-days: 7

@@ -18,7 +18,7 @@ const tracesOff = Boolean(
 
 const chromium: Project = {
   name: 'chromium',
-  testIgnore: signedIn ? /\.user\.spec\.ts$/u : undefined,
+  testIgnore: /\.user\.spec\.ts$/u,
   use: { ...devices['Desktop Chrome'] },
 };
 

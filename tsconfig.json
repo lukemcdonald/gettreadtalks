@@ -22,16 +22,14 @@
     "paths": {
       "@/*": ["./src/*"],
       "@/convex/*": ["./convex/*"]
-    },
-    "strictNullChecks": true
+    }
   },
   "include": [
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "next-env.d.ts",
-    "src/components/alphabetical-grid"
+    "next-env.d.ts"
   ],
   "exclude": [".claude", ".next", "node_modules"]
 }

@@ -1,34 +1,13 @@
 {
   "$schema": "./fallow.schema.json",
-  "entry": [
-    // Convex registers these modules as runtime functions; they are not imported from Next.js.
-    "convex/**/*.ts",
-    // Vitest shared test entry and component setup. Loaded via test imports / vitest.config.ts.
-    "src/test/index.ts",
-    "src/test/network.setup.ts",
-    "src/test/setup.ts",
-  ],
   "ignoreDependencies": [
     // Coss primitives import these; that tree is ignored below.
     "@daypicker/react",
     "input-otp",
-    // Resend is consumed by the Convex Resend component, not direct app imports.
-    "resend",
-    // Imported from ignored convex-test files (`convex/test.setup.ts`).
+    // Imported from `convex/test.setup.ts`.
     "convex-test",
   ],
   "ignorePatterns": [
-    // Tool configs are entrypoints for their own CLIs and are already covered by the toolchain.
-    "oxfmt.config.ts",
-    "oxlint.config.ts",
-    "playwright.config.ts",
-    "vitest.config.ts",
-    // Convex generated files reference generated JS names that do not exist as source files.
-    "convex/**/_generated/**",
-    // convex-test harness. Not Convex function modules.
-    "convex/test.*.ts",
-    // Test-only factories. Imported from convex-test seeds, not Convex functions.
-    "**/*.factory.ts",
     // CLI-only preview seed. Called from scripts/vercel-build.sh, not app imports.
     "convex/preview.ts",
     // Coss vendor primitives. Restored by `pnpm update:ui`.

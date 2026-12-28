@@ -92,7 +92,6 @@ const nextConfig = {
       source: '/account/topics',
     },
   ],
-  typedRoutes: false,
 } satisfies NextConfig;
 
 const config = IS_SENTRY_ENABLED

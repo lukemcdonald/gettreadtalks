@@ -1,11 +1,5 @@
 import { PREVIEW_SPEAKERS, PREVIEW_TALKS } from '../convex/previewFixtures.ts';
 import { expect, test } from './fixtures/index.ts';
-import {
-  E2E_USER_SKIP_REASON,
-  hasE2eUser,
-} from './fixtures/user-credentials.ts';
-
-test.skip(!hasE2eUser(), E2E_USER_SKIP_REASON);
 
 test('Admin can create a talk and open the transcript tab', async ({
   talksPage,

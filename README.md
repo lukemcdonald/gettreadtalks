@@ -20,7 +20,7 @@ Faith-based talks platform. Next.js app with a Convex backend.
 
 ## Setup
 
-**Needs:** Node.js 24+ (see `.nvmrc`), pnpm 11+
+**Needs:** Node.js 24 (see `.nvmrc`), pnpm 12
 
 1. Clone and install:
 
