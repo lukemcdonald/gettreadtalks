@@ -1,3 +1,5 @@
+import type { ConvexTest } from '../../test.setup';
+
 import { api, internal } from '../../_generated/api';
 import {
   createConvexTest,
@@ -11,8 +13,6 @@ import {
   signInAs,
 } from '../../test.setup';
 import { fetchMediaId } from './mediaId';
-
-type ConvexTest = ReturnType<typeof createConvexTest>;
 
 const SHORT_URL = 'https://youtu.be/HJRECCqWQTE';
 const LONG_URL = 'https://www.youtube.com/watch?v=HJRECCqWQTE';

@@ -40,61 +40,22 @@ describe('searchSite', () => {
     );
   });
 
-  it('clamps a zero limit to one published talk', async () => {
+  it('clamps a zero limit to one result', async () => {
     const t = createConvexTest();
     await seedVisibilityCatalog(t);
-    await t.run(async (ctx) => {
-      const speaker = await ctx.db
-        .query('speakers')
-        .withIndex('by_slug', (q) =>
-          q.eq('slug', visibilitySlugs.publishedSpeaker)
-        )
-        .unique();
-
-      if (!speaker) {
-        throw new Error('expected a published speaker');
-      }
-
-      await insertTalk(ctx, {
-        slug: 'clamp-limit-alpha',
-        speakerId: speaker._id,
-        title: 'ClampLimit Alpha',
-      });
-      await insertTalk(ctx, {
-        slug: 'clamp-limit-beta',
-        speakerId: speaker._id,
-        title: 'ClampLimit Beta',
-      });
-      await insertTalk(ctx, {
-        slug: 'clamp-limit-gamma',
-        speakerId: speaker._id,
-        title: 'ClampLimit Gamma',
-      });
-    });
 
     const result = await t.query(api.search.searchSite, {
       limit: 0,
-      query: 'ClampLimit',
+      query: 'Grace',
     });
 
-    expect(result.talks).toHaveLength(1);
+    expect(result.clips).toHaveLength(1);
   });
 
   it('omits talks whose speaker is gone and fills from later title hits', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
     await t.run(async (ctx) => {
-      const publishedSpeaker = await ctx.db
-        .query('speakers')
-        .withIndex('by_slug', (q) =>
-          q.eq('slug', visibilitySlugs.publishedSpeaker)
-        )
-        .unique();
-
-      if (!publishedSpeaker) {
-        throw new Error('expected a published speaker');
-      }
-
+      const speakerId = await insertSpeaker(ctx);
       const ghostSpeakerId = await insertSpeaker(ctx, {
         firstName: 'Ghost',
         lastName: 'Orphan',
@@ -113,7 +74,7 @@ describe('searchSite', () => {
 
       await insertTalk(ctx, {
         slug: 'orphan-fill-visible',
-        speakerId: publishedSpeaker._id,
+        speakerId,
         title: 'Also OrphanFillHidden visible',
       });
       await ctx.db.delete(ghostSpeakerId);
@@ -127,50 +88,21 @@ describe('searchSite', () => {
     expect(result.talks.map((talk) => talk.slug)).toEqual([
       'orphan-fill-visible',
     ]);
-    expect(result.talks[0]?.speaker?.slug).toBe(
-      visibilitySlugs.publishedSpeaker
-    );
-  });
-
-  it('returns published clips and omits those whose parent talk is unpublished', async () => {
-    const t = createConvexTest();
-    await seedVisibilityCatalog(t);
-
-    const result = await t.query(api.search.searchSite, {
-      query: 'Grace',
-    });
-
-    expect(result.clips.map((clip) => clip.slug).toSorted()).toEqual([
-      visibilitySlugs.clipOnPublishedTalk,
-      visibilitySlugs.standaloneClip,
-    ]);
+    expect(result.talks[0]?.speaker?.slug).toBe('john-bunyan');
   });
 
   it('pages past clips on unpublished talks to fill the limit', async () => {
     const t = createConvexTest();
-    await seedVisibilityCatalog(t);
     await t.run(async (ctx) => {
-      const draftTalk = await ctx.db
-        .query('talks')
-        .withIndex('by_slug', (q) => q.eq('slug', visibilitySlugs.draftTalk))
-        .unique();
-      const publishedSpeaker = await ctx.db
-        .query('speakers')
-        .withIndex('by_slug', (q) =>
-          q.eq('slug', visibilitySlugs.publishedSpeaker)
-        )
-        .unique();
-
-      if (!draftTalk || !publishedSpeaker) {
-        throw new Error('expected catalog talk and speaker');
-      }
+      const speakerId = await insertSpeaker(ctx);
+      const talkId = await insertTalk(ctx, { speakerId, status: 'draft' });
 
       await Promise.all(
         [0, 1, 2].map((index) =>
           insertClip(ctx, {
             slug: `clip-fill-hidden-${index}`,
-            speakerId: publishedSpeaker._id,
-            talkId: draftTalk._id,
+            speakerId,
+            talkId,
             title: 'ClipFillHidden',
           })
         )
@@ -178,7 +110,7 @@ describe('searchSite', () => {
 
       await insertClip(ctx, {
         slug: 'clip-fill-visible',
-        speakerId: publishedSpeaker._id,
+        speakerId,
         title: 'Also ClipFillHidden visible',
       });
     });

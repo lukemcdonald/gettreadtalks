@@ -24,61 +24,49 @@ async function toRecordedRequest(request: Request): Promise<RecordedRequest> {
   };
 }
 
-export function serveTranscriptsApi(
+function recordRequests(
+  method: 'get' | 'post',
+  url: string,
   respond: (body: unknown) => Promise<Response> | Response
 ): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
 
   server.use(
-    http.post(TRANSCRIPTS_API_URL, async ({ request }) => {
+    http[method](url, async ({ request }) => {
       const recorded = await toRecordedRequest(request);
 
       requests.push(recorded);
 
-      return respond(recorded.body);
+      return await respond(recorded.body);
     })
   );
 
   return requests;
+}
+
+export function serveTranscriptsApi(
+  respond: (body: unknown) => Promise<Response> | Response
+) {
+  return recordRequests('post', TRANSCRIPTS_API_URL, respond);
 }
 
 /** Answers with the ID mapped to each link. A link that has none gets `respondWithout`, a 500 by default. */
 export function serveMediaIdApi(
   mediaIds: Record<string, string> = {},
   respondWithout: () => Response = () => new Response(null, { status: 500 })
-): RecordedRequest[] {
-  const requests: RecordedRequest[] = [];
+) {
+  return recordRequests('post', MEDIA_ID_API_URL, (body) => {
+    const mediaId = mediaIds[(body as { url: string }).url];
 
-  server.use(
-    http.post(MEDIA_ID_API_URL, async ({ request }) => {
-      const recorded = await toRecordedRequest(request);
-      const { url } = recorded.body as { url: string };
-      const mediaId = mediaIds[url];
-
-      requests.push(recorded);
-
-      return mediaId ? HttpResponse.json({ mediaId }) : respondWithout();
-    })
-  );
-
-  return requests;
+    return mediaId ? HttpResponse.json({ mediaId }) : respondWithout();
+  });
 }
 
 export function serveMinistryPage(
   url: string,
   respond: () => Response | Promise<Response>
-): RecordedRequest[] {
-  const requests: RecordedRequest[] = [];
-
-  server.use(
-    http.get(url, async ({ request }) => {
-      requests.push(await toRecordedRequest(request));
-
-      return await respond();
-    })
-  );
-
-  return requests;
+) {
+  return recordRequests('get', url, respond);
 }
 
 /** `error` answers with a non-retryable 400, so the AI SDK fails at once instead of backing off. A function runs when the request arrives. */

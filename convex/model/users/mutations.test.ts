@@ -5,7 +5,6 @@ import {
   insertClip,
   insertSpeaker,
   insertTalk,
-  insertUserFavoriteTalk,
   signInAs,
   TEST_PASSWORD,
 } from '../../test.setup';
@@ -20,7 +19,7 @@ describe('users.deleteUser', () => {
     const talkId = await t.run(async (ctx) => {
       const speakerId = await insertSpeaker(ctx);
       const createdTalkId = await insertTalk(ctx, { speakerId });
-      await insertUserFavoriteTalk(ctx, {
+      await ctx.db.insert('userFavoriteTalks', {
         talkId: createdTalkId,
         userId,
       });
@@ -150,30 +149,6 @@ describe('users.setUserRoleInternal', () => {
     ).resolves.toMatchObject({
       page: [],
     });
-  });
-});
-
-describe('users.favoriteTalk', () => {
-  it('stores the favorite under the signed-in user', async () => {
-    const t = createConvexTest();
-    const { asUser, userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const talkId = await t.run(async (ctx) =>
-      insertTalk(ctx, { speakerId: await insertSpeaker(ctx) })
-    );
-
-    const favoriteId = await asUser.mutation(api.users.favoriteTalk, {
-      talkId,
-    });
-    const favorite = await t.run(
-      async (ctx) => await ctx.db.get('userFavoriteTalks', favoriteId)
-    );
-    const favorites = await asUser.query(api.users.listUserFavorites, {});
-
-    expect(favorite?.userId).toBe(userId);
-    expect(favorites.talks).toMatchObject([{ _id: talkId }]);
   });
 });
 

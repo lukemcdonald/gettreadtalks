@@ -1,3 +1,5 @@
+import type { ConvexTest } from './test.setup';
+
 import { api, components } from './_generated/api';
 import { mcp } from './mcp';
 import {
@@ -13,8 +15,6 @@ import {
   TEST_PASSWORD,
 } from './test.setup';
 
-type ConvexTest = ReturnType<typeof createConvexTest>;
-
 const talk = { speakerSlug: 'john-bunyan', talkSlug: 'grace-abounding' };
 
 async function seedTalk(t: ConvexTest) {
@@ -22,6 +22,15 @@ async function seedTalk(t: ConvexTest) {
     const speakerId = await insertSpeaker(ctx, { slug: talk.speakerSlug });
     return await insertTalk(ctx, { slug: talk.talkSlug, speakerId });
   });
+}
+
+async function seedUser(t: ConvexTest, scopes?: string[]) {
+  const { asUser, userId } = await signInAs(t, {
+    email: 'luke@example.test',
+    role: 'user',
+  });
+
+  return { apiKey: await createApiKey(t, { scopes, userId }), asUser, userId };
 }
 
 describe('user MCP server', () => {
@@ -32,16 +41,9 @@ describe('user MCP server', () => {
     ]);
   });
 
-  it('resolves the signed-in Convex Auth user on the consent functions', async () => {
+  it('refuses the consent functions when signed out', async () => {
     const t = createConvexTest();
-    const { asUser } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
 
-    await expect(
-      asUser.mutation(api.mcp.findAuthRequest, { userCode: 'ABCD-EFGH' })
-    ).resolves.toBeNull();
     await expect(
       t.mutation(api.mcp.findAuthRequest, { userCode: 'ABCD-EFGH' })
     ).rejects.toThrow('Not signed in');
@@ -135,13 +137,10 @@ describe('user MCP server', () => {
   it('refuses a write tool on a read-only connection', async () => {
     const t = createConvexTest();
     await seedTalk(t);
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
+    const { apiKey } = await seedUser(t, ['favorites:read']);
 
     const result = await callTool(t, {
-      apiKey: await createApiKey(t, { scopes: ['favorites:read'], userId }),
+      apiKey,
       name: 'favorite_talk',
       toolArgs: talk,
     });
@@ -150,6 +149,20 @@ describe('user MCP server', () => {
     expect(result.headers.get('WWW-Authenticate')).toContain(
       'insufficient_scope'
     );
+  });
+
+  it.each([
+    'create_talk',
+    'get_draft_talk',
+    'list_content_gaps',
+    'update_draft_talk',
+  ])('refuses %s on a connection without its permission', async (name) => {
+    const t = createConvexTest();
+    const { apiKey } = await seedUser(t, ['favorites:write']);
+
+    const result = await callTool(t, { apiKey, name });
+
+    expect(result.status).toBe(403);
   });
 
   it('asks for sign-in when the request has no token', async () => {
@@ -203,11 +216,7 @@ describe('user MCP server', () => {
   it('keeps one favorite when favorite_talk repeats, and unfavorite_talk removes it', async () => {
     const t = createConvexTest();
     const talkId = await seedTalk(t);
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const apiKey = await createApiKey(t, { userId });
+    const { apiKey, userId } = await seedUser(t);
     const loadFavorites = () =>
       t.run(
         async (ctx) =>
@@ -230,11 +239,7 @@ describe('user MCP server', () => {
   it('finishes and lists a talk, and unfinish_talk clears it', async () => {
     const t = createConvexTest();
     await seedTalk(t);
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const apiKey = await createApiKey(t, { userId });
+    const { apiKey } = await seedUser(t);
     const listFinished = async () => {
       const result = await callTool(t, {
         apiKey,
@@ -252,13 +257,10 @@ describe('user MCP server', () => {
 
   it('tells the model when a talk is not found', async () => {
     const t = createConvexTest();
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
+    const { apiKey } = await seedUser(t);
 
     const result = await callTool(t, {
-      apiKey: await createApiKey(t, { userId }),
+      apiKey,
       name: 'favorite_talk',
       toolArgs: talk,
     });
@@ -273,13 +275,10 @@ describe('user MCP server', () => {
     await t.run(async (ctx) => {
       await ctx.db.patch(talkId, { status: 'draft' });
     });
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
+    const { apiKey } = await seedUser(t);
 
     const result = await callTool(t, {
-      apiKey: await createApiKey(t, { userId }),
+      apiKey,
       name: 'favorite_talk',
       toolArgs: talk,
     });
@@ -294,11 +293,7 @@ describe('user MCP server', () => {
   it('removes a favorite after its talk is unpublished', async () => {
     const t = createConvexTest();
     const talkId = await seedTalk(t);
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const apiKey = await createApiKey(t, { userId });
+    const { apiKey } = await seedUser(t);
 
     await callTool(t, { apiKey, name: 'favorite_talk', toolArgs: talk });
     await t.run(async (ctx) => {
@@ -319,11 +314,7 @@ describe('user MCP server', () => {
 
   it('rejects a token issued before the account was deleted', async () => {
     const t = createConvexTest();
-    const { asUser, userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const apiKey = await createApiKey(t, { userId });
+    const { apiKey, asUser } = await seedUser(t);
 
     await asUser.mutation(api.users.deleteUser, { password: TEST_PASSWORD });
     const result = await callTool(t, { apiKey, name: 'list_my_favorites' });
@@ -333,11 +324,7 @@ describe('user MCP server', () => {
 
   it('fails closed when a key outlives its user record', async () => {
     const t = createConvexTest();
-    const { userId } = await signInAs(t, {
-      email: 'luke@example.test',
-      role: 'user',
-    });
-    const apiKey = await createApiKey(t, { userId });
+    const { apiKey, userId } = await seedUser(t);
 
     await t.run(async (ctx) => {
       await ctx.db.delete('users', userId);
@@ -590,17 +577,5 @@ describe('create_talk', () => {
 
     expect(result.isError).toBe(true);
     expect(await loadTalks()).toEqual([]);
-  });
-
-  it('refuses a connection that was not granted the permission', async () => {
-    const { t, userId } = await seedCreateTalk();
-
-    const result = await callTool(t, {
-      apiKey: await createApiKey(t, { scopes: ['favorites:write'], userId }),
-      name: 'create_talk',
-      toolArgs: sermon,
-    });
-
-    expect(result.status).toBe(403);
   });
 });

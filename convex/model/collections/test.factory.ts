@@ -1,27 +1,14 @@
+import type { Doc } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import type { Infer } from 'convex/values';
-
-import { v } from 'convex/values';
-
-import { collectionFields } from './schema';
-
-const collectionValidator = v.object(collectionFields);
-
-type CollectionFields = Infer<typeof collectionValidator>;
-
-export function makeCollection(
-  overrides: Partial<CollectionFields> = {}
-): CollectionFields {
-  return {
-    slug: 'a-collection',
-    title: 'A collection',
-    ...overrides,
-  };
-}
+import type { WithoutSystemFields } from 'convex/server';
 
 export async function insertCollection(
   ctx: MutationCtx,
-  { ...overrides }: Partial<CollectionFields> = {}
+  overrides: Partial<WithoutSystemFields<Doc<'collections'>>> = {}
 ) {
-  return await ctx.db.insert('collections', makeCollection(overrides));
+  return await ctx.db.insert('collections', {
+    slug: 'a-collection',
+    title: 'A collection',
+    ...overrides,
+  });
 }

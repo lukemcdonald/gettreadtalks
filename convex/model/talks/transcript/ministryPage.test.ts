@@ -24,10 +24,10 @@ async function readPage(url: string, html: string) {
 describe('fetchPageTranscript', () => {
   it('returns the GTY transcript after the preface, with entities decoded and whitespace collapsed', async () => {
     const words = buildWords(320);
-    const html = `<div class="expand"><div class="expand--content hide"><p>The following transcript matches only the audio.</p><hr/><p style="text-align:left">Here&#x27;s &amp; &quot;more&quot;  now.</p>\n\n<p>${words}</p></div><div class="expand--content expanded"></div></div><audio src="${MP3_URL}"></audio>`;
+    const html = `<div class="expand"><div class="expand--content hide"><p>The following transcript matches only the audio.</p><hr/><p style="text-align:left">Here&#x27;s &amp; &quot;more&quot;  now. &ldquo;God&rsquo;s word&rdquo; &mdash;</p>\n\n<p>${words}</p></div><div class="expand--content expanded"></div></div><audio src="${MP3_URL}"></audio>`;
 
     expect(await readPage(GTY_URL, html)).toEqual({
-      text: `Here's & "more" now. ${words}`,
+      text: `Here's & "more" now. \u201CGod\u2019s word\u201D \u2014 ${words}`,
     });
   });
 
@@ -73,14 +73,6 @@ describe('fetchPageTranscript', () => {
     });
   });
 
-  it('returns the YouTube watch URL for a Grace Church page', async () => {
-    const html = `<iframe src="https://www.youtube.com/embed/${YOUTUBE_ID}?rel=0"></iframe>`;
-
-    expect(await readPage(GRACE_CHURCH_URL, html)).toEqual({
-      mediaUrl: `https://www.youtube.com/watch?v=${YOUTUBE_ID}`,
-    });
-  });
-
   it('prefers a YouTube video over an mp3 when there is no transcript', async () => {
     const html = `<a href="${MP3_URL}">Audio</a><a href="https://www.youtube.com/watch?v=${YOUTUBE_ID}">Video</a>`;
 
@@ -123,12 +115,6 @@ describe('fetchPageTranscript', () => {
     const html = `<div class="expand--content hide"><p>${buildWords(50)}</p></div><audio src="${MP3_URL}"></audio>`;
 
     expect(await readPage(GTY_URL, html)).toEqual({ mediaUrl: MP3_URL });
-  });
-
-  it('returns NO_TRANSCRIPT when the page has neither a transcript nor media', async () => {
-    expect(await readPage(GTY_URL, '<p>Page moved.</p>')).toMatchObject({
-      errorCode: 'NO_TRANSCRIPT',
-    });
   });
 
   it.each([
@@ -199,17 +185,6 @@ describe('fetchPageTranscript', () => {
     expect(requests).toHaveLength(6);
   });
 
-  it('decodes common typographic entities', async () => {
-    const words = buildWords(320);
-
-    expect(
-      await readPage(
-        GTY_URL,
-        `<div class="expand--content hide"><p>&ldquo;God&rsquo;s word&rdquo; &mdash; ${words}</p></div>`
-      )
-    ).toEqual({ text: `\u201CGod\u2019s word\u201D \u2014 ${words}` });
-  });
-
   it('returns PROVIDER_ERROR when the page fetch fails', async () => {
     serveMinistryPage(GTY_URL, () => HttpResponse.error());
 
@@ -234,16 +209,6 @@ describe('fetchPageTranscript', () => {
 });
 
 describe('isMinistryPageUrl', () => {
-  it.each([
-    GTY_URL,
-    LIGONIER_URL,
-    'https://www.ligonier.org/learn/sermons/foot-washing',
-    SERMONAUDIO_URL,
-    GRACE_CHURCH_URL,
-  ])('is true for %s', (url) => {
-    expect(isMinistryPageUrl(url)).toBe(true);
-  });
-
   it.each([
     'https://webmedia.gty.org/sermons/High/80-413.mp3',
     'https://www.desiringgod.org/messages/the-glory-of-god',

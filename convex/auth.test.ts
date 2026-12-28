@@ -19,10 +19,7 @@ async function listWelcomeJobs(t: ReturnType<typeof createConvexTest>) {
   return scheduled.filter((job) => job.name.includes('sendWelcomeEmail'));
 }
 
-async function signUp(
-  t: ReturnType<typeof createConvexTest>,
-  client: ReturnType<typeof createClient>['client']
-) {
+async function signUp(client: ReturnType<typeof createClient>['client']) {
   const started = await client.mutation(api.auth.signUpWithEmailPassword, {
     email: EMAIL,
     password: TEST_PASSWORD,
@@ -39,7 +36,7 @@ describe('email and password sign-up', () => {
   it('creates one user without a session until the emailed link is opened', async () => {
     const { client, t } = createClient();
 
-    await signUp(t, client);
+    await signUp(client);
 
     const { sessions, users } = await t.run(async (ctx) => {
       const rows = await ctx.db.query('users').collect();
@@ -59,7 +56,7 @@ describe('email and password sign-up', () => {
 
   it('signs in from the link and schedules the welcome email once', async () => {
     const { client, t } = createClient();
-    const browserSecret = await signUp(t, client);
+    const browserSecret = await signUp(client);
 
     const completed = await client.mutation(
       api.auth.completeSignUpWithEmailPassword,
@@ -86,7 +83,7 @@ describe('email and password sign-up', () => {
 
   it('signs the session out', async () => {
     const { client, t } = createClient();
-    const browserSecret = await signUp(t, client);
+    const browserSecret = await signUp(client);
     const completed = await client.mutation(
       api.auth.completeSignUpWithEmailPassword,
       { browserSecret, emailCode: await readEmailedCode(t, EMAIL) }
@@ -112,7 +109,7 @@ describe('email and password sign-up', () => {
 describe('password recovery', () => {
   it('sets the new password from the emailed link and signs in', async () => {
     const { client, t } = createClient();
-    const signUpSecret = await signUp(t, client);
+    const signUpSecret = await signUp(client);
     await client.mutation(api.auth.completeSignUpWithEmailPassword, {
       browserSecret: signUpSecret,
       emailCode: await readEmailedCode(t, EMAIL),

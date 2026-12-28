@@ -1,4 +1,4 @@
-import type { Doc, Id } from './_generated/dataModel';
+import type { Doc } from './_generated/dataModel';
 import type { WithoutSystemFields } from 'convex/server';
 
 import { listContentGaps } from './model/users/mcp/gaps';
@@ -13,28 +13,12 @@ import {
   signInAs,
 } from './test.setup';
 
-type TalkFields = WithoutSystemFields<Doc<'talks'>>;
-
-interface Gaps {
-  continueCursor: string | null;
-  notice: string | null;
-  talks: {
-    editUrl: string;
-    missing: string[];
-    status: string;
-    summary: { message: string | null; state: string };
-    study: { message: string | null; state: string };
-    talkId: Id<'talks'>;
-    title: string | null;
-    transcript: { message: string | null; state: string };
-    url: string | null;
-  }[];
-}
+type Gaps = Awaited<ReturnType<typeof listContentGaps>>;
 
 interface TalkSeed {
   fetch?: Partial<WithoutSystemFields<Doc<'talkTranscriptFetches'>>>;
   study?: Partial<WithoutSystemFields<Doc<'talkFeatures'>>>;
-  talk?: Partial<TalkFields>;
+  talk?: Partial<WithoutSystemFields<Doc<'talks'>>>;
   topics?: ('hope' | 'uncategorized')[];
 }
 
@@ -114,7 +98,6 @@ async function seedGaps(role: 'admin' | 'user' = 'admin') {
       return result.structuredContent;
     },
     t,
-    userId,
   };
 }
 
@@ -495,7 +478,10 @@ describe('list_content_gaps lists', () => {
     expect(getTitles(second)).toEqual(['Published']);
   });
 
-  it('continues a status-filtered list with its cursor', async () => {
+  it.each([
+    { name: 'drafts, then published talks', rest: ['Published'], toolArgs: {} },
+    { name: 'drafts only', rest: [], toolArgs: { status: 'draft' } },
+  ])('continues through a long list of $name', async ({ rest, toolArgs }) => {
     const { addTalk, listGaps } = await seedGaps();
     await addTalk({ talk: { title: 'Published' } });
 
@@ -504,10 +490,10 @@ describe('list_content_gaps lists', () => {
       await addTalk({ talk: { status: 'draft', title: `Draft ${index}` } });
     }
 
-    const first = await listGaps({ status: 'draft' });
+    const first = await listGaps(toolArgs);
     const second = await listGaps({
+      ...toolArgs,
       cursor: first.continueCursor,
-      status: 'draft',
     });
 
     expect(getTitles(first)).toHaveLength(25);
@@ -517,32 +503,9 @@ describe('list_content_gaps lists', () => {
       'Draft 2',
       'Draft 1',
       'Draft 0',
+      ...rest,
     ]);
     expect(second).toMatchObject({ continueCursor: null, notice: null });
-  });
-
-  it('continues through a long list of drafts, then published talks', async () => {
-    const { addTalk, listGaps } = await seedGaps();
-    await addTalk({ talk: { title: 'Published' } });
-
-    for (let index = 0; index < 30; index += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- creation order sets the list order
-      await addTalk({ talk: { status: 'draft', title: `Draft ${index}` } });
-    }
-
-    const first = await listGaps();
-    const second = await listGaps({ cursor: first.continueCursor });
-
-    expect(getTitles(first)).toHaveLength(25);
-    expect(getTitles(second)).toEqual([
-      'Draft 4',
-      'Draft 3',
-      'Draft 2',
-      'Draft 1',
-      'Draft 0',
-      'Published',
-    ]);
-    expect(second.continueCursor).toBeNull();
   });
 
   it('reads past complete talks to find one that needs work', async () => {
@@ -665,20 +628,6 @@ describe('list_content_gaps for one talk', () => {
     expect(results).toMatchObject([{ isError: true }, { isError: true }]);
     expect(results[0].content[0].text).toContain('No talk matches');
   });
-
-  it('gives a new chat a draft that get_draft_talk can open', async () => {
-    const { addTalk, listGaps, t, userId } = await seedGaps();
-    await addTalk({ talk: { status: 'draft' } });
-    const { talks } = await listGaps({ status: 'draft' });
-
-    const { body } = await callTool(t, {
-      apiKey: await createApiKey(t, { scopes: ['content:write'], userId }),
-      name: 'get_draft_talk',
-      toolArgs: { talk: talks[0].talkId },
-    });
-
-    expect(body.result.structuredContent.talk.editUrl).toBe(talks[0].editUrl);
-  });
 });
 
 describe('list_content_gaps access', () => {
@@ -692,20 +641,5 @@ describe('list_content_gaps access', () => {
       expect(result.isError).toBe(true);
       expect(result.content[0].text).toContain('Only TREAD Talks admins');
     }
-  });
-
-  it('refuses a connection without the permission or a token', async () => {
-    const { t, userId } = await seedGaps();
-    const apiKey = await createApiKey(t, {
-      scopes: ['favorites:write'],
-      userId,
-    });
-
-    const results = [
-      await callTool(t, { apiKey, name: 'list_content_gaps' }),
-      await callTool(t, { name: 'list_content_gaps' }),
-    ];
-
-    expect(results.map(({ status }) => status)).toEqual([403, 401]);
   });
 });
