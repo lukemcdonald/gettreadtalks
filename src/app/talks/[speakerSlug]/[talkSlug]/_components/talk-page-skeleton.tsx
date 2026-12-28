@@ -19,7 +19,7 @@ function TalkActionsSkeleton() {
 export function TalkRelatedTalksSkeleton() {
   return (
     <FeaturedGrid
-      columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+      columns={{ md: 2 }}
       description={<SectionCopySkeleton />}
       title="More Talks"
     >

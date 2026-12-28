@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { isTranscriptSourceUnsupported } from '@/convex/model/talks/generation/status';
-import { isTranscriptFetchCoolingDown } from '@/features/talks/utils';
 import { useMutation } from '@/hooks';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
@@ -22,7 +21,7 @@ export function useTalkTranscriptFetchActions(talkId: TalkId) {
   const canFetch =
     !isLoading &&
     fetch?.status !== 'pending' &&
-    !isTranscriptFetchCoolingDown(fetch, now) &&
+    !(fetch?.status === 'failed' && (fetch.retryAfter ?? 0) > now) &&
     !isTranscriptSourceUnsupported(fetch);
 
   useEffect(() => {

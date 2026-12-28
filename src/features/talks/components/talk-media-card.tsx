@@ -1,5 +1,6 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
+import type { LucideIcon } from 'lucide-react';
 
 import { LinkIcon, MicIcon, PlayIcon } from 'lucide-react';
 
@@ -15,47 +16,33 @@ interface TalkMediaCardProps {
   talk: Pick<Talk, 'format' | 'mediaUrl' | 'scripture' | 'slug' | 'title'>;
 }
 
-function TalkMediaIcon({ mediaUrl }: { mediaUrl: string }) {
-  const media = detectMediaType(mediaUrl);
-
-  if (
-    media.type === 'video' ||
-    media.type === 'vimeo' ||
-    media.type === 'youtube'
-  ) {
-    return (
-      <MediaIconFrame>
-        <PlayIcon className="size-5" />
-      </MediaIconFrame>
-    );
-  }
-
-  if (media.type === 'audio') {
-    return (
-      <MediaIconFrame>
-        <MicIcon className="size-5" />
-      </MediaIconFrame>
-    );
-  }
-
-  return (
-    <MediaIconFrame>
-      <LinkIcon className="size-5" />
-    </MediaIconFrame>
-  );
-}
+const MEDIA_ICONS = {
+  audio: MicIcon,
+  unknown: LinkIcon,
+  video: PlayIcon,
+  vimeo: PlayIcon,
+  youtube: PlayIcon,
+} as const satisfies Record<
+  ReturnType<typeof detectMediaType>['type'],
+  LucideIcon
+>;
 
 export function TalkMediaCard({
   headingLevel,
   speaker,
   talk,
 }: TalkMediaCardProps) {
+  const MediaIcon = MEDIA_ICONS[detectMediaType(talk.mediaUrl).type];
+
   return (
     <MediaCard
-      ariaLabel={talk.title}
       headingLevel={headingLevel}
       href={buildTalkPath({ speaker, slug: talk.slug })}
-      media={<TalkMediaIcon mediaUrl={talk.mediaUrl} />}
+      media={
+        <MediaIconFrame>
+          <MediaIcon className="size-5" />
+        </MediaIconFrame>
+      }
       subtitle={
         <TalkCardSubtitle
           format={talk.format ? formatTalkFormat(talk.format) : undefined}

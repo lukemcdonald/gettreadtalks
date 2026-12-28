@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 export default function ManagePage() {
-  redirect(buildAdminListPath('talks'));
+  redirect(ADMIN_LIST_PATHS.talks);
 }

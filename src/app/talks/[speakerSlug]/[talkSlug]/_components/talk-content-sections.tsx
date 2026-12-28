@@ -106,7 +106,7 @@ function TalkRelatedSections({
     <>
       {collection && (
         <FeaturedGrid
-          columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+          columns={{ md: 2 }}
           description="This talk is part of a collection of related talks."
           sticky
           title="Collection"
@@ -117,7 +117,7 @@ function TalkRelatedSections({
 
       {clips.length > 0 && (
         <FeaturedGrid
-          columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+          columns={{ md: 2 }}
           description="Short, impactful moments from this talk."
           sticky
           title="Highlights"

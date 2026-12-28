@@ -4,7 +4,7 @@ import type { AdminEntity } from '@/lib/entities/paths';
 
 import { useSyncExternalStore } from 'react';
 
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 import { resolveListReturnPath } from './list-return-path';
 
@@ -17,6 +17,6 @@ export function useListReturnPath(entity: AdminEntity) {
   return useSyncExternalStore(
     subscribe,
     () => resolveListReturnPath(entity),
-    () => buildAdminListPath(entity)
+    () => ADMIN_LIST_PATHS[entity]
   );
 }

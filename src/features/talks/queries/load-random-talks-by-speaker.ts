@@ -11,15 +11,13 @@ import { getTimeSeed } from '@/convex/lib/rotateContent';
 
 export async function loadRandomTalksBySpeaker(
   speakerId: SpeakerId,
-  excludeTalkId?: TalkId,
-  limit = 5
+  excludeTalkId: TalkId
 ) {
   cacheLife('hours');
   cacheTag('talks');
 
   return await fetchQuery(api.talks.listRandomTalksBySpeaker, {
     excludeTalkId,
-    limit,
     seed: getTimeSeed('daily'),
     speakerId,
   });

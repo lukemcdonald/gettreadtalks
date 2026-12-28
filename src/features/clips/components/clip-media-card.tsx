@@ -13,7 +13,6 @@ interface ClipMediaCardProps {
 export function ClipMediaCard({ clip, headingLevel }: ClipMediaCardProps) {
   return (
     <MediaCard
-      ariaLabel={clip.title}
       headingLevel={headingLevel}
       href={buildClipPath(clip)}
       media={

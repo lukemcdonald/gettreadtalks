@@ -66,7 +66,6 @@ const studyMarkdownComponents: Components = {
   h4: StudyItemHeading,
   h5: StudyItemHeading,
   h6: StudyItemHeading,
-  li: ({ children }) => <li>{children}</li>,
   ol: ({ children }) => (
     <ol className={cn(STUDY_BLOCK_CLASS_NAME, 'list-decimal space-y-2 pl-5')}>
       {children}

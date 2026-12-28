@@ -12,10 +12,7 @@ import { fetchAuthMutation } from '@/services/auth/server';
 export async function destroyClipAction(clipId: ClipId) {
   return await runAdminFormAction({
     data: clipId,
-    mutate: async (id) => {
-      await fetchAuthMutation(api.clips.destroyClip, { clipId: id });
-      return null;
-    },
+    mutate: (id) => fetchAuthMutation(api.clips.destroyClip, { clipId: id }),
     schema: zid('clips'),
   });
 }

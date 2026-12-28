@@ -1,8 +1,6 @@
 'use client';
 
-import type { api } from '@/convex/_generated/api';
 import type { TalkSummaryFormData } from '@/features/talks/schemas/talk-study-form';
-import type { FunctionReturnType } from 'convex/server';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,36 +28,6 @@ export function useTalkSummaryEditorForm(talk: { summary?: string } | null) {
       summary: talk?.summary ?? '',
     },
   });
-}
-
-// fallow-ignore-next-line complexity
-export function useTalkSummaryForm({
-  hasTranscriptPrefill = false,
-  talk,
-  transcript,
-}: {
-  hasTranscriptPrefill?: boolean;
-  talk: { summary?: string } | null | undefined;
-  transcript:
-    | FunctionReturnType<typeof api.talks.getTalkTranscript>
-    | undefined;
-}) {
-  const form = useTalkSummaryEditorForm(talk ?? null);
-
-  function getDirtySummary() {
-    if (!form.formState.isDirty) {
-      return;
-    }
-
-    return form.getValues().summary;
-  }
-
-  return {
-    form,
-    getDirtySummary,
-    hasTranscript:
-      transcript === undefined ? hasTranscriptPrefill : Boolean(transcript),
-  };
 }
 
 export function TalkSummaryFields({

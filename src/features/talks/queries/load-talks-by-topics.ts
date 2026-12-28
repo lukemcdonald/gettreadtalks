@@ -11,8 +11,7 @@ import { getTimeSeed } from '@/convex/lib/rotateContent';
 
 export async function loadTalksByTopics(
   topicIds: TopicId[],
-  excludeTalkIds: TalkId[] = [],
-  limit = 4
+  excludeTalkIds: TalkId[]
 ) {
   cacheLife('hours');
   cacheTag('talks');
@@ -23,7 +22,6 @@ export async function loadTalksByTopics(
 
   return await fetchQuery(api.talks.listTalksByTopics, {
     excludeTalkIds,
-    limit,
     seed: getTimeSeed('daily'),
     topicIds,
   });

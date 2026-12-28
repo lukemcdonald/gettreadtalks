@@ -14,12 +14,12 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
+import { hasTalkTranscriptSource } from '@/convex/lib/videoUrl';
 import { TalkFormFields } from '@/features/talks/components/talk-form-fields';
 import {
   getTalkCreateFormValues,
   talkFormSchema,
 } from '@/features/talks/schemas/talk-form';
-import { hasTalkTranscriptSource } from '@/features/talks/utils';
 import { buildEntityEditPath } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
@@ -55,7 +55,6 @@ export function CreateTalkForm({
 
   return (
     <EntityEditorForm
-      backLabel="Talks"
       entity="talks"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

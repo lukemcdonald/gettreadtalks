@@ -1,11 +1,7 @@
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
 import type { Talk, TalkWithTopicIds } from '@/features/talks/types';
 
-import {
-  getTalkFormValues,
-  getTalkMainAction,
-  getUrlChangeForTalk,
-} from './talk-editor-utils';
+import { getTalkFormValues, getUrlChangeForTalk } from './talk-editor-utils';
 
 const speakerId = 'speakers:jones' as Talk['speakerId'];
 const otherSpeakerId = 'speakers:piper' as Talk['speakerId'];
@@ -131,12 +127,5 @@ describe('getUrlChangeForTalk', () => {
       newUrl: '/talks/<new-speaker>/the-cross',
       oldUrl: '/talks/<speaker>/the-cross',
     });
-  });
-});
-
-describe('getTalkMainAction', () => {
-  it('publishes a draft and saves a published talk', () => {
-    expect(getTalkMainAction('draft')).toBe('publish');
-    expect(getTalkMainAction('published')).toBe('save');
   });
 });

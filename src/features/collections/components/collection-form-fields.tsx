@@ -1,7 +1,7 @@
 import type { CollectionFormData } from '../schemas/collection-form';
 import type { Control } from 'react-hook-form';
 
-import { TextField, TextareaField, UrlField } from '@/components/ui';
+import { TextField, TextareaField } from '@/components/ui';
 
 interface CollectionFormFieldsProps {
   control: Control<CollectionFormData>;
@@ -41,12 +41,13 @@ export function CollectionFormFields({
         rows={3}
       />
 
-      <UrlField
+      <TextField
         control={control}
         description="Link to the collection's page on the speaker's site"
         label="URL"
         name="url"
         placeholder="https://example.com/series/romans"
+        type="url"
       />
     </div>
   );

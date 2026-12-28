@@ -47,7 +47,6 @@ export function CreateCollectionForm({
 
   return (
     <EntityEditorForm
-      backLabel="Collections"
       entity="collections"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

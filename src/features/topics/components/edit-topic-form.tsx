@@ -7,10 +7,7 @@ import type { Topic } from '@/features/topics/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import {
-  EntityEditorForm,
-  getEditorSaveState,
-} from '@/components/editor-shell';
+import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
 import { TopicFormFields } from '@/features/topics/components/topic-form-fields';
 import { topicFormSchema } from '@/features/topics/schemas/topic-form';
@@ -44,16 +41,12 @@ export function EditTopicForm({
 
   return (
     <EntityEditorForm
-      backLabel="Topics"
       entity="topics"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}
       isPending={isPending}
       onSubmit={handleSubmit}
-      saveState={getEditorSaveState({
-        isDirty: form.formState.isDirty,
-        isPending,
-      })}
+      showSaveState
       testId="topic-editor"
       title={topic.title}
     >

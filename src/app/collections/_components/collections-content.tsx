@@ -32,7 +32,7 @@ export function CollectionsContent({
   }
 
   return (
-    <GridList columns={{ default: 1, lg: 2, md: 2, sm: 2, xl: 2 }}>
+    <GridList columns={{ sm: 2 }}>
       {collections.map((item) => (
         <CollectionCard
           collection={{

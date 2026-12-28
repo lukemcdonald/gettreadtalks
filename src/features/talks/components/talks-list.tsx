@@ -10,26 +10,9 @@ interface TalksListProps {
 
 export function TalksList({ talks }: TalksListProps) {
   return (
-    <GridList columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}>
+    <GridList columns={{ md: 2 }}>
       {talks.map((talk) => (
-        <TalkCard
-          key={talk._id}
-          speaker={
-            talk.speaker
-              ? {
-                  firstName: talk.speaker.firstName,
-                  lastName: talk.speaker.lastName,
-                  slug: talk.speaker.slug,
-                }
-              : undefined
-          }
-          talk={{
-            format: talk.format,
-            scripture: talk.scripture,
-            slug: talk.slug,
-            title: talk.title,
-          }}
-        />
+        <TalkCard key={talk._id} speaker={talk.speaker} talk={talk} />
       ))}
     </GridList>
   );

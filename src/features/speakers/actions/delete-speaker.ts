@@ -12,10 +12,8 @@ import { fetchAuthMutation } from '@/services/auth/server';
 export async function deleteSpeakerAction(speakerId: SpeakerId) {
   return await runAdminFormAction({
     data: speakerId,
-    mutate: async (id) => {
-      await fetchAuthMutation(api.speakers.destroySpeaker, { speakerId: id });
-      return null;
-    },
+    mutate: (id) =>
+      fetchAuthMutation(api.speakers.destroySpeaker, { speakerId: id }),
     schema: zid('speakers'),
   });
 }

@@ -54,7 +54,6 @@ export function CreateClipForm({
 
   return (
     <EntityEditorForm
-      backLabel="Clips"
       entity="clips"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

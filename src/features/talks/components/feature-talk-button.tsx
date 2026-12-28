@@ -16,7 +16,7 @@ interface FeatureTalkButtonProps {
 
 export function FeatureTalkButton({ speaker, talk }: FeatureTalkButtonProps) {
   const isAdmin = useIsAdmin();
-  const { isFeatured, isLoading, toggle } = useToggleTalkFeatured({
+  const { isFeatured, toggle } = useToggleTalkFeatured({
     speaker,
     talk,
   });
@@ -29,7 +29,6 @@ export function FeatureTalkButton({ speaker, talk }: FeatureTalkButtonProps) {
     <ActionButton
       icon={StarIcon}
       label="Feature"
-      loading={isLoading}
       onClick={toggle}
       pressed={isFeatured}
     />

@@ -20,7 +20,7 @@ export function SpeakersListSkeleton({
             <Skeleton className="h-8 w-8" />
             <Skeleton className="h-4 w-24" />
           </div>
-          <GridList columns={{ default: 1, lg: 3, md: 3, sm: 2, xl: 3 }}>
+          <GridList columns={{ md: 3, sm: 2 }}>
             {Array.from({ length: itemsPerGroup }).map((_item, itemIndex) => (
               // oxlint-disable-next-line react/no-array-index-key -- static skeleton items never reorder
               <MediaCardSkeleton key={itemIndex} />

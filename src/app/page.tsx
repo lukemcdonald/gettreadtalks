@@ -21,12 +21,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [featuredTalksResult, featuredSpeakersResult] = await Promise.all([
-    loadFeaturedTalks(6),
+  const [featuredTalks, featuredSpeakersResult] = await Promise.all([
+    loadFeaturedTalks(),
     loadFeaturedSpeakers(6),
   ]);
 
-  const featuredTalks = featuredTalksResult.talks;
   const featuredSpeakers = featuredSpeakersResult.speakers;
 
   return (
@@ -51,7 +50,7 @@ export default async function HomePage() {
       <Section spacing="xl">
         <Container>
           <FeaturedGrid
-            columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+            columns={{ md: 2 }}
             description={
               <>
                 <strong>Don&apos;t know what to listen to?</strong> Try starting
@@ -82,7 +81,7 @@ export default async function HomePage() {
       <Section spacing="xl">
         <Container>
           <FeaturedGrid
-            columns={{ default: 1, lg: 3, md: 3, sm: 2, xl: 3 }}
+            columns={{ md: 3, sm: 2 }}
             description="Have you listened to one of these faithful ministers of the Gospel?"
             quickLinks={[
               { href: buildSpeakersPath(), label: 'All Speakers' },

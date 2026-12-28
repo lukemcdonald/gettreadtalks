@@ -21,7 +21,7 @@ import {
 } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
 import { buildClipPath } from '@/features/clips/utils';
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 import { reportUnexpectedError } from '@/services/errors';
 
@@ -143,7 +143,7 @@ export function EditClipForm({
           className="w-full"
           content={clip}
           contentType="clip"
-          listUrl={buildAdminListPath('clips')}
+          listUrl={ADMIN_LIST_PATHS.clips}
           onDeleteAction={() => destroyClipAction(clip._id)}
           onUnpublishAction={handleUnpublish}
           primaryAction={{
@@ -159,7 +159,6 @@ export function EditClipForm({
           viewUrl={publicPath}
         />
       }
-      backLabel="Clips"
       entity="clips"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

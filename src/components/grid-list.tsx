@@ -9,7 +9,6 @@ export interface GridColumns {
   lg?: ColumnCount;
   md?: ColumnCount;
   sm?: ColumnCount;
-  xl?: ColumnCount;
 }
 
 interface GridListProps {
@@ -38,11 +37,6 @@ const COLUMN_CLASSES = {
     2: '@sm:grid-cols-2',
     3: '@sm:grid-cols-3',
   },
-  xl: {
-    1: '@xl:grid-cols-1',
-    2: '@xl:grid-cols-2',
-    3: '@xl:grid-cols-3',
-  },
 } as const;
 
 export function GridList({ children, columns }: GridListProps) {
@@ -51,7 +45,6 @@ export function GridList({ children, columns }: GridListProps) {
     lg: lgCols,
     md: mdCols,
     sm: smCols,
-    xl: xlCols,
   } = columns || {};
 
   return (
@@ -62,8 +55,7 @@ export function GridList({ children, columns }: GridListProps) {
           COLUMN_CLASSES.cols[defaultCols],
           smCols && COLUMN_CLASSES.sm[smCols],
           mdCols && COLUMN_CLASSES.md[mdCols],
-          lgCols && COLUMN_CLASSES.lg[lgCols],
-          xlCols && COLUMN_CLASSES.xl[xlCols]
+          lgCols && COLUMN_CLASSES.lg[lgCols]
         )}
       >
         {children}

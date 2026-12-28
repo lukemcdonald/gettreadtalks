@@ -4,7 +4,7 @@ import type { TalkId, TalkWithSpeakerAndTopics } from '@/features/talks/types';
 
 import { ContentActionsGroup } from '@/components/actions-group';
 import { buildTalkEditPath } from '@/features/talks/utils';
-import { buildAdminListPath } from '@/lib/entities/paths';
+import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 type TalkAction = (talkId: TalkId) => Promise<unknown>;
 
@@ -30,7 +30,7 @@ export function TalkActionsMenuView({
       content={talk}
       contentType="talk"
       editUrl={buildTalkEditPath(talkId)}
-      listUrl={buildAdminListPath('talks')}
+      listUrl={ADMIN_LIST_PATHS.talks}
       onDeleteAction={() => onDeleteAction(talkId)}
       onPublishAction={() => onPublishAction(talkId)}
       onUnpublishAction={() => onUnpublishAction(talkId)}

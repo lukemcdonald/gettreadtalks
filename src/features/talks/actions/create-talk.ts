@@ -1,6 +1,5 @@
 'use server';
 
-import 'server-only';
 import { api } from '@/convex/_generated/api';
 import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { fetchAuthMutation } from '@/services/auth/server';

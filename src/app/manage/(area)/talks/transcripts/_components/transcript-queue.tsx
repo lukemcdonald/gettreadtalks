@@ -1,5 +1,3 @@
-import type { TalkWithoutTranscript } from '@/features/talks/types';
-
 import { ManageTable, ManageTitleLink } from '@/components/manage-table';
 import { TableCell, TableRow } from '@/components/ui';
 import { loadTalksWithoutTranscript } from '@/features/talks/queries/load-talks-without-transcript';
@@ -7,10 +5,6 @@ import {
   buildTalkEditPath,
   formatTranscriptFetchFailure,
 } from '@/features/talks/utils';
-
-function getLastErrorText(talk: TalkWithoutTranscript) {
-  return formatTranscriptFetchFailure(talk.lastError ?? {}) ?? '—';
-}
 
 export async function TranscriptQueue() {
   const talks = await loadTalksWithoutTranscript();
@@ -26,7 +20,7 @@ export async function TranscriptQueue() {
             />
           </TableCell>
           <TableCell className="text-muted-foreground whitespace-normal">
-            {getLastErrorText(talk)}
+            {formatTranscriptFetchFailure(talk.lastError ?? {}) ?? '—'}
           </TableCell>
         </TableRow>
       ))}

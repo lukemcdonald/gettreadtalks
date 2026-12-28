@@ -15,21 +15,17 @@ function SubtitleSeparator() {
   );
 }
 
-function SpeakerNameLink({ href, name }: { href: string; name: string }) {
-  return (
-    <Link
-      className="relative z-10 shrink-0 hover:underline"
-      href={href}
-      prefetch="intent"
-    >
-      {name}
-    </Link>
-  );
-}
-
 function SpeakerName({ href, name }: { href?: string; name: string }) {
   if (href) {
-    return <SpeakerNameLink href={href} name={name} />;
+    return (
+      <Link
+        className="relative z-10 shrink-0 hover:underline"
+        href={href}
+        prefetch="intent"
+      >
+        {name}
+      </Link>
+    );
   }
 
   return <span className="shrink-0">{name}</span>;
@@ -41,27 +37,19 @@ export function TalkCardSubtitle({
   speakerHref,
   speakerName,
 }: TalkCardSubtitleProps) {
-  const showFormat = Boolean(format);
-  const showScripture = Boolean(scripture);
-  const showSpeaker = Boolean(speakerName);
-
-  if (!(showFormat || showScripture || showSpeaker)) {
+  if (!(format || scripture || speakerName)) {
     return;
   }
 
   return (
     <span className="flex min-w-0 items-baseline">
-      {showSpeaker && speakerName ? (
+      {speakerName ? (
         <SpeakerName href={speakerHref} name={speakerName} />
       ) : null}
-      {showSpeaker && (showScripture || showFormat) ? (
-        <SubtitleSeparator />
-      ) : null}
-      {showScripture ? (
-        <span className="min-w-0 truncate">{scripture}</span>
-      ) : null}
-      {showScripture && showFormat ? <SubtitleSeparator /> : null}
-      {showFormat ? <span className="shrink-0">{format}</span> : null}
+      {speakerName && (scripture || format) ? <SubtitleSeparator /> : null}
+      {scripture ? <span className="min-w-0 truncate">{scripture}</span> : null}
+      {scripture && format ? <SubtitleSeparator /> : null}
+      {format ? <span className="shrink-0">{format}</span> : null}
     </span>
   );
 }

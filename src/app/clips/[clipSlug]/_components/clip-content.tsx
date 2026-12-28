@@ -58,7 +58,7 @@ function ClipRelatedSections({
     <>
       {talk && (
         <FeaturedGrid
-          columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+          columns={{ md: 2 }}
           description="This clip is taken from a full talk."
           sticky
           title="From the Talk"
@@ -69,7 +69,7 @@ function ClipRelatedSections({
 
       {speaker && (
         <FeaturedGrid
-          columns={{ default: 1, lg: 2, md: 2, sm: 1, xl: 2 }}
+          columns={{ md: 2 }}
           description={`Browse all talks by ${getSpeakerName(speaker)}.`}
           quickLinks={[
             { href: buildSpeakerPath(speaker), label: 'View all talks' },

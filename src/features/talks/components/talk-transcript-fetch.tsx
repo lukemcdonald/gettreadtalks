@@ -8,7 +8,7 @@ import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-t
 
 type TalkTranscriptFetchProps = Pick<
   ComponentProps<typeof TalkTranscriptFetchView>,
-  'hasTranscript' | 'mediaUrl' | 'showLabel'
+  'hasTranscript' | 'mediaUrl'
 > & {
   talkId: TalkId;
 };

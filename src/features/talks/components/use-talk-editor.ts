@@ -34,7 +34,7 @@ import {
   getTalkFormValues,
   getUrlChangeForTalk,
 } from '@/features/talks/components/talk-editor-utils';
-import { useTalkSummaryForm } from '@/features/talks/components/talk-summary-fields';
+import { useTalkSummaryEditorForm } from '@/features/talks/components/talk-summary-fields';
 import { talkFormSchema } from '@/features/talks/schemas/talk-form';
 import { getEditTalkTab } from '@/features/talks/utils';
 import {
@@ -194,11 +194,11 @@ export function useTalkEditor({
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const details = { form: useTalkDetailsForm(talk, { isSaving }) };
-  const summary = useTalkSummaryForm({
-    hasTranscriptPrefill: hasTranscript,
-    talk: live.talk,
-    transcript: live.transcript,
-  });
+  const summary = {
+    form: useTalkSummaryEditorForm(live.talk ?? null),
+    hasTranscript:
+      live.transcript === undefined ? hasTranscript : Boolean(live.transcript),
+  };
   const study = useTalkStudyPanelForm({
     initialFeature: studyFeature,
     liveFeature: live.study,
@@ -212,7 +212,13 @@ export function useTalkEditor({
   const detailsSubmit = useEditorSubmit({
     form: details.form,
     submit: (data: TalkFormData) =>
-      updateTalkAction(data, talk._id, summary.getDirtySummary()),
+      updateTalkAction(
+        data,
+        talk._id,
+        summary.form.formState.isDirty
+          ? summary.form.getValues().summary
+          : undefined
+      ),
   });
   const studySubmit = useEditorSubmit({
     form: study.form,
@@ -307,7 +313,7 @@ export function useTalkEditor({
     setFailedPart(null);
     setIsSaving(true);
 
-    const saved = await saveParts()
+    return await saveParts()
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
         return false;
@@ -315,8 +321,6 @@ export function useTalkEditor({
       .finally(() => {
         setIsSaving(false);
       });
-
-    return saved;
   }
 
   async function handleSave() {

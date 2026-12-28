@@ -42,7 +42,6 @@ export function CreateSpeakerForm() {
 
   return (
     <EntityEditorForm
-      backLabel="Speakers"
       entity="speakers"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

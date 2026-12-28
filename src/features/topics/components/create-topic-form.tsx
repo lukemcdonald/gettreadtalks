@@ -37,7 +37,6 @@ export function CreateTopicForm() {
 
   return (
     <EntityEditorForm
-      backLabel="Topics"
       entity="topics"
       error={form.formState.errors.root}
       isDirty={form.formState.isDirty}

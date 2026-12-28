@@ -189,11 +189,6 @@
         "count": 2
       }
     },
-    "src/features/talks/components/talk-media-card.tsx": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "src/features/talks/study-guide-markdown.ts": {
       "crap_moderate": {
         "count": 1
@@ -493,11 +488,6 @@
       }
     },
     "src/features/talks/actions/update-talk.ts\u0000updateTalkAction": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/features/talks/components/talk-media-card.tsx\u0000TalkMediaIcon": {
       "crap_moderate": {
         "count": 1
       }

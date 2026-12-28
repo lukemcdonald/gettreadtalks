@@ -22,16 +22,9 @@ import { shouldOpenTalkStudyPreview } from '@/features/talks/components/talk-gen
 import { TalkStudyContent } from '@/features/talks/components/talk-study-content';
 import { talkFeatureFormSchema } from '@/features/talks/schemas/talk-study-form';
 
-const EMPTY_STUDY_FEATURE: TalkFeatureFormData = { body: '' };
 const talkFeatureResolver = zodResolver(
   talkFeatureFormSchema
 ) as Resolver<TalkFeatureFormData>;
-
-function getTalkFeatureFormValues(feature: {
-  body?: string;
-}): TalkFeatureFormData {
-  return { body: feature.body ?? EMPTY_STUDY_FEATURE.body };
-}
 
 function getStudyTemplateWarning(body: string) {
   const missingHeadings = getMissingStudyTemplateHeadings(body);
@@ -124,33 +117,12 @@ export function TalkStudyBodyField({
   );
 }
 
-function TalkStudyPanelBody({
-  body,
-  control,
-  isEditing,
-}: {
-  body: string;
-  control: Control<TalkFeatureFormData>;
-  isEditing: boolean;
-}) {
-  if (isEditing) {
-    return (
-      <TalkStudyBodyField
-        control={control}
-        warningText={getStudyTemplateWarning(body)}
-      />
-    );
-  }
-
-  return <TalkStudyContent body={body} />;
-}
-
 export function useTalkStudyEditorForm(feature: { body?: string } | null) {
   return useForm<TalkFeatureFormData>({
     mode: 'onBlur',
     resetOptions: { keepDirtyValues: true },
     resolver: talkFeatureResolver,
-    values: getTalkFeatureFormValues(feature ?? EMPTY_STUDY_FEATURE),
+    values: { body: feature?.body ?? '' },
   });
 }
 
@@ -205,11 +177,14 @@ export function EditTalkStudyPanel({
     <div className="flex flex-col gap-4" data-testid="edit-talk-study-panel">
       <FormError error={form.formState.errors.root} />
       <StudyViewToggle isEditing={isEditing} onEditingChange={setIsEditing} />
-      <TalkStudyPanelBody
-        body={body ?? ''}
-        control={form.control}
-        isEditing={isEditing}
-      />
+      {isEditing ? (
+        <TalkStudyBodyField
+          control={form.control}
+          warningText={getStudyTemplateWarning(body)}
+        />
+      ) : (
+        <TalkStudyContent body={body} />
+      )}
     </div>
   );
 }

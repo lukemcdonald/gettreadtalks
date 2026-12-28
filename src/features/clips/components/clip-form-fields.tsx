@@ -10,7 +10,6 @@ import {
   PublicPathLink,
   TextField,
   TextareaField,
-  UrlField,
 } from '@/components/ui';
 import { byTitle } from '@/convex/lib/sort';
 import { getSortedSpeakers } from '@/features/speakers/components/speaker-field/speaker-field-utils';
@@ -34,12 +33,13 @@ export function ClipFormFields({
 
   return (
     <div className="space-y-4">
-      <UrlField
+      <TextField
         control={control}
         label="Media URL"
         name="mediaUrl"
         placeholder="https://example.com/clip.mp4"
         required
+        type="url"
       />
 
       <TextField
