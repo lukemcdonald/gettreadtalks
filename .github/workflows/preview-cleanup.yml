@@ -113,25 +113,19 @@ jobs:
           echo "Deleting Convex deployment ${deployment_name}"
           body="$(mktemp)"
           http_code="$(
-            curl -sS -o "${body}" -w '%{http_code}' -X POST \
-              -H "Accept: application/json" \
-              -H "Authorization: Bearer ${CONVEX_MANAGEMENT_TOKEN}" \
-              "https://api.convex.dev/v1/deployments/${deployment_name}/delete"
+            api POST "/deployments/${deployment_name}/delete" -o "${body}" -w '%{http_code}'
           )"
 
           if [[ "${http_code}" == "200" ]]; then
             echo "Deleted Convex preview ${preview_name} (${deployment_name})"
-            rm -f "${body}"
             exit 0
           fi
 
           if [[ "${http_code}" == "404" ]]; then
             echo "Convex preview ${preview_name} (${deployment_name}) already gone"
-            rm -f "${body}"
             exit 0
           fi
 
           echo "Failed to delete ${deployment_name}: HTTP ${http_code}" >&2
           cat "${body}" >&2
-          rm -f "${body}"
           exit 1

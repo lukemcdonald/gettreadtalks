@@ -34,18 +34,11 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: '@/convex',
-        replacement: path.join(root, 'convex'),
-      },
-      {
-        find: '@',
-        replacement: path.join(root, 'src'),
-      },
-      {
         find: 'server-only',
         replacement: path.join(root, 'node_modules/server-only/empty.js'),
       },
     ],
+    tsconfigPaths: true,
   },
   test: {
     globals: true,
@@ -57,7 +50,6 @@ export default defineConfig({
           env: {
             AI_GATEWAY_API_KEY: 'test-gateway-key',
             CONVEX_CLOUD_URL: 'https://test-deployment.convex.cloud',
-            CONVEX_SITE_URL: 'https://test-deployment.convex.site',
             TRANSCRIPTS_API_TOKEN: 'test-transcripts-token',
           },
           environment: 'edge-runtime',
@@ -83,7 +75,6 @@ export default defineConfig({
           environmentOptions: {
             happyDOM: {
               settings: {
-                fetch: { disableSameOriginPolicy: true },
                 // A click on a target="_blank" link would load that page over
                 // the network; tests only check the link, never the page.
                 navigation: { disableChildPageNavigation: true },

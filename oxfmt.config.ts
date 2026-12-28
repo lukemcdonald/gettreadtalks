@@ -6,7 +6,6 @@ export default defineConfig({
   ignorePatterns: [
     '.agents/**',
     '.claude/**',
-    '.pnpm-store/**',
     'convex/**/_generated/**',
     'src/components/ui/primitives/**',
     // Coss support files. Restored by pnpm update:ui.
