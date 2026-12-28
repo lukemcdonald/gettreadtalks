@@ -2,11 +2,11 @@ import { site } from '@/configs/site';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 
 interface BreadcrumbSegment {
-  href?: string;
+  href: string;
   label: string;
 }
 
-const HOME_SEGMENT: BreadcrumbSegment = {
+const HOME_SEGMENT = {
   href: '/',
   label: 'Home',
 };
@@ -27,20 +27,15 @@ export function getOrganizationJsonLd() {
   };
 }
 
-export function buildBreadcrumbJsonLd(
-  segments: (BreadcrumbSegment | false | null | undefined)[]
-) {
-  const items = [
-    HOME_SEGMENT,
-    ...segments.filter((segment): segment is BreadcrumbSegment => !!segment),
-  ];
+export function buildBreadcrumbJsonLd(segments: BreadcrumbSegment[]) {
+  const items = [HOME_SEGMENT, ...segments];
 
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: items.map((segment, index) => ({
       '@type': 'ListItem' as const,
-      ...(segment.href && { item: toBreadcrumbItemUrl(segment.href) }),
+      item: toBreadcrumbItemUrl(segment.href),
       name: segment.label,
       position: index + 1,
     })),

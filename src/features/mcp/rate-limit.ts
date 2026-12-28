@@ -2,8 +2,6 @@ import { createHash } from 'node:crypto';
 
 import { getClientIp } from '@/convex/lib/clientIp';
 
-export { mcpLimiterToken } from '@/convex/lib/mcpToken';
-
 interface McpRateLimitResult {
   ok: boolean;
   retryAfter: number | null;
@@ -24,14 +22,8 @@ function sha256Hex(value: string) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export function buildMcpRateLimitKey(request: Request, secret?: string) {
-  const ip = getClientIp(request);
-
-  if (!secret) {
-    return ip;
-  }
-
-  return sha256Hex(`mcp:${secret}:${ip}`);
+export function buildMcpRateLimitKey(request: Request, secret: string) {
+  return sha256Hex(`mcp:${secret}:${getClientIp(request)}`);
 }
 
 function withMcpCors(response: Response) {

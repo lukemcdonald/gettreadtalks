@@ -8,12 +8,11 @@ import { useCopy } from '@/hooks/use-copy';
 
 interface CopyLineProps {
   children: ReactNode;
-  testId?: string;
   text: string;
 }
 
 /** A full-width line that copies on click. The children must say so, visibly or not. */
-export function CopyLine({ children, testId, text }: CopyLineProps) {
+export function CopyLine({ children, text }: CopyLineProps) {
   const { copied, copy } = useCopy();
   const Icon = copied ? CheckIcon : CopyIcon;
 
@@ -21,7 +20,6 @@ export function CopyLine({ children, testId, text }: CopyLineProps) {
     <>
       <button
         className="group focus-visible:ring-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm py-3 text-left outline-none focus-visible:ring-2"
-        data-testid={testId}
         onClick={() => copy(text)}
         type="button"
       >

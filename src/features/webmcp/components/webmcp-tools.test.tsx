@@ -98,6 +98,15 @@ describe('WebMcpTools', () => {
     ]);
   });
 
+  it('does nothing in a browser without WebMCP', async () => {
+    render(<WebMcpTools {...baseProps} modelContext={null} signedIn />);
+
+    // Lets the lazy import and any registration settle.
+    await act(() => import('@/features/webmcp/tools'));
+
+    expect(reportUnexpectedError).not.toHaveBeenCalled();
+  });
+
   it('does not report a failure that lands after unmount', async () => {
     const unmountedFailure = new Error('registration failed after unmount');
     const mountedFailure = new Error('registration failed while mounted');

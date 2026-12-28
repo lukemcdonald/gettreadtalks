@@ -1,22 +1,20 @@
 import { track } from '@/services/analytics';
 
-function getErrorCode(result: object) {
-  if ('code' in result && typeof result.code === 'string') {
-    return result.code;
-  }
-}
-
-export function withToolTracking<H>(toolName: string, execute: H): H {
-  return (async (...args: unknown[]) => {
+export function withToolTracking<Input, Result extends object>(
+  toolName: string,
+  execute: (input: Input) => Promise<Result> | Result
+) {
+  return async (input: Input) => {
     try {
-      const result = (await (execute as (...inner: unknown[]) => unknown)(
-        ...args
-      )) as object;
-      const error = getErrorCode(result);
+      const result = await execute(input);
+      const error =
+        'code' in result && typeof result.code === 'string'
+          ? result.code
+          : undefined;
 
       track('webmcp_tool_called', {
         ...(error ? { error } : {}),
-        success: !('error' in result),
+        success: !error,
         tool_name: toolName,
       });
 
@@ -30,5 +28,5 @@ export function withToolTracking<H>(toolName: string, execute: H): H {
 
       throw error;
     }
-  }) as H;
+  };
 }

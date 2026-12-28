@@ -24,7 +24,7 @@ describe('withToolTracking', () => {
       code: 'INVALID_QUERY',
       error: 'A search query is required.',
     }));
-    await fail();
+    await fail({});
 
     expectTrackedTimes(1);
     expectTracked('webmcp_tool_called', {
@@ -38,7 +38,7 @@ describe('withToolTracking', () => {
       throw new Error('backend down');
     });
 
-    await expect(boom()).rejects.toThrow('backend down');
+    await expect(boom({})).rejects.toThrow('backend down');
     expectTrackedTimes(1);
     expectTracked('webmcp_tool_called', {
       error: 'EXCEPTION',

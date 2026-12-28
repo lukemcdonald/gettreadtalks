@@ -1,3 +1,6 @@
+import type { api } from '@/convex/_generated/api';
+import type { FunctionReturnType } from 'convex/server';
+
 export const SEARCH_RESULT_TYPES = [
   'talk',
   'speaker',
@@ -22,8 +25,6 @@ export interface CommandSearchGroup {
   value: string;
 }
 
-export type HeaderSearchStatus = 'empty' | 'idle' | 'loading' | 'results';
-
 export interface SearchOverlayProps {
   groups: CommandSearchGroup[];
   isLoading: boolean;
@@ -31,7 +32,6 @@ export interface SearchOverlayProps {
   onSelect: (item: CommandSearchItem) => void;
   onValueChange: (value: string) => void;
   open: boolean;
-  status: HeaderSearchStatus;
   value: string;
 }
 
@@ -44,42 +44,4 @@ export interface SearchHit {
   type: SearchResultType;
 }
 
-interface SearchSpeaker {
-  firstName: string;
-  lastName: string;
-  slug: string;
-}
-
-export interface SiteSearchResult {
-  clips: {
-    _id: string;
-    description?: string;
-    slug: string;
-    speaker: SearchSpeaker | null;
-    title: string;
-  }[];
-  collections: {
-    _id: string;
-    slug: string;
-    title: string;
-  }[];
-  speakers: {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    ministry?: string;
-    slug: string;
-  }[];
-  talks: {
-    _id: string;
-    scripture?: string;
-    slug: string;
-    speaker: SearchSpeaker | null;
-    title: string;
-  }[];
-  topics: {
-    _id: string;
-    slug: string;
-    title: string;
-  }[];
-}
+export type SiteSearchResult = FunctionReturnType<typeof api.search.searchSite>;

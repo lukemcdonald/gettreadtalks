@@ -42,11 +42,11 @@ export function getContentComparator<
   }
 }
 
-type TopicSortOption = 'alphabetical' | 'least-talks' | 'most-talks';
+export type TalkCountSortOption = 'alphabetical' | 'least-talks' | 'most-talks';
 
 export function getTopicComparator<
   T extends { count: number; topic: { title: string } },
->(sort: TopicSortOption = 'alphabetical'): (a: T, b: T) => number {
+>(sort: TalkCountSortOption = 'alphabetical'): (a: T, b: T) => number {
   switch (sort) {
     case 'most-talks': {
       return (a, b) => b.count - a.count;
@@ -60,14 +60,9 @@ export function getTopicComparator<
   }
 }
 
-export type CollectionSortOption =
-  | 'alphabetical'
-  | 'least-talks'
-  | 'most-talks';
-
 export function getCollectionComparator<
   T extends { talkCount: number; collection: { title: string } },
->(sort: CollectionSortOption = 'alphabetical'): (a: T, b: T) => number {
+>(sort: TalkCountSortOption = 'alphabetical'): (a: T, b: T) => number {
   switch (sort) {
     case 'most-talks': {
       return (a, b) => b.talkCount - a.talkCount;

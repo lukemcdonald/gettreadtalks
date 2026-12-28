@@ -19,10 +19,8 @@ import {
   talkFollowUpSample,
   talkSample,
 } from '@/features/ai/sample-conversations';
-import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { buildPageMetadata } from '@/lib/metadata';
 
-const MCP_URL = buildAbsoluteUrl('/mcp');
 const PAGE_DESCRIPTION =
   'Talks, clips, speakers, topics and series. Connect Claude, ChatGPT or Cursor, then just ask.';
 const PAGE_TITLE = 'Explore the library with AI';
@@ -180,7 +178,7 @@ export default function AiPage() {
           }
           heading="Connect once"
         >
-          <ConnectSteps mcpUrl={MCP_URL} />
+          <ConnectSteps />
         </PageRow>
 
         <PageRow

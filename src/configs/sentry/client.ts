@@ -1,7 +1,5 @@
 import type * as SentrySdk from './sdk';
 
-import { IS_DEV } from '@/constants/env';
-
 import { baseSentryConfig, IS_SENTRY_ENABLED } from './index';
 
 export const SENTRY_BUFFER_LIMIT = 64;
@@ -81,13 +79,7 @@ async function initClientSentry(): Promise<SentryClient | null> {
           integrations.filter(
             (integration) => integration.name !== 'BrowserTracing'
           ),
-        replaysOnErrorSampleRate: 0,
-        replaysSessionSampleRate: 0,
       });
-
-      if (IS_DEV) {
-        (window as unknown as { Sentry?: SentryClient }).Sentry = Sentry;
-      }
     }
 
     sentry = Sentry;

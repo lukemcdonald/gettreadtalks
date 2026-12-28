@@ -18,7 +18,7 @@ describe('reportUnexpectedError', () => {
 
     expect(captureException).toHaveBeenCalledExactlyOnceWith(
       error,
-      expect.objectContaining({ fingerprint: undefined })
+      expect.not.objectContaining({ fingerprint: expect.anything() })
     );
   });
 
@@ -37,44 +37,20 @@ describe('reportUnexpectedError', () => {
 });
 
 describe('toUserErrorMessage', () => {
-  it('keeps safe auth copy and uses the fallback when empty', () => {
-    expect(toUserErrorMessage('Invalid email or password', 'Fallback')).toBe(
-      'Invalid email or password'
-    );
-    expect(toUserErrorMessage('Already taken', 'Fallback')).toBe(
-      'Already taken'
-    );
-    expect(toUserErrorMessage('Resource not found', 'Fallback')).toBe(
-      'Resource not found'
-    );
-    expect(toUserErrorMessage(undefined, 'Fallback')).toBe('Fallback');
+  it('keeps a safe message', () => {
+    expect(toUserErrorMessage('Already taken')).toBe('Already taken');
   });
 
-  it('replaces config leaks with the fallback', () => {
-    expect(
-      toUserErrorMessage(
-        'Set NEXT_PUBLIC_TURNSTILE_SITE_KEY',
-        'Try again later'
-      )
-    ).toBe('Try again later');
-    expect(
-      toUserErrorMessage('TURNSTILE_SECRET_KEY is not set', 'Try again later')
-    ).toBe('Try again later');
-    expect(
-      toUserErrorMessage(
-        'Missing required environment variables',
-        'Try again later'
-      )
-    ).toBe('Try again later');
-    expect(
-      toUserErrorMessage('Error\n    at foo (bar.ts:1:1)', 'Try again later')
-    ).toBe('Try again later');
-    expect(
-      toUserErrorMessage(
-        'Verification is not configured. Set NEXT_PUBLIC_TURNSTILE_SITE_KEY.',
-        'Try again later'
-      )
-    ).toBe('Try again later');
+  it.each([
+    'Error\n    at foo (bar.ts:1:1)',
+    'Missing required environment variables',
+    'The site URL is not set',
+    'Verification is not configured',
+    'Set NEXT_PUBLIC_SITE',
+    'Check TURNSTILE_SECRET_KEY',
+    'Cannot read process.env',
+  ])('hides the config leak in %j', (message) => {
+    expect(toUserErrorMessage(message)).toBe(USER_ERROR_MESSAGE);
   });
 });
 

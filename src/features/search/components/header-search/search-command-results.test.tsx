@@ -1,8 +1,4 @@
-import type {
-  CommandSearchGroup,
-  HeaderSearchStatus,
-} from '@/features/search/types';
-import type { ComponentProps } from 'react';
+import type { CommandSearchGroup } from '@/features/search/types';
 
 import { VIEW_ALL_SEARCH_GROUP } from '@/features/search/utils';
 import { render, screen } from '@/test';
@@ -36,51 +32,29 @@ describe('SearchCommandResults', () => {
     },
   ];
 
-  function setup(
-    props: Partial<ComponentProps<typeof SearchCommandResults>> = {}
-  ) {
-    const onSelect = props.onSelect ?? vi.fn();
-    const resultGroups = props.groups ?? MOCK_GROUPS;
-    const status: HeaderSearchStatus = props.status ?? 'results';
+  function setup(groups: CommandSearchGroup[]) {
+    const onSelect = vi.fn();
 
     return {
       onSelect,
       ...render(
-        <SearchCommand
-          groups={resultGroups}
-          onInputValueChange={vi.fn()}
-          value=""
-        >
-          <SearchCommandResults
-            groups={resultGroups}
-            onSelect={onSelect}
-            status={status}
-          />
+        <SearchCommand groups={groups} onInputValueChange={vi.fn()} value="">
+          <SearchCommandResults groups={groups} onSelect={onSelect} />
         </SearchCommand>
       ),
     };
   }
 
-  it('shows an empty message only when the status is empty', () => {
-    const { rerender } = setup({
-      groups: [],
-      status: 'empty',
-    });
+  it('shows an empty message only when there are no groups', () => {
+    setup([]);
 
     expect(screen.getByText('No results')).toBeInTheDocument();
-
-    rerender(
-      <SearchCommand groups={[]} onInputValueChange={vi.fn()} value="">
-        <SearchCommandResults groups={[]} onSelect={vi.fn()} status="idle" />
-      </SearchCommand>
-    );
-
-    expect(screen.queryByText('No results')).not.toBeInTheDocument();
   });
 
   it('omits a group label for view all and selects a result', async () => {
-    const { click, onSelect } = setup();
+    const { click, onSelect } = setup(MOCK_GROUPS);
 
+    expect(screen.queryByText('No results')).not.toBeInTheDocument();
     expect(screen.getByText('Talks')).toBeInTheDocument();
     expect(screen.getByText('John Doe')).toBeInTheDocument();
     expect(screen.getByText('Romans 8:28')).toBeInTheDocument();

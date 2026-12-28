@@ -1,24 +1,19 @@
-import type { TalkFormat } from '@/convex/model/talks/validators';
+import type { Speaker } from '@/features/speakers/types';
+import type { Talk } from '@/features/talks/types';
 
 import { buildSpeakerPath, getSpeakerName } from '@/features/speakers/utils';
 import { buildTalkPath } from '@/features/talks/utils';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 
-export interface SpeakerRecord {
-  firstName: string;
-  lastName: string;
-  ministry?: string;
-  slug: string;
-}
+export type SpeakerRecord = Pick<
+  Speaker,
+  'firstName' | 'lastName' | 'ministry' | 'slug'
+>;
 
-export interface TalkRecord {
-  format?: TalkFormat;
-  publishedAt?: number;
-  scripture?: string;
-  slug: string;
-  title: string;
-  topicSlugs?: string[];
-}
+export type TalkRecord = Pick<
+  Talk,
+  'format' | 'publishedAt' | 'scripture' | 'slug' | 'title'
+> & { topicSlugs?: string[] };
 
 export function toIsoDate(timestamp?: number) {
   if (!timestamp) {

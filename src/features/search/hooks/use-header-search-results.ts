@@ -1,12 +1,10 @@
-'use client';
-
 import type { SearchHit } from '@/features/search/types';
 
 import { useDebouncedSearchQuery } from '@/features/search/hooks/use-debounced-search-query';
 import { useSearchSite } from '@/features/search/hooks/use-search-site';
 import { getPageHits } from '@/features/search/pages';
 import {
-  getHeaderSearchState,
+  getHeaderSearchGroups,
   SEARCH_DROPDOWN_LIMIT,
   toSearchHits,
 } from '@/features/search/utils';
@@ -30,7 +28,7 @@ export function useHeaderSearchResults(
   ];
   const hasQuery = value.trim().length > 0;
   const isPending = isLoading || value.trim() !== debouncedQuery;
-  const { groups, status } = getHeaderSearchState({
+  const groups = getHeaderSearchGroups({
     hits,
     isPending,
     isSignedIn,
@@ -45,6 +43,5 @@ export function useHeaderSearchResults(
     hits,
     isPending,
     resetDebouncedQuery,
-    status,
   };
 }

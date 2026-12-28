@@ -1,5 +1,3 @@
-'use client';
-
 import type { ErrorWithEventId } from '@/services/errors/types';
 import type { FunctionReference } from 'convex/server';
 
@@ -103,6 +101,5 @@ export function useMutation<Mutation extends FunctionReference<'mutation'>>(
     isLoading,
     mutate,
     mutateAsync,
-    reset: () => setError(null),
   };
 }

@@ -1,4 +1,7 @@
 import type { SpeakerRecord, TalkRecord } from './format';
+import type { Clip } from '@/features/clips/types';
+import type { Collection } from '@/features/collections/types';
+import type { Topic } from '@/features/topics/types';
 
 import { toJsonSchema } from '@convex-dev/mcp';
 import {
@@ -117,24 +120,11 @@ const getClipInputSchema = z.object({
   slug: slugSchema.describe('Clip URL slug from list_clips or get_talk.'),
 });
 
-interface ClipRecord {
-  description?: string;
-  publishedAt?: number;
-  slug: string;
-  title: string;
-}
+type ClipRecord = Pick<Clip, 'description' | 'publishedAt' | 'slug' | 'title'>;
 
-interface CollectionRecord {
-  description?: string;
-  slug: string;
-  title: string;
-}
+type CollectionRecord = Pick<Collection, 'description' | 'slug' | 'title'>;
 
-interface TopicRecord {
-  description?: string;
-  slug: string;
-  title: string;
-}
+type TopicRecord = Pick<Topic, 'description' | 'slug' | 'title'>;
 
 export interface McpCatalog {
   loadClipBySlug: (slug: string) => Promise<{
@@ -143,7 +133,6 @@ export interface McpCatalog {
     talk: {
       slug: string;
       speaker: SpeakerRecord | null;
-      status?: string;
       title: string;
     } | null;
   } | null>;
@@ -342,7 +331,7 @@ export async function loadCollection(
 ) {
   const result = await catalog.loadCollectionBySlug(input.slug);
 
-  if (!result || result.talks.length === 0) {
+  if (!result) {
     return toolResult({ error: 'Collection not found.' }, true);
   }
 
@@ -376,7 +365,7 @@ export async function loadClip(
 ) {
   const result = await catalog.loadClipBySlug(input.slug);
 
-  if (!result || (result.talk && result.talk.status !== 'published')) {
+  if (!result) {
     return toolResult({ error: 'Clip not found.' }, true);
   }
 

@@ -1,5 +1,3 @@
-'use client';
-
 import type { CommandSearchItem } from '@/features/search/types';
 
 import { useRouter } from 'next/navigation';
@@ -63,7 +61,6 @@ export function useHeaderSearch() {
     handleValueChange,
     isLoading: search.hasQuery && search.isPending,
     open,
-    status: search.status,
     value,
   };
 }

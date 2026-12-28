@@ -79,15 +79,9 @@ export function SearchResultGroups({
   hits: SearchHit[];
   query: string;
 }) {
-  const groups = groupSearchHits(hits);
-
-  if (groups.length === 0) {
-    return null;
-  }
-
   return (
     <div className="space-y-8">
-      {groups.map((group) => (
+      {groupSearchHits(hits).map((group) => (
         <SearchResultGroup
           group={group}
           hits={hits}

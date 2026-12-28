@@ -83,10 +83,8 @@ export function useHeaderSearchAnalytics({
     }
 
     track('search_result_selected', {
+      ...selection,
       path: pathname,
-      position: selection.position,
-      query: selection.query,
-      result_type: selection.result_type,
       source: 'header',
     });
   }

@@ -18,7 +18,6 @@ export function DesktopSearchDialog({
   onSelect,
   onValueChange,
   open,
-  status,
   value,
 }: SearchOverlayProps) {
   return (
@@ -32,11 +31,7 @@ export function DesktopSearchDialog({
         >
           <SearchCommandField autoFocus isLoading={isLoading} />
           <CommandPanel>
-            <SearchCommandResults
-              groups={groups}
-              onSelect={onSelect}
-              status={status}
-            />
+            <SearchCommandResults groups={groups} onSelect={onSelect} />
           </CommandPanel>
           <HeaderSearchFooter />
         </SearchCommand>

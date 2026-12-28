@@ -16,16 +16,7 @@ export type ErrorWithEventId = Error & {
   __sentryEventId?: string;
 };
 
-type FingerprintKind =
-  | 'auth'
-  | 'config'
-  | 'convex'
-  | 'error'
-  | 'http'
-  | 'media'
-  | 'mutation'
-  | 'network'
-  | 'validation';
+type FingerprintKind = 'auth' | 'convex' | 'error' | 'media';
 export type Fingerprint = [FingerprintKind, ...string[]];
 
 export interface ErrorReportOptions {
@@ -33,13 +24,4 @@ export interface ErrorReportOptions {
   fingerprint?: Fingerprint;
   level?: SeverityLevel;
   tags?: Record<string, string>;
-}
-
-export interface SentryConfig {
-  context: Record<string, unknown>;
-  /** Fingerprint pattern for error grouping (undefined = use Sentry defaults) */
-  fingerprint?: Fingerprint;
-  level: SeverityLevel;
-  shouldLog: boolean;
-  tags: Record<string, string>;
 }

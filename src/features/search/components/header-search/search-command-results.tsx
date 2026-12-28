@@ -1,7 +1,6 @@
 import type {
   CommandSearchGroup,
   CommandSearchItem,
-  HeaderSearchStatus,
 } from '@/features/search/types';
 
 import {
@@ -39,18 +38,6 @@ function SearchCommandItem({
   );
 }
 
-function SearchCommandStatus({ status }: { status: HeaderSearchStatus }) {
-  if (status !== 'empty') {
-    return null;
-  }
-
-  return (
-    <p className="text-muted-foreground px-2 py-6 text-center text-sm">
-      No results
-    </p>
-  );
-}
-
 function SearchCommandGroup({
   group,
   onSelect,
@@ -82,26 +69,27 @@ function SearchCommandGroup({
 export function SearchCommandResults({
   groups,
   onSelect,
-  status,
 }: {
   groups: CommandSearchGroup[];
   onSelect: (item: CommandSearchItem) => void;
-  status: HeaderSearchStatus;
 }) {
+  if (groups.length === 0) {
+    return (
+      <p className="text-muted-foreground px-2 py-6 text-center text-sm">
+        No results
+      </p>
+    );
+  }
+
   return (
-    <>
-      <SearchCommandStatus status={status} />
-      {groups.length > 0 ? (
-        <CommandList className="h-full">
-          {(group: CommandSearchGroup) => (
-            <SearchCommandGroup
-              group={group}
-              key={group.value}
-              onSelect={onSelect}
-            />
-          )}
-        </CommandList>
-      ) : null}
-    </>
+    <CommandList className="h-full">
+      {(group: CommandSearchGroup) => (
+        <SearchCommandGroup
+          group={group}
+          key={group.value}
+          onSelect={onSelect}
+        />
+      )}
+    </CommandList>
   );
 }

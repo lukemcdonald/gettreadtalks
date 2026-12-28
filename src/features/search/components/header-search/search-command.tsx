@@ -35,17 +35,15 @@ export function SearchCommand({
 
 export function SearchCommandField({
   autoFocus = false,
-  className,
   isLoading,
   ref,
 }: {
   autoFocus?: boolean;
-  className?: string;
   isLoading: boolean;
   ref?: Ref<HTMLInputElement>;
 }) {
   return (
-    <label className={cn('relative', className)}>
+    <label className="relative">
       <CommandInput
         aria-label="Search talks, speakers, topics, and more"
         autoFocus={autoFocus}

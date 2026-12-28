@@ -2,20 +2,11 @@
 const SECRET_PARAMS = new Set(['code', 'token']);
 
 function stripSecretParams(search: string) {
-  const params = new URLSearchParams(search);
-
-  const keysToDelete: string[] = [];
-
-  for (const key of params.keys()) {
-    if (SECRET_PARAMS.has(key.toLowerCase())) {
-      keysToDelete.push(key);
-    }
-  }
-
-  for (const key of keysToDelete) {
-    params.delete(key);
-  }
-
+  const params = new URLSearchParams(
+    [...new URLSearchParams(search)].filter(
+      ([key]) => !SECRET_PARAMS.has(key.toLowerCase())
+    )
+  );
   const result = params.toString();
 
   return result ? `?${result}` : '';

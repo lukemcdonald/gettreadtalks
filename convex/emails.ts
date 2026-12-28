@@ -106,7 +106,6 @@ export const sendWelcomeEmail = internalAction({
 
     try {
       const template = WelcomeEmail({
-        email: args.email,
         name: args.name,
         siteUrl: getSiteUrl(),
       });
