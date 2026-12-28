@@ -140,7 +140,12 @@ export interface McpCatalog {
   loadClipBySlug: (slug: string) => Promise<{
     clip: ClipRecord;
     speaker: SpeakerRecord | null;
-    talk: { slug: string; status?: string; title: string } | null;
+    talk: {
+      slug: string;
+      speaker: SpeakerRecord | null;
+      status?: string;
+      title: string;
+    } | null;
   } | null>;
   loadClips: (args?: {
     cursor?: string;
@@ -383,9 +388,7 @@ export async function loadClip(
     talk: talk && {
       slug: talk.slug,
       title: talk.title,
-      ...(speaker
-        ? { url: buildAbsoluteUrl(buildTalkPath({ speaker, slug: talk.slug })) }
-        : {}),
+      ...(talk.speaker ? { url: buildAbsoluteUrl(buildTalkPath(talk)) } : {}),
     },
   });
 }

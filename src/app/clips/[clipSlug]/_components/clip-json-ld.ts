@@ -7,6 +7,12 @@ import { buildTalkPath } from '@/features/talks/utils';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 import { getOrganizationJsonLd } from '@/lib/json-ld';
 
+interface JsonLdSpeaker {
+  firstName: string;
+  lastName: string;
+  slug: string;
+}
+
 interface ClipJsonLdInput {
   clip: {
     description?: string;
@@ -15,15 +21,11 @@ interface ClipJsonLdInput {
     slug: string;
     title: string;
   };
-  speaker: {
-    firstName: string;
-    lastName: string;
-    slug: string;
-  } | null;
-  talk: { slug: string; title: string } | null;
+  speaker: JsonLdSpeaker | null;
+  talk: { slug: string; speaker: JsonLdSpeaker | null; title: string } | null;
 }
 
-function getClipCreatorJsonLd(speaker: ClipJsonLdInput['speaker']) {
+function getClipCreatorJsonLd(speaker: JsonLdSpeaker | null) {
   const name = getSpeakerName(speaker);
 
   if (!(name && speaker)) {
@@ -68,14 +70,13 @@ export function buildClipJsonLd({ clip, speaker, talk }: ClipJsonLdInput) {
     ...(creator && { creator }),
     description: getClipDescription(clip, speakerName),
     inLanguage: getSiteLanguage(),
-    ...(talk &&
-      speaker && {
-        isPartOf: {
-          '@type': 'CreativeWork',
-          name: talk.title,
-          url: buildAbsoluteUrl(buildTalkPath({ speaker, slug: talk.slug })),
-        },
-      }),
+    ...(talk?.speaker && {
+      isPartOf: {
+        '@type': 'CreativeWork',
+        name: talk.title,
+        url: buildAbsoluteUrl(buildTalkPath(talk)),
+      },
+    }),
     name: clip.title,
     publisher: getOrganizationJsonLd(),
     ...(clip.publishedAt && {

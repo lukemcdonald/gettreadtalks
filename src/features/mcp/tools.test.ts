@@ -83,6 +83,7 @@ function createCatalog(overrides: Partial<McpCatalog> = {}): McpCatalog {
         speaker: john,
         talk: {
           slug: romansTalk.slug,
+          speaker: john,
           status: 'published',
           title: romansTalk.title,
         },
@@ -446,6 +447,30 @@ describe('loadClip', () => {
     expect(body.talk).toBeNull();
   });
 
+  it("links the parent talk under the talk's own speaker", async () => {
+    const result = await loadClip(
+      { slug: noCondemnationClip.slug },
+      createCatalog({
+        loadClipBySlug: () =>
+          Promise.resolve({
+            clip: noCondemnationClip,
+            speaker: null,
+            talk: {
+              slug: romansTalk.slug,
+              speaker: john,
+              status: 'published',
+              title: romansTalk.title,
+            },
+          }),
+      })
+    );
+    const body = parseToolJson(result);
+
+    expect(body.talk).toMatchObject({
+      url: 'https://www.gettreadtalks.com/talks/john-doe/sample-sermon-on-romans-8',
+    });
+  });
+
   it('returns not found when the parent talk is unpublished', async () => {
     const result = await loadClip(
       { slug: 'draft-parent-clip' },
@@ -463,6 +488,7 @@ describe('loadClip', () => {
             speaker: john,
             talk: {
               slug: 'draft-talk',
+              speaker: john,
               status: 'draft',
               title: 'Draft Talk',
             },

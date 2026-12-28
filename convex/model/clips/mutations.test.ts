@@ -179,3 +179,28 @@ describe('updateClip', () => {
     });
   });
 });
+
+describe('updateClip slug', () => {
+  it.each([
+    { expected: 'imported-slug', name: 'keeps', title: 'A clip' },
+    { expected: 'a-new-title', name: 'moves', title: 'A new title' },
+  ])(
+    '$name the slug when the title is "$title"',
+    async ({ expected, title }) => {
+      const { asAdmin, loadClip, t } = await seedAdmin();
+      const clipId = await t.run(
+        async (ctx) =>
+          await insertClip(ctx, { slug: 'imported-slug', title: 'A clip' })
+      );
+
+      await asAdmin.mutation(api.clips.updateClip, {
+        clipId,
+        description: 'Edited.',
+        title,
+      });
+      const clip = await loadClip(clipId);
+
+      expect(clip?.slug).toBe(expected);
+    }
+  );
+});
