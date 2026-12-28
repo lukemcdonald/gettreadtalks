@@ -13,6 +13,11 @@ export function useOptimisticToggle({
 }: UseOptimisticToggleOptions) {
   const [optimisticState, setOptimisticState] = useState<boolean | null>(null);
 
+  // Once the data catches up, follow it, so later changes elsewhere show.
+  if (optimisticState !== null && data === optimisticState) {
+    setOptimisticState(null);
+  }
+
   const isActive = optimisticState ?? data ?? false;
   const isLoading = optimisticState === null && data === undefined;
 
