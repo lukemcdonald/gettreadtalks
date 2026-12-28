@@ -7,24 +7,20 @@ import { api } from '@/convex/_generated/api';
 
 interface GetTopicBySlugProps {
   cursor?: string;
-  limit?: number;
   search?: string;
   slug: string;
 }
 
-export async function loadTopicBySlug(args: GetTopicBySlugProps) {
+export async function loadTopicBySlug({
+  cursor,
+  search,
+  slug,
+}: GetTopicBySlugProps) {
   cacheLife('hours');
   cacheTag('topics');
 
-  const { cursor, limit = 50, search, slug } = args;
-
-  const paginationOpts = {
-    cursor: cursor ?? null,
-    numItems: limit,
-  };
-
   const result = await fetchQuery(api.topics.getTopicBySlug, {
-    paginationOpts,
+    paginationOpts: { cursor: cursor ?? null, numItems: 50 },
     search,
     slug,
   });

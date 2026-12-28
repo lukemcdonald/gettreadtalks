@@ -26,7 +26,6 @@ export function ClipsContent({
       continueCursor={continueCursor}
       hasNextPage={hasNextPage}
       hasPrevPage={hasPrevPage}
-      itemCount={clips.length}
     />
   );
 

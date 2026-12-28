@@ -66,14 +66,6 @@ interface ShareCountedInput {
   title: string;
 }
 
-export function buildSharePropsForClip(input: ShareMediaInput) {
-  return buildSharePropsForMedia(input);
-}
-
-export function buildSharePropsForCollection(input: ShareCountedInput) {
-  return buildSharePropsForCounted(input);
-}
-
 export function buildSharePropsForSpeaker(speaker: ShareSpeakerSource) {
   return {
     speaker: toShareSpeaker(speaker),
@@ -82,15 +74,7 @@ export function buildSharePropsForSpeaker(speaker: ShareSpeakerSource) {
   };
 }
 
-export function buildSharePropsForTalk(input: ShareMediaInput) {
-  return buildSharePropsForMedia(input);
-}
-
-export function buildSharePropsForTopic(input: ShareCountedInput) {
-  return buildSharePropsForCounted(input);
-}
-
-function buildSharePropsForMedia({
+export function buildSharePropsForMedia({
   speaker,
   title,
 }: ShareMediaInput): ShareImageInput {
@@ -100,7 +84,7 @@ function buildSharePropsForMedia({
   };
 }
 
-function buildSharePropsForCounted({
+export function buildSharePropsForCounted({
   talkCount,
   title,
 }: ShareCountedInput): ShareImageInput {

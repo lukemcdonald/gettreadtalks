@@ -1,7 +1,6 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import type { Route } from 'next';
 import type { RefObject } from 'react';
 
 import {
@@ -36,19 +35,19 @@ export const AREA_NAV_ICONS = {
 type AreaNavIcon = keyof typeof AREA_NAV_ICONS;
 
 interface AreaNavChild {
-  href: Route;
+  href: string;
   label: string;
 }
 
 export interface AreaNavItem {
   children?: AreaNavChild[];
-  href: Route;
+  href: string;
   icon: AreaNavIcon;
   label: string;
 }
 
 export interface AreaNavSection {
-  href: Route;
+  href: string;
   items: AreaNavItem[];
   label: string;
 }
@@ -62,7 +61,7 @@ interface AreaNavProps {
 }
 
 interface AreaNavLinkProps {
-  href: Route;
+  href: string;
   icon?: AreaNavIcon;
   isCurrent: boolean;
   label: string;

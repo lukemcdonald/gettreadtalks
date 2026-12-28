@@ -1,16 +1,9 @@
-import type { TalkWithSpeaker } from '@/features/talks/types';
-import type { Topic } from '@/features/topics/types';
+import type { TopicBrowseSectionProps } from './topic-browse-section';
 
 import { ListEmpty } from '@/components/list-empty';
 import { buildTopicsPath } from '@/features/topics/utils';
 
 import { TopicBrowseSection } from './topic-browse-section';
-
-interface TopicWithTalks {
-  talkCount: number;
-  talks: TalkWithSpeaker[];
-  topic: Pick<Topic, 'slug' | 'title'>;
-}
 
 export interface TopicsBrowseSearchParams {
   topics?: string;
@@ -18,7 +11,7 @@ export interface TopicsBrowseSearchParams {
 
 interface TopicsBrowseContentProps {
   searchParams: Promise<TopicsBrowseSearchParams>;
-  topics: TopicWithTalks[];
+  topics: TopicBrowseSectionProps[];
 }
 
 export async function TopicsBrowseContent({
@@ -48,12 +41,7 @@ export async function TopicsBrowseContent({
   return (
     <div className="space-y-16">
       {filteredTopics.map((item) => (
-        <TopicBrowseSection
-          key={item.topic.slug}
-          talkCount={item.talkCount}
-          talks={item.talks}
-          topic={item.topic}
-        />
+        <TopicBrowseSection key={item.topic.slug} {...item} />
       ))}
     </div>
   );

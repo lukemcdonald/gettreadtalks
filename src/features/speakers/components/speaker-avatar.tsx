@@ -8,20 +8,6 @@ import { getSpeakerAvatarUrl } from '@/features/speakers/get-speaker-avatar-url'
 import { getSpeakerInitials, getSpeakerName } from '@/features/speakers/utils';
 import { cn } from '@/utils';
 
-const roundedClasses = cva('', {
-  defaultVariants: {
-    rounded: 'md',
-  },
-  variants: {
-    rounded: {
-      full: 'rounded-full',
-      lg: 'rounded-lg',
-      md: 'rounded-md',
-      sm: 'rounded-sm',
-    },
-  },
-});
-
 const sizeClasses = cva('shrink-0', {
   defaultVariants: {
     size: 'md',
@@ -29,7 +15,6 @@ const sizeClasses = cva('shrink-0', {
   variants: {
     size: {
       '2xl': 'size-28 md:size-32',
-      lg: 'size-14',
       md: 'size-12',
       sm: 'size-10',
       xl: 'size-20 md:size-24',
@@ -40,7 +25,6 @@ const sizeClasses = cva('shrink-0', {
 
 const avatarPixelSize = {
   '2xl': 128,
-  lg: 56,
   md: 48,
   sm: 40,
   xl: 96,
@@ -49,8 +33,8 @@ const avatarPixelSize = {
 
 interface SpeakerAvatarProps {
   className?: string;
-  rounded?: 'sm' | 'md' | 'lg' | 'full';
-  size?: '2xl' | 'lg' | 'md' | 'sm' | 'xl' | 'xs';
+  rounded?: 'full';
+  size?: '2xl' | 'md' | 'sm' | 'xl' | 'xs';
   speaker: Pick<Speaker, 'firstName' | 'lastName'> &
     Partial<Pick<Speaker, 'slug'>>;
 }
@@ -63,20 +47,17 @@ export function SpeakerAvatar({
 }: SpeakerAvatarProps) {
   const imageUrl = getSpeakerAvatarUrl(speaker);
   const speakerName = getSpeakerName(speaker);
+  const roundedClass = rounded === 'full' ? 'rounded-full' : 'rounded-md';
   const pixelSize = avatarPixelSize[size ?? 'md'];
 
   return (
     <Avatar
-      className={cn(
-        roundedClasses({ rounded }),
-        sizeClasses({ size }),
-        className
-      )}
+      className={cn(roundedClass, sizeClasses({ size }), className)}
       render={<figure />}
     >
       <AvatarFallback
         className={cn(
-          roundedClasses({ rounded }),
+          roundedClass,
           size === 'xs' ? 'text-xs leading-none' : 'text-base',
           'bg-neutral-200 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300'
         )}

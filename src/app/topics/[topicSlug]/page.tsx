@@ -1,10 +1,11 @@
+import type { TopicTalksSearchParams } from '@/app/topics/[topicSlug]/_components/topic-talks';
 import type { Metadata } from 'next';
 
 import { Suspense } from 'react';
 
 import { TopicPageContent } from '@/app/topics/[topicSlug]/_components/topic-page-content';
 import { TopicPageSkeleton } from '@/app/topics/[topicSlug]/_components/topic-page-skeleton';
-import { formatTopicMetaDescription } from '@/app/topics/[topicSlug]/_components/topic-talks-description';
+import { formatTopicDescription } from '@/app/topics/[topicSlug]/_components/topic-talks-description';
 import { loadTopicBySlug } from '@/features/topics/queries/load-topic-by-slug';
 import { buildTopicPath } from '@/features/topics/utils';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -16,10 +17,7 @@ interface TopicPageProps {
   params: Promise<{
     topicSlug: string;
   }>;
-  searchParams: Promise<{
-    cursor?: string;
-    search?: string;
-  }>;
+  searchParams: Promise<TopicTalksSearchParams>;
 }
 
 export async function generateMetadata({
@@ -36,10 +34,10 @@ export async function generateMetadata({
 
   return buildPageMetadata({
     canonical: buildTopicPath(topic),
-    description: formatTopicMetaDescription(
+    description: formatTopicDescription(
       topic.description,
-      topic.title,
-      totalTalks
+      totalTalks,
+      topic.title
     ),
     hasGeneratedShareImage: true,
     title: topic.title,

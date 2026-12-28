@@ -33,7 +33,6 @@ export async function loadClips(args?: GetClipsProps) {
         sort: 'recent',
         speakerSlugs,
       }),
-    (clips) => clips,
     {
       cursor: cursor ?? null,
       numItems: limit,

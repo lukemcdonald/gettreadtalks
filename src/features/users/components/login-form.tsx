@@ -1,6 +1,5 @@
 'use client';
 
-import type { ComponentPropsWithoutRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { useSignInWithEmailPassword } from '@convex-dev/auth/methods/email-password/react';
@@ -48,7 +47,7 @@ async function submitLogin(
   form.setError('root', { message: formatAuthError(result.userError) });
 }
 
-export function LoginForm({ ...delegated }: ComponentPropsWithoutRef<'form'>) {
+export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = getSafeRedirect(searchParams.get('redirect'));
   const form = useForm<LoginFormData>({
@@ -68,7 +67,6 @@ export function LoginForm({ ...delegated }: ComponentPropsWithoutRef<'form'>) {
       onSubmit={form.handleSubmit((values) =>
         submitLogin(form, redirectTo, signIn, values)
       )}
-      {...delegated}
     >
       <AuthEmailField error={errors.email} register={form.register('email')} />
       <AuthPasswordField

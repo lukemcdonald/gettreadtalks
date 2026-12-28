@@ -1,4 +1,3 @@
-import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
 import { Suspense } from 'react';
@@ -8,7 +7,7 @@ import { requireAdminUser } from '@/services/auth/server';
 interface AdminGateProps {
   children: ReactNode;
   fallback?: ReactNode;
-  redirect?: Route<string>;
+  redirect?: string;
 }
 
 async function AdminGateContent({
@@ -16,7 +15,7 @@ async function AdminGateContent({
   redirect,
 }: {
   children: ReactNode;
-  redirect?: Route<string>;
+  redirect?: string;
 }) {
   await requireAdminUser(redirect);
 

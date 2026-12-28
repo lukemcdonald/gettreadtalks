@@ -1,6 +1,4 @@
 import type { TalksSearchParams } from '@/app/talks/_components/talks-results';
-import type { Speaker } from '@/features/speakers/types';
-import type { Topic } from '@/features/topics/types';
 
 import { BrowseFilters } from '@/components/browse-filters';
 import { ComboboxMultiFilter, SelectFilter, SortSelect } from '@/components/ui';
@@ -12,17 +10,6 @@ import { formatTalkFormat } from '@/features/talks/utils';
 import { loadTopicsWithCounts } from '@/features/topics/queries/load-topics-with-counts';
 
 import { showsTalkFormatFilter } from './shows-talk-format-filter';
-
-interface TopicWithCount {
-  count: number;
-  topic: Topic;
-}
-
-interface TalksSidebarProps {
-  showFormatFilter: boolean;
-  speakers: Speaker[];
-  topics: TopicWithCount[];
-}
 
 export async function TalksSidebarContent({
   searchParams,
@@ -36,27 +23,12 @@ export async function TalksSidebarContent({
     loadTopicsWithCounts(),
   ]);
 
-  return (
-    <TalksSidebar
-      showFormatFilter={showsTalkFormatFilter({
-        format: params.format,
-        visible: formatFilter.visible,
-      })}
-      speakers={sortSpeakersByName(speakersResult.speakers)}
-      topics={topics}
-    />
+  const speakerOptions = sortSpeakersByName(speakersResult.speakers).map(
+    (speaker) => ({
+      label: getSpeakerName(speaker),
+      value: speaker.slug,
+    })
   );
-}
-
-function TalksSidebar({
-  showFormatFilter,
-  speakers,
-  topics,
-}: TalksSidebarProps) {
-  const speakerOptions = speakers.map((speaker) => ({
-    label: getSpeakerName(speaker),
-    value: speaker.slug,
-  }));
 
   const topicOptions = topics.map(({ topic }) => ({
     label: topic.title,
@@ -74,6 +46,11 @@ function TalksSidebar({
     { label: 'Oldest First', value: 'oldest' },
     { label: 'Alphabetical', value: 'alphabetical' },
   ];
+
+  const showFormatFilter = showsTalkFormatFilter({
+    format: params.format,
+    visible: formatFilter.visible,
+  });
 
   return (
     <BrowseFilters searchPlaceholder="Search talks...">

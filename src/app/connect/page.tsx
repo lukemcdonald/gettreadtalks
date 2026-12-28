@@ -36,7 +36,6 @@ export default function ConnectPage({ searchParams }: ConnectPageProps) {
           title="Connect an agent"
         />
       }
-      rightSidebar={<slot />}
     />
   );
 }

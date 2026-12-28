@@ -1,4 +1,4 @@
-export { Field, FieldDescription, FieldError } from '../primitives/field';
+export { Field, FieldError } from '../primitives/field';
 export { CheckboxField } from './checkbox-field';
 export { DateField } from './date-field';
 export { FieldLabel } from './field-label';

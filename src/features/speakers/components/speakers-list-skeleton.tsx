@@ -2,18 +2,10 @@ import { GridList } from '@/components/grid-list';
 import { MediaCardSkeleton } from '@/components/skeletons';
 import { Skeleton } from '@/components/ui';
 
-interface SpeakersListSkeletonProps {
-  groupCount?: number;
-  itemsPerGroup?: number;
-}
-
-export function SpeakersListSkeleton({
-  groupCount = 3,
-  itemsPerGroup = 6,
-}: SpeakersListSkeletonProps) {
+export function SpeakersListSkeleton() {
   return (
     <div className="space-y-12">
-      {Array.from({ length: groupCount }).map((_, groupIndex) => (
+      {Array.from({ length: 3 }).map((_, groupIndex) => (
         // oxlint-disable-next-line react/no-array-index-key -- static skeleton groups never reorder
         <section className="space-y-6" key={groupIndex}>
           <div className="flex items-center gap-2">
@@ -21,7 +13,7 @@ export function SpeakersListSkeleton({
             <Skeleton className="h-4 w-24" />
           </div>
           <GridList columns={{ md: 3, sm: 2 }}>
-            {Array.from({ length: itemsPerGroup }).map((_item, itemIndex) => (
+            {Array.from({ length: 6 }).map((_item, itemIndex) => (
               // oxlint-disable-next-line react/no-array-index-key -- static skeleton items never reorder
               <MediaCardSkeleton key={itemIndex} />
             ))}

@@ -1,7 +1,8 @@
-import { TopicContent } from '@/app/topics/[topicSlug]/_components/topic-content';
+import { TalksContent } from '@/features/talks/components/talks-content';
 import { loadTopicBySlug } from '@/features/topics/queries/load-topic-by-slug';
+import { buildTopicPath } from '@/features/topics/utils';
 
-interface TopicTalksSearchParams {
+export interface TopicTalksSearchParams {
   cursor?: string;
   search?: string;
 }
@@ -26,13 +27,15 @@ export async function TopicTalks({ searchParams, topicSlug }: TopicTalksProps) {
   const { continueCursor, isDone, talks } = topicResult;
 
   return (
-    <TopicContent
+    <TalksContent
+      clearPath={buildTopicPath({ slug: topicSlug })}
       continueCursor={continueCursor}
+      description="No talks in this topic yet."
+      filteredDescription="No talks in this topic match your search."
       hasActiveFilters={!!search?.trim()}
       hasNextPage={!isDone}
       hasPrevPage={!!cursor}
       talks={talks}
-      topicSlug={topicSlug}
     />
   );
 }

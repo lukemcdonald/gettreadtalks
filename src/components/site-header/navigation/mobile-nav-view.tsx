@@ -1,7 +1,6 @@
 'use client';
 
 import type { User } from '@/services/auth/types';
-import type { Route } from 'next';
 
 import { Menu as MenuIcon, X as XIcon } from 'lucide-react';
 import { usePathname } from 'next/navigation';
@@ -41,7 +40,7 @@ interface MobileNavViewProps {
 
 interface MobileNavMenuLinkProps {
   className?: string;
-  href: Route;
+  href: string;
   isActive?: boolean;
   label: string;
 }

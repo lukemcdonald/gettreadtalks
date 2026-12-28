@@ -1,4 +1,4 @@
-import type { StatusType } from '@/lib/entities/types';
+import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { ManageTable } from '@/components/manage-table';
 import { TalksTableRow } from '@/features/talks/components/talks-table/talks-table-row';
@@ -8,14 +8,8 @@ import {
   parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
-export interface ManageTalksSearchParams {
-  cursor?: string;
-  search?: string;
-  status?: StatusType | 'all';
-}
-
 interface ManageTalksContentProps {
-  searchParams: Promise<ManageTalksSearchParams>;
+  searchParams: Promise<ManageListSearchParams>;
 }
 
 export async function ManageTalksContent({
@@ -36,7 +30,6 @@ export async function ManageTalksContent({
       isDone={result.isDone}
       isEmpty={result.talks.length === 0}
       isFiltered={hasManageListFilters({ search, status })}
-      itemCount={result.talks.length}
       resource="talks"
     >
       {result.talks.map((talk) => (

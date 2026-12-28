@@ -19,52 +19,29 @@ export function SpeakerMinistryLink({
 }: SpeakerMinistryLinkProps) {
   const { _id, ministry, slug, websiteUrl } = speaker;
 
-  const handleClick = (url: string, linkType: string) => {
-    track('speaker_link_clicked', {
-      link_type: linkType,
-      speaker_id: _id,
-      speaker_slug: slug,
-      url,
-    });
-  };
-
-  if (ministry && websiteUrl) {
-    return (
-      <Link
-        className={cn(
-          'inline-flex items-center gap-1.5 transition-colors hover:underline',
-          className
-        )}
-        href={websiteUrl}
-        onClick={() => handleClick(websiteUrl, 'ministry')}
-        target="_blank"
-      >
-        {ministry}
-        <ExternalLinkIcon className="size-3.5" />
-      </Link>
-    );
+  if (!websiteUrl) {
+    return ministry ? <span className={className}>{ministry}</span> : null;
   }
 
-  if (ministry) {
-    return <span className={className}>{ministry}</span>;
-  }
-
-  if (websiteUrl) {
-    return (
-      <Link
-        className={cn(
-          'inline-flex items-center gap-1.5 transition-colors hover:text-white',
-          className
-        )}
-        href={websiteUrl}
-        onClick={() => handleClick(websiteUrl, 'website')}
-        target="_blank"
-      >
-        Website
-        <ExternalLinkIcon className="size-3.5" />
-      </Link>
-    );
-  }
-
-  return null;
+  return (
+    <Link
+      className={cn(
+        'inline-flex items-center gap-1.5 transition-colors hover:underline',
+        className
+      )}
+      href={websiteUrl}
+      onClick={() =>
+        track('speaker_link_clicked', {
+          link_type: ministry ? 'ministry' : 'website',
+          speaker_id: _id,
+          speaker_slug: slug,
+          url: websiteUrl,
+        })
+      }
+      target="_blank"
+    >
+      {ministry || 'Website'}
+      <ExternalLinkIcon className="size-3.5" />
+    </Link>
+  );
 }

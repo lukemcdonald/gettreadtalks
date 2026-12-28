@@ -134,14 +134,13 @@ const MAX_PAGE_READS = 50;
 const MAX_READ_SIZE = 1000;
 
 /**
- * Read until `numItems` rows survive `accept`, or the source is done.
- * Rejected rows advance the cursor, so an empty filtered page does not end pagination.
+ * Read until the page holds `numItems` rows, or the source is done.
+ * A filtered source can return a short or empty page before its last one.
  */
-export async function loadFullPage<TSource, TItem>(
+export async function loadFullPage<TItem>(
   loadPage: (
     paginationOpts: PaginationOptions
-  ) => Promise<PaginationResult<TSource>>,
-  accept: (items: TSource[]) => Promise<TItem[]> | TItem[],
+  ) => Promise<PaginationResult<TItem>>,
   paginationOpts: PaginationOptions
 ): Promise<PaginationResult<TItem>> {
   const target = paginationOpts.numItems;
@@ -165,23 +164,15 @@ export async function loadFullPage<TSource, TItem>(
       cursor,
       numItems,
     });
-    const {
-      continueCursor: nextCursor,
-      isDone: pageDone,
-      page: sourcePage,
-    } = result;
-    // oxlint-disable-next-line no-await-in-loop -- acceptance can read documents on this page
-    const accepted = await accept(sourcePage);
 
-    page.push(...accepted);
-    continueCursor = nextCursor;
-    isDone = pageDone;
+    page.push(...result.page);
+    ({ continueCursor, isDone } = result);
 
-    if (nextCursor === cursor) {
+    if (continueCursor === cursor) {
       break;
     }
 
-    cursor = nextCursor;
+    cursor = continueCursor;
   }
 
   return {

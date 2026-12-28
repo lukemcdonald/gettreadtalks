@@ -3,7 +3,6 @@ import type { Talk } from '@/features/talks/types';
 
 import { SpeakerHeroDetails } from '@/app/speakers/[speakerSlug]/_components/speaker-hero-details';
 import { SpeakerHeroFeaturedTalk } from '@/app/speakers/[speakerSlug]/_components/speaker-hero-featured-talk';
-import { isVideoMediaType } from '@/components/media-embed';
 import { Container, Section } from '@/components/ui';
 import { cn } from '@/utils';
 
@@ -13,29 +12,27 @@ interface SpeakerHeroProps {
 }
 
 export function SpeakerHero({ featuredTalk, speaker }: SpeakerHeroProps) {
-  const hasVideo = featuredTalk && isVideoMediaType(featuredTalk.mediaUrl);
-
   return (
     <Section className="relative overflow-hidden" spacing="3xl">
       <Container
         className={cn(
           'relative',
-          hasVideo &&
+          featuredTalk &&
             'flex flex-col gap-10 lg:flex-row lg:items-center lg:gap-12'
         )}
       >
         <div
-          className={cn(
-            hasVideo ? 'lg:flex-1' : 'mx-auto w-full max-w-2xl text-center'
-          )}
+          className={
+            featuredTalk ? 'lg:flex-1' : 'mx-auto w-full max-w-2xl text-center'
+          }
         >
           <SpeakerHeroDetails
             speaker={speaker}
-            variant={hasVideo ? 'inline' : undefined}
+            variant={featuredTalk ? 'inline' : undefined}
           />
         </div>
 
-        {hasVideo && featuredTalk?.mediaUrl && (
+        {featuredTalk && (
           <div className="lg:flex-1">
             <SpeakerHeroFeaturedTalk speaker={speaker} talk={featuredTalk} />
           </div>

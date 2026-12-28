@@ -29,6 +29,18 @@ const staticRoutes: MetadataRoute.Sitemap = [
   { changeFrequency: 'yearly', url: buildAbsoluteUrl('/beliefs') },
 ];
 
+function toEntries<T extends { updatedAt: number }>(
+  rows: T[],
+  changeFrequency: 'monthly' | 'weekly',
+  buildPath: (row: T) => string
+): MetadataRoute.Sitemap {
+  return rows.map((row) => ({
+    changeFrequency,
+    lastModified: new Date(row.updatedAt),
+    url: buildAbsoluteUrl(buildPath(row)),
+  }));
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [talks, speakers, collections, topics, clips] = await Promise.all([
     fetchQuery(api.talks.listTalkSlugs, {}),
@@ -38,49 +50,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     fetchQuery(api.clips.listClipSlugs, {}),
   ]);
 
-  const talkEntries: MetadataRoute.Sitemap = talks.map((talk) => ({
-    changeFrequency: 'weekly',
-    lastModified: new Date(talk.updatedAt),
-    url: buildAbsoluteUrl(
-      buildTalkPath({
-        speaker: { slug: talk.speakerSlug },
-        slug: talk.talkSlug,
-      })
-    ),
-  }));
-
-  const speakerEntries: MetadataRoute.Sitemap = speakers.map((speaker) => ({
-    changeFrequency: 'monthly',
-    lastModified: new Date(speaker.updatedAt),
-    url: buildAbsoluteUrl(buildSpeakerPath(speaker)),
-  }));
-
-  const collectionEntries: MetadataRoute.Sitemap = collections.map(
-    (collection) => ({
-      changeFrequency: 'monthly',
-      lastModified: new Date(collection.updatedAt),
-      url: buildAbsoluteUrl(buildCollectionPath(collection)),
-    })
-  );
-
-  const topicEntries: MetadataRoute.Sitemap = topics.map((topic) => ({
-    changeFrequency: 'weekly',
-    lastModified: new Date(topic.updatedAt),
-    url: buildAbsoluteUrl(buildTopicPath(topic)),
-  }));
-
-  const clipEntries: MetadataRoute.Sitemap = clips.map((clip) => ({
-    changeFrequency: 'weekly',
-    lastModified: new Date(clip.updatedAt),
-    url: buildAbsoluteUrl(buildClipPath(clip)),
-  }));
-
   return [
     ...staticRoutes,
-    ...talkEntries,
-    ...speakerEntries,
-    ...collectionEntries,
-    ...topicEntries,
-    ...clipEntries,
+    ...toEntries(talks, 'weekly', ({ speakerSlug, talkSlug }) =>
+      buildTalkPath({ slug: talkSlug, speaker: { slug: speakerSlug } })
+    ),
+    ...toEntries(speakers, 'monthly', buildSpeakerPath),
+    ...toEntries(collections, 'monthly', buildCollectionPath),
+    ...toEntries(topics, 'weekly', buildTopicPath),
+    ...toEntries(clips, 'weekly', buildClipPath),
   ];
 }

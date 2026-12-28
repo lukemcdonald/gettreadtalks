@@ -21,12 +21,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [featuredTalks, featuredSpeakersResult] = await Promise.all([
+  const [featuredTalks, featuredSpeakers] = await Promise.all([
     loadFeaturedTalks(),
-    loadFeaturedSpeakers(6),
+    loadFeaturedSpeakers(),
   ]);
-
-  const featuredSpeakers = featuredSpeakersResult.speakers;
 
   return (
     <>
@@ -96,12 +94,7 @@ export default async function HomePage() {
               <SpeakerCard
                 headingLevel={3}
                 key={speaker._id}
-                speaker={{
-                  firstName: speaker.firstName,
-                  lastName: speaker.lastName,
-                  role: speaker.role,
-                  slug: speaker.slug,
-                }}
+                speaker={speaker}
               />
             ))}
           </FeaturedGrid>

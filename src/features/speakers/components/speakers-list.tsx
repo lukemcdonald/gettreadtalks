@@ -33,17 +33,7 @@ export function SpeakersList({ groups, hasActiveFilters }: SpeakersListProps) {
     <AlphabeticalGrid
       groups={groups.map((group) => ({
         items: group.items.map((speaker) => (
-          <SpeakerCard
-            headingLevel={3}
-            key={speaker._id}
-            speaker={{
-              featured: speaker.featured,
-              firstName: speaker.firstName,
-              lastName: speaker.lastName,
-              role: speaker.role,
-              slug: speaker.slug,
-            }}
-          />
+          <SpeakerCard headingLevel={3} key={speaker._id} speaker={speaker} />
         )),
         letter: group.letter,
         range: group.range,

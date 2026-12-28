@@ -19,7 +19,6 @@ export async function ManageSpeakersContent({
   const status = parsePublishStatus(statusParam);
   const result = await loadAllSpeakers({
     cursor,
-    limit: 50,
     search,
     status,
   });
@@ -31,7 +30,6 @@ export async function ManageSpeakersContent({
       isDone={result.isDone}
       isEmpty={result.speakers.length === 0}
       isFiltered={hasManageListFilters({ search, status })}
-      itemCount={result.speakers.length}
       resource="speakers"
     >
       {result.speakers.map(

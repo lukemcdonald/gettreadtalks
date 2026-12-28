@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 
 import { notFound } from 'next/navigation';
 
-import { buildCollectionJsonLd } from '@/app/collections/[collectionSlug]/_components/collection-json-ld';
 import { CollectionSidebar } from '@/app/collections/[collectionSlug]/_components/collection-sidebar';
 import { getUniqueSpeakersFromTalks } from '@/app/collections/[collectionSlug]/_components/unique-speakers';
 import { AdminActionsGroup } from '@/components/admin-actions-group';
@@ -16,6 +15,7 @@ import {
   buildCollectionPath,
   buildCollectionsPath,
 } from '@/features/collections/utils';
+import { buildTalkItemListJsonLd } from '@/features/talks/utils';
 import { buildBreadcrumbJsonLd } from '@/lib/json-ld';
 import { buildPageMetadata } from '@/lib/metadata';
 
@@ -65,9 +65,9 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
     <>
       <JsonLd data={buildBreadcrumbJsonLd(segments)} />
       <JsonLd
-        data={buildCollectionJsonLd({
-          collectionSlug,
+        data={buildTalkItemListJsonLd({
           description: collection.description,
+          path: buildCollectionPath(collection),
           talks,
           title: collection.title,
         })}

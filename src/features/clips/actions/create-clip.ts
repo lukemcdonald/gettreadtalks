@@ -1,8 +1,5 @@
 'use server';
 
-import 'server-only';
-import type { ClipId } from '../types';
-
 import { api } from '@/convex/_generated/api';
 import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { stripEmptyStrings } from '@/lib/forms/schemas';
@@ -13,7 +10,7 @@ import { clipFormSchema } from '../schemas/clip-form';
 export async function createClipAction(data: unknown) {
   return await runAdminFormAction({
     data,
-    mutate: async (input): Promise<{ clipId: ClipId }> => ({
+    mutate: async (input) => ({
       clipId: await fetchAuthMutation(
         api.clips.createClip,
         stripEmptyStrings(input)

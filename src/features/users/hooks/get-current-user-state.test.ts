@@ -1,19 +1,6 @@
 import type { AuthUser } from '@/services/auth/types';
 
-import {
-  getCurrentUserQueryArgs,
-  getCurrentUserState,
-} from './get-current-user-state';
-
-describe('getCurrentUserQueryArgs', () => {
-  it('skips getCurrentUser when signed out', () => {
-    expect(getCurrentUserQueryArgs(false)).toBe('skip');
-  });
-
-  it('queries getCurrentUser when signed in', () => {
-    expect(getCurrentUserQueryArgs(true)).toEqual({});
-  });
-});
+import { getCurrentUserState } from './get-current-user-state';
 
 describe('getCurrentUserState', () => {
   const signedInUser = {

@@ -15,18 +15,6 @@ import { TalkActions } from '@/features/talks/components/talk-actions';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicLinks } from '@/features/topics/components/topic-links';
 
-function TalkFormatGroup({ format }: { format: Talk['format'] }) {
-  if (!format) {
-    return null;
-  }
-
-  return (
-    <MetadataGroup label="Format">
-      <p className="text-sm">{formatTalkFormat(format)}</p>
-    </MetadataGroup>
-  );
-}
-
 interface TalkMetadataSidebarProps {
   hideFormat?: boolean;
   layout: MetadataSidebarLayout;
@@ -62,7 +50,11 @@ export function TalkMetadataSidebar({
         </MetadataGroup>
       )}
 
-      {!hideFormat && <TalkFormatGroup format={talk.format} />}
+      {!hideFormat && talk.format && (
+        <MetadataGroup label="Format">
+          <p className="text-sm">{formatTalkFormat(talk.format)}</p>
+        </MetadataGroup>
+      )}
     </MetadataSidebar>
   );
 }

@@ -1,4 +1,4 @@
-import type { StatusType } from '@/lib/entities/types';
+import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { ManageTable } from '@/components/manage-table';
 import { ClipsTableRow } from '@/features/clips/components/clips-table/clips-table-row';
@@ -8,14 +8,8 @@ import {
   parsePublishStatus,
 } from '@/lib/entities/manage-status';
 
-export interface ManageClipsSearchParams {
-  cursor?: string;
-  search?: string;
-  status?: StatusType | 'all';
-}
-
 interface ManageClipsContentProps {
-  searchParams: Promise<ManageClipsSearchParams>;
+  searchParams: Promise<ManageListSearchParams>;
 }
 
 export async function ManageClipsContent({
@@ -25,7 +19,6 @@ export async function ManageClipsContent({
   const status = parsePublishStatus(statusParam);
   const result = await loadAllClips({
     cursor,
-    limit: 50,
     search,
     status,
   });
@@ -37,7 +30,6 @@ export async function ManageClipsContent({
       isDone={result.isDone}
       isEmpty={result.clips.length === 0}
       isFiltered={hasManageListFilters({ search, status })}
-      itemCount={result.clips.length}
       resource="clips"
     >
       {result.clips.map((clip) => (

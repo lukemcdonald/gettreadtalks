@@ -1,5 +1,4 @@
 import type { TalkId } from '@/features/talks/types';
-import type { Route } from 'next';
 
 import { redirect } from 'next/navigation';
 
@@ -35,7 +34,7 @@ export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
   const { talkId } = await params;
 
   await requireAdminUser(
-    getLoginRedirect(buildEntityEditPath('talks', talkId)) as Route
+    getLoginRedirect(buildEntityEditPath('talks', talkId))
   );
 
   const [talk, talkTopics, feature, transcript, collections, speakers, topics] =

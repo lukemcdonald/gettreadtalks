@@ -1,16 +1,8 @@
 'use server';
 
-import { fetchMutation } from 'convex/nextjs';
-
 import { api } from '@/convex/_generated/api';
-import { getAuthToken } from '@/services/auth/server';
+import { fetchAuthMutation } from '@/services/auth/server';
 
 export async function updateProfile({ name }: { name: string }) {
-  const authToken = await getAuthToken();
-
-  await fetchMutation(
-    api.users.updateUserProfile,
-    { name },
-    { token: authToken }
-  );
+  await fetchAuthMutation(api.users.updateUserProfile, { name });
 }

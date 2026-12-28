@@ -19,7 +19,6 @@ export async function ManageCollectionsContent({
   const status = parsePublishStatus(statusParam);
   const result = await loadAllCollections({
     cursor,
-    limit: 50,
     search,
     status,
   });
@@ -31,7 +30,6 @@ export async function ManageCollectionsContent({
       isDone={result.isDone}
       isEmpty={result.collections.length === 0}
       isFiltered={hasManageListFilters({ search, status })}
-      itemCount={result.collections.length}
       resource="collections"
     >
       {result.collections.map(

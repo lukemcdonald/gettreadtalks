@@ -1,7 +1,7 @@
 import {
   buildSharePropsForSpeaker,
-  buildSharePropsForTalk,
-  buildSharePropsForTopic,
+  buildSharePropsForMedia,
+  buildSharePropsForCounted,
 } from './share-image';
 
 const speaker = {
@@ -11,10 +11,10 @@ const speaker = {
   role: 'Pastor',
 };
 
-describe('buildSharePropsForTalk', () => {
+describe('buildSharePropsForMedia', () => {
   it('uses the talk title and a speaker byline', () => {
     expect(
-      buildSharePropsForTalk({
+      buildSharePropsForMedia({
         speaker,
         title: 'Does the Bible Permit A Woman to Preach?',
       })
@@ -30,7 +30,7 @@ describe('buildSharePropsForTalk', () => {
 
   it('omits the avatar when the speaker has no photo', () => {
     expect(
-      buildSharePropsForTalk({
+      buildSharePropsForMedia({
         speaker: {
           firstName: 'Eric',
           lastName: 'Alexander',
@@ -42,7 +42,7 @@ describe('buildSharePropsForTalk', () => {
 
   it('uses role when ministry is missing', () => {
     expect(
-      buildSharePropsForTalk({
+      buildSharePropsForMedia({
         speaker: { ...speaker, ministry: undefined },
         title: 'A Talk',
       }).speaker?.detail
@@ -50,7 +50,7 @@ describe('buildSharePropsForTalk', () => {
   });
 
   it('omits speaker fields when there is no speaker', () => {
-    expect(buildSharePropsForTalk({ title: 'A Talk' })).toEqual({
+    expect(buildSharePropsForMedia({ title: 'A Talk' })).toEqual({
       speaker: undefined,
       title: 'A Talk',
     });
@@ -78,10 +78,10 @@ describe('buildSharePropsForSpeaker', () => {
   });
 });
 
-describe('buildSharePropsForTopic', () => {
+describe('buildSharePropsForCounted', () => {
   it('uses the topic title and pluralized talk count', () => {
     expect(
-      buildSharePropsForTopic({
+      buildSharePropsForCounted({
         talkCount: 6,
         title: 'Anxiety',
       })
@@ -93,7 +93,7 @@ describe('buildSharePropsForTopic', () => {
 
   it('uses the singular form for one talk', () => {
     expect(
-      buildSharePropsForTopic({
+      buildSharePropsForCounted({
         talkCount: 1,
         title: 'Grace',
       }).subtitle

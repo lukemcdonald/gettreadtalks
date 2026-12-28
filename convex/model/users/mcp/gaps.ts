@@ -340,7 +340,6 @@ export async function listContentGaps(
     // oxlint-disable-next-line no-await-in-loop -- published talks fill what drafts leave
     const result = await loadFullPage(
       (paginationOpts) => loadPage({ paginationOpts, status }),
-      (page) => page,
       { cursor, numItems: PAGE_SIZE - talks.length }
     );
     talks.push(...result.page);

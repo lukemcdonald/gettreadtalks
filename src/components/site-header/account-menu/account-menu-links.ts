@@ -1,4 +1,3 @@
-import type { Route } from 'next';
 import type { ComponentType, SVGProps } from 'react';
 
 import { LayoutDashboardIcon } from 'lucide-react';
@@ -10,12 +9,12 @@ import {
 } from '@/components/area-nav/sections';
 
 interface AccountMenuLink {
-  href: Route;
+  href: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   label: string;
 }
 
-export const ACCOUNT_MENU_SIGN_OUT_HREF = '/logout' as Route;
+export const ACCOUNT_MENU_SIGN_OUT_HREF = '/logout';
 
 export function getAccountMenuLinks(showContent: boolean) {
   return getVisibleSections(showContent).flatMap((section) => {

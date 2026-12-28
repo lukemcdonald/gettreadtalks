@@ -1,36 +1,24 @@
-import type { ManageTalksSearchParams } from '@/app/manage/(area)/talks/_components/talks-content';
-
-import { Suspense } from 'react';
+import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { ManageTalksContent } from '@/app/manage/(area)/talks/_components/talks-content';
-import { ManageNewButton } from '@/components/manage-new-button';
-import { ManagePageHeader } from '@/components/manage-page-header';
-import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';
-import { Skeleton } from '@/components/ui';
+import { ManageListPage } from '@/components/manage-list-page';
 import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 interface ManageTalksPageProps {
-  searchParams: Promise<ManageTalksSearchParams>;
+  searchParams: Promise<ManageListSearchParams>;
 }
 
 export default function ManageTalksPage({
   searchParams,
 }: ManageTalksPageProps) {
   return (
-    <>
-      <ManagePageHeader
-        action={<ManageNewButton entity="talks" />}
-        title="Talks"
-      />
-      <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-        <ManageFilters
-          searchPlaceholder="Search talks and speakers..."
-          statusOptions={PUBLISH_STATUS_OPTIONS}
-        />
-      </Suspense>
-      <Suspense fallback={<ManageTableSkeleton resource="talks" />}>
-        <ManageTalksContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <ManageListPage
+      entity="talks"
+      searchPlaceholder="Search talks and speakers..."
+      statusOptions={PUBLISH_STATUS_OPTIONS}
+      title="Talks"
+    >
+      <ManageTalksContent searchParams={searchParams} />
+    </ManageListPage>
   );
 }

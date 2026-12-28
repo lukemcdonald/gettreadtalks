@@ -1,13 +1,13 @@
 'use client';
 
-import type { Collection, CollectionId } from '@/features/collections/types';
+import type { Collection } from '@/features/collections/types';
 
 import { EntityActionsMenu } from '@/components/actions-group';
 import { deleteCollectionAction } from '@/features/collections/actions/delete-collection';
 import { pluralize } from '@/utils';
 
 interface CollectionActionsMenuProps {
-  collection: Pick<Collection, '_id' | 'slug' | 'title'>;
+  collection: Pick<Collection, '_id' | 'title'>;
   talkCount: number;
   viewUrl?: string;
 }
@@ -25,7 +25,7 @@ export function CollectionActionsMenu({
           : undefined
       }
       entity="collection"
-      id={collection._id as CollectionId}
+      id={collection._id}
       name={collection.title}
       onDeleteAction={deleteCollectionAction}
       viewUrl={viewUrl}

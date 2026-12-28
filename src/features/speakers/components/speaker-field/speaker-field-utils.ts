@@ -9,15 +9,6 @@ export interface SpeakerFieldValue {
   value: SpeakerId | undefined;
 }
 
-export function getSortedSpeakers(speakers: SpeakerListItem[]) {
-  return speakers.toSorted((a, b) => {
-    const nameA = getSpeakerName(a).toLowerCase();
-    const nameB = getSpeakerName(b).toLowerCase();
-
-    return nameA.localeCompare(nameB);
-  });
-}
-
 export function getSpeakerById(
   speakers: SpeakerListItem[],
   speakerId: SpeakerId

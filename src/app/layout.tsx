@@ -89,9 +89,7 @@ export default function RootLayout({
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>
-        {process.env.NEXT_PUBLIC_VERCEL_ENV === 'production' && (
-          <Analytics debug={false} />
-        )}
+        {process.env.NEXT_PUBLIC_VERCEL_ENV === 'production' && <Analytics />}
       </body>
     </html>
   );

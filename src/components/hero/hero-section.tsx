@@ -1,5 +1,3 @@
-import type { Route } from 'next';
-
 import Image from 'next/image';
 
 import { Button } from '@/components/ui';
@@ -54,14 +52,14 @@ export function HeroSection({
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             data-testid="hero-primary"
-            render={<Link href={primaryAction.href as Route} />}
+            render={<Link href={primaryAction.href} />}
             size="lg"
           >
             {primaryAction.label}
           </Button>
           <Button
             data-testid="hero-secondary"
-            render={<Link href={secondaryAction.href as Route} />}
+            render={<Link href={secondaryAction.href} />}
             size="lg"
             variant="outline"
           >

@@ -13,7 +13,7 @@ import { AccountTable } from '../_components/account-table';
 import { FinishedTalkRow } from './_components/finished-talk-row';
 
 export default async function FinishedPage() {
-  const { talks } = await loadUserFinishedTalks();
+  const talks = await loadUserFinishedTalks();
 
   return (
     <>

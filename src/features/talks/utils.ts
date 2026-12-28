@@ -216,6 +216,28 @@ export function buildTalkListItemsJsonLd(
   });
 }
 
+export function buildTalkItemListJsonLd({
+  description,
+  path,
+  talks,
+  title,
+}: {
+  description?: string;
+  path: string;
+  talks: Parameters<typeof buildTalkListItemsJsonLd>[0];
+  title: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    description,
+    itemListElement: buildTalkListItemsJsonLd(talks),
+    name: title,
+    numberOfItems: talks.length,
+    url: buildAbsoluteUrl(path),
+  };
+}
+
 /** Markdown the study renders on the page and in the PDF; anything else is unwrapped. */
 export const STUDY_MARKDOWN_ELEMENTS = [
   'br',

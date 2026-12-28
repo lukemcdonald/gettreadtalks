@@ -1,4 +1,3 @@
-import type { Route } from 'next';
 import type { ReactNode } from 'react';
 
 import { headers } from 'next/headers';
@@ -18,7 +17,7 @@ async function UserGateContent({ children }: { children: ReactNode }) {
   const pathname = headerList.get('x-pathname');
 
   await requireCurrentUser(
-    getLoginRedirect(getSafeRedirect(pathname, ACCOUNT_PATH)) as Route
+    getLoginRedirect(getSafeRedirect(pathname, ACCOUNT_PATH))
   );
 
   return children;

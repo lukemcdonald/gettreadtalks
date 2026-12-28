@@ -35,17 +35,9 @@ export function CollectionsContent({
     <GridList columns={{ sm: 2 }}>
       {collections.map((item) => (
         <CollectionCard
-          collection={{
-            description: item.collection.description,
-            slug: item.collection.slug,
-            title: item.collection.title,
-          }}
+          collection={item.collection}
           key={item.collection._id}
-          speakers={item.speakers.map((speaker) => ({
-            firstName: speaker.firstName,
-            lastName: speaker.lastName,
-            slug: speaker.slug,
-          }))}
+          speakers={item.speakers}
           talkCount={item.talkCount}
         />
       ))}

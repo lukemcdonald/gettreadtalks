@@ -22,12 +22,8 @@ export function getSpeakerTalkLayout<T extends TalkForHero>(
   talks: T[],
   featuredTalk: T | undefined
 ) {
-  if (!featuredTalk || !isVideoMediaType(featuredTalk.mediaUrl)) {
-    return { featuredTalk: undefined, remainingTalks: talks };
-  }
-
   return {
     featuredTalk,
-    remainingTalks: talks.filter((talk) => talk._id !== featuredTalk._id),
+    remainingTalks: talks.filter((talk) => talk._id !== featuredTalk?._id),
   };
 }

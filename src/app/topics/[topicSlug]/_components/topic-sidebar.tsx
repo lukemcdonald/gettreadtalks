@@ -16,7 +16,7 @@ export function TopicSidebar({ topicSlug }: TopicSidebarProps) {
   const hasActiveFilters = !!searchParams.get('search');
 
   return (
-    <SidebarContent className="space-y-4">
+    <SidebarContent>
       <SearchInput label="Search" placeholder="Search talks..." />
       {hasActiveFilters && (
         <Link

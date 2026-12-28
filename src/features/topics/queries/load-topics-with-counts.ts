@@ -5,30 +5,11 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 import { api } from '@/convex/_generated/api';
 
-type SortOption = 'alphabetical' | 'least-talks' | 'most-talks';
-
-interface GetTopicsWithCountsProps {
-  search?: string;
-  sort?: string;
-}
-
-export async function loadTopicsWithCounts(args?: GetTopicsWithCountsProps) {
+export async function loadTopicsWithCounts(args?: { search?: string }) {
   cacheLife('hours');
   cacheTag('topics');
 
-  const { search, sort } = args ?? {};
-
-  const validSorts: SortOption[] = [
-    'alphabetical',
-    'least-talks',
-    'most-talks',
-  ];
-  const sortOption: SortOption = validSorts.includes(sort as SortOption)
-    ? (sort as SortOption)
-    : 'alphabetical';
-
   return await fetchQuery(api.topics.listTopicsWithCount, {
-    search: search || undefined,
-    sort: sortOption,
+    search: args?.search,
   });
 }

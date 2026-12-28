@@ -1,36 +1,24 @@
-import type { ManageClipsSearchParams } from '@/app/manage/(area)/clips/_components/clips-content';
-
-import { Suspense } from 'react';
+import type { ManageListSearchParams } from '@/components/manage-table';
 
 import { ManageClipsContent } from '@/app/manage/(area)/clips/_components/clips-content';
-import { ManageNewButton } from '@/components/manage-new-button';
-import { ManagePageHeader } from '@/components/manage-page-header';
-import { ManageFilters, ManageTableSkeleton } from '@/components/manage-table';
-import { Skeleton } from '@/components/ui';
+import { ManageListPage } from '@/components/manage-list-page';
 import { PUBLISH_STATUS_OPTIONS } from '@/lib/entities/manage-status';
 
 interface ManageClipsPageProps {
-  searchParams: Promise<ManageClipsSearchParams>;
+  searchParams: Promise<ManageListSearchParams>;
 }
 
 export default function ManageClipsPage({
   searchParams,
 }: ManageClipsPageProps) {
   return (
-    <>
-      <ManagePageHeader
-        action={<ManageNewButton entity="clips" />}
-        title="Clips"
-      />
-      <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-        <ManageFilters
-          searchPlaceholder="Search clips..."
-          statusOptions={PUBLISH_STATUS_OPTIONS}
-        />
-      </Suspense>
-      <Suspense fallback={<ManageTableSkeleton resource="clips" />}>
-        <ManageClipsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <ManageListPage
+      entity="clips"
+      searchPlaceholder="Search clips..."
+      statusOptions={PUBLISH_STATUS_OPTIONS}
+      title="Clips"
+    >
+      <ManageClipsContent searchParams={searchParams} />
+    </ManageListPage>
   );
 }
