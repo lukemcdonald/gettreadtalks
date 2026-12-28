@@ -466,12 +466,9 @@ export const listTalks = query({
     if (hasSpeakerFilter) {
       const speakerIds = await loadSpeakerIdsBySlugs(ctx, { speakerSlugs });
 
-      talks =
-        speakerIds.size > 0
-          ? talks.filter(
-              (talk) => talk.speakerId && speakerIds.has(talk.speakerId)
-            )
-          : [];
+      talks = talks.filter(
+        (talk) => talk.speakerId && speakerIds.has(talk.speakerId)
+      );
     }
 
     if (hasTopicFilter) {

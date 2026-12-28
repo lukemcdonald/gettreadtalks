@@ -21,11 +21,7 @@ export function byPublishedAt<T extends { publishedAt?: number }>(
   return direction === 'desc' ? bTime - aTime : aTime - bTime;
 }
 
-export type ContentSortOption =
-  | 'alphabetical'
-  | 'featured'
-  | 'oldest'
-  | 'recent';
+type ContentSortOption = 'alphabetical' | 'featured' | 'oldest' | 'recent';
 
 export function getContentComparator<
   T extends { featured?: boolean; title: string; publishedAt?: number },
@@ -46,7 +42,7 @@ export function getContentComparator<
   }
 }
 
-export type TopicSortOption = 'alphabetical' | 'least-talks' | 'most-talks';
+type TopicSortOption = 'alphabetical' | 'least-talks' | 'most-talks';
 
 export function getTopicComparator<
   T extends { count: number; topic: { title: string } },
@@ -89,7 +85,7 @@ export function byLastName<T extends { lastName: string }>(a: T, b: T): number {
   return a.lastName.localeCompare(b.lastName);
 }
 
-export type SpeakerSortOption = 'alphabetical' | 'featured';
+type SpeakerSortOption = 'alphabetical' | 'featured';
 
 export function getSpeakerComparator<
   T extends { featured?: boolean; lastName: string },

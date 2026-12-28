@@ -7,7 +7,7 @@ const TALK_SERVICE_OFF_TEXT = new Set<string>([
   SUMMARY_GENERATE_MESSAGES.TOKEN_MISSING,
 ]);
 
-const TALK_DRAFT_STATUS_TEXT = new Set<string>([
+const TALK_DRAFT_FAILURE_TEXT = new Set<string>([
   ...Object.values(STUDY_GENERATE_MESSAGES),
   ...Object.values(SUMMARY_GENERATE_MESSAGES),
 ]);
@@ -63,7 +63,7 @@ function getTalkDraftStep(draft: string | undefined) {
     return { kind: 'off', message: draft } as const;
   }
 
-  if (draft && TALK_DRAFT_STATUS_TEXT.has(draft)) {
+  if (draft && TALK_DRAFT_FAILURE_TEXT.has(draft)) {
     return { kind: 'failed', message: draft } as const;
   }
 

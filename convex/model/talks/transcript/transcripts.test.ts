@@ -89,7 +89,7 @@ describe('talk transcript and study draft storage', () => {
     );
   });
 
-  it('removes transcript and study rows when a talk is destroyed', async () => {
+  it('removes every related row when a talk is destroyed', async () => {
     const { asAdmin, t, talk } = await seedPublishedTalk();
 
     await t.mutation(internal.talks.upsertTalkTranscript, {
@@ -107,19 +107,36 @@ describe('talk transcript and study draft storage', () => {
         talkId: talk._id,
         updatedAt: Date.now(),
       });
+      await ctx.db.insert('talkTranscriptFetches', {
+        checkedAt: Date.now(),
+        status: 'success',
+        talkId: talk._id,
+      });
     });
+    await asAdmin.mutation(api.users.favoriteTalk, { talkId: talk._id });
+    await asAdmin.mutation(api.users.finishTalk, { talkId: talk._id });
+
+    const countRelated = async () =>
+      await t.run(async (ctx) => {
+        const relations = await Promise.all([
+          ctx.db.query('talkFeatures').collect(),
+          ctx.db.query('talksOnTopics').collect(),
+          ctx.db.query('talkTranscriptFetches').collect(),
+          ctx.db.query('talkTranscripts').collect(),
+          ctx.db.query('userFavoriteTalks').collect(),
+          ctx.db.query('userFinishedTalks').collect(),
+        ]);
+
+        return relations.map(
+          (rows) => rows.filter((row) => row.talkId === talk._id).length
+        );
+      });
+
+    expect(await countRelated()).toEqual([1, 1, 1, 1, 1, 1]);
 
     await asAdmin.mutation(api.talks.destroyTalk, { talkId: talk._id });
 
-    const features = await t.run(
-      async (ctx) => await ctx.db.query('talkFeatures').collect()
-    );
-    const transcripts = await t.run(
-      async (ctx) => await ctx.db.query('talkTranscripts').collect()
-    );
-
-    expect(features).toEqual([]);
-    expect(transcripts).toEqual([]);
+    expect(await countRelated()).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it('marks a summary edited and refuses a later generated draft', async () => {

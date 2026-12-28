@@ -38,3 +38,37 @@ describe('destroyTopic', () => {
     ).not.toBeNull();
   });
 });
+
+describe('updateTopic', () => {
+  it('numbers a taken slug, and keeps its own slug on the next save', async () => {
+    const t = createConvexTest();
+    const { asUser: asAdmin } = await signInAs(t, {
+      email: 'admin@example.test',
+      role: 'admin',
+    });
+    const id = await t.run(async (ctx) => {
+      await insertTopic(ctx, { slug: 'hope' });
+      await insertTopic(ctx, { slug: 'hope-2' });
+
+      return await insertTopic(ctx, { description: 'Old.', slug: 'other' });
+    });
+    const loadTopic = async () =>
+      await t.run(async (ctx) => await ctx.db.get('topics', id));
+
+    await asAdmin.mutation(api.topics.updateTopic, { id, title: 'Hope' });
+    expect(await loadTopic()).toMatchObject({
+      description: 'Old.',
+      slug: 'hope-3',
+    });
+
+    await asAdmin.mutation(api.topics.updateTopic, {
+      description: '',
+      id,
+      title: 'Hope',
+    });
+    const topic = await loadTopic();
+
+    expect(topic?.slug).toBe('hope-3');
+    expect(topic?.description).toBeUndefined();
+  });
+});

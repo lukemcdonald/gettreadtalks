@@ -6,6 +6,7 @@ import {
   insertTalkOnTopic,
   insertTopic,
   seedVisibilityCatalog,
+  signInAs,
   visibilitySlugs,
 } from '../../test.setup';
 
@@ -72,5 +73,39 @@ describe('getTopicBySlug search', () => {
     });
 
     expect(withPunctuation?.totalTalks).toBe(2);
+  });
+});
+
+describe('listAllTopics', () => {
+  it('pages search matches, and lists every topic without a search', async () => {
+    const t = createConvexTest();
+    const { asUser: asAdmin } = await signInAs(t, {
+      email: 'admin@example.test',
+      role: 'admin',
+    });
+    await t.run(async (ctx) => {
+      await insertTopic(ctx, { slug: 'grace-a', title: 'Grace A' });
+      await insertTopic(ctx, { slug: 'grace-b', title: 'Grace B' });
+      await insertTopic(ctx, { slug: 'hope', title: 'Hope' });
+    });
+    const listTitles = async (cursor: string | null, search?: string) => {
+      const { continueCursor, page } = await asAdmin.query(
+        api.topics.listAllTopics,
+        { paginationOpts: { cursor, numItems: search ? 1 : 10 }, search }
+      );
+
+      return { continueCursor, titles: page.map(({ topic }) => topic.title) };
+    };
+
+    const first = await listTitles(null, 'grace');
+    const second = await listTitles(first.continueCursor, 'grace');
+    const all = await listTitles(null);
+
+    expect(first.titles).toHaveLength(1);
+    expect([...first.titles, ...second.titles].toSorted()).toEqual([
+      'Grace A',
+      'Grace B',
+    ]);
+    expect(all.titles).toEqual(['Grace A', 'Grace B', 'Hope']);
   });
 });
