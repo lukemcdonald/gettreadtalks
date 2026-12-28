@@ -1,7 +1,40 @@
 import { ConvexError } from 'convex/values';
 
+import { captureException } from './client';
 import { formatErrorMessage } from './convex';
-import { USER_ERROR_MESSAGE, toUserErrorMessage } from './user-facing';
+import {
+  reportUnexpectedError,
+  toUserErrorMessage,
+  USER_ERROR_MESSAGE,
+} from './user-facing';
+
+vi.mock('./client', { spy: true });
+
+describe('reportUnexpectedError', () => {
+  it('leaves grouping to Sentry unless the caller sets a fingerprint', () => {
+    const error = new Error('No fingerprint');
+
+    reportUnexpectedError(error);
+
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      error,
+      expect.objectContaining({ fingerprint: undefined })
+    );
+  });
+
+  it('reports each error once, and different errors under one fingerprint', () => {
+    const first = new Error('First auth failure');
+    const second = new Error('Second auth failure');
+
+    for (const error of [first, second, first]) {
+      reportUnexpectedError(error, { fingerprint: ['auth', 'unexpected'] });
+    }
+
+    expect(
+      vi.mocked(captureException).mock.calls.map(([error]) => error)
+    ).toEqual([first, second]);
+  });
+});
 
 describe('toUserErrorMessage', () => {
   it('keeps safe auth copy and uses the fallback when empty', () => {
