@@ -30,7 +30,7 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 
 ## UI
 
-- Never edit `src/components/ui/primitives/` (COSS vendor files). Wrap them in `src/components/ui/` and import from `@/components/ui`.
+- Never edit `src/components/ui/primitives/` or the support files its README lists (COSS vendor files). Wrap them in `src/components/ui/` and import from `@/components/ui`.
 - Unused primitives are excluded with `@source not` in `src/assets/styles.css`. Delete a primitive's line when you start using it, or its styles silently won't generate.
 - Overlays: Dialog for blocking confirm/alert; Drawer for everything else (it stacks). Never import Sheet in feature or page code.
 - Pass `match` on every `FieldError` used with React Hook Form, or RHF messages never render. Outside a field, wrap `FieldError` in `<Field className="contents">`.

@@ -53,8 +53,13 @@ export * from "./field"; // Uses custom wrapper
 
 ## Updating Components
 
-When updating via `components.json`:
+Run `pnpm update:ui`, then `pnpm typecheck`, and commit the diff.
 
-1. Components are synced here automatically
-2. Internal relative imports may need manual updates
-3. Extensions should continue working if API is compatible
+Coss also owns these files outside this directory, so never edit them either:
+
+- `src/hooks/use-composer-editor.ts`
+- `src/hooks/use-media-query.ts`
+- `src/lib/composer-*.ts`
+- `src/lib/utils.ts` (`cn`, which app code imports from `@/utils`)
+
+In `src/assets/theme.css`, the update adds tokens we are missing and keeps the values we already set.

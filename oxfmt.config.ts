@@ -9,9 +9,11 @@ export default defineConfig({
     '.pnpm-store/**',
     'convex/**/_generated/**',
     'src/components/ui/primitives/**',
-    // Coss composer support files. Restored by pnpm update:ui.
+    // Coss support files. Restored by pnpm update:ui.
     'src/hooks/use-composer-editor.ts',
+    'src/hooks/use-media-query.ts',
     'src/lib/composer-*.ts',
+    'src/lib/utils.ts',
   ],
   singleQuote: true,
   sortImports: {

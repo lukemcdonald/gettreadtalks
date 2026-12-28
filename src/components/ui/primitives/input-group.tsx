@@ -2,7 +2,7 @@
 
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
-import { cn } from "@/utils/index";
+import { cn } from "@/lib/utils";
 import { Input, type InputProps } from "@/components/ui/primitives/input";
 import { Textarea, type TextareaProps } from "@/components/ui/primitives/textarea";
 
