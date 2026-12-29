@@ -1,8 +1,12 @@
+import { captureException } from '@/services/errors/client';
+
 import { consumeMcpRateLimit } from './consume-rate-limit';
 import {
   buildMcpRateLimitKey,
   createMcpRateLimitedHandler,
 } from './rate-limit';
+
+vi.mock('@/services/errors/client', { spy: true });
 
 function mcpRequest(headers: Record<string, string>) {
   return new Request('https://www.gettreadtalks.com/mcp', {
@@ -109,7 +113,7 @@ describe('createMcpRateLimitedHandler', () => {
     expect(body).toEqual({ error: 'Rate limit exceeded' });
   });
 
-  it('returns a cors-wrapped 500 when the handler throws', async () => {
+  it('reports a handler failure and returns a cors-wrapped 500', async () => {
     const response = await passthrough(
       mcpRequest({ 'x-test-handler': 'throw' })
     );
@@ -118,5 +122,8 @@ describe('createMcpRateLimitedHandler', () => {
     expect(response.status).toBe(500);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(body).toEqual({ error: 'Internal Server Error' });
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      new Error('handler unavailable')
+    );
   });
 });

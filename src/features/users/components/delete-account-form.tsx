@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { toastManager } from '@/components/ui/primitives/toast';
 import { setServerErrors } from '@/lib/forms/react-hook-form';
-import { captureException, formatErrorMessage } from '@/services/errors';
+import { reportUnexpectedError } from '@/services/errors';
 
 interface DeleteFormValues {
   password: string;
@@ -50,9 +50,10 @@ export function DeleteAccountForm({
         toastManager.add({ title: 'Account deleted', type: 'success' });
         window.location.assign('/');
       } catch (error) {
-        captureException(error, { fingerprint: ['auth', 'deleteAccount'] });
         form.setError('root', {
-          message: formatErrorMessage(error),
+          message: reportUnexpectedError(error, {
+            fingerprint: ['auth', 'deleteAccount'],
+          }),
         });
       }
     });

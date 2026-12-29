@@ -4,7 +4,11 @@ import type { Value } from 'convex/values';
 import { ConvexError } from 'convex/values';
 
 import { ErrorCodes } from './constants';
-import { reportUnexpectedError, toUserErrorMessage } from './user-facing';
+import {
+  reportUnexpectedError,
+  toUserErrorMessage,
+  USER_ERROR_MESSAGE,
+} from './user-facing';
 
 export function isConvexError(error: unknown): error is ConvexError<Value> {
   return error instanceof ConvexError;
@@ -30,7 +34,7 @@ export function formatErrorMessage(error: unknown): string {
       return toUserErrorMessage(data.message);
     }
 
-    return 'An error occurred';
+    return USER_ERROR_MESSAGE;
   }
 
   return reportUnexpectedError(error);
