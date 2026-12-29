@@ -2,9 +2,12 @@ import type { ActionResult } from '@/lib/forms/types';
 
 import { waitFor } from '@testing-library/react';
 
+import { captureException } from '@/services/errors/client';
 import { render, screen, within } from '@/test';
 
 import { DeleteAccountForm } from './delete-account-form';
+
+vi.mock('@/services/errors/client', { spy: true });
 
 describe('DeleteAccountForm', () => {
   async function openDialog(
@@ -67,9 +70,10 @@ describe('DeleteAccountForm', () => {
     );
   });
 
-  it('shows a plain message when deleting throws', async () => {
+  it('shows a plain message and reports once when deleting throws', async () => {
+    const failure = new Error('fetch failed: ECONNRESET');
     const { click, dialog, type } = await openDialog(() =>
-      Promise.reject(new Error('fetch failed: ECONNRESET'))
+      Promise.reject(failure)
     );
 
     await type(within(dialog).getByLabelText(/^Password/u), 'correct-horse');
@@ -79,6 +83,10 @@ describe('DeleteAccountForm', () => {
       await within(dialog).findByText('Something went wrong. Please try again.')
     ).toBeVisible();
     expect(screen.queryByText(/ECONNRESET/u)).not.toBeInTheDocument();
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      failure,
+      expect.objectContaining({ fingerprint: ['auth', 'deleteAccount'] })
+    );
   });
 
   it('clears the password and error when the dialog is closed and reopened', async () => {
