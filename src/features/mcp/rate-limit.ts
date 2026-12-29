@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { getClientIp } from '@/convex/lib/clientIp';
+import { captureException } from '@/services/errors';
 
 interface McpRateLimitResult {
   ok: boolean;
@@ -83,7 +84,9 @@ export function createMcpRateLimitedHandler(
 
     try {
       return withMcpCors(await handler(request));
-    } catch {
+    } catch (error) {
+      captureException(error);
+
       return withMcpCors(
         Response.json({ error: 'Internal Server Error' }, { status: 500 })
       );

@@ -1,3 +1,5 @@
+import { USER_ERROR_MESSAGE } from '@/services/errors';
+
 import { getActionErrorMessage } from './action-result';
 
 describe('getActionErrorMessage', () => {
@@ -16,7 +18,7 @@ describe('getActionErrorMessage', () => {
       expected: 'Media URL is required to publish',
       name: 'a field error when that is all there is',
     },
-    { errors: {}, expected: 'An error occurred', name: 'a general message' },
+    { errors: {}, expected: USER_ERROR_MESSAGE, name: 'a general message' },
   ])('shows $name', ({ errors, expected }) => {
     expect(getActionErrorMessage({ errors, success: false })).toBe(expected);
   });
