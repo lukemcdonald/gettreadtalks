@@ -5,7 +5,7 @@ TREAD Talks: a faith-based talks platform (Next.js App Router + Convex). The sit
 ## Commands
 
 - Package manager: **pnpm**
-- Before marking a task complete: `pnpm style` and `pnpm typecheck`
+- Before marking a task complete: `pnpm fix` and `pnpm typecheck`
 - After meaningful TS/JS changes: `pnpm run audit:code` (changed-file audit plus the full fallow pass, gated by the health baseline in `.fallow-baselines/`). Run `pnpm audit:baseline` only after removing existing complexity, never to hide new findings
 - Before opening a PR: `pnpm check`, `pnpm typecheck`, `pnpm test`, and `pnpm exec fallow audit --base origin/main`
 
@@ -20,7 +20,7 @@ Test local URLs over `https`. Commits and PR titles use Conventional Commits (th
 ## Code
 
 - Name spread leftover props `delegated`.
-- Alphabetize object keys, destructured props, and component prop lists unless grouping reads better (imports are sorted by `pnpm style`).
+- Alphabetize object keys, destructured props, and component prop lists unless grouping reads better (imports are sorted by `pnpm fix`).
 - Function name verbs: `get*` sync and side-effect free; `load*`/`fetch*` async reads (`fetch*` = network); `resolve*` returns a location; `to*` reshapes one thing; `build*` assembles from parts; `format*` is for people to read; `create*` constructs objects/handlers; `normalize*`/`parse*` clean input. Quick test: a person reads it = `format*`; assembled from parts = `build*`; one thing reshaped = `to*`. Framework and Convex registered names stay as is. No aliases for old names.
 - Spell out abbreviations except `id`/`url`.
 - Reuse or extend an existing function before adding a similar one. When two must coexist, name them by what they return plus a qualifier (`Published`, `ForAdmin`, `By<Key>`).

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "npx ultracite fix"
+            "command": "pnpm exec ultracite fix --hook"
           }
         ]
       }
