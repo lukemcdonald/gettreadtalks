@@ -7,6 +7,7 @@ import { api } from '@/convex/_generated/api';
 import { normalizeSearchQuery } from '@/convex/model/search/normalize';
 import { formatTalk } from '@/features/mcp/format';
 import { buildSearchPageHref } from '@/features/search/utils';
+import { reportUnexpectedError } from '@/services/errors';
 
 import { withToolTracking } from './analytics';
 
@@ -236,13 +237,14 @@ export async function registerSignedInWebMcpTools({
               }
 
               const talkId = loaded.talk._id;
+              let isChanged = false;
 
               try {
                 const current = await query(tool.read, { talkId });
 
                 if (current !== enabled) {
                   await mutate(enabled ? tool.set : tool.unset, { talkId });
-                  await refreshLists();
+                  isChanged = true;
                 }
               } catch {
                 return toolError(
@@ -250,6 +252,11 @@ export async function registerSignedInWebMcpTools({
                   'Could not update that talk. Try again in a moment.',
                   true
                 );
+              }
+
+              if (isChanged) {
+                // The change is saved, so a failed refresh must not read as a failed update.
+                await refreshLists().catch(reportUnexpectedError);
               }
 
               return {

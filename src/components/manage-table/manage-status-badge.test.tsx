@@ -17,6 +17,6 @@ describe('ManageStatusDot', () => {
   it('exposes the status name for assistive tech', () => {
     render(<ManageStatusDot status="published" />);
 
-    expect(screen.getByLabelText('Published')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
   });
 });

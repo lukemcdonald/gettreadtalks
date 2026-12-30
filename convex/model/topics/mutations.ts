@@ -91,11 +91,14 @@ export const updateTopic = mutation({
         throwValidationError('Title cannot be empty', 'title');
       }
 
-      updates.slug = await generateSlug(ctx, {
-        baseText: updates.title,
-        excludeId: id,
-        table: 'topics',
-      });
+      // The edit form sends the title on every save, so an unchanged title keeps the public URL.
+      if (updates.title !== topic.title) {
+        updates.slug = await generateSlug(ctx, {
+          baseText: updates.title,
+          excludeId: id,
+          table: 'topics',
+        });
+      }
     }
 
     updates.updatedAt = Date.now();

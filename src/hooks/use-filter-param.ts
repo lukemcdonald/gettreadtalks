@@ -1,5 +1,8 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useTransition } from 'react';
+import { useEffect, useTransition } from 'react';
+
+/** The last pushed query until its page loads, so a second change builds on it. */
+let pendingQuery: string | null = null;
 
 export function useFilterParam(name: string) {
   const pathname = usePathname();
@@ -9,8 +12,13 @@ export function useFilterParam(name: string) {
 
   const current = searchParams.get(name);
 
-  function update(value: string | null) {
-    const params = new URLSearchParams(searchParams.toString());
+  useEffect(() => {
+    pendingQuery = null;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- new params mean the push has landed
+  }, [searchParams]);
+
+  function update(value: string | null, options?: { scroll?: boolean }) {
+    const params = new URLSearchParams(pendingQuery ?? searchParams.toString());
 
     if (value) {
       params.set(name, value);
@@ -20,9 +28,11 @@ export function useFilterParam(name: string) {
 
     params.delete('cursor');
 
+    const query = params.toString();
+
+    pendingQuery = query;
     startTransition(() => {
-      const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname);
+      router.push(query ? `${pathname}?${query}` : pathname, options);
     });
   }
 

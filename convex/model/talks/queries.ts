@@ -18,6 +18,7 @@ import { rotateContent } from '../../lib/rotateContent';
 import { getContentComparator } from '../../lib/sort';
 import {
   enrichWithSpeaker,
+  loadById,
   loadTalkBySpeakerAndSlug,
   paginateArray,
   toPublicTalk,
@@ -92,12 +93,12 @@ export const listTalkSlugs = query({
 
 export const getTalk = query({
   args: {
-    id: v.id('talks'),
+    id: v.string(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await ctx.db.get('talks', args.id);
+    return await loadById(ctx, { id: args.id, table: 'talks' });
   },
   returns: doc('talks').nullable(),
 });

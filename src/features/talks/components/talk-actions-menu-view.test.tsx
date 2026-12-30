@@ -2,7 +2,6 @@ import type { TalkWithSpeakerAndTopics } from '@/features/talks/types';
 import type { ComponentProps } from 'react';
 
 import { buildTalkEditPath, buildTalkPath } from '@/features/talks/utils';
-import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 import { render, screen } from '@/test';
 
 import { TalkActionsMenuView } from './talk-actions-menu-view';
@@ -91,7 +90,7 @@ describe('TalkActionsMenuView', () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it('deletes after the title is typed, then shows a toast and returns to the list', async () => {
+  it('deletes after the title is typed, then shows a toast and refreshes the list in place', async () => {
     const onDeleteAction = vi.fn();
     const { click, router, type } = await openMenu({ onDeleteAction });
 
@@ -101,6 +100,7 @@ describe('TalkActionsMenuView', () => {
 
     expect(onDeleteAction).toHaveBeenCalledWith(talk._id);
     expect(await screen.findByText('Talk deleted')).toBeInTheDocument();
-    expect(router.push).toHaveBeenCalledWith(ADMIN_LIST_PATHS.talks);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

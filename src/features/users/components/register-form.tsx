@@ -22,6 +22,7 @@ import {
 import { EmailLinkSent } from '@/features/users/components/email-link-sent';
 import { newPasswordSchema } from '@/features/users/schemas/password-form';
 import { saveSignUpRedirect } from '@/features/users/utils';
+import { buildPathQuery } from '@/lib/entities/paths';
 import { formatAuthError } from '@/services/auth/config';
 import { getSafeRedirect } from '@/utils';
 
@@ -104,7 +105,10 @@ export function RegisterForm() {
       >
         <p className="text-muted-foreground text-center text-sm">
           Already have an account?{' '}
-          <Link className="text-foreground hover:underline" href="/login">
+          <Link
+            className="text-foreground hover:underline"
+            href={`/login${buildPathQuery({ redirect: searchParams.get('redirect') ?? undefined })}`}
+          >
             Sign in
           </Link>
         </p>

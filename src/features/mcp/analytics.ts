@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { scheduleServerTrack } from '@/services/analytics/server';
+import { reportUnexpectedError } from '@/services/errors';
 
 interface ToolArgs {
   query?: unknown;
@@ -44,7 +45,11 @@ export function withToolTracking<H>(toolName: string, handler: H): H {
       return result;
     } catch (error) {
       finish(false, 'EXCEPTION');
-      throw error;
+
+      return {
+        content: [{ text: reportUnexpectedError(error), type: 'text' }],
+        isError: true,
+      };
     }
   }) as H;
 }

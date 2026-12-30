@@ -117,8 +117,7 @@ async function draftStep(
     return await setStep(result.message);
   }
 
-  // A saved summary clears its own marker; a study is cleared here.
-  return step === 'study' ? await setStep() : true;
+  return await setStep();
 }
 
 export const draftTalkFromTranscript = internalAction({

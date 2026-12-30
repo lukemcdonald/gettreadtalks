@@ -26,7 +26,7 @@ export function NavLink({
     <Button
       className={cn('px-3', classes[isActive ? 'active' : 'default'])}
       data-testid={testId ?? `nav-${href.replace(/^\//u, '')}`}
-      render={<Link href={href} />}
+      render={<Link aria-current={isActive ? 'page' : undefined} href={href} />}
       size="xl"
       variant="ghost"
     >

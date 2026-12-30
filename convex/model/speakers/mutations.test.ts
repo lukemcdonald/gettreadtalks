@@ -32,6 +32,21 @@ async function seedSpeaker() {
   return { asAdmin, load, speakerId, t };
 }
 
+describe('createSpeaker', () => {
+  it('refuses a name that gives no address', async () => {
+    const { asAdmin } = await seedSpeaker();
+
+    await expect(
+      asAdmin.mutation(api.speakers.createSpeaker, {
+        firstName: '约翰',
+        lastName: '卫斯理',
+      })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.VALIDATION_FAILED },
+    });
+  });
+});
+
 describe('updateSpeaker', () => {
   it('saves a new name, clears fields sent as null and keeps the rest', async () => {
     const { asAdmin, load, speakerId } = await seedSpeaker();

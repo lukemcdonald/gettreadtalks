@@ -1,9 +1,11 @@
 import type { Id } from '../../_generated/dataModel';
 import type { ActionCtx, MutationCtx, QueryCtx } from '../../_generated/server';
 import type {
+  talkTranscriptSource,
   TranscriptFetchCost,
   TranscriptFetchErrorCode,
 } from './validators';
+import type { Infer } from 'convex/values';
 
 import { getOneFrom } from 'convex-helpers/server/relationships';
 import { v } from 'convex/values';
@@ -125,6 +127,7 @@ interface TranscriptFetchProcessing {
 
 interface TranscriptFetchSuccess {
   description?: string;
+  source: Infer<typeof talkTranscriptSource>;
   status: 'success';
   text: string;
   title?: string;
@@ -144,7 +147,8 @@ function parseOptionalText(value: unknown) {
 
 function toSuccessResult(
   text: string,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
+  source: TranscriptFetchSuccess['source']
 ): TranscriptFetchSuccess {
   const description = parseOptionalText(data.description).slice(
     0,
@@ -154,6 +158,7 @@ function toSuccessResult(
 
   return {
     ...(description ? { description } : {}),
+    source,
     status: 'success',
     text,
     ...(title ? { title } : {}),
@@ -241,13 +246,14 @@ function toCostFailure(
 function toTranscriptFetchResult(
   response: Response,
   body: unknown,
-  mediaUrl: string
+  mediaUrl: string,
+  source: TranscriptFetchSuccess['source']
 ): TranscriptFetchResult {
   const data = (body ?? {}) as Record<string, unknown>;
   const text = parseOptionalText(data.text);
 
   if (response.ok && text) {
-    return toSuccessResult(text, data);
+    return toSuccessResult(text, data, source);
   }
 
   if (response.status === 401) {
@@ -286,7 +292,11 @@ export async function fetchTranscript(
       const page = await fetchPageTranscript(mediaUrl);
 
       if ('text' in page) {
-        return { status: 'success', text: page.text };
+        return {
+          source: 'speaker_published',
+          status: 'success',
+          text: page.text,
+        };
       }
 
       if ('errorCode' in page) {
@@ -314,7 +324,13 @@ export async function fetchTranscript(
     });
     const body: unknown = await response.json().catch(() => null);
 
-    return toTranscriptFetchResult(response, body, url);
+    // The service generates only once the cost is approved; otherwise it returns captions.
+    return toTranscriptFetchResult(
+      response,
+      body,
+      url,
+      confirm ? 'hosted_stt' : 'youtube_captions'
+    );
   } catch {
     return toFailedResult('PROVIDER_ERROR');
   }
@@ -358,6 +374,7 @@ async function fetchAndCompleteTalkTranscript(
       ),
       internal.talks.fetchTalkTranscript,
       {
+        confirm: args.confirm,
         continueDraft: args.continueDraft,
         generationRunId: args.generationRunId,
         jobId: result.jobId,
@@ -376,6 +393,7 @@ async function fetchAndCompleteTalkTranscript(
     ...(result.status === 'failed'
       ? result
       : {
+          source: result.source,
           sourceDescription: result.description,
           sourceTitle: result.title,
           status: result.status,

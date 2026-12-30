@@ -13,7 +13,9 @@ export async function consumeMcpRateLimit(request: Request) {
   const token = await mcpLimiterToken(secret);
 
   if (!(secret && token)) {
-    return getMcpLimiterUnavailableResult();
+    return getMcpLimiterUnavailableResult(
+      new Error('The MCP rate limiter has no secret.')
+    );
   }
 
   return await fetchMutation(api.model.auth.rateLimiter.checkMcp, {

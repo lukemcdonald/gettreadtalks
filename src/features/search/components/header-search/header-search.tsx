@@ -1,7 +1,7 @@
 'use client';
 
 import { useHeaderSearch } from '@/features/search/hooks/use-header-search';
-import { useIsMobile } from '@/hooks/use-media-query';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 import { DesktopSearchDialog } from './desktop-search-dialog';
 import {
@@ -34,7 +34,8 @@ export function HeaderSearchFallback() {
 }
 
 export function HeaderSearch() {
-  const isMobile = useIsMobile();
+  // Tailwind's md, which shows the triggers; the hook's own md is 800 px.
+  const isMobile = useMediaQuery({ max: 768 });
   const search = useHeaderSearch();
   const SearchOverlay = isMobile ? MobileSearchDrawer : DesktopSearchDialog;
 

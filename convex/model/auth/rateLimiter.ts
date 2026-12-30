@@ -1,7 +1,8 @@
 import { v } from 'convex/values';
 
 import { mutation } from '../../_generated/server';
-import { authorizeMcpLimiter } from '../../lib/mcpToken';
+import { throwConvexError } from '../../lib/errors';
+import { isMcpLimiterAuthorized } from '../../lib/mcpToken';
 import { rateLimiter } from '../../lib/rateLimiter';
 
 export const checkMcp = mutation({
@@ -10,13 +11,14 @@ export const checkMcp = mutation({
     token: v.string(),
   },
   handler: async (ctx, { key, token }) => {
-    const unauthorized = await authorizeMcpLimiter(
+    const isAuthorized = await isMcpLimiterAuthorized(
       token,
       process.env.MCP_LIMITER_SECRET
     );
 
-    if (unauthorized) {
-      return unauthorized;
+    // Throwing lets the site report it; a refusal would read as an ordinary rate limit.
+    if (!isAuthorized) {
+      throwConvexError(401, 'The MCP limiter token was refused.');
     }
 
     const { ok, retryAfter } = await rateLimiter.limit(ctx, 'mcp', { key });

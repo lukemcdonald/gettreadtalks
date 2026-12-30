@@ -42,7 +42,9 @@ export default function TalksPage({ searchParams }: TalksPageProps) {
         />
       }
       sidebar={
-        <Suspense fallback={<SidebarFiltersSkeleton />}>
+        <Suspense
+          fallback={<SidebarFiltersSkeleton fieldCount={4} hasSearch />}
+        >
           <TalksSidebarContent searchParams={searchParams} />
         </Suspense>
       }

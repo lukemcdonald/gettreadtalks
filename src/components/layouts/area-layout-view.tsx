@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 import {
   AreaNav,
@@ -20,20 +20,13 @@ export function AreaLayoutView({
   isAdmin: boolean;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const sections = getVisibleSections(isAdmin || isManagePath(pathname));
   const section = getActiveSection(sections, pathname);
 
   return (
     <Section spacing="lg">
       <div className="container flex flex-col gap-6">
-        <Tabs
-          className="gap-0"
-          onValueChange={(href) => {
-            router.push(href);
-          }}
-          value={section.href}
-        >
+        <Tabs className="gap-0" value={section.href}>
           <div className="border-b">
             <TabsList
               aria-label="Account"

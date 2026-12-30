@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { headers } from 'next/headers';
 import { Suspense } from 'react';
 
-import { ACCOUNT_PATH, getLoginRedirect } from '@/lib/entities/paths';
+import { ACCOUNT_PATH } from '@/lib/entities/paths';
+import { resolveLoginRedirect } from '@/services/auth/login-redirect';
 import { requireCurrentUser } from '@/services/auth/server';
-import { getSafeRedirect } from '@/utils';
 
 interface UserGateProps {
   children: ReactNode;
@@ -13,12 +12,7 @@ interface UserGateProps {
 }
 
 async function UserGateContent({ children }: { children: ReactNode }) {
-  const headerList = await headers();
-  const pathname = headerList.get('x-pathname');
-
-  await requireCurrentUser(
-    getLoginRedirect(getSafeRedirect(pathname, ACCOUNT_PATH))
-  );
+  await requireCurrentUser(await resolveLoginRedirect(ACCOUNT_PATH));
 
   return children;
 }

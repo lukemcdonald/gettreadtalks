@@ -26,12 +26,23 @@ export function ProfileForm({ currentName }: ProfileFormProps) {
   });
 
   const watchedName = useWatch({ control: form.control, name: 'name' });
-  const hasChanged = watchedName !== currentName;
+  const hasChanged = watchedName.trim() !== currentName;
 
   function onSubmit(values: NameFormValues) {
+    const name = values.name.trim();
+
+    if (!name) {
+      form.setError(
+        'name',
+        { message: 'Name is required', type: 'required' },
+        { shouldFocus: true }
+      );
+      return;
+    }
+
     startTransition(async () => {
       try {
-        await updateProfile({ name: values.name });
+        await updateProfile({ name });
         toastManager.add({
           title: 'Name updated',
           type: 'success',

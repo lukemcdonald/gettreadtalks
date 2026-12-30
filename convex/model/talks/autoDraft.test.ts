@@ -10,6 +10,7 @@ import {
   insertTalk,
   serveAiGateway,
   serveMediaIdApi,
+  serveSentry,
   serveTranscriptsApi,
   signInAs,
 } from '../../test.setup';
@@ -331,6 +332,7 @@ describe('auto draft', () => {
 
   it('drafts the study when summary generation fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const reports = serveSentry();
       serveAiGateway({ ...GATEWAY_REPLIES, summary: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Summary Failed');
 
@@ -342,6 +344,8 @@ describe('auto draft', () => {
       expect(saved.study).toMatchObject({
         body: GENERATED_STUDY,
       });
+      expect(reports).toHaveLength(1);
+      expect(reports[0]).toContain('Failed to draft talk summary: ');
     });
   });
 
@@ -495,7 +499,10 @@ describe('confirmed transcript generation', () => {
         { confirm: true, url: YOUTUBE_URL },
         { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
-      expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
+      expect(saved.transcript).toMatchObject({
+        source: 'hosted_stt',
+        text: FETCHED_TRANSCRIPT,
+      });
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
       expect(saved.study).toMatchObject({ body: GENERATED_STUDY });
     });

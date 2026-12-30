@@ -77,6 +77,11 @@ export interface TalkEditorLive {
   };
 }
 
+interface SaveOptions {
+  /** Ask before a save that moves the talk's public address. */
+  confirmsUrlChange?: boolean;
+}
+
 interface PendingUrlChange {
   change: TalkUrlChange;
   resolve: (confirmed: boolean) => void;
@@ -240,7 +245,7 @@ export function useTalkEditor({
 
   // Each save step reads `form.formState` at call time, not a render-time
   // copy, so edits made while an earlier step was saving are not skipped.
-  async function saveDetails() {
+  async function saveDetails({ confirmsUrlChange }: SaveOptions) {
     if (!(details.form.formState.isDirty || summary.form.formState.isDirty)) {
       return true;
     }
@@ -254,7 +259,7 @@ export function useTalkEditor({
       return false;
     }
 
-    const change = getUrlChangeForTalk(talk, values);
+    const change = confirmsUrlChange ? getUrlChangeForTalk(talk, values) : null;
 
     if (change && !(await urlChange.confirm(change))) {
       return null;
@@ -304,7 +309,7 @@ export function useTalkEditor({
   }
 
   /** Saves every dirty part; resolves `true` when nothing is left unsaved. */
-  async function save() {
+  async function save({ confirmsUrlChange = true }: SaveOptions = {}) {
     if (isSaving) {
       return false;
     }
@@ -313,7 +318,7 @@ export function useTalkEditor({
     setFailedPart(null);
     setIsSaving(true);
 
-    return await saveParts()
+    return await saveParts({ confirmsUrlChange })
       .catch((error: unknown) => {
         setActionError(reportUnexpectedError(error));
         return false;
@@ -384,15 +389,16 @@ export function useTalkEditor({
     const result = await unpublishTalkAction(talk._id);
 
     if (result.success) {
-      await save();
+      // The talk is already off the site, so no public address changes.
+      await save({ confirmsUrlChange: false });
     }
 
     return result;
   }
 
-  async function saveParts() {
+  async function saveParts(options: SaveOptions) {
     const steps = [
-      ['details', saveDetails],
+      ['details', () => saveDetails(options)],
       ['study', saveStudy],
       ['transcript', saveTranscript],
     ] as const;

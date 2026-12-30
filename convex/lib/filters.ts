@@ -75,39 +75,53 @@ export async function filterClipsWithPublishedTalk(
   );
 }
 
+export async function hasPublishedTalkInCollection(
+  ctx: QueryCtx,
+  args: { collectionId: Id<'collections'> }
+) {
+  const talk = await ctx.db
+    .query('talks')
+    .withIndex('by_collectionId_and_status', (q) =>
+      q.eq('collectionId', args.collectionId).eq('status', 'published')
+    )
+    .first();
+
+  return talk !== null;
+}
+
 export async function filterCollectionsWithPublishedTalks(
   ctx: QueryCtx,
   args: { collections: Doc<'collections'>[] }
 ): Promise<Doc<'collections'>[]> {
-  return await filterAsync(args.collections, async (collection) => {
-    const talk = await ctx.db
-      .query('talks')
-      .withIndex('by_collectionId_and_status', (q) =>
-        q.eq('collectionId', collection._id).eq('status', 'published')
-      )
-      .first();
+  return await filterAsync(args.collections, ({ _id }) =>
+    hasPublishedTalkInCollection(ctx, { collectionId: _id })
+  );
+}
 
-    return talk !== null;
-  });
+export async function hasPublishedTalkOnTopic(
+  ctx: QueryCtx,
+  args: { topicId: Id<'topics'> }
+) {
+  for await (const entry of ctx.db
+    .query('talksOnTopics')
+    .withIndex('by_topicId', (q) => q.eq('topicId', args.topicId))) {
+    const talk = await ctx.db.get('talks', entry.talkId);
+
+    if (talk?.status === 'published') {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export async function filterTopicsWithPublishedTalks(
   ctx: QueryCtx,
   args: { topics: Doc<'topics'>[] }
 ): Promise<Doc<'topics'>[]> {
-  return await filterAsync(args.topics, async (topic) => {
-    for await (const entry of ctx.db
-      .query('talksOnTopics')
-      .withIndex('by_topicId', (q) => q.eq('topicId', topic._id))) {
-      const talk = await ctx.db.get('talks', entry.talkId);
-
-      if (talk?.status === 'published') {
-        return true;
-      }
-    }
-
-    return false;
-  });
+  return await filterAsync(args.topics, ({ _id }) =>
+    hasPublishedTalkOnTopic(ctx, { topicId: _id })
+  );
 }
 
 /** Ids of the speakers matching the given slugs; unknown slugs are skipped. */

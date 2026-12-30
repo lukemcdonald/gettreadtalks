@@ -27,6 +27,8 @@ interface SpeakerContentSectionsProps {
   collections: Collection[];
   hasFeaturedVideo?: boolean;
   speaker: Speaker;
+  /** All of the speaker's talks, including the featured one `talks` leaves out. */
+  talkCount: number;
   talks: Talk[];
   topics: Topic[];
 }
@@ -36,6 +38,7 @@ export function SpeakerContentSections({
   collections,
   hasFeaturedVideo,
   speaker,
+  talkCount,
   talks,
   topics,
 }: SpeakerContentSectionsProps) {
@@ -45,7 +48,7 @@ export function SpeakerContentSections({
     : speakerName;
 
   const talksLinks = viewAllLink(
-    talks.length,
+    talkCount,
     MAX_TALKS,
     'talks',
     `/talks?speakers=${speaker.slug}`

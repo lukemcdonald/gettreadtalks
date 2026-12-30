@@ -14,6 +14,12 @@ describe('getSpeakerMatch', () => {
     });
   });
 
+  it('ignores several leading titles', () => {
+    expect(getSpeakerMatch(speakers, 'Rev. Dr. John Smith')?.speaker).toBe(
+      speakers[0]
+    );
+  });
+
   it('ignores case, accents, and punctuation', () => {
     expect(getSpeakerMatch(speakers, 'jose garcia')?.speaker).toBe(speakers[1]);
     expect(

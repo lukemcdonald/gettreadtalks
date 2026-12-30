@@ -20,20 +20,16 @@ interface SpeakerAvatarFields {
   slug?: string;
 }
 
-function toSpeakerAvatarSlug(value: string) {
-  return slugify(value.normalize('NFD').replaceAll(/\p{M}/gu, ''));
-}
-
 function getSpeakerAvatarSlug({
   firstName,
   lastName,
   slug,
 }: SpeakerAvatarFields) {
   if (slug) {
-    return toSpeakerAvatarSlug(slug);
+    return slugify(slug);
   }
 
-  return toSpeakerAvatarSlug(`${firstName ?? ''} ${lastName ?? ''}`.trim());
+  return slugify(`${firstName ?? ''} ${lastName ?? ''}`.trim());
 }
 
 function buildSpeakerAvatarPaths() {
@@ -46,7 +42,7 @@ function buildSpeakerAvatarPaths() {
       continue;
     }
 
-    const slug = toSpeakerAvatarSlug(filename.replace(/\.[^.]+$/u, ''));
+    const slug = slugify(filename.replace(/\.[^.]+$/u, ''));
     paths[slug] = `${SPEAKER_AVATAR_DIRECTORY}/${filename}`;
   }
 

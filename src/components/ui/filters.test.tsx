@@ -51,6 +51,30 @@ describe('filters', () => {
     }
   );
 
+  it('shows the default sort when the URL has an unknown one', () => {
+    render(<SortSelect label="Sort by" options={options} />, {
+      searchParams: 'sort=popular',
+    });
+
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent(
+      'John Bunyan'
+    );
+  });
+
+  it('keeps a filter that is still loading when another one changes', async () => {
+    const { click, router } = render(<Filters />, { pathname: '/talks' });
+
+    await click(screen.getByRole('combobox', { name: 'Format' }));
+    await click(await screen.findByRole('option', { name: 'John Owen' }));
+    await click(screen.getByRole('combobox', { name: 'Sort by' }));
+    await click(await screen.findByRole('option', { name: 'John Owen' }));
+
+    expect(router.push).toHaveBeenLastCalledWith(
+      '/talks?format=john-owen&sort=john-owen',
+      undefined
+    );
+  });
+
   it('types into one box and lists the matches', async () => {
     const { type } = render(
       <ComboboxMultiFilter

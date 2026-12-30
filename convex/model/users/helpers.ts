@@ -6,6 +6,9 @@ import { isClipTalkPublic } from '../../lib/filters';
 import { deleteAll } from '../../lib/utils';
 import { toSpeakerSummary } from '../speakers/helpers';
 
+/** The most saved rows one list reads, newest first; well past what people save. */
+export const USER_LIST_LIMIT = 500;
+
 async function loadTalkWithSpeakerSummary(
   ctx: QueryCtx,
   args: { talkId: Id<'talks'> }
@@ -30,8 +33,9 @@ export async function listUserFavoriteClips(
 ) {
   const rows = await ctx.db
     .query('userFavoriteClips')
-    .withIndex('by_userId_and_clipId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .take(USER_LIST_LIMIT);
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
@@ -50,7 +54,7 @@ export async function listUserFavoriteClips(
     })
   );
 
-  return enriched.filter((x) => x !== null);
+  return enriched.filter((x) => x !== null).slice(0, args.limit);
 }
 
 export async function listUserFavoriteSpeakers(
@@ -62,8 +66,9 @@ export async function listUserFavoriteSpeakers(
 ) {
   const rows = await ctx.db
     .query('userFavoriteSpeakers')
-    .withIndex('by_userId_and_speakerId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .take(USER_LIST_LIMIT);
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
@@ -78,7 +83,7 @@ export async function listUserFavoriteSpeakers(
     })
   );
 
-  return enriched.filter((x) => x !== null);
+  return enriched.filter((x) => x !== null).slice(0, args.limit);
 }
 
 export async function listUserFavoriteTalks(
@@ -90,8 +95,9 @@ export async function listUserFavoriteTalks(
 ) {
   const rows = await ctx.db
     .query('userFavoriteTalks')
-    .withIndex('by_userId_and_talkId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .take(USER_LIST_LIMIT);
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
@@ -112,7 +118,7 @@ export async function listUserFavoriteTalks(
     })
   );
 
-  return enriched.filter((x) => x !== null);
+  return enriched.filter((x) => x !== null).slice(0, args.limit);
 }
 
 export async function listUserFinishedTalks(
@@ -126,7 +132,7 @@ export async function listUserFinishedTalks(
     .query('userFinishedTalks')
     .withIndex('by_userId', (q) => q.eq('userId', args.userId))
     .order('desc')
-    .take(args.limit);
+    .take(USER_LIST_LIMIT);
 
   const enriched = await Promise.all(
     rows.map(async (row) => {
@@ -146,7 +152,7 @@ export async function listUserFinishedTalks(
     })
   );
 
-  return enriched.filter((x) => x !== null);
+  return enriched.filter((x) => x !== null).slice(0, args.limit);
 }
 
 export async function destroyUserOwnedRows(

@@ -11,6 +11,7 @@ import {
   listUserFinishedTalks as listFinishedTalksForUser,
   userClipQuery,
   userTalkQuery,
+  USER_LIST_LIMIT,
 } from './helpers';
 import { userRole } from './validators';
 
@@ -151,7 +152,7 @@ export const listUserFavorites = query({
     }
 
     const userId = user._id;
-    const limit = args.limit ?? 100;
+    const limit = args.limit ?? USER_LIST_LIMIT;
 
     const [clips, speakers, talks] = await Promise.all([
       listUserFavoriteClips(ctx, {
@@ -210,7 +211,7 @@ export const listUserFinishedTalks = query({
       return [];
     }
 
-    const limit = args.limit ?? 100;
+    const limit = args.limit ?? USER_LIST_LIMIT;
 
     return await listFinishedTalksForUser(ctx, {
       limit,

@@ -13,7 +13,6 @@ import {
   loadTalkFeature,
 } from '../talkFeatures/helpers';
 import { toGenerateFailure } from './generation/failure';
-import { SUMMARY_GENERATE_MESSAGES } from './generation/messages';
 import {
   buildTalkSummaryPrompt,
   TALK_SUMMARY_MODEL,
@@ -114,6 +113,6 @@ export async function saveGeneratedTalkSummary(
 
     return { status: 'success' as const };
   } catch (error) {
-    return toGenerateFailure(error, SUMMARY_GENERATE_MESSAGES);
+    return await toGenerateFailure(error, 'summary');
   }
 }

@@ -3,7 +3,7 @@
 import type { CommandSearchItem, SearchHit } from '@/features/search/types';
 
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { getSearchSelectionAnalytics } from '@/features/search/utils';
 import { track } from '@/services/analytics';
@@ -49,11 +49,20 @@ export function useHeaderSearchAnalytics({
   open: boolean;
 }) {
   const pathname = usePathname();
+  const trackedQuery = useRef('');
 
   useEffect(() => {
-    if (!open || isPending || !debouncedQuery) {
+    if (!debouncedQuery) {
+      trackedQuery.current = '';
       return;
     }
+
+    // Reopening search shows the last results again, which is not a new search.
+    if (!open || isPending || trackedQuery.current === debouncedQuery) {
+      return;
+    }
+
+    trackedQuery.current = debouncedQuery;
 
     trackSettledSearch({
       path: pathname,

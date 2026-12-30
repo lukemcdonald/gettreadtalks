@@ -51,6 +51,7 @@ describe('consumeMcpRateLimit', () => {
     await expect(consumeMcpRateLimit(mcpRequest({}))).resolves.toMatchObject({
       ok: false,
     });
+    expect(captureException).toHaveBeenCalledOnce();
   });
 });
 
@@ -111,6 +112,9 @@ describe('createMcpRateLimitedHandler', () => {
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe('60');
     expect(body).toEqual({ error: 'Rate limit exceeded' });
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      new Error('limiter unavailable')
+    );
   });
 
   it('reports a handler failure and returns a cors-wrapped 500', async () => {

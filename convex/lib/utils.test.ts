@@ -32,6 +32,10 @@ describe('slugify', () => {
     expect(slugify('Hello World')).toBe('hello-world');
   });
 
+  it('keeps accented letters as plain ones', () => {
+    expect(slugify('Café Señor')).toBe('cafe-senor');
+  });
+
   it('strips punctuation and extra separators', () => {
     expect(slugify('  The Cross: A Study -- Part 1  ')).toBe(
       'the-cross-a-study-part-1'

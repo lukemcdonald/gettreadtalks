@@ -27,7 +27,7 @@ export function useTalkTranscriptFetchActions(talkId: TalkId) {
   useEffect(() => {
     const retryAfter = fetch?.retryAfter;
 
-    if (!retryAfter || retryAfter <= Date.now()) {
+    if (!retryAfter) {
       return;
     }
 

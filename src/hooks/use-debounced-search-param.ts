@@ -1,24 +1,18 @@
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { useFilterParam } from './use-filter-param';
 
 export function useDebouncedSearchParam(paramName: string, delay = 300) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [_isPending, startTransition] = useTransition();
+  const { current, update } = useFilterParam(paramName);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pathnameRef = useRef(pathname);
-  const searchParamsRef = useRef(searchParams);
-  const routerRef = useRef(router);
+  const updateRef = useRef(update);
 
   useEffect(() => {
-    pathnameRef.current = pathname;
-    routerRef.current = router;
-    searchParamsRef.current = searchParams;
+    updateRef.current = update;
   });
 
-  const urlValue = searchParams.get(paramName) ?? '';
+  const urlValue = current ?? '';
   const [localValue, setLocalValue] = useState(urlValue);
 
   const hasPendingEditRef = useRef(false);
@@ -45,25 +39,7 @@ export function useDebouncedSearchParam(paramName: string, delay = 300) {
     }
 
     timeoutRef.current = setTimeout(() => {
-      const params = new URLSearchParams(searchParamsRef.current.toString());
-
-      if (localValue.trim()) {
-        params.set(paramName, localValue.trim());
-      } else {
-        params.delete(paramName);
-      }
-
-      params.delete('cursor');
-
-      startTransition(() => {
-        const query = params.toString();
-        routerRef.current.push(
-          query ? `${pathnameRef.current}?${query}` : pathnameRef.current,
-          {
-            scroll: false,
-          }
-        );
-      });
+      updateRef.current(localValue.trim() || null, { scroll: false });
     }, delay);
 
     return () => {
@@ -71,7 +47,7 @@ export function useDebouncedSearchParam(paramName: string, delay = 300) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [localValue, urlValue, delay, paramName]);
+  }, [localValue, urlValue, delay]);
 
   return [localValue, setLocalValue] as const;
 }

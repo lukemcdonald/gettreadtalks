@@ -13,7 +13,7 @@ export const createSpeakerSchema = z.object({
 
 export const updateSpeakerSchema = createSpeakerSchema.extend({
   featured: z.boolean().optional(),
-  slug: z.string().trim().optional(),
+  slug: z.string().trim().optional().refine(Boolean, 'Slug is required'),
 });
 
 export type CreateSpeakerFormData = z.infer<typeof createSpeakerSchema>;

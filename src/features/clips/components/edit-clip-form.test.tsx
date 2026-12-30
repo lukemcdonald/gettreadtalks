@@ -19,9 +19,11 @@ const DONE = { data: null, success: true } as const;
 function renderForm(
   status: StatusType,
   {
+    isPublic = status === 'published',
     publish = DONE,
     update = SAVED,
   }: {
+    isPublic?: boolean;
     publish?: ActionResult<null>;
     update?: ActionResult<{ clipId: ClipId }>;
   } = {}
@@ -40,6 +42,7 @@ function renderForm(
       <EditClipForm
         clip={{ ...clip, status }}
         destroyClipAction={record('destroy', DONE)}
+        isPublic={isPublic}
         publishClipAction={record('publish', publish)}
         speakers={[]}
         talks={[]}
@@ -151,8 +154,8 @@ describe('EditClipForm', () => {
     expect(screen.getByRole('menuitem', { name: 'View' })).toBeVisible();
   });
 
-  it('has no public link on a draft clip', () => {
-    renderForm('draft');
+  it('has no public link on a published clip whose talk is a draft', () => {
+    renderForm('published', { isPublic: false });
 
     expect(screen.queryByTestId('public-path-link')).toBeNull();
   });

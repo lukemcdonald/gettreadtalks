@@ -13,7 +13,9 @@ import { registerPassword } from '@convex-dev/auth/components/password/test';
 import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
 import { register as registerMcp } from '@convex-dev/mcp/test';
 import { convexTest } from 'convex-test';
+import { http, HttpResponse } from 'msw';
 
+import { server } from '../src/test/msw';
 import { api } from './_generated/api';
 import { insertClip } from './model/clips/test.factory';
 import { insertCollection } from './model/collections/test.factory';
@@ -65,6 +67,25 @@ export function holdScheduledFunctions() {
   afterEach(() => {
     vi.useRealTimers();
   });
+}
+
+/** Turns Sentry reporting on and collects the text of each report. */
+export function serveSentry() {
+  const reports: string[] = [];
+
+  vi.stubEnv('SENTRY_DSN', 'https://key@sentry.example.test/1');
+  server.use(
+    http.post(
+      'https://sentry.example.test/api/1/envelope/',
+      async ({ request }) => {
+        reports.push(await request.text());
+
+        return new HttpResponse();
+      }
+    )
+  );
+
+  return reports;
 }
 
 /** The `code` of the newest emailed link sent to an address. */

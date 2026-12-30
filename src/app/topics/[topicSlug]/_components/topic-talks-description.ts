@@ -10,8 +10,13 @@ export function formatTopicDescription(
     return description;
   }
 
-  const count = totalTalks === 1 ? 'this' : `these ${totalTalks}`;
   const subject = title ? ` on ${title}` : '';
+
+  if (totalTalks === 0) {
+    return `Elevate your spiritual heartbeat with Christ centered talks${subject}.`;
+  }
+
+  const count = totalTalks === 1 ? 'this' : `these ${totalTalks}`;
 
   return `Elevate your spiritual heartbeat with ${count} Christ centered ${pluralize(totalTalks, 'talk', 'talks')}${subject}.`;
 }

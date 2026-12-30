@@ -18,6 +18,7 @@ describe('fetchTranscript', () => {
     const requests = mockResponse(200, { text: ' Hello world ' });
 
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
+      source: 'youtube_captions',
       status: 'success',
       text: 'Hello world',
     });
@@ -34,6 +35,7 @@ describe('fetchTranscript', () => {
 
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
       description: 'Romans 8:28',
+      source: 'youtube_captions',
       status: 'success',
       text: 'Hello world',
       title: 'The Joy of the Lord',
@@ -44,6 +46,7 @@ describe('fetchTranscript', () => {
     mockResponse(200, { description: 42, text: 'Hello world', title: '   ' });
 
     await expect(fetchTranscript(MEDIA_URL, 'secret')).resolves.toEqual({
+      source: 'youtube_captions',
       status: 'success',
       text: 'Hello world',
     });
@@ -149,6 +152,7 @@ describe('fetchTranscript for ministry pages', () => {
     );
 
     await expect(fetchTranscript(GTY_URL, 'secret')).resolves.toEqual({
+      source: 'speaker_published',
       status: 'success',
       text: TRANSCRIPT,
     });
@@ -162,6 +166,7 @@ describe('fetchTranscript for ministry pages', () => {
     );
 
     await expect(fetchTranscript(GTY_URL, '')).resolves.toEqual({
+      source: 'speaker_published',
       status: 'success',
       text: TRANSCRIPT,
     });
@@ -175,6 +180,7 @@ describe('fetchTranscript for ministry pages', () => {
     );
 
     await expect(fetchTranscript(pageUrl, 'secret')).resolves.toEqual({
+      source: 'youtube_captions',
       status: 'success',
       text: 'From API',
     });
