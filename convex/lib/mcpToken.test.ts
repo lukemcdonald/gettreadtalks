@@ -1,27 +1,20 @@
-import { authorizeMcpLimiter, mcpLimiterToken } from './mcpToken';
+import { isMcpLimiterAuthorized, mcpLimiterToken } from './mcpToken';
 
-describe('authorizeMcpLimiter', () => {
+describe('isMcpLimiterAuthorized', () => {
   it('rejects an invalid token', async () => {
-    expect(await authorizeMcpLimiter('nope', 'server-secret')).toEqual({
-      ok: false,
-      retryAfter: 60_000,
-    });
+    expect(await isMcpLimiterAuthorized('nope', 'server-secret')).toBe(false);
   });
 
   it('rejects a token of the right length from another secret', async () => {
     const token = await mcpLimiterToken('other-secret');
 
-    expect(await authorizeMcpLimiter(token ?? '', 'server-secret')).toEqual({
-      ok: false,
-      retryAfter: 60_000,
-    });
+    expect(await isMcpLimiterAuthorized(token ?? '', 'server-secret')).toBe(
+      false
+    );
   });
 
   it('rejects when the secret is missing', async () => {
-    expect(await authorizeMcpLimiter('any-token')).toEqual({
-      ok: false,
-      retryAfter: 60_000,
-    });
+    expect(await isMcpLimiterAuthorized('any-token')).toBe(false);
   });
 
   it('allows a token derived from the secret', async () => {
@@ -32,6 +25,6 @@ describe('authorizeMcpLimiter', () => {
       throw new Error('expected limiter token');
     }
 
-    expect(await authorizeMcpLimiter(token, secret)).toBeUndefined();
+    expect(await isMcpLimiterAuthorized(token, secret)).toBe(true);
   });
 });

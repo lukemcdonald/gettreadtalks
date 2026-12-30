@@ -1,8 +1,3 @@
-const MCP_UNAUTHORIZED = {
-  ok: false,
-  retryAfter: 60_000,
-} as const;
-
 async function sha256Hex(value: string) {
   const digest = await crypto.subtle.digest(
     'SHA-256',
@@ -38,10 +33,8 @@ export async function mcpLimiterToken(secret?: string) {
   return await sha256Hex(`mcp-limiter:${secret}`);
 }
 
-export async function authorizeMcpLimiter(token: string, secret?: string) {
+export async function isMcpLimiterAuthorized(token: string, secret?: string) {
   const expected = await mcpLimiterToken(secret);
 
-  if (!expected || !isEqualInConstantTime(token, expected)) {
-    return MCP_UNAUTHORIZED;
-  }
+  return expected !== undefined && isEqualInConstantTime(token, expected);
 }
