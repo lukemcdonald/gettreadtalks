@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { useFilterParam } from '@/hooks';
 
@@ -36,6 +36,7 @@ export function ComboboxMultiFilter({
   placeholder,
 }: ComboboxMultiFilterProps) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   const { current, isPending, update } = useFilterParam(name);
 
   const selectedOptions = (current ? current.split(',') : [])
@@ -54,7 +55,9 @@ export function ComboboxMultiFilter({
         disabled={isPending}
         items={options}
         multiple
+        onOpenChange={setOpen}
         onValueChange={handleChange}
+        open={open}
         value={selectedOptions}
       >
         <ComboboxChips>
@@ -69,6 +72,10 @@ export function ComboboxMultiFilter({
                 <ComboboxChipsInput
                   aria-label={label}
                   id={id}
+                  // The drawer turns a tap into a bare click, but Base UI opens on mousedown.
+                  onClick={() => {
+                    setOpen(true);
+                  }}
                   placeholder={value.length > 0 ? undefined : placeholder}
                   size="lg"
                 />

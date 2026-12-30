@@ -13,7 +13,13 @@ import { createTestRouter, RouterProvider } from './router';
 export { expectTracked, expectTrackedTimes, mockedTrack } from './analytics';
 export { server } from './msw';
 export { createTestRouter, RouterProvider } from './router';
-export { act, renderHook, screen, within } from '@testing-library/react';
+export {
+  act,
+  fireEvent,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
 
 export { http, HttpResponse } from 'msw';
