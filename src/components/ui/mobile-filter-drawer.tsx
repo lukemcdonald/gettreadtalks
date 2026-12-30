@@ -16,7 +16,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/primitives/drawer';
-import { useActiveFilterCount } from '@/hooks';
+import { useActiveFilterCount } from '@/hooks/use-active-filter-count';
 
 interface MobileFilterDrawerProps {
   children: ReactNode;

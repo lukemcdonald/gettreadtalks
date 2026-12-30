@@ -11,7 +11,7 @@ import { TalkEditor } from '@/features/talks/components/talk-editor';
 import { TalkTranscriptEditor } from '@/features/talks/components/talk-transcript-editor';
 import { TalkTranscriptFetch } from '@/features/talks/components/talk-transcript-fetch';
 import { useTalkTranscriptFetchActions } from '@/features/talks/components/use-talk-transcript-fetch-actions';
-import { useMutation } from '@/hooks';
+import { useMutation } from '@/hooks/use-mutation';
 
 export function TalkEditorContainer({
   talk: loadedTalk,

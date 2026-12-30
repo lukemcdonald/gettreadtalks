@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 interface SectionIntroProps {
   description?: ReactNode;
-  title?: string;
+  title: string;
 }
 
 /** Small label and short text that sit beside a section's content. */

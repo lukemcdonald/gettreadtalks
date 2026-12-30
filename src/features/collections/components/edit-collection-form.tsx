@@ -1,9 +1,9 @@
 'use client';
 
 import type { CollectionFormData } from '../schemas/collection-form';
+import type { StatusType } from '@/convex/lib/types';
 import type { updateCollectionAction as UpdateCollectionAction } from '@/features/collections/actions/update-collection';
 import type { Collection } from '@/features/collections/types';
-import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';

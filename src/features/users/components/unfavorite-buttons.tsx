@@ -8,7 +8,7 @@ import { HeartMinusIcon } from 'lucide-react';
 
 import { api } from '@/convex/_generated/api';
 import { revalidateUserLists } from '@/features/users/actions/revalidate-user-lists';
-import { useMutation } from '@/hooks';
+import { useMutation } from '@/hooks/use-mutation';
 
 import { ListRemoveButton } from './list-remove-button';
 

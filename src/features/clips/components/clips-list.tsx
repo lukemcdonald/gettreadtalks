@@ -16,12 +16,8 @@ export async function ClipsList({ clips }: ClipsListProps) {
     return null;
   }
 
-  const [featuredClip] = await rotateCachedContent(
-    preferItemsWithVideoThumbnails(clips),
-    {
-      count: 1,
-      period: 'daily',
-    }
+  const featuredClip = await rotateCachedContent(
+    preferItemsWithVideoThumbnails(clips)
   );
 
   const remainingClips = getClipsBesideFeatured(clips, featuredClip);

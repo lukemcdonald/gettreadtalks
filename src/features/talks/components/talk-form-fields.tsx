@@ -21,7 +21,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { talkFormats } from '@/convex/model/talks/validators';
-import { SpeakerField } from '@/features/speakers/components/speaker-field';
+import { SpeakerField } from '@/features/speakers/components/speaker-field/speaker-field';
 import { RepeatTalkWarning } from '@/features/talks/components/repeat-talk-warning';
 import { formatTalkFormat } from '@/features/talks/utils';
 import { TopicField } from '@/features/topics/components/topic-field';

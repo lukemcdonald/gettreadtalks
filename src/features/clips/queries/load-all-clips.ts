@@ -1,4 +1,4 @@
-import type { StatusFilterType } from '@/lib/entities/types';
+import type { StatusFilterType } from '@/convex/lib/types';
 
 import { api } from '@/convex/_generated/api';
 import { fetchAuthQuery } from '@/services/auth/server';

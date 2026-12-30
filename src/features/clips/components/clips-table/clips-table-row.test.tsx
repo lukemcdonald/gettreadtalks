@@ -38,7 +38,7 @@ describe('ClipsTableRow', () => {
     );
   }
 
-  it('opens the edit drawer from the title and shows the talk underneath', () => {
+  it('links the title to the editor and shows the talk underneath', () => {
     const clip = createClip();
     setup(clip);
 

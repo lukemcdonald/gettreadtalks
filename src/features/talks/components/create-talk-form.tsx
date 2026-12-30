@@ -5,7 +5,6 @@ import type { SpeakerListItem } from '@/features/speakers/types';
 import type { createTalkAction as CreateTalkAction } from '@/features/talks/actions/create-talk';
 import type { FetchRepeatTalk } from '@/features/talks/components/repeat-talk-warning';
 import type { TalkFormData } from '@/features/talks/schemas/talk-form';
-import type { TalkId } from '@/features/talks/types';
 import type { TopicListItem } from '@/features/topics/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -48,7 +47,7 @@ export function CreateTalkForm({
     form,
     onSuccess: (data) => {
       toastManager.add({ title: 'Talk created', type: 'success' });
-      router.replace(buildEntityEditPath('talks', data.talkId as TalkId));
+      router.replace(buildEntityEditPath('talks', data.talkId));
     },
     submit: createTalkAction,
   });

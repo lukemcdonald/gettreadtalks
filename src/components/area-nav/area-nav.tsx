@@ -19,8 +19,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/components/ui/link';
 import { cn } from '@/utils';
 
-import { isAreaNavItemActive } from './active';
-
 export const AREA_NAV_ICONS = {
   clips: FilmIcon,
   collections: FolderIcon,
@@ -220,7 +218,13 @@ export function AreaNav({ items, label, variant }: AreaNavProps) {
       setShowEndFade(maxScroll > 1 && scroller.scrollLeft < maxScroll - 1);
     };
 
-    if (items.some((item) => isAreaNavItemActive(item, pathname))) {
+    const hasActiveItem = items.some(
+      (item) =>
+        item.href === pathname ||
+        item.children?.some((child) => child.href === pathname)
+    );
+
+    if (hasActiveItem) {
       activeRef.current?.scrollIntoView({
         behavior: 'smooth',
         block: 'nearest',

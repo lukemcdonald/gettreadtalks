@@ -6,7 +6,7 @@ import { ModeSwitcher } from '@/components/site-header/mode-switcher';
 import {
   HeaderSearch,
   HeaderSearchFallback,
-} from '@/features/search/components/header-search';
+} from '@/features/search/components/header-search/header-search';
 import { cn } from '@/utils';
 
 interface SecondaryNavProps {

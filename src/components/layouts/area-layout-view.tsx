@@ -4,12 +4,12 @@ import type { ReactNode } from 'react';
 
 import { usePathname } from 'next/navigation';
 
+import { AreaNav } from '@/components/area-nav/area-nav';
 import {
-  AreaNav,
   getActiveSection,
   getVisibleSections,
   isManagePath,
-} from '@/components/area-nav';
+} from '@/components/area-nav/sections';
 import { Link, Section, Tabs, TabsList, TabsTab } from '@/components/ui';
 
 export function AreaLayoutView({

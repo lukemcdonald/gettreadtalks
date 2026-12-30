@@ -1,4 +1,4 @@
-import type { StatusFilterType } from '@/lib/entities/types';
+import type { StatusFilterType } from '@/convex/lib/types';
 
 export const PUBLISH_STATUS_OPTIONS = [
   { label: 'Published', value: 'published' },

@@ -22,8 +22,7 @@ export function useTalkSummaryEditorForm(talk: { summary?: string } | null) {
   return useForm<TalkSummaryFormData>({
     mode: 'onBlur',
     resetOptions: { keepDirtyValues: true },
-    // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver
-    resolver: zodResolver(talkSummaryFormSchema as any),
+    resolver: zodResolver(talkSummaryFormSchema),
     values: {
       summary: talk?.summary ?? '',
     },

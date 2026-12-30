@@ -2,8 +2,10 @@
 
 import { useId, useState } from 'react';
 
-import { Button, Input, Label } from '@/components/ui';
 import {
+  Button,
+  Input,
+  Label,
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -11,7 +13,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/primitives/alert-dialog';
+} from '@/components/ui';
 
 /** Delete waits until the admin types the exact title (or "delete" when there is none). */
 export function ContentDeleteDialog({

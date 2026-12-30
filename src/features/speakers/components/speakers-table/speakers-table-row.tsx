@@ -1,5 +1,5 @@
+import type { StatusType } from '@/convex/lib/types';
 import type { Speaker } from '@/features/speakers/types';
-import type { StatusType } from '@/lib/entities/types';
 
 import {
   getHoverItems,

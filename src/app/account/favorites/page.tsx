@@ -68,7 +68,7 @@ function FavoritesTabs({ clips, speakers, talks }: UserFavorites) {
         <AccountTable label="Talk">
           {talks.map((talk) => (
             <FavoriteTalkRow
-              href={talk.speaker ? buildTalkPath(talk) : ''}
+              href={buildTalkPath(talk)}
               key={talk._id}
               scripture={talk.scripture}
               speaker={talk.speaker}

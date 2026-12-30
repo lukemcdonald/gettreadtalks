@@ -7,7 +7,7 @@ import { PUBLIC_LISTING_PAGE_SIZE } from '@/constants/ui';
 import { api } from '@/convex/_generated/api';
 import { loadFullPage } from '@/convex/lib/utils';
 
-interface GetClipsProps {
+interface LoadClipsProps {
   cursor?: string;
   limit?: number;
   search?: string;
@@ -15,7 +15,7 @@ interface GetClipsProps {
 }
 
 /** Defaults to one public listing page, sorted by most recent. */
-export async function loadClips(args?: GetClipsProps) {
+export async function loadClips(args?: LoadClipsProps) {
   cacheLife('hours');
   cacheTag('clips');
 

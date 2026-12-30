@@ -1,7 +1,7 @@
 'use client';
 
+import type { StatusType } from '@/convex/lib/types';
 import type { AdminEntity } from '@/lib/entities/paths';
-import type { StatusType } from '@/lib/entities/types';
 import type { FormEventHandler, ReactNode } from 'react';
 import type { FieldErrors, FieldValues } from 'react-hook-form';
 

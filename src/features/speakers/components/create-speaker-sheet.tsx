@@ -6,8 +6,7 @@ import type { SpeakerListItem } from '@/features/speakers/types';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { FormSheet } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { FormSheet, toastManager } from '@/components/ui';
 import { createSpeakerAction } from '@/features/speakers/actions/create-speaker';
 import { createSpeakerSchema } from '@/features/speakers/schemas/speaker-form';
 import { useCreateFormSheet } from '@/lib/forms/use-create-form-sheet';

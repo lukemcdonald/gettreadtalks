@@ -1,8 +1,8 @@
 'use client';
 
+import type { StatusType } from '@/convex/lib/types';
 import type { UpdateSpeakerFormData } from '@/features/speakers/schemas/speaker-form';
 import type { Speaker } from '@/features/speakers/types';
-import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';

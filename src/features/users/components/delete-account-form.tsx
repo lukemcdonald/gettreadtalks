@@ -18,8 +18,8 @@ import {
   Fieldset,
   FormError,
   PasswordField,
+  toastManager,
 } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
 import { setServerErrors } from '@/lib/forms/react-hook-form';
 import { reportUnexpectedError } from '@/services/errors';
 

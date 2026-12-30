@@ -29,15 +29,7 @@ interface SpeakerPageContentProps {
 }
 
 async function loadFeaturedTalkForHero(talks: Talk[]) {
-  const [featuredTalk] = await rotateCachedContent(
-    getFeaturedHeroCandidates(talks),
-    {
-      count: 1,
-      period: 'daily',
-    }
-  );
-
-  return featuredTalk;
+  return await rotateCachedContent(getFeaturedHeroCandidates(talks));
 }
 
 async function SpeakerHeroSection({ speakerSlug }: { speakerSlug: string }) {

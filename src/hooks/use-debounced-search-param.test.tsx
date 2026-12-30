@@ -32,7 +32,7 @@ describe('useDebouncedSearchParam', () => {
     }
 
     const { rerender, result } = renderHook(
-      () => useDebouncedSearchParam('search', DELAY),
+      () => useDebouncedSearchParam('search'),
       { wrapper }
     );
 

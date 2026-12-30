@@ -3,7 +3,7 @@
 import { useId } from 'react';
 
 import { FILTER_ALL } from '@/constants/ui';
-import { useFilterParam } from '@/hooks';
+import { useFilterParam } from '@/hooks/use-filter-param';
 import { cn } from '@/utils';
 
 import { Label } from './primitives/label';

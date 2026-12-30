@@ -1,4 +1,4 @@
-import type { StatusType } from '@/lib/entities/types';
+import type { StatusType } from '@/convex/lib/types';
 import type { ReactNode } from 'react';
 
 import { TableCell, TableRow } from '@/components/ui';

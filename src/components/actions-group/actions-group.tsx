@@ -5,15 +5,17 @@ import type { ActionsGroupProps } from './actions-group.types';
 import { ChevronDownIcon, EllipsisIcon } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { Button, Group, GroupSeparator } from '@/components/ui';
-import { Link } from '@/components/ui/link';
 import {
+  Button,
+  Group,
+  GroupSeparator,
   Menu,
   MenuItem,
   MenuPopup,
   MenuSeparator,
   MenuTrigger,
-} from '@/components/ui/primitives/menu';
+} from '@/components/ui';
+import { Link } from '@/components/ui/link';
 
 export function ActionsGroup({
   className,
