@@ -14,6 +14,9 @@ import {
 } from './helpers';
 import { userRole } from './validators';
 
+/** Bounds the documents one account page reads; well past what people save. */
+const USER_LIST_LIMIT = 500;
+
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
@@ -151,7 +154,7 @@ export const listUserFavorites = query({
     }
 
     const userId = user._id;
-    const limit = args.limit ?? 100;
+    const limit = args.limit ?? USER_LIST_LIMIT;
 
     const [clips, speakers, talks] = await Promise.all([
       listUserFavoriteClips(ctx, {
@@ -210,7 +213,7 @@ export const listUserFinishedTalks = query({
       return [];
     }
 
-    const limit = args.limit ?? 100;
+    const limit = args.limit ?? USER_LIST_LIMIT;
 
     return await listFinishedTalksForUser(ctx, {
       limit,

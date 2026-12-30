@@ -7,7 +7,7 @@ import {
 import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
-import { enrichWithSpeaker } from '../../lib/utils';
+import { enrichWithSpeaker, loadById } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc, docs } from '../../lib/validators/schema';
 import { statusType } from '../../lib/validators/shared';
@@ -55,14 +55,15 @@ export const listCollectionSlugs = query({
   ),
 });
 
+/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getCollection = query({
   args: {
-    collectionId: v.id('collections'),
+    collectionId: v.string(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await ctx.db.get('collections', args.collectionId);
+    return await loadById(ctx, { id: args.collectionId, table: 'collections' });
   },
   returns: doc('collections').nullable(),
 });
@@ -85,7 +86,6 @@ export const getCollectionBySlug = query({
 
     const talks = await listPublishedTalksForCollection(ctx, {
       collectionId: collection._id,
-      limit: 100,
     });
 
     if (talks.length === 0) {

@@ -13,6 +13,7 @@ import {
   buildPathQuery,
 } from '@/lib/entities/paths';
 import { META_DESCRIPTION_MAX_LENGTH } from '@/lib/metadata';
+import { pluralize } from '@/utils/pluralize';
 
 export function buildTalkPath(
   talk: Pick<Talk, 'slug'> & {
@@ -81,7 +82,9 @@ function formatTranscriptFetchEstimate({
   }
 
   // Rounded up, as generation is billed by the started minute.
-  return `About ${Math.ceil(durationSeconds / 60)} minutes, ${estimate}.`;
+  const minutes = Math.ceil(durationSeconds / 60);
+
+  return `About ${minutes} ${pluralize(minutes, 'minute', 'minutes')}, ${estimate}.`;
 }
 
 function formatTranscriptFetchCost(

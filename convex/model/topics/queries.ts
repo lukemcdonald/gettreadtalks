@@ -8,7 +8,7 @@ import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
 import { byFeatured, getTopicComparator } from '../../lib/sort';
-import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
+import { enrichWithSpeaker, loadById, paginateArray } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc } from '../../lib/validators/schema';
 import { requireAdmin } from '../auth/helpers';
@@ -28,14 +28,15 @@ import {
   searchTopics,
 } from './helpers';
 
+/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getTopic = query({
   args: {
-    id: v.id('topics'),
+    id: v.string(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await ctx.db.get('topics', args.id);
+    return await loadById(ctx, { id: args.id, table: 'topics' });
   },
   returns: doc('topics').nullable(),
 });
@@ -155,12 +156,12 @@ export const listTopicsWithCount = query({
     ),
   },
   handler: async (ctx, args) => {
-    const { limit = 100, search, sort = 'alphabetical' } = args;
+    const { limit, search, sort = 'alphabetical' } = args;
     const queryText = normalizeSearchQuery(search ?? '');
 
     const topics = queryText
       ? await searchPublishedTopics(ctx, {
-          limit,
+          limit: limit ?? LIST_SEARCH_LIMIT,
           queryText,
         })
       : await listPublishedTopics(ctx, { limit });
@@ -192,7 +193,7 @@ export const listTopicsWithTalks = query({
     talksPerTopic: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const { limit = 100, talksPerTopic = 5 } = args;
+    const { limit, talksPerTopic = 5 } = args;
 
     const topics = await listPublishedTopics(ctx, { limit });
 

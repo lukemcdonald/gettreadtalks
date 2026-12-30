@@ -36,12 +36,13 @@ export function ManageStatusDot({
 
   return (
     <span
-      aria-label={label}
       className={cn(
         'inline-block size-1.5 shrink-0 rounded-full',
         dotClass,
         className
       )}
-    />
+    >
+      <span className="sr-only">{label}</span>
+    </span>
   );
 }

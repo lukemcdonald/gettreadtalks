@@ -12,6 +12,7 @@ import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
 import { updateClipAction } from '@/features/clips/actions/update-clip';
 import { EditClipForm } from '@/features/clips/components/edit-clip-form';
 import { loadClip } from '@/features/clips/queries/load-clip';
+import { loadClipBySlug } from '@/features/clips/queries/load-clip-by-slug';
 import { ADMIN_LIST_PATHS } from '@/lib/entities/paths';
 
 export async function ClipEditorContent({
@@ -30,10 +31,15 @@ export async function ClipEditorContent({
     redirect(ADMIN_LIST_PATHS.clips);
   }
 
+  // Untitled drafts share an empty slug, so only a published clip is looked up.
+  const isPublic =
+    clip.status === 'published' && (await loadClipBySlug(clip.slug)) !== null;
+
   return (
     <EditClipForm
       clip={clip}
       destroyClipAction={destroyClipAction}
+      isPublic={isPublic}
       publishClipAction={publishClipAction}
       speakers={speakers}
       talks={talks}

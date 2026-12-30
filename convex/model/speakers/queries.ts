@@ -14,7 +14,7 @@ import {
 } from '../../lib/filters';
 import { rotateContent } from '../../lib/rotateContent';
 import { byPublishedAt, getSpeakerComparator } from '../../lib/sort';
-import { paginateArray, toPublicTalk } from '../../lib/utils';
+import { loadById, paginateArray, toPublicTalk } from '../../lib/utils';
 import { doc, docs } from '../../lib/validators/schema';
 import { statusType } from '../../lib/validators/shared';
 import { requireAdmin } from '../auth/helpers';
@@ -43,14 +43,15 @@ const speakerAdminPageValidator = paginationResultValidator(
   })
 );
 
+/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getSpeaker = query({
   args: {
-    speakerId: v.id('speakers'),
+    speakerId: v.string(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await ctx.db.get('speakers', args.speakerId);
+    return await loadById(ctx, { id: args.speakerId, table: 'speakers' });
   },
   returns: doc('speakers').nullable(),
 });

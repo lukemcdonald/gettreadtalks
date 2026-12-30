@@ -6,7 +6,7 @@ import { ContentActionsGroup } from '@/components/actions-group';
 import { destroyClipAction } from '@/features/clips/actions/destroy-clip';
 import { publishClipAction } from '@/features/clips/actions/publish-clip';
 import { unpublishClipAction } from '@/features/clips/actions/unpublish-clip';
-import { ADMIN_LIST_PATHS, buildEntityEditPath } from '@/lib/entities/paths';
+import { buildEntityEditPath } from '@/lib/entities/paths';
 
 interface ClipActionsMenuProps {
   clip: AdminClip;
@@ -21,7 +21,6 @@ export function ClipActionsMenu({ clip, clipUrl }: ClipActionsMenuProps) {
       content={clip}
       contentType="clip"
       editUrl={buildEntityEditPath('clips', clipId)}
-      listUrl={ADMIN_LIST_PATHS.clips}
       onDeleteAction={() => destroyClipAction(clipId)}
       onPublishAction={() => publishClipAction(clipId)}
       onUnpublishAction={() => unpublishClipAction(clipId)}

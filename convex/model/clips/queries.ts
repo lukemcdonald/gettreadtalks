@@ -8,10 +8,10 @@ import { v } from 'convex/values';
 import { query } from '../../_generated/server';
 import { loadSpeakerIdsBySlugs } from '../../lib/filters';
 import { getContentComparator } from '../../lib/sort';
-import { enrichWithSpeaker, paginateArray } from '../../lib/utils';
+import { enrichWithSpeaker, loadById, paginateArray } from '../../lib/utils';
 import { talkWithSpeakerValidator } from '../../lib/validators/query';
 import { doc } from '../../lib/validators/schema';
-import { statusFilterType } from '../../lib/validators/shared';
+import { statusFilterType, statusType } from '../../lib/validators/shared';
 import { canViewContent, loadCurrentUser, requireAdmin } from '../auth/helpers';
 import {
   LIST_SEARCH_LIMIT,
@@ -36,6 +36,7 @@ const clipPageWithSpeakersValidator = paginationResultValidator(
 
 const clipAdminPageValidator = paginationResultValidator(
   clipWithSpeakerValidator.extend({
+    talkStatus: v.union(v.null(), statusType),
     talkTitle: v.union(v.null(), v.string()),
   })
 );
@@ -58,14 +59,15 @@ export const listClipSlugs = query({
   ),
 });
 
+/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getClip = query({
   args: {
-    id: v.id('clips'),
+    id: v.string(),
   },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
 
-    return await ctx.db.get('clips', args.id);
+    return await loadById(ctx, { id: args.id, table: 'clips' });
   },
   returns: doc('clips').nullable(),
 });

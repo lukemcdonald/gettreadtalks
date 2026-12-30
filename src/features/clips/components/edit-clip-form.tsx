@@ -40,6 +40,8 @@ interface EditClipFormProps {
     title: string;
   };
   destroyClipAction: typeof DestroyClipAction;
+  /** False for a draft, and for a published clip whose talk is a draft. */
+  isPublic: boolean;
   publishClipAction: typeof PublishClipAction;
   speakers: SpeakerListItem[];
   talks: TalkListItem[];
@@ -50,6 +52,7 @@ interface EditClipFormProps {
 export function EditClipForm({
   clip,
   destroyClipAction,
+  isPublic,
   publishClipAction,
   speakers,
   talks,
@@ -57,7 +60,7 @@ export function EditClipForm({
   updateClipAction,
 }: EditClipFormProps) {
   const isPublished = clip.status === 'published';
-  const publicPath = isPublished ? buildClipPath(clip) : undefined;
+  const publicPath = isPublic ? buildClipPath(clip) : undefined;
   const form = useForm<ClipFormData>({
     mode: 'onBlur',
     // oxlint-disable-next-line typescript/no-explicit-any -- Zod 4 compatibility with zodResolver

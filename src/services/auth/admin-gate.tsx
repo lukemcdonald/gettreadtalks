@@ -2,34 +2,25 @@ import type { ReactNode } from 'react';
 
 import { Suspense } from 'react';
 
+import { MANAGE_PATH } from '@/lib/entities/paths';
+import { resolveLoginRedirect } from '@/services/auth/login-redirect';
 import { requireAdminUser } from '@/services/auth/server';
 
 interface AdminGateProps {
   children: ReactNode;
   fallback?: ReactNode;
-  redirect?: string;
 }
 
-async function AdminGateContent({
-  children,
-  redirect,
-}: {
-  children: ReactNode;
-  redirect?: string;
-}) {
-  await requireAdminUser(redirect);
+async function AdminGateContent({ children }: { children: ReactNode }) {
+  await requireAdminUser(await resolveLoginRedirect(MANAGE_PATH));
 
   return children;
 }
 
-export function AdminGate({
-  children,
-  fallback = null,
-  redirect,
-}: AdminGateProps) {
+export function AdminGate({ children, fallback = null }: AdminGateProps) {
   return (
     <Suspense fallback={fallback}>
-      <AdminGateContent redirect={redirect}>{children}</AdminGateContent>
+      <AdminGateContent>{children}</AdminGateContent>
     </Suspense>
   );
 }

@@ -65,8 +65,17 @@ describe('ClipsTableRow', () => {
     );
   });
 
-  it('offers no View in the row menu for a draft clip', async () => {
-    const { click } = setup(createClip({ status: 'draft' }));
+  it.each<{ clip: Partial<AdminClip>; reason: string }>([
+    { clip: { status: 'draft' }, reason: 'a draft clip' },
+    {
+      clip: {
+        talkId: 'talks:grace' as AdminClip['talkId'],
+        talkStatus: 'draft',
+      },
+      reason: 'a published clip whose talk is a draft',
+    },
+  ])('offers no View in the row menu for $reason', async ({ clip }) => {
+    const { click } = setup(createClip(clip));
 
     await click(screen.getByRole('button', { name: 'More actions' }));
 

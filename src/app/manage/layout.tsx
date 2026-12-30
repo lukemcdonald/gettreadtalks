@@ -12,10 +12,7 @@ export const metadata: Metadata = {
 
 export default function ManageLayout({ children }: { children: ReactNode }) {
   return (
-    <AdminGate
-      fallback={<Skeleton className="h-96 w-full" />}
-      redirect="/login?redirect=/manage"
-    >
+    <AdminGate fallback={<Skeleton className="h-96 w-full" />}>
       <AreaLayout>{children}</AreaLayout>
     </AdminGate>
   );

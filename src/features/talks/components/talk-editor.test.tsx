@@ -695,6 +695,22 @@ describe('TalkEditor', () => {
     ]);
   });
 
+  it('saves an edited slug after unpublishing without asking about the URL', async () => {
+    const { calls, click, type } = renderEditor({ status: 'published' });
+
+    await type(screen.getByRole('textbox', { name: /Slug/u }), '-again');
+    await openMenu(click);
+    await click(screen.getByRole('menuitem', { name: 'Unpublish' }));
+
+    await waitForSaved();
+    expect(calls.at(-1)).toEqual([
+      'updateTalkAction',
+      expect.objectContaining({ slug: 'the-cross-again' }),
+      talk._id,
+      undefined,
+    ]);
+  });
+
   it('unpublishes while the details are invalid and keeps the edits unsaved', async () => {
     const { clear, click, names } = renderEditor({ status: 'published' });
 

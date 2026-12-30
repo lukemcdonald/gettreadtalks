@@ -74,6 +74,7 @@ export async function enrichClipsForAdmin(
 
     return {
       ...clip,
+      talkStatus: talk?.status ?? null,
       talkTitle: talk?.title ?? null,
     };
   });
