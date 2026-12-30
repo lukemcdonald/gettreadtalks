@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '@/convex/_generated/api';
 import { isTranscriptSourceUnsupported } from '@/convex/model/talks/generation/status';
-import { useMutation } from '@/hooks';
+import { useMutation } from '@/hooks/use-mutation';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 

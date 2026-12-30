@@ -9,7 +9,7 @@ type TalkTranscriptFields = WithoutSystemFields<Doc<'talkTranscripts'>>;
 
 export async function insertTalk(
   ctx: MutationCtx,
-  overrides: Partial<TalkFields> & Pick<TalkFields, 'speakerId'>
+  overrides: Partial<TalkFields>
 ) {
   return await ctx.db.insert('talks', {
     mediaUrl: 'https://www.youtube.com/watch?v=0SVTl4Xa5fY',

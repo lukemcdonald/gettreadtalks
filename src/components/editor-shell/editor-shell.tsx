@@ -1,4 +1,4 @@
-import type { StatusType } from '@/lib/entities/types';
+import type { StatusType } from '@/convex/lib/types';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { ArrowLeftIcon } from 'lucide-react';

@@ -5,7 +5,7 @@ import type { ContentActionsGroupProps } from './actions-group.types';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { formatErrorMessage } from '@/services/errors';
 import { capitalize } from '@/utils';
 

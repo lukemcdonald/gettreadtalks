@@ -14,7 +14,7 @@ export function CollectionCardSpeaker({ speaker }: CollectionCardSpeakerProps) {
   const speakerName = getSpeakerName(speaker);
 
   return (
-    <Avatar className="border-background size-10 border-2" key={speaker.slug}>
+    <Avatar className="border-background size-10 border-2">
       {!!imageUrl && <AvatarImage alt={speakerName} src={imageUrl} />}
       <AvatarFallback className="text-xs">{speakerInitials}</AvatarFallback>
     </Avatar>

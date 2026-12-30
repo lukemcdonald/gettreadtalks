@@ -48,15 +48,11 @@ export function HeaderSearchDesktopTrigger({
   );
 }
 
-export function HeaderSearchMobileTrigger({
-  className,
-  ...delegated
-}: ButtonProps) {
+export function HeaderSearchMobileTrigger(delegated: ButtonProps) {
   return (
     <Button
       aria-keyshortcuts="Control+K Meta+K"
       aria-label="Search"
-      className={className}
       data-testid="search-cta"
       size="icon-lg"
       variant="ghost"

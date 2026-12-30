@@ -9,7 +9,9 @@ export function getSpeakerName(speaker?: SpeakerNameFields | null): string {
 }
 
 export function getSpeakerInitials(speaker?: SpeakerNameFields | null): string {
-  return speaker ? `${speaker.firstName?.[0]}${speaker.lastName?.[0]}` : '';
+  return speaker
+    ? `${speaker.firstName.charAt(0)}${speaker.lastName.charAt(0)}`
+    : '';
 }
 
 export function buildSpeakerPath(speaker: Pick<Speaker, 'slug'>) {

@@ -83,7 +83,7 @@ export async function enrichClipsForAdmin(
 /** Deletes a clip and everyone's favorites of it. */
 export async function deleteClipWithRelations(
   ctx: MutationCtx,
-  clipId: Id<'clips'>
+  { clipId }: { clipId: Id<'clips'> }
 ) {
   const favorites = await getManyFrom(
     ctx.db,

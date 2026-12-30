@@ -36,7 +36,7 @@ export function SpeakerActionsMenuView({
           : undefined
       }
       entity="speaker"
-      id={speaker._id as SpeakerId}
+      id={speaker._id}
       name={`${speaker.firstName} ${speaker.lastName}`}
       onDeleteAction={onDeleteAction}
       viewUrl={viewUrl}

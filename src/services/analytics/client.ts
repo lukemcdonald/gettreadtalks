@@ -88,7 +88,7 @@ export function createAnalyticsClient({ loadSegment }: AnalyticsClientOptions) {
   }
 
   function enqueue(task: () => Promise<void>) {
-    const run = dispatchQueue.catch(() => {}).then(task);
+    const run = dispatchQueue.then(task);
 
     dispatchQueue = run.catch(() => {});
 

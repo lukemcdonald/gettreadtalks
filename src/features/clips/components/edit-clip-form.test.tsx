@@ -1,5 +1,5 @@
+import type { StatusType } from '@/convex/lib/types';
 import type { ClipId } from '@/features/clips/types';
-import type { StatusType } from '@/lib/entities/types';
 import type { ActionResult } from '@/lib/forms/types';
 
 import { render, screen } from '@/test';

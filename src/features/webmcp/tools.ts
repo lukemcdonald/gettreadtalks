@@ -5,7 +5,7 @@ import type { WebMCP } from 'webmcp-types';
 import { site } from '@/configs/site';
 import { api } from '@/convex/_generated/api';
 import { normalizeSearchQuery } from '@/convex/model/search/normalize';
-import { formatTalk } from '@/features/mcp/format';
+import { toTalkResult } from '@/features/mcp/format';
 import { buildSearchPageHref } from '@/features/search/utils';
 import { reportUnexpectedError } from '@/services/errors';
 
@@ -108,7 +108,7 @@ export async function registerWebMcpTools({
                 sort: 'recent',
               });
               const formatted = page.map((talk) =>
-                formatTalk(talk, talk.speaker)
+                toTalkResult(talk, talk.speaker)
               );
 
               if (formatted.length === 0) {
@@ -261,7 +261,7 @@ export async function registerSignedInWebMcpTools({
 
               return {
                 enabled,
-                talk: formatTalk(
+                talk: toTalkResult(
                   {
                     ...loaded.talk,
                     topicSlugs: loaded.topics.map((topic) => topic.slug),

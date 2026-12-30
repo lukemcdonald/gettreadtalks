@@ -110,17 +110,13 @@ describe('talk media ID', () => {
 
   it('drops an ID looked up for a link the talk no longer has', async () => {
     const t = createConvexTest();
-    const talkIds = await seedTalks(t, [{ mediaUrl: OTHER_URL }]);
+    const [talkId] = await seedTalks(t, [{ mediaUrl: OTHER_URL }]);
 
-    await Promise.all(
-      talkIds.map((talkId) =>
-        t.mutation(internal.talks.saveTalkMediaId, {
-          mediaId: MEDIA_ID,
-          mediaUrl: SHORT_URL,
-          talkId,
-        })
-      )
-    );
+    await t.mutation(internal.talks.saveTalkMediaId, {
+      mediaId: MEDIA_ID,
+      mediaUrl: SHORT_URL,
+      talkId,
+    });
 
     expect(await loadMediaIds(t)).toEqual([undefined]);
   });

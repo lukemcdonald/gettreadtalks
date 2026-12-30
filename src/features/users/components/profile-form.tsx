@@ -1,12 +1,19 @@
 'use client';
 
+import type { updateProfile } from '@/features/users/actions/update-profile';
+
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { Button, Fieldset, FormError, TextField } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
-import { updateProfile } from '@/features/users/actions/update-profile';
+import {
+  Button,
+  Fieldset,
+  FormError,
+  TextField,
+  toastManager,
+} from '@/components/ui';
+import { reportUnexpectedError } from '@/services/errors';
 
 interface NameFormValues {
   name: string;
@@ -14,9 +21,13 @@ interface NameFormValues {
 
 interface ProfileFormProps {
   currentName: string;
+  updateProfileAction: typeof updateProfile;
 }
 
-export function ProfileForm({ currentName }: ProfileFormProps) {
+export function ProfileForm({
+  currentName,
+  updateProfileAction,
+}: ProfileFormProps) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const form = useForm<NameFormValues>({
@@ -42,15 +53,17 @@ export function ProfileForm({ currentName }: ProfileFormProps) {
 
     startTransition(async () => {
       try {
-        await updateProfile({ name });
+        await updateProfileAction({ name });
         toastManager.add({
           title: 'Name updated',
           type: 'success',
         });
         router.refresh();
-      } catch {
+      } catch (error) {
         form.setError('root', {
-          message: 'Failed to update name. Please try again.',
+          message: reportUnexpectedError(error, {
+            fingerprint: ['auth', 'updateProfile'],
+          }),
         });
       }
     });

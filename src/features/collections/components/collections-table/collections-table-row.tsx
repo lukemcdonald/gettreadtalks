@@ -1,5 +1,5 @@
+import type { StatusType } from '@/convex/lib/types';
 import type { Collection } from '@/features/collections/types';
-import type { StatusType } from '@/lib/entities/types';
 
 import { ManageCountCell, ManageRow } from '@/components/manage-table';
 import { CollectionActionsMenu } from '@/features/collections/components/collection-actions-menu';

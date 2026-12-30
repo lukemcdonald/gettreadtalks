@@ -13,7 +13,7 @@ import { SiteFooter } from '@/components/site-footer/site-footer';
 import { SkipNavLink } from '@/components/site-header/navigation/skip-nav-link';
 import { SiteHeader } from '@/components/site-header/site-header';
 import '@/assets/styles.css';
-import { ToastProvider } from '@/components/ui/primitives/toast';
+import { ToastProvider } from '@/components/ui';
 import { getSiteLanguage, site } from '@/configs/site';
 import { DEFAULT_SHARE_IMAGE } from '@/lib/metadata';
 import { cn } from '@/utils';

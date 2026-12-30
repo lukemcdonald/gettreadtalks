@@ -10,5 +10,6 @@ export async function ConnectContent({ searchParams }: ConnectContentProps) {
   // A repeated `request` param arrives as an array; treat it as absent.
   const requestId = typeof request === 'string' ? request : '';
 
-  return <ConsentCard requestId={requestId} />;
+  // Keyed so a new request id in the URL resets the code entry flow.
+  return <ConsentCard key={requestId} requestId={requestId} />;
 }

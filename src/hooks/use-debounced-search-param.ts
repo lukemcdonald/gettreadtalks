@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useFilterParam } from './use-filter-param';
 
-export function useDebouncedSearchParam(paramName: string, delay = 300) {
+const DEBOUNCE_MS = 300;
+
+export function useDebouncedSearchParam(paramName: string) {
   const { current, update } = useFilterParam(paramName);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,14 +42,14 @@ export function useDebouncedSearchParam(paramName: string, delay = 300) {
 
     timeoutRef.current = setTimeout(() => {
       updateRef.current(localValue.trim() || null, { scroll: false });
-    }, delay);
+    }, DEBOUNCE_MS);
 
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [localValue, urlValue, delay]);
+  }, [localValue, urlValue]);
 
   return [localValue, setLocalValue] as const;
 }

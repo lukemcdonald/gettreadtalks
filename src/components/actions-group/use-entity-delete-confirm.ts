@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { formatErrorMessage } from '@/services/errors';
 
 import { getActionErrorMessage, isFailedActionResult } from './action-result';

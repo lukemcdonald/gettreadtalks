@@ -11,7 +11,7 @@ function navigateTo(url: string) {
   window.location.assign(url);
 }
 
-function ConsentCardLive({
+export function ConsentCard({
   requestId: initialRequestId,
 }: {
   requestId: string;
@@ -34,9 +34,4 @@ function ConsentCardLive({
       requestId={requestId}
     />
   );
-}
-
-export function ConsentCard({ requestId }: { requestId: string }) {
-  // Keyed so a new request id in the URL resets the code entry flow.
-  return <ConsentCardLive key={requestId} requestId={requestId} />;
 }

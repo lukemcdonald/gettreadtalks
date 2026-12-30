@@ -456,7 +456,7 @@ export async function insertTalkTranscript(
  */
 export async function deleteTalkWithRelations(
   ctx: MutationCtx,
-  talk: Doc<'talks'>
+  { talk }: { talk: Doc<'talks'> }
 ) {
   const talkId = talk._id;
   const [clips, ...relations] = await Promise.all([

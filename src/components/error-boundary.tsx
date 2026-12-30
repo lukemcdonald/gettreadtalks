@@ -1,7 +1,7 @@
 'use client';
 
 import type { ErrorWithEventId } from '@/services/errors/types';
-import type { ComponentType, ErrorInfo, ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { FallbackProps } from 'react-error-boundary';
 
 import { createContext, createElement, use } from 'react';
@@ -10,14 +10,12 @@ import { ErrorBoundary as ReactErrorBoundary } from 'react-error-boundary';
 import { ErrorFallback } from '@/components/error-fallback';
 import { captureException } from '@/services/errors';
 
+type FallbackComponent = ComponentType<FallbackProps & { eventId?: string }>;
+
 interface ErrorBoundaryProps {
   children: ReactNode;
-  fallback?: ComponentType<FallbackProps & { eventId?: string }>;
-  onError?: (error: Error, info: ErrorInfo) => void;
-  onReset?: () => void;
+  fallback?: FallbackComponent;
 }
-
-type FallbackComponent = ComponentType<FallbackProps & { eventId?: string }>;
 
 const FallbackContext = createContext<FallbackComponent>(ErrorFallback);
 const wrappedThrown = new WeakMap<object, Error>();
@@ -67,11 +65,9 @@ function getCapturedError(error: unknown): ErrorWithEventId {
   return err;
 }
 
-function consumeCapturedError(error: unknown): ErrorWithEventId {
-  const captured = getCapturedError(error);
+function consumeCapturedError(error: unknown) {
+  getCapturedError(error);
   pendingPrimitives.delete(error);
-
-  return captured;
 }
 
 function BoundFallback({ error, resetErrorBoundary }: FallbackProps) {
@@ -88,20 +84,12 @@ function BoundFallback({ error, resetErrorBoundary }: FallbackProps) {
 export function ErrorBoundary({
   children,
   fallback = ErrorFallback,
-  onError,
-  onReset,
 }: ErrorBoundaryProps) {
-  const handleError = (error: unknown, info: ErrorInfo) => {
-    const captured = consumeCapturedError(error);
-    onError?.(captured, info);
-  };
-
   return (
     <FallbackContext value={fallback}>
       <ReactErrorBoundary
         FallbackComponent={BoundFallback}
-        onError={handleError}
-        onReset={onReset}
+        onError={consumeCapturedError}
       >
         {children}
       </ReactErrorBoundary>

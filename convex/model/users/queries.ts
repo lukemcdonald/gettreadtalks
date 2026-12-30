@@ -8,7 +8,7 @@ import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
-  listUserFinishedTalks as listFinishedTalksForUser,
+  listFinishedTalksForUser,
   userClipQuery,
   userTalkQuery,
   USER_LIST_LIMIT,

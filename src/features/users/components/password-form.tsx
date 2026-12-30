@@ -9,8 +9,7 @@ import { useMutation } from 'convex/react';
 import { useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { Button, Fieldset, PasswordField } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { Button, Fieldset, PasswordField, toastManager } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { NewPasswordFields } from '@/features/users/components/auth-form';
 import { passwordFormSchema } from '@/features/users/schemas/password-form';

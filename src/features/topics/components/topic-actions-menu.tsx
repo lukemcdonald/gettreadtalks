@@ -1,6 +1,6 @@
 'use client';
 
-import type { Topic, TopicId } from '@/features/topics/types';
+import type { Topic } from '@/features/topics/types';
 
 import { EntityActionsMenu } from '@/components/actions-group';
 import { deleteTopicAction } from '@/features/topics/actions/delete-topic';
@@ -25,7 +25,7 @@ export function TopicActionsMenu({
           : undefined
       }
       entity="topic"
-      id={topic._id as TopicId}
+      id={topic._id}
       name={topic.title}
       onDeleteAction={deleteTopicAction}
       viewUrl={viewUrl}

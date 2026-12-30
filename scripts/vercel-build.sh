@@ -9,7 +9,7 @@
 #
 # Production keeps the opposite order on purpose: Next.js builds against the
 # currently deployed functions, then the new ones ship. Don't reorder it. Make
-# Convex argument changes backward compatible instead (see convex/CLAUDE.md).
+# Convex argument changes backward compatible instead (see convex/AGENTS.md).
 #
 # One-time dashboard setup:
 # 1. Convex production deployment Settings: Generate Production Deploy Key

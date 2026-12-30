@@ -17,7 +17,7 @@ interface FeaturedGridProps {
   description?: ReactNode;
   quickLinks?: NavItem[];
   sticky?: boolean;
-  title?: string;
+  title: string;
 }
 
 export function FeaturedGrid({

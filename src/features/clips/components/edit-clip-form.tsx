@@ -1,6 +1,7 @@
 'use client';
 
 import type { ClipFormData } from '../schemas/clip-form';
+import type { StatusType } from '@/convex/lib/types';
 import type { destroyClipAction as DestroyClipAction } from '@/features/clips/actions/destroy-clip';
 import type { publishClipAction as PublishClipAction } from '@/features/clips/actions/publish-clip';
 import type { unpublishClipAction as UnpublishClipAction } from '@/features/clips/actions/unpublish-clip';
@@ -8,7 +9,6 @@ import type { updateClipAction as UpdateClipAction } from '@/features/clips/acti
 import type { ClipId } from '@/features/clips/types';
 import type { SpeakerId, SpeakerListItem } from '@/features/speakers/types';
 import type { TalkId, TalkListItem } from '@/features/talks/types';
-import type { StatusType } from '@/lib/entities/types';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';

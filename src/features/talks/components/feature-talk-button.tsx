@@ -6,6 +6,7 @@ import type { Talk } from '@/features/talks/types';
 import { StarIcon } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui';
+import { updateTalkFeaturedAction } from '@/features/talks/actions/update-talk-featured';
 import { useToggleTalkFeatured } from '@/features/talks/hooks/use-toggle-talk-featured';
 import { useIsAdmin } from '@/features/users/hooks/use-is-admin';
 
@@ -19,6 +20,7 @@ export function FeatureTalkButton({ speaker, talk }: FeatureTalkButtonProps) {
   const { isFeatured, toggle } = useToggleTalkFeatured({
     speaker,
     talk,
+    updateFeatured: updateTalkFeaturedAction,
   });
 
   if (!isAdmin) {

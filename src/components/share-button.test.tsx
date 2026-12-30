@@ -1,8 +1,12 @@
 import type { ComponentProps } from 'react';
 
+import { USER_ERROR_MESSAGE } from '@/services/errors';
+import { captureException } from '@/services/errors/client';
 import { render, screen } from '@/test';
 
 import { ShareButton } from './share-button';
+
+vi.mock('@/services/errors/client', { spy: true });
 
 describe('ShareButton', () => {
   const MOCK_TITLE = 'Romans 8';
@@ -58,5 +62,22 @@ describe('ShareButton', () => {
     expect(onShare).not.toHaveBeenCalled();
     expect(await navigator.clipboard.readText()).toBe(PREVIOUS_CLIPBOARD);
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('shows a plain message and reports when copying fails', async () => {
+    const failure = new Error('clipboard blocked');
+    const onShare = vi.fn();
+
+    const { click } = setup({ copy: () => Promise.reject(failure), onShare });
+
+    await click(screen.getByRole('button', { name: 'Share' }));
+
+    expect(await screen.findByText(USER_ERROR_MESSAGE)).toBeVisible();
+    expect(onShare).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      failure,
+      expect.objectContaining({ fingerprint: ['error', 'copyShareLink'] })
+    );
   });
 });

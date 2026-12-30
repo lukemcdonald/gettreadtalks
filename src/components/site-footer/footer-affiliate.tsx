@@ -14,9 +14,7 @@ async function DailyAffiliateCard({
 }: {
   affiliateLinks: AffiliateLink[];
 }) {
-  const [affiliateLink] = await rotateCachedContent(affiliateLinks, {
-    period: 'hourly',
-  });
+  const affiliateLink = await rotateCachedContent(affiliateLinks, 'hourly');
 
   return <AffiliateCard affiliateLink={affiliateLink} />;
 }

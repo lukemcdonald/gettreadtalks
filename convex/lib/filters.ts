@@ -139,7 +139,7 @@ export async function loadSpeakerIdsBySlugs(
 }
 
 /** Ids of the talks on any of the given topics; unknown slugs are skipped. */
-export async function getTalkIdsByTopicSlugs(
+export async function loadTalkIdsByTopicSlugs(
   ctx: QueryCtx,
   args: { topicSlugs: string[] }
 ): Promise<Set<Id<'talks'>>> {

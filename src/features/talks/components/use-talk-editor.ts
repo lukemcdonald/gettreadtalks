@@ -27,7 +27,7 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useUnsavedChangesGuard } from '@/components/editor-shell';
-import { toastManager } from '@/components/ui/primitives/toast';
+import { toastManager } from '@/components/ui';
 import { useTalkStudyPanelForm } from '@/features/talks/components/edit-talk-study-panel';
 import {
   getMissingPublishFields,

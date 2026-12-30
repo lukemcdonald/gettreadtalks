@@ -70,17 +70,12 @@ export const destroyClip = mutation({
   args: {
     clipId: v.id('clips'),
   },
-  handler: async (ctx, args) => {
-    const { clipId } = args;
-
+  handler: async (ctx, { clipId }) => {
     await requireAdmin(ctx);
 
-    await getOrThrow(ctx, {
-      id: clipId,
-      table: 'clips',
-    });
+    await getOrThrow(ctx, { id: clipId, table: 'clips' });
 
-    await deleteClipWithRelations(ctx, clipId);
+    await deleteClipWithRelations(ctx, { clipId });
 
     return null;
   },

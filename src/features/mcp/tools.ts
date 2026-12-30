@@ -21,7 +21,7 @@ import { buildTopicPath } from '@/features/topics/utils';
 import { buildAbsoluteUrl } from '@/lib/entities/paths';
 
 import { withToolTracking } from './analytics';
-import { formatSpeaker, formatTalk, toIsoDate } from './format';
+import { toSpeakerResult, toTalkResult, toIsoDate } from './format';
 import { TASKS_EXTENSION } from './tasks';
 
 const DEFAULT_LIST_LIMIT = 50;
@@ -198,18 +198,18 @@ function toolResult(data: unknown, isError = false) {
   };
 }
 
-function formatClip(clip: ClipRecord, speaker: SpeakerRecord | null) {
+function toClipResult(clip: ClipRecord, speaker: SpeakerRecord | null) {
   return {
     description: clip.description,
     publishedAt: toIsoDate(clip.publishedAt),
     slug: clip.slug,
-    speaker: speaker ? formatSpeaker(speaker) : null,
+    speaker: speaker ? toSpeakerResult(speaker) : null,
     title: clip.title,
     url: buildAbsoluteUrl(buildClipPath(clip)),
   };
 }
 
-function formatCollection(collection: CollectionRecord) {
+function toCollectionResult(collection: CollectionRecord) {
   return {
     description: collection.description,
     slug: collection.slug,
@@ -218,7 +218,7 @@ function formatCollection(collection: CollectionRecord) {
   };
 }
 
-function formatTopic(topic: TopicRecord, talkCount?: number) {
+function toTopicResult(topic: TopicRecord, talkCount?: number) {
   return {
     description: topic.description,
     slug: topic.slug,
@@ -244,7 +244,7 @@ export async function searchTalks(
   return toolResult({
     continueCursor: result.isDone ? undefined : result.continueCursor,
     isDone: result.isDone,
-    talks: result.talks.map((talk) => formatTalk(talk, talk.speaker)),
+    talks: result.talks.map((talk) => toTalkResult(talk, talk.speaker)),
   });
 }
 
@@ -262,11 +262,13 @@ export async function loadTalk(
   }
 
   return toolResult({
-    clips: result.clips.map((clip) => formatClip(clip, result.speaker)),
-    collection: result.collection ? formatCollection(result.collection) : null,
-    speaker: result.speaker ? formatSpeaker(result.speaker) : null,
+    clips: result.clips.map((clip) => toClipResult(clip, result.speaker)),
+    collection: result.collection
+      ? toCollectionResult(result.collection)
+      : null,
+    speaker: result.speaker ? toSpeakerResult(result.speaker) : null,
     talk: {
-      ...formatTalk(
+      ...toTalkResult(
         {
           ...result.talk,
           topicSlugs: result.topics.map((topic) => topic.slug),
@@ -275,7 +277,7 @@ export async function loadTalk(
       ),
       summary: result.summary,
     },
-    topics: result.topics.map((topic) => formatTopic(topic)),
+    topics: result.topics.map((topic) => toTopicResult(topic)),
   });
 }
 
@@ -289,7 +291,7 @@ export async function listSpeakers(
   });
 
   return toolResult({
-    speakers: result.speakers.map(formatSpeaker),
+    speakers: result.speakers.map(toSpeakerResult),
   });
 }
 
@@ -302,7 +304,7 @@ export async function listTopics(
   });
 
   return toolResult({
-    topics: topics.map(({ count, topic }) => formatTopic(topic, count)),
+    topics: topics.map(({ count, topic }) => toTopicResult(topic, count)),
   });
 }
 
@@ -317,7 +319,7 @@ export async function listCollections(
   return toolResult({
     collections: result.collections.map(
       ({ collection, speakers, talkCount }) => ({
-        ...formatCollection(collection),
+        ...toCollectionResult(collection),
         speakerCount: speakers.length,
         talkCount,
       })
@@ -336,8 +338,8 @@ export async function loadCollection(
   }
 
   return toolResult({
-    collection: formatCollection(result.collection),
-    talks: result.talks.map((talk) => formatTalk(talk, talk.speaker)),
+    collection: toCollectionResult(result.collection),
+    talks: result.talks.map((talk) => toTalkResult(talk, talk.speaker)),
   });
 }
 
@@ -353,7 +355,7 @@ export async function listClips(
   });
 
   return toolResult({
-    clips: result.clips.map((clip) => formatClip(clip, clip.speaker)),
+    clips: result.clips.map((clip) => toClipResult(clip, clip.speaker)),
     continueCursor: result.isDone ? undefined : result.continueCursor,
     isDone: result.isDone,
   });
@@ -372,8 +374,8 @@ export async function loadClip(
   const { clip, speaker, talk } = result;
 
   return toolResult({
-    clip: formatClip(clip, speaker),
-    speaker: speaker ? formatSpeaker(speaker) : null,
+    clip: toClipResult(clip, speaker),
+    speaker: speaker ? toSpeakerResult(speaker) : null,
     talk: talk && {
       slug: talk.slug,
       title: talk.title,

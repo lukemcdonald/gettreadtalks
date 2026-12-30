@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 
-import { useFilterParam } from '@/hooks';
+import { useFilterParam } from '@/hooks/use-filter-param';
 
 import { Label } from './primitives/label';
 import {

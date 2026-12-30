@@ -23,7 +23,7 @@ export function toIsoDate(timestamp?: number) {
   return new Date(timestamp).toISOString();
 }
 
-export function formatSpeaker(speaker: SpeakerRecord) {
+export function toSpeakerResult(speaker: SpeakerRecord) {
   return {
     ministry: speaker.ministry,
     name: getSpeakerName(speaker),
@@ -32,13 +32,13 @@ export function formatSpeaker(speaker: SpeakerRecord) {
   };
 }
 
-export function formatTalk(talk: TalkRecord, speaker: SpeakerRecord | null) {
+export function toTalkResult(talk: TalkRecord, speaker: SpeakerRecord | null) {
   return {
     ...(talk.format ? { format: talk.format } : {}),
     publishedAt: toIsoDate(talk.publishedAt),
     scripture: talk.scripture,
     slug: talk.slug,
-    speaker: speaker ? formatSpeaker(speaker) : null,
+    speaker: speaker ? toSpeakerResult(speaker) : null,
     title: talk.title,
     topics: talk.topicSlugs,
     url: speaker

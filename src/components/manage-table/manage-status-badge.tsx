@@ -1,4 +1,4 @@
-import type { StatusType } from '@/lib/entities/types';
+import type { StatusType } from '@/convex/lib/types';
 
 import { Badge } from '@/components/ui';
 import { cn } from '@/utils';

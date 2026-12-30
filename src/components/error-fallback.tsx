@@ -2,6 +2,8 @@
 
 import type { FallbackProps } from 'react-error-boundary';
 
+import { Button } from '@/components/ui';
+
 export function ErrorFallback({
   error,
   eventId,
@@ -45,20 +47,14 @@ export function ErrorFallback({
         )}
 
         <div className="flex justify-center gap-4">
-          <button
-            className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-4 py-2"
-            onClick={resetErrorBoundary}
-            type="button"
-          >
-            Try Again
-          </button>
-          {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- a client navigation keeps the failed root layout, and this screen, mounted */}
-          <a
-            className="border-border text-foreground hover:bg-accent rounded-md border px-4 py-2"
-            href="/"
+          <Button onClick={resetErrorBoundary}>Try Again</Button>
+          <Button
+            // oxlint-disable-next-line nextjs/no-html-link-for-pages, jsx-a11y/control-has-associated-label -- a client navigation keeps the failed root layout, and this screen, mounted. Button supplies the label.
+            render={<a href="/" />}
+            variant="outline"
           >
             Go Home
-          </a>
+          </Button>
         </div>
       </div>
     </main>
