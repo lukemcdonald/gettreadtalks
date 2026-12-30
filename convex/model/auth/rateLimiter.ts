@@ -16,6 +16,9 @@ export const checkMcp = mutation({
     );
 
     if (unauthorized) {
+      console.error(
+        'MCP rate limit refused: MCP_LIMITER_SECRET is missing or differs from the site.'
+      );
       return unauthorized;
     }
 

@@ -40,11 +40,9 @@ describe('withToolTracking', () => {
     await withToolTracking('get_talk', (_args?: object) => ({
       isError: true,
     }))({});
-    await expect(
-      withToolTracking('get_clip', (_args?: object) => {
-        throw new Error('backend down');
-      })({})
-    ).rejects.toThrow('backend down');
+    const failed = await withToolTracking('get_clip', (_args?: object) => {
+      throw new Error('backend down');
+    })({});
     // A duplicate track from the calls above would arrive before this one.
     await withToolTracking('list_topics', (_args?: object) => ({
       isError: false,
@@ -52,6 +50,8 @@ describe('withToolTracking', () => {
 
     const [success, toolError, thrown, last] = await tracks;
 
+    expect(failed).toMatchObject({ isError: true });
+    expect(JSON.stringify(failed)).not.toContain('backend down');
     expect(success).toMatchObject({
       event: 'mcp_tool_called',
       properties: { success: true, tool_name: 'search_talks' },

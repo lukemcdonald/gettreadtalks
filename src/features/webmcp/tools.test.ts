@@ -154,7 +154,11 @@ describe('registerWebMcpTools', () => {
 const talkId = 'talks:romans' as Id<'talks'>;
 
 describe('registerSignedInWebMcpTools', () => {
-  async function registerFlags(enabled: boolean, status = 'published') {
+  async function registerFlags(
+    enabled: boolean,
+    status = 'published',
+    refreshLists = () => Promise.resolve()
+  ) {
     const mutations: { args: unknown; name: string }[] = [];
     const mutate = (reference: FunctionReference, args: unknown) => {
       mutations.push({ args, name: getFunctionName(reference) });
@@ -179,7 +183,7 @@ describe('registerSignedInWebMcpTools', () => {
       mutate: mutate as unknown as ConvexReactClient['mutation'],
       origin,
       query: query as unknown as ConvexReactClient['query'],
-      refreshLists: () => Promise.resolve(),
+      refreshLists,
       signal: new AbortController().signal,
     });
 
@@ -204,6 +208,19 @@ describe('registerSignedInWebMcpTools', () => {
       expect(mutations).toEqual([{ args: { talkId }, name: mutation }]);
     }
   );
+
+  it('reports a saved change as saved when the lists fail to refresh', async () => {
+    const { mutations, tools } = await registerFlags(true, 'published', () =>
+      Promise.reject(new Error('refresh failed'))
+    );
+    const result = await getExecute(
+      tools,
+      'set_favorite'
+    )({ enabled: true, talk: '/talks/john-doe/sample-sermon-on-romans-8' });
+
+    expect(mutations).toHaveLength(1);
+    expect(result).not.toHaveProperty('code');
+  });
 
   it('does not change an unpublished talk', async () => {
     const { mutations, tools } = await registerFlags(true, 'draft');

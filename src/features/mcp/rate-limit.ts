@@ -45,8 +45,13 @@ export function handleMcpPreflight() {
   return withMcpCors(new Response(null, { status: 204 }));
 }
 
-export function getMcpLimiterUnavailableResult(): McpRateLimitResult {
+/** Production refuses requests it cannot count, and reports why. */
+export function getMcpLimiterUnavailableResult(
+  cause: unknown
+): McpRateLimitResult {
   if (process.env.NODE_ENV === 'production') {
+    captureException(cause);
+
     return { ok: false, retryAfter: 60_000 };
   }
 
@@ -62,8 +67,8 @@ export function createMcpRateLimitedHandler(
 
     try {
       limit = await consume(request);
-    } catch {
-      limit = getMcpLimiterUnavailableResult();
+    } catch (error) {
+      limit = getMcpLimiterUnavailableResult(error);
     }
 
     if (!limit.ok) {
