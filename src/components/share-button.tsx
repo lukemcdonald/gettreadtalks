@@ -3,7 +3,8 @@
 import { CheckIcon, ShareIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { ActionButton } from '@/components/ui';
+import { ActionButton, toastManager } from '@/components/ui';
+import { reportUnexpectedError } from '@/services/errors';
 
 type ShareMethod = 'clipboard' | 'share_api';
 
@@ -46,7 +47,12 @@ export function ShareButton({ onShare, share, title }: ShareButtonProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (error) {
-      console.error('Failed to copy link:', error);
+      toastManager.add({
+        title: reportUnexpectedError(error, {
+          fingerprint: ['error', 'copyShareLink'],
+        }),
+        type: 'error',
+      });
     }
   };
 

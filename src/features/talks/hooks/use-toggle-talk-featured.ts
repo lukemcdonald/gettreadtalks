@@ -3,9 +3,16 @@
 import type { Speaker } from '@/features/speakers/types';
 import type { Talk } from '@/features/talks/types';
 
+import { getActionErrorMessage } from '@/components/actions-group/action-result';
+import { toastManager } from '@/components/ui';
 import { updateTalkFeaturedAction } from '@/features/talks/actions/update-talk-featured';
-import { useOptimisticToggle } from '@/hooks';
+import { useOptimisticToggle } from '@/hooks/use-optimistic-toggle';
 import { buildTalkTrackProps, track } from '@/services/analytics';
+import { reportUnexpectedError } from '@/services/errors';
+
+function showFeaturedError(title: string) {
+  toastManager.add({ title, type: 'error' });
+}
 
 export function useToggleTalkFeatured({
   speaker,
@@ -22,6 +29,7 @@ export function useToggleTalkFeatured({
 
       if (!result.success) {
         clearOptimistic();
+        showFeaturedError(getActionErrorMessage(result));
         return;
       }
 
@@ -29,8 +37,13 @@ export function useToggleTalkFeatured({
         next ? 'talk_featured' : 'talk_unfeatured',
         buildTalkTrackProps(talk, speaker)
       );
-    } catch {
+    } catch (error) {
       clearOptimistic();
+      showFeaturedError(
+        reportUnexpectedError(error, {
+          fingerprint: ['convex', 'updateTalkFeatured'],
+        })
+      );
     }
   }
 

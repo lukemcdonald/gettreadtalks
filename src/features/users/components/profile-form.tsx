@@ -4,9 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { Button, Fieldset, FormError, TextField } from '@/components/ui';
-import { toastManager } from '@/components/ui/primitives/toast';
+import {
+  Button,
+  Fieldset,
+  FormError,
+  TextField,
+  toastManager,
+} from '@/components/ui';
 import { updateProfile } from '@/features/users/actions/update-profile';
+import { reportUnexpectedError } from '@/services/errors';
 
 interface NameFormValues {
   name: string;
@@ -48,9 +54,11 @@ export function ProfileForm({ currentName }: ProfileFormProps) {
           type: 'success',
         });
         router.refresh();
-      } catch {
+      } catch (error) {
         form.setError('root', {
-          message: 'Failed to update name. Please try again.',
+          message: reportUnexpectedError(error, {
+            fingerprint: ['auth', 'updateProfile'],
+          }),
         });
       }
     });
