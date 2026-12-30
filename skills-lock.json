@@ -1,12 +1,54 @@
 {
-  "version": 1,
   "skills": {
+    "ai-sdk": {
+      "computedHash": "dc62304b7b4f4def3be201f2e9b066c1e5f47420b38cef82c2b06b14c267dd84",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "source": "ai",
+      "sourceType": "node_modules",
+      "version": "7.1.17"
+    },
     "build-webmcp-tools": {
-      "source": "GoogleChromeLabs/webmcp-tools",
+      "computedHash": "e929df66a10bf4fae131553e04eed4f4e930b5370136032fe59ff386f97bfb5f",
       "ref": "9229b1b8e5b59b9028e7a88327c6ad160fbbc265",
-      "sourceType": "github",
       "skillPath": "webmcp-skills/skills/build-webmcp-tools/SKILL.md",
-      "computedHash": "0bc7ef62c60b211905c4fa6fcb3285349ff9d0ad919429299dfc16c3c0e514f6"
+      "source": "GoogleChromeLabs/webmcp-tools",
+      "sourceType": "github"
+    },
+    "convex-mcp": {
+      "computedHash": "e5e6595cd770cc8e793fb58008f075c602f3c78e4c82081d6e52425ed3033161",
+      "skillPath": "skills/convex-mcp/SKILL.md",
+      "source": "@convex-dev/mcp",
+      "sourceType": "node_modules",
+      "version": "0.1.0"
+    },
+    "convex-mcp-security": {
+      "computedHash": "797238362fd04fb54f9dd814ea2e0be09b3b8fa61b31716f3e42a17ef248455d",
+      "skillPath": "skills/convex-mcp-security/SKILL.md",
+      "source": "@convex-dev/mcp",
+      "sourceType": "node_modules",
+      "version": "0.1.0"
+    },
+    "fallow": {
+      "computedHash": "71069bf609f108f14f8523503db944830863e26bf172099258b956d84fe788f1",
+      "skillPath": "skills/fallow/SKILL.md",
+      "source": "fallow",
+      "sourceType": "node_modules",
+      "version": "3.59.1"
+    },
+    "fallow-setup": {
+      "computedHash": "523a6fa2dfe40ccd1b8e82ce58a33870620fce1661cb6465f795a3f72037e545",
+      "skillPath": "skills/fallow-setup/SKILL.md",
+      "source": "fallow",
+      "sourceType": "node_modules",
+      "version": "3.59.1"
+    },
+    "ultracite": {
+      "computedHash": "4b439e27f87f67055a988b936ded0d563f60e496132d089cf5043490f95b8a42",
+      "skillPath": "skills/ultracite/SKILL.md",
+      "source": "ultracite",
+      "sourceType": "node_modules",
+      "version": "8.4.1"
     }
-  }
+  },
+  "version": 2
 }
