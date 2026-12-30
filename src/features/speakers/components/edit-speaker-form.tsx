@@ -38,7 +38,6 @@ export function EditSpeakerForm({ speaker, status }: EditSpeakerFormProps) {
     },
   });
 
-  const isDraft = status === 'draft';
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
     onSuccess: () => {
@@ -56,16 +55,13 @@ export function EditSpeakerForm({ speaker, status }: EditSpeakerFormProps) {
       onSubmit={handleSubmit}
       showSaveState
       status={status}
-      statusHint={
-        isDraft ? 'Goes live with its first published talk or clip.' : undefined
-      }
       testId="speaker-editor"
       title={getSpeakerName(speaker)}
     >
       <SpeakerFormFields
         control={form.control}
         mode="edit"
-        publicPath={isDraft ? undefined : buildSpeakerPath(speaker)}
+        publicPath={status === 'draft' ? undefined : buildSpeakerPath(speaker)}
       />
     </EntityEditorForm>
   );

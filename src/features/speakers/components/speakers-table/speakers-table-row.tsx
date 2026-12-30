@@ -42,6 +42,7 @@ export function SpeakersTableRow({
       editHref={editPath}
       hoverItems={getHoverItems([
         { label: 'Talks', value: talkCount },
+        { label: 'Clips', value: clipCount },
         { label: 'Featured', value: speaker.featured },
       ])}
       leading={<SpeakerAvatar size="xs" speaker={speaker} />}
@@ -50,6 +51,7 @@ export function SpeakersTableRow({
       title={fullName}
     >
       <ManageCountCell>{talkCount}</ManageCountCell>
+      <ManageCountCell>{clipCount}</ManageCountCell>
     </ManageRow>
   );
 }

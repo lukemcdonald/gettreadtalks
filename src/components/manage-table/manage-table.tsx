@@ -37,6 +37,7 @@ const COLUMNS: Record<string, readonly ManageColumn[]> = {
   speakers: [
     { key: 'Name' },
     { className: `${HIDDEN_MD} text-right`, key: 'Talks' },
+    { className: `${HIDDEN_MD} text-right`, key: 'Clips' },
     { className: HIDDEN_MD, key: 'Status' },
     { className: 'w-px', key: 'Actions', srOnly: true },
   ],

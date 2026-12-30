@@ -39,7 +39,6 @@ export function EditCollectionForm({
     },
   });
 
-  const isDraft = status === 'draft';
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
     onSuccess: () => {
@@ -57,16 +56,15 @@ export function EditCollectionForm({
       onSubmit={handleSubmit}
       showSaveState
       status={status}
-      statusHint={
-        isDraft ? 'Goes live with its first published talk.' : undefined
-      }
       testId="collection-editor"
       title={collection.title}
     >
       <CollectionFormFields
         control={form.control}
         mode="edit"
-        publicPath={isDraft ? undefined : buildCollectionPath(collection)}
+        publicPath={
+          status === 'draft' ? undefined : buildCollectionPath(collection)
+        }
       />
     </EntityEditorForm>
   );
