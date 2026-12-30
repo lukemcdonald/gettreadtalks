@@ -15,7 +15,7 @@
     "dev:frontend": "next dev --experimental-https",
     "dev:open": "wait-on --interval 500 --simultaneous 1 https://localhost:3000 && (open https://localhost:3000 || true)",
     "fix": "ultracite fix",
-    "prepare": "skills-npm --agents cursor,claude-code --yes",
+    "prepare": "skills sync -y --no-frozen-lockfile -a cursor claude-code",
     "release": "convex deploy --yes",
     "release:full": "pnpm build && pnpm release",
     "start": "next start",
@@ -80,7 +80,7 @@
     "npm-run-all": "^4.1.5",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
-    "skills-npm": "^4.2.0",
+    "skills": "^1.13.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "ultracite": "^8.4.0",
@@ -92,14 +92,5 @@
   "engines": {
     "node": "24.x"
   },
-  "packageManager": "pnpm@12.16.1",
-  "skills": [
-    {
-      "ref": "9229b1b8e5b59b9028e7a88327c6ad160fbbc265",
-      "skills": [
-        "build-webmcp-tools"
-      ],
-      "source": "GoogleChromeLabs/webmcp-tools/webmcp-skills"
-    }
-  ]
+  "packageManager": "pnpm@12.16.1"
 }
