@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "gettreadtalks": {
+      "type": "http",
       "url": "https://www.gettreadtalks.com/mcp"
     },
     "next-devtools": {

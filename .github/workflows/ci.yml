@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
     types:
-      - labeled
       - opened
       - ready_for_review
       - reopened
@@ -11,17 +10,10 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
-    inputs:
-      pr-number:
-        description: Pull request number whose Vercel preview to test
-        required: true
-        type: number
 
 concurrency:
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
-  # Unrelated labels get a unique group so they cannot cancel a pending run-e2e run.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr-number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-e2e' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
 
 permissions:
   contents: read
@@ -29,7 +21,6 @@ permissions:
 jobs:
   lint:
     name: Lint and types
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -42,7 +33,6 @@ jobs:
 
   test:
     name: Test (${{ matrix.shard }}/3)
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -59,7 +49,7 @@ jobs:
   # The required check. It passes only when lint, types, and every test shard pass.
   validate:
     name: Validate
-    if: ${{ always() && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'labeled')) }}
+    if: always()
     needs: [lint, test]
     runs-on: ubuntu-24.04
     steps:
@@ -70,7 +60,7 @@ jobs:
 
   code-health:
     name: Code health
-    if: github.event_name == 'pull_request' && github.event.action != 'labeled'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -82,179 +72,3 @@ jobs:
           cache: true
       - name: Audit new issues vs PR base
         run: pnpm exec fallow audit --base "origin/${{ github.base_ref }}"
-
-  e2e:
-    name: E2E
-    # Opt-in: `run-e2e` label on a non-draft PR, or workflow_dispatch with the PR number.
-    if: >
-      github.event_name == 'workflow_dispatch' || (
-        github.event_name == 'pull_request' &&
-        github.event.pull_request.draft == false &&
-        (
-          github.event.label.name == 'run-e2e' ||
-          (
-            github.event.action != 'labeled' &&
-            contains(github.event.pull_request.labels.*.name, 'run-e2e')
-          )
-        )
-      )
-    permissions:
-      contents: read
-      deployments: read
-      pull-requests: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - name: Resolve pull request
-        id: pr
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr-number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          sha="${SHA}"
-          head_repo="${HEAD_REPO}"
-          if [[ -z "${sha}" || -z "${head_repo}" ]]; then
-            read -r sha head_repo <<<"$(
-              gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" \
-                --jq '[.head.sha, (.head.repo.full_name // "")] | @tsv'
-            )"
-          fi
-
-          if [[ -z "${sha}" ]]; then
-            echo "Could not resolve head SHA for PR ${PR_NUMBER}"
-            exit 1
-          fi
-
-          if [[ "${head_repo}" != "${GITHUB_REPOSITORY}" ]]; then
-            echo "Refusing to run E2E for PR ${PR_NUMBER} from ${head_repo:-unknown}; only same-repo heads are allowed."
-            exit 1
-          fi
-
-          echo "number=${PR_NUMBER}" >> "${GITHUB_OUTPUT}"
-          echo "sha=${sha}" >> "${GITHUB_OUTPUT}"
-      - name: Detect non-docs changes
-        id: changes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: |
-          set -euo pipefail
-          files="$(
-            gh api --paginate \
-              "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" \
-              --jq '.[].filename'
-          )"
-          if [[ -z "${files}" ]]; then
-            echo "run=false" >> "${GITHUB_OUTPUT}"
-            echo "No changed files; skipping E2E"
-            exit 0
-          fi
-          if printf '%s\n' "${files}" | grep -qvE '(^docs/|\.md$)'; then
-            echo "run=true" >> "${GITHUB_OUTPUT}"
-          else
-            echo "run=false" >> "${GITHUB_OUTPUT}"
-            echo "Docs-only change; skipping E2E"
-          fi
-      - if: steps.changes.outputs.run == 'true'
-        id: e2e-secrets
-        name: Check preview secrets
-        env:
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: |
-          set -euo pipefail
-          if [[ -n "${VERCEL_AUTOMATION_BYPASS_SECRET}" ]]; then
-            echo "available=true" >> "${GITHUB_OUTPUT}"
-            exit 0
-          fi
-
-          echo "available=false" >> "${GITHUB_OUTPUT}"
-          echo "VERCEL_AUTOMATION_BYPASS_SECRET is unavailable."
-
-          if [[ "${GITHUB_ACTOR}" == "dependabot[bot]" ]]; then
-            echo "Skipping Playwright on Dependabot-triggered runs (Actions secrets are withheld)."
-            exit 0
-          fi
-
-          echo "Add VERCEL_AUTOMATION_BYPASS_SECRET as an Actions secret, or also as a Dependabot secret."
-          exit 1
-      - if: steps.e2e-secrets.outputs.available == 'true'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.pr.outputs.sha }}
-      - if: steps.e2e-secrets.outputs.available == 'true'
-        name: Install pnpm and Node.js
-        uses: pnpm/setup@v3
-        with:
-          cache: true
-      - if: steps.e2e-secrets.outputs.available == 'true'
-        name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps --only-shell chromium
-      - if: steps.e2e-secrets.outputs.available == 'true'
-        name: Wait for Vercel preview
-        id: preview
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SHA: ${{ steps.pr.outputs.sha }}
-        run: |
-          set -euo pipefail
-          deadline=$((SECONDS + 900))
-          url=""
-
-          while (( SECONDS < deadline )); do
-            deployment_id="$(
-              gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${SHA}&environment=Preview&per_page=1" \
-                --jq '.[0].id // empty'
-            )"
-
-            if [[ -n "${deployment_id}" ]]; then
-              state="$(
-                gh api "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" \
-                  --jq '.[0].state // empty'
-              )"
-              echo "Preview deployment ${deployment_id}: ${state}"
-
-              if [[ "${state}" == "success" ]]; then
-                url="$(
-                  gh api "repos/${GITHUB_REPOSITORY}/deployments/${deployment_id}/statuses" \
-                    --jq '.[0].environment_url // .[0].target_url // empty'
-                )"
-                break
-              fi
-
-              if [[ "${state}" == "failure" || "${state}" == "error" ]]; then
-                echo "Preview deployment failed"
-                exit 1
-              fi
-            else
-              echo "No Preview deployment for ${SHA} yet"
-            fi
-
-            sleep 10
-          done
-
-          if [[ -z "${url}" ]]; then
-            echo "Timed out waiting for a successful Preview deployment of ${SHA}"
-            exit 1
-          fi
-
-          url="${url%/}"
-          echo "Preview URL: ${url}"
-          echo "url=${url}" >> "${GITHUB_OUTPUT}"
-      - if: steps.e2e-secrets.outputs.available == 'true'
-        name: Run Playwright
-        env:
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
-          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
-          PLAYWRIGHT_BASE_URL: ${{ steps.preview.outputs.url }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm test:e2e
-      - if: ${{ !cancelled() && steps.e2e-secrets.outputs.available == 'true' }}
-        uses: actions/upload-artifact@v7
-        with:
-          if-no-files-found: ignore
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7

@@ -20,6 +20,8 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
+          # A failed lookup inside $(...) must fail the job too.
+          shopt -s inherit_errexit
 
           if [[ -z "${CONVEX_MANAGEMENT_TOKEN}" ]]; then
             echo "CONVEX_MANAGEMENT_TOKEN is unset; skipping Convex preview cleanup."
@@ -48,7 +50,7 @@ jobs:
 
           find_in_project() {
             local project_id="$1"
-            api GET "/projects/${project_id}/list_deployments?deploymentType=preview" \
+            api GET "/projects/${project_id}/list_deployments?deploymentType=preview" --fail-with-body \
               | jq -r --arg name "${preview_name}" \
                 '[.[] | select(.previewIdentifier == $name) | .name] | first // empty'
           }
@@ -60,9 +62,9 @@ jobs:
 
             while true; do
               if [[ -n "${cursor}" ]]; then
-                page="$(api GET "/teams/${team_id}/list_deployments?deploymentType=preview&limit=100&cursor=${cursor}")"
+                page="$(api GET "/teams/${team_id}/list_deployments?deploymentType=preview&limit=100&cursor=${cursor}" --fail-with-body)"
               else
-                page="$(api GET "/teams/${team_id}/list_deployments?deploymentType=preview&limit=100")"
+                page="$(api GET "/teams/${team_id}/list_deployments?deploymentType=preview&limit=100" --fail-with-body)"
               fi
 
               name="$(
@@ -88,7 +90,7 @@ jobs:
           if [[ -n "${CONVEX_PROJECT_ID}" ]]; then
             deployment_name="$(find_in_project "${CONVEX_PROJECT_ID}")"
           else
-            details="$(api GET /token_details)"
+            details="$(api GET /token_details --fail-with-body)"
             token_type="$(jq -r '.type // empty' <<<"${details}")"
 
             case "${token_type}" in
