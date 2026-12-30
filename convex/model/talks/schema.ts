@@ -55,6 +55,8 @@ export const talkTranscriptFields = {
 
 export const talkTranscriptFetchFields = {
   checkedAt: v.number(),
+  /** The admin approved the cost, so the transcript is generated. Kept so that a resumed job still knows. */
+  confirm: v.optional(v.boolean()),
   continueDraft: v.optional(v.boolean()),
   cost: v.optional(talkTranscriptFetchCost),
   errorCode: v.optional(talkTranscriptFetchErrorCode),

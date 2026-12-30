@@ -15,6 +15,7 @@ import {
   serveTranscriptsApi,
   signInAs,
 } from '../../test.setup';
+import { TALK_DRAFT_PENDING } from './validators';
 
 const AUDIO_URL = 'https://example.com/talk.mp3';
 const FETCHED_TRANSCRIPT = 'Fetched transcript.';
@@ -429,6 +430,36 @@ describe('auto draft', () => {
     });
   });
 
+  it('leaves nothing generating when the admin saves a summary just before its marker', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const talkId = await createTalk(asAdmin, speakerId, 'Saved First');
+
+      serveAiGateway({
+        ...GATEWAY_REPLIES,
+        summary: async () => {
+          await asAdmin.mutation(api.talks.updateTalk, {
+            summary: 'Hand-written summary.',
+            talkId,
+          });
+          // Saving clears the marker, so write it again to get the order under test.
+          await t.mutation(internal.talks.setTalkDraftStep, {
+            step: 'summary',
+            talkId,
+            value: TALK_DRAFT_PENDING,
+          });
+
+          return GATEWAY_REPLIES.summary;
+        },
+      });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.talk?.summary).toBe('Hand-written summary.');
+      expect(saved.talk?.draftSummary).toBeUndefined();
+    });
+  });
+
   it('clears a stored failure when that step is saved or skipped', async () => {
     const { asAdmin, speakerId, t } = await seedAdmin();
     const talkId = await t.run(async (ctx) => {
@@ -528,9 +559,35 @@ describe('confirmed transcript generation', () => {
         { confirm: true, url: YOUTUBE_URL },
         { jobId: 'job-1', url: YOUTUBE_URL },
       ]);
-      expect(saved.transcript?.text).toBe(FETCHED_TRANSCRIPT);
+      expect(saved.transcript).toMatchObject({
+        source: 'hosted_stt',
+        text: FETCHED_TRANSCRIPT,
+      });
       expect(saved.talk?.summary).toBe(GENERATED_SUMMARY);
       expect(saved.study).toMatchObject({ body: GENERATED_STUDY });
+    });
+  });
+
+  it('keeps an approved job marked as generated after a cancel and a new run', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      replyWith(NEEDS_CONFIRMATION_REPLY);
+      const talkId = await createTalk(asAdmin, speakerId, 'No Captions');
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      replyWith(toProcessingReply(), SUCCESS_REPLY);
+      await asAdmin.mutation(api.talks.createTalkTranscriptFetch, {
+        confirmCost: true,
+        talkId,
+      });
+      vi.runOnlyPendingTimers();
+      await t.finishInProgressScheduledFunctions();
+      await asAdmin.mutation(api.talks.cancelTalkGeneration, { talkId });
+      await asAdmin.mutation(api.talks.startTalkGeneration, { talkId });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript?.source).toBe('hosted_stt');
     });
   });
 
