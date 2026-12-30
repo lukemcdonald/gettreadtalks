@@ -1,6 +1,7 @@
-import { render, screen, within } from '@/test';
+import { fireEvent, render, screen, within } from '@/test';
 
 import { ComboboxMultiFilter } from './combobox-multi-filter';
+import { MobileFilterDrawer } from './mobile-filter-drawer';
 import { SearchInput } from './search-input';
 import { SelectFilter } from './select-filter';
 import { SortSelect } from './sort-select';
@@ -93,5 +94,28 @@ describe('filters', () => {
     expect(
       screen.queryByPlaceholderText('Search speakers...')
     ).not.toBeInTheDocument();
+  });
+
+  it('lists every option when tapped in the mobile drawer', async () => {
+    const { click } = render(
+      <MobileFilterDrawer>
+        <ComboboxMultiFilter
+          label="Speakers"
+          name="speakers"
+          options={options}
+          placeholder="All Speakers"
+        />
+      </MobileFilterDrawer>
+    );
+
+    await click(screen.getByRole('button', { name: 'Filters' }));
+
+    const input = await screen.findByRole('combobox', { name: 'Speakers' });
+    const touch = { clientX: 0, clientY: 0, identifier: 0, target: input };
+
+    fireEvent.touchStart(input, { changedTouches: [touch], touches: [touch] });
+    fireEvent.touchEnd(input, { changedTouches: [touch] });
+
+    expect(await screen.findAllByRole('option')).toHaveLength(options.length);
   });
 });
