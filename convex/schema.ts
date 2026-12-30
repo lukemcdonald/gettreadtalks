@@ -39,6 +39,7 @@ export default defineSchema({
     userId: v.id('users'),
   })
     .index('by_clipId', ['clipId'])
+    .index('by_userId', ['userId'])
     .index('by_userId_and_clipId', ['userId', 'clipId']),
 
   userFavoriteSpeakers: defineTable({
@@ -46,6 +47,7 @@ export default defineSchema({
     userId: v.id('users'),
   })
     .index('by_speakerId', ['speakerId'])
+    .index('by_userId', ['userId'])
     .index('by_userId_and_speakerId', ['userId', 'speakerId']),
 
   userFavoriteTalks: defineTable({
@@ -53,6 +55,7 @@ export default defineSchema({
     userId: v.id('users'),
   })
     .index('by_talkId', ['talkId'])
+    .index('by_userId', ['userId'])
     .index('by_userId_and_talkId', ['userId', 'talkId']),
 
   userFinishedTalks: defineTable({

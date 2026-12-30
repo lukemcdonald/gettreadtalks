@@ -86,19 +86,15 @@ export async function listPublishedTalksPage(
 
 export async function listPublishedTalksForCollection(
   ctx: QueryCtx,
-  args: {
-    collectionId: Id<'collections'>;
-    limit?: number;
-  }
+  args: { collectionId: Id<'collections'> }
 ) {
-  const talks = ctx.db
+  return await ctx.db
     .query('talks')
     .withIndex('by_collectionId_and_collectionOrder', (q) =>
       q.eq('collectionId', args.collectionId)
     )
-    .filter((q) => q.eq(q.field('status'), 'published'));
-
-  return await (args.limit ? talks.take(args.limit) : talks.collect());
+    .filter((q) => q.eq(q.field('status'), 'published'))
+    .collect();
 }
 
 export async function listTalksForCollection(

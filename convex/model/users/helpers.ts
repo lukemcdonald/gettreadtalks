@@ -21,6 +21,32 @@ async function loadTalkWithSpeakerSummary(
   return { speaker: speaker ? toSpeakerSummary(speaker) : null, talk };
 }
 
+/**
+ * The first `limit` rows whose content is still public. Loads a page of rows at
+ * a time, so unpublished content never takes a place in the list.
+ */
+async function loadVisibleItems<TRow, TItem>(
+  rows: TRow[],
+  args: { limit: number; toItem: (row: TRow) => Promise<TItem | null> }
+): Promise<TItem[]> {
+  const items: TItem[] = [];
+
+  for (
+    let start = 0;
+    start < rows.length && items.length < args.limit;
+    start += args.limit
+  ) {
+    // oxlint-disable-next-line no-await-in-loop -- the next page loads only when this one falls short
+    const page = await Promise.all(
+      rows.slice(start, start + args.limit).map((row) => args.toItem(row))
+    );
+
+    items.push(...page.filter((item) => item !== null));
+  }
+
+  return items.slice(0, args.limit);
+}
+
 export async function listUserFavoriteClips(
   ctx: QueryCtx,
   args: {
@@ -30,11 +56,13 @@ export async function listUserFavoriteClips(
 ) {
   const rows = await ctx.db
     .query('userFavoriteClips')
-    .withIndex('by_userId_and_clipId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .collect();
 
-  const enriched = await Promise.all(
-    rows.map(async (row) => {
+  return await loadVisibleItems(rows, {
+    limit: args.limit,
+    toItem: async (row) => {
       const clip = await ctx.db.get(row.clipId);
       if (
         clip?.status !== 'published' ||
@@ -47,10 +75,8 @@ export async function listUserFavoriteClips(
         slug: clip.slug,
         title: clip.title,
       };
-    })
-  );
-
-  return enriched.filter((x) => x !== null);
+    },
+  });
 }
 
 export async function listUserFavoriteSpeakers(
@@ -62,11 +88,13 @@ export async function listUserFavoriteSpeakers(
 ) {
   const rows = await ctx.db
     .query('userFavoriteSpeakers')
-    .withIndex('by_userId_and_speakerId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .collect();
 
-  const enriched = await Promise.all(
-    rows.map(async (row) => {
+  return await loadVisibleItems(rows, {
+    limit: args.limit,
+    toItem: async (row) => {
       const speaker = await ctx.db.get(row.speakerId);
       if (!speaker) {
         return null;
@@ -75,10 +103,8 @@ export async function listUserFavoriteSpeakers(
         ...toSpeakerSummary(speaker),
         _id: speaker._id,
       };
-    })
-  );
-
-  return enriched.filter((x) => x !== null);
+    },
+  });
 }
 
 export async function listUserFavoriteTalks(
@@ -90,11 +116,13 @@ export async function listUserFavoriteTalks(
 ) {
   const rows = await ctx.db
     .query('userFavoriteTalks')
-    .withIndex('by_userId_and_talkId', (q) => q.eq('userId', args.userId))
-    .take(args.limit);
+    .withIndex('by_userId', (q) => q.eq('userId', args.userId))
+    .order('desc')
+    .collect();
 
-  const enriched = await Promise.all(
-    rows.map(async (row) => {
+  return await loadVisibleItems(rows, {
+    limit: args.limit,
+    toItem: async (row) => {
       const loaded = await loadTalkWithSpeakerSummary(ctx, {
         talkId: row.talkId,
       });
@@ -109,10 +137,8 @@ export async function listUserFavoriteTalks(
         speaker,
         title: talk.title,
       };
-    })
-  );
-
-  return enriched.filter((x) => x !== null);
+    },
+  });
 }
 
 export async function listUserFinishedTalks(
@@ -126,10 +152,11 @@ export async function listUserFinishedTalks(
     .query('userFinishedTalks')
     .withIndex('by_userId', (q) => q.eq('userId', args.userId))
     .order('desc')
-    .take(args.limit);
+    .collect();
 
-  const enriched = await Promise.all(
-    rows.map(async (row) => {
+  return await loadVisibleItems(rows, {
+    limit: args.limit,
+    toItem: async (row) => {
       const loaded = await loadTalkWithSpeakerSummary(ctx, {
         talkId: row.talkId,
       });
@@ -143,10 +170,8 @@ export async function listUserFinishedTalks(
         speaker,
         title: talk.title,
       };
-    })
-  );
-
-  return enriched.filter((x) => x !== null);
+    },
+  });
 }
 
 export async function destroyUserOwnedRows(

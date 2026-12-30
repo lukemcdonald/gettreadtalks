@@ -176,6 +176,52 @@ describe('users.listUserFinishedTalks and favorite speakers', () => {
   });
 });
 
+describe('users.updateUserProfile', () => {
+  it('refuses a name of only spaces', async () => {
+    const t = createConvexTest();
+    const { asUser } = await signInAs(t, {
+      email: 'luke@example.test',
+      name: 'Luke',
+      role: 'user',
+    });
+
+    await expect(
+      asUser.mutation(api.users.updateUserProfile, { name: '   ' })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.VALIDATION_FAILED, field: 'name' },
+    });
+  });
+});
+
+describe('limited favorites', () => {
+  it('returns the newest one the public can see', async () => {
+    const t = createConvexTest();
+    const { asUser, userId } = await signInAs(t, {
+      email: 'luke@example.test',
+      role: 'user',
+    });
+    await t.run(async (ctx) => {
+      for (const [slug, status] of [
+        ['older', 'published'],
+        ['newer', 'published'],
+        ['newest-draft', 'draft'],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop -- insert in a known order
+        const talkId = await insertTalk(ctx, { slug, status });
+
+        // oxlint-disable-next-line no-await-in-loop -- insert in a known order
+        await ctx.db.insert('userFavoriteTalks', { talkId, userId });
+      }
+    });
+
+    const favorites = await asUser.query(api.users.listUserFavorites, {
+      limit: 1,
+    });
+
+    expect(favorites.talks.map(({ slug }) => slug)).toEqual(['newer']);
+  });
+});
+
 describe('published favorites', () => {
   it('rejects an unpublished talk', async () => {
     const t = createConvexTest();

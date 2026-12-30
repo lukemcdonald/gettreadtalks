@@ -11,7 +11,6 @@ import { filterSpeakersWithPublicContent } from '../../lib/filters';
 import { paginateArray } from '../../lib/utils';
 import {
   LIST_SEARCH_LIMIT,
-  UNFILTERED_SEARCH_MULTIPLIER,
   normalizeSearchQuery,
   searchPhrases,
   uniqueById,
@@ -90,7 +89,8 @@ export async function searchPublishedSpeakers(ctx: QueryCtx, args: SearchArgs) {
   const speakers = await filterSpeakersWithPublicContent(ctx, {
     speakers: await searchSpeakerDocuments(ctx, {
       queryText: args.queryText,
-      take: args.limit * UNFILTERED_SEARCH_MULTIPLIER,
+      // Unpublished speakers can rank first, so read well past the limit.
+      take: LIST_SEARCH_LIMIT,
     }),
   });
 

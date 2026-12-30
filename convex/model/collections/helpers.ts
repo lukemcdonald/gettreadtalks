@@ -7,13 +7,12 @@ import type { PaginationOptions } from 'convex/server';
 import { asyncMap } from 'convex-helpers';
 import { getAll } from 'convex-helpers/server/relationships';
 
-import { filterCollectionsWithPublishedTalks } from '../../lib/filters';
-import { paginateArray } from '../../lib/utils';
 import {
-  LIST_SEARCH_LIMIT,
-  UNFILTERED_SEARCH_MULTIPLIER,
-  normalizeSearchQuery,
-} from '../search/helpers';
+  filterCollectionsWithPublishedTalks,
+  hasPublishedTalkInCollection,
+} from '../../lib/filters';
+import { loadUntilFull, paginateArray } from '../../lib/utils';
+import { LIST_SEARCH_LIMIT, normalizeSearchQuery } from '../search/helpers';
 import { listTalksForCollection } from '../talks/helpers';
 
 function publishedCollectionsQuery(ctx: QueryCtx) {
@@ -42,25 +41,27 @@ export async function listPublishedCollectionsPage(
   };
 }
 
-export async function searchCollections(ctx: QueryCtx, args: SearchArgs) {
-  return await ctx.db
+function collectionSearchQuery(ctx: QueryCtx, args: { queryText: string }) {
+  return ctx.db
     .query('collections')
-    .withSearchIndex('search_title', (q) => q.search('title', args.queryText))
-    .take(args.limit);
+    .withSearchIndex('search_title', (q) => q.search('title', args.queryText));
+}
+
+export async function searchCollections(ctx: QueryCtx, args: SearchArgs) {
+  return await collectionSearchQuery(ctx, {
+    queryText: args.queryText,
+  }).take(args.limit);
 }
 
 export async function searchPublishedCollections(
   ctx: QueryCtx,
   args: SearchArgs
 ) {
-  const published = await filterCollectionsWithPublishedTalks(ctx, {
-    collections: await searchCollections(ctx, {
-      limit: args.limit * UNFILTERED_SEARCH_MULTIPLIER,
-      queryText: args.queryText,
-    }),
-  });
-
-  return published.slice(0, args.limit);
+  return await loadUntilFull(
+    collectionSearchQuery(ctx, { queryText: args.queryText }),
+    ({ _id }) => hasPublishedTalkInCollection(ctx, { collectionId: _id }),
+    args.limit
+  );
 }
 
 export async function loadSpeakersForTalks(

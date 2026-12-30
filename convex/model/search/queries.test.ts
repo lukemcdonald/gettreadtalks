@@ -40,6 +40,30 @@ describe('searchSite', () => {
     );
   });
 
+  it('finds a public collection ranked below many unpublished ones', async () => {
+    const t = createConvexTest();
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 4; index += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- insert in a known order
+        await insertCollection(ctx, { slug: `empty-${index}`, title: 'Grace' });
+      }
+
+      await insertTalk(ctx, {
+        collectionId: await insertCollection(ctx, {
+          slug: 'public',
+          title: 'Grace',
+        }),
+      });
+    });
+
+    const result = await t.query(api.search.searchSite, {
+      limit: 1,
+      query: 'Grace',
+    });
+
+    expect(result.collections.map(({ slug }) => slug)).toEqual(['public']);
+  });
+
   it('clamps a zero limit to one result', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {

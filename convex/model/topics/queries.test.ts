@@ -22,6 +22,25 @@ describe('listTopicSlugs', () => {
   });
 });
 
+describe('listTopicsWithTalks', () => {
+  it('skips an unpublished topic that sorts first when it applies the limit', async () => {
+    const t = createConvexTest();
+    await t.run(async (ctx) => {
+      await insertTopic(ctx, { slug: 'adoption', title: 'Adoption' });
+      const topicId = await insertTopic(ctx, { slug: 'hope', title: 'Hope' });
+
+      await insertTalkOnTopic(ctx, {
+        talkId: await insertTalk(ctx, {}),
+        topicId,
+      });
+    });
+
+    const topics = await t.query(api.topics.listTopicsWithTalks, { limit: 1 });
+
+    expect(topics.map(({ topic }) => topic.slug)).toEqual(['hope']);
+  });
+});
+
 describe('getTopicBySlug search', () => {
   it('finds every matching talk in the topic past the site-wide search cap', async () => {
     const t = createConvexTest();

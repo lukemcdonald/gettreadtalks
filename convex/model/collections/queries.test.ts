@@ -97,7 +97,7 @@ describe('listAllCollections', () => {
 });
 
 describe('getCollectionBySlug order', () => {
-  it('returns the first 100 published talks in collection order', async () => {
+  it('returns every published talk in collection order', async () => {
     const t = createConvexTest();
     await t.run(async (ctx) => {
       const speakerId = await insertSpeaker(ctx);
@@ -127,7 +127,7 @@ describe('getCollectionBySlug order', () => {
     });
 
     expect(result?.talks.map((talk) => talk.collectionOrder)).toEqual(
-      Array.from({ length: 100 }, (_, index) => index + 1)
+      Array.from({ length: 101 }, (_, index) => index + 1)
     );
   });
 });

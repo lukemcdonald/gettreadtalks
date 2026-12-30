@@ -5,9 +5,12 @@ import type { SearchArgs } from '../search/helpers';
 import { asyncMap } from 'convex-helpers';
 import { getManyFrom } from 'convex-helpers/server/relationships';
 
-import { filterTopicsWithPublishedTalks } from '../../lib/filters';
+import {
+  filterTopicsWithPublishedTalks,
+  hasPublishedTalkOnTopic,
+} from '../../lib/filters';
 import { byTitle } from '../../lib/sort';
-import { UNFILTERED_SEARCH_MULTIPLIER } from '../search/helpers';
+import { loadUntilFull } from '../../lib/utils';
 
 function publishedTopicsQuery(ctx: QueryCtx) {
   return ctx.db.query('topics').withIndex('by_title');
@@ -17,31 +20,31 @@ export async function listPublishedTopics(
   ctx: QueryCtx,
   args: { limit?: number }
 ) {
-  const topicsQuery = publishedTopicsQuery(ctx);
-  const topics =
-    args.limit === undefined
-      ? await topicsQuery.collect()
-      : await topicsQuery.take(args.limit);
+  const topics = await filterTopicsWithPublishedTalks(ctx, {
+    topics: await publishedTopicsQuery(ctx).collect(),
+  });
 
-  return await filterTopicsWithPublishedTalks(ctx, { topics });
+  return topics.slice(0, args.limit);
+}
+
+function topicSearchQuery(ctx: QueryCtx, args: { queryText: string }) {
+  return ctx.db
+    .query('topics')
+    .withSearchIndex('search_title', (q) => q.search('title', args.queryText));
 }
 
 export async function searchTopics(ctx: QueryCtx, args: SearchArgs) {
-  return await ctx.db
-    .query('topics')
-    .withSearchIndex('search_title', (q) => q.search('title', args.queryText))
-    .take(args.limit);
+  return await topicSearchQuery(ctx, { queryText: args.queryText }).take(
+    args.limit
+  );
 }
 
 export async function searchPublishedTopics(ctx: QueryCtx, args: SearchArgs) {
-  const published = await filterTopicsWithPublishedTalks(ctx, {
-    topics: await searchTopics(ctx, {
-      limit: args.limit * UNFILTERED_SEARCH_MULTIPLIER,
-      queryText: args.queryText,
-    }),
-  });
-
-  return published.slice(0, args.limit);
+  return await loadUntilFull(
+    topicSearchQuery(ctx, { queryText: args.queryText }),
+    ({ _id }) => hasPublishedTalkOnTopic(ctx, { topicId: _id }),
+    args.limit
+  );
 }
 
 export async function enrichTopicsForAdmin(

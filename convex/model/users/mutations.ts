@@ -178,7 +178,13 @@ export const updateUserProfile = mutation({
   handler: async (ctx, args) => {
     const userId = await loadUserId(ctx);
 
-    await ctx.db.patch('users', userId, { name: args.name.trim() });
+    const name = args.name.trim();
+
+    if (!name) {
+      throwValidationError('Name cannot be empty', 'name');
+    }
+
+    await ctx.db.patch('users', userId, { name });
 
     return null;
   },
