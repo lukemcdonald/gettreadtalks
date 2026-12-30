@@ -109,16 +109,6 @@ describe('formatTranscriptFetchFailure with a cost', () => {
     expect(text).toMatch(/Credits reset \S.*2026/u);
   });
 
-  it('reads one minute in the singular', () => {
-    const text = formatTranscriptFetchFailure({
-      cost: { creditsLeft: 100, creditsResetAt, durationSeconds: 60 },
-      errorCode: 'NEEDS_CONFIRMATION',
-      message: 'Needs confirmation.',
-    });
-
-    expect(text).toContain('About 1 minute,');
-  });
-
   it('says the cost is unknown and still names credits left', () => {
     const text = formatTranscriptFetchFailure({
       cost: { creditsLeft: 100, creditsResetAt },

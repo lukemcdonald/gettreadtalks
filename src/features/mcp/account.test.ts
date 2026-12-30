@@ -88,28 +88,6 @@ describe('createAccountForwarder', () => {
     });
   });
 
-  it('refuses a batch that mixes account and catalog tools, and forwards none of it', async () => {
-    const response = await forward(
-      new Request(`${SITE}/mcp`, {
-        body: JSON.stringify(
-          ['favorite_talk', 'search_talks'].map((name, id) => ({
-            id,
-            jsonrpc: '2.0',
-            method: 'tools/call',
-            params: { arguments: {}, name },
-          }))
-        ),
-        method: 'POST',
-      })
-    );
-
-    // The test network fails any request without a handler, so none was sent.
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { message: expect.stringContaining('separate requests') },
-    });
-  });
-
   it('drops headers that described the compressed reply', async () => {
     server.use(
       http.post(`${CONVEX_SITE}/mcp`, () => {

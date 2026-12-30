@@ -36,33 +36,16 @@ function getConvexSiteUrl() {
     .replace(/:3210$/u, ':3211');
 }
 
-function isToolCall(message: unknown) {
-  return (message as { method?: unknown } | null)?.method === 'tools/call';
-}
-
 function isAccountToolCall(message: unknown) {
-  const { params } = (message ?? {}) as { params?: { name?: unknown } };
+  const { method, params } = (message ?? {}) as {
+    method?: unknown;
+    params?: { name?: unknown };
+  };
 
   return (
-    isToolCall(message) &&
+    method === 'tools/call' &&
     typeof params?.name === 'string' &&
     Object.hasOwn(mcpAccountTools, params.name)
-  );
-}
-
-/** Account tools run on Convex and catalog tools here, so neither can answer a batch with both. */
-function toMixedBatchError() {
-  return Response.json(
-    {
-      error: {
-        code: -32_600,
-        message:
-          'This batch mixes catalog tools and account tools. Send them in separate requests.',
-      },
-      id: null,
-      jsonrpc: '2.0',
-    },
-    { status: 400 }
   );
 }
 
@@ -129,17 +112,7 @@ export function createAccountForwarder(
         });
       }
 
-      const messages = [body].flat();
-
-      if (messages.some(isAccountToolCall)) {
-        if (
-          messages.some(
-            (message) => isToolCall(message) && !isAccountToolCall(message)
-          )
-        ) {
-          return toMixedBatchError();
-        }
-
+      if ([body].flat().some(isAccountToolCall)) {
         const response = await forwardToConvex(request);
 
         return canAnswerWithTask(body)

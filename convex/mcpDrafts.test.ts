@@ -442,22 +442,6 @@ describe('draft talk tools', () => {
     );
   });
 
-  it('finds a speaker by name when the saved slug differs from it', async () => {
-    const { loadTalk, t, updateDraft } = await seedDraft();
-    const speakerId = await t.run(
-      async (ctx) =>
-        await insertSpeaker(ctx, {
-          firstName: 'José',
-          lastName: 'García',
-          slug: 'jos-garca',
-        })
-    );
-
-    await updateDraft({ speaker: 'José García' });
-
-    expect(await loadTalk()).toMatchObject({ speakerId });
-  });
-
   it('keeps the details a call leaves out', async () => {
     const { loadTalk, updateDraft } = await seedDraft({
       format: 'sermon',

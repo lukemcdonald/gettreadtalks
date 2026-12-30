@@ -11,11 +11,9 @@ import {
   listUserFinishedTalks as listFinishedTalksForUser,
   userClipQuery,
   userTalkQuery,
+  USER_LIST_LIMIT,
 } from './helpers';
 import { userRole } from './validators';
-
-/** The most items one account list shows; well past what people save. */
-const USER_LIST_LIMIT = 500;
 
 export const getCurrentUser = query({
   args: {},

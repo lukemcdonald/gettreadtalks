@@ -51,8 +51,12 @@ async function loadSpeaker(ctx: QueryCtx, args: { name?: string }) {
     return { problem: null, speaker: null };
   }
 
-  const slug = slugify(name);
-  const speaker = await getOneFrom(ctx.db, 'speakers', 'by_slug', slug);
+  const speaker = await getOneFrom(
+    ctx.db,
+    'speakers',
+    'by_slug',
+    slugify(name)
+  );
 
   if (speaker) {
     return { problem: null, speaker };
@@ -62,15 +66,6 @@ async function loadSpeaker(ctx: QueryCtx, args: { name?: string }) {
     limit: MAX_SPEAKER_SUGGESTIONS,
     queryText: name,
   });
-  // A stored slug can differ from the name, such as one made before slugs kept accented letters.
-  const [sameName, ...others] = matches.filter(
-    (match) => slugify(formatSpeakerName(match)) === slug
-  );
-
-  if (sameName && others.length === 0) {
-    return { problem: null, speaker: sameName };
-  }
-
   const suggestions = matches
     .map((match) => `${formatSpeakerName(match)} (${match.slug})`)
     .join(', ');

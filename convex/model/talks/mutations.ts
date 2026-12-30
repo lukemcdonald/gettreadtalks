@@ -181,11 +181,10 @@ async function startTalkGenerationRun(
   // A changed media URL deletes unfinished fetches, so this job is for the same media.
   const job =
     latest?.status === 'canceled' && latest.jobId
-      ? { confirm: latest.confirm, jobId: latest.jobId, mediaUrl }
+      ? { jobId: latest.jobId, mediaUrl }
       : undefined;
   const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
-    confirm: job?.confirm,
     continueDraft: true,
     generationRunId,
     jobId: job?.jobId,
@@ -777,7 +776,7 @@ export const createTalkTranscriptFetch = mutation({
 
     const { continueDraft, runId } = await createPendingTalkTranscriptFetch(
       ctx,
-      { confirm: confirmCost, talkId }
+      { talkId }
     );
     const draftsAfter = confirmCost && continueDraft;
     const generationRunId = draftsAfter

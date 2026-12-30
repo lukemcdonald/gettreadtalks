@@ -55,7 +55,6 @@ async function isTalkAutoDrafting(
 export async function createPendingTalkTranscriptFetch(
   ctx: MutationCtx,
   args: {
-    confirm?: boolean;
     continueDraft?: boolean;
     generationRunId?: string;
     jobId?: string;
@@ -67,7 +66,6 @@ export async function createPendingTalkTranscriptFetch(
 
   const runId = await ctx.db.insert('talkTranscriptFetches', {
     checkedAt: Date.now(),
-    ...(args.confirm ? { confirm: true } : {}),
     ...(continueDraft ? { continueDraft } : {}),
     generationRunId: args.generationRunId,
     ...(args.jobId ? { jobId: args.jobId } : {}),

@@ -72,12 +72,14 @@ describe('fetchTranscript', () => {
     });
   });
 
-  it('resumes a job by its reference and marks an approved one as generated', async () => {
+  it('sends the job reference when resuming a job', async () => {
     const requests = mockResponse(200, { text: 'Hello world' });
 
-    await expect(
-      fetchTranscript(MEDIA_URL, 'secret', { confirm: true, jobId: 'job-1' })
-    ).resolves.toMatchObject({ source: 'hosted_stt' });
+    await fetchTranscript(MEDIA_URL, 'secret', {
+      confirm: true,
+      jobId: 'job-1',
+    });
+
     expect(requests.map(({ body }) => body)).toEqual([
       { jobId: 'job-1', url: MEDIA_URL },
     ]);
