@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 
 import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
+import { buildCollectionPath } from '@/features/collections/utils';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
 import { updateCollectionSchema } from '../schemas/collection-form';
@@ -38,6 +39,7 @@ export function EditCollectionForm({
     },
   });
 
+  const isDraft = status === 'draft';
   const { handleSubmit, isPending } = useEditorSubmit({
     form,
     onSuccess: () => {
@@ -55,10 +57,17 @@ export function EditCollectionForm({
       onSubmit={handleSubmit}
       showSaveState
       status={status}
+      statusHint={
+        isDraft ? 'Goes live with its first published talk.' : undefined
+      }
       testId="collection-editor"
       title={collection.title}
     >
-      <CollectionFormFields control={form.control} mode="edit" />
+      <CollectionFormFields
+        control={form.control}
+        mode="edit"
+        publicPath={isDraft ? undefined : buildCollectionPath(collection)}
+      />
     </EntityEditorForm>
   );
 }

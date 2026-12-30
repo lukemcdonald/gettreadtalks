@@ -26,6 +26,8 @@ interface EntityEditorFormProps {
   showSaveState?: boolean;
   /** Read-only status badge at the top of the sidebar; omit for types without a status. */
   status?: StatusType;
+  /** Muted line under the badge, e.g. what makes a derived status change. */
+  statusHint?: string;
   testId: string;
   title: string;
 }
@@ -41,6 +43,7 @@ export function EntityEditorForm({
   saveLabel = 'Save',
   showSaveState = false,
   status,
+  statusHint,
   testId,
   title,
 }: EntityEditorFormProps) {
@@ -53,8 +56,11 @@ export function EntityEditorForm({
       actions={
         <>
           {status ? (
-            <div data-testid="editor-status">
+            <div className="flex flex-col gap-1.5" data-testid="editor-status">
               <ManageStatusBadge status={status} />
+              {statusHint ? (
+                <p className="text-muted-foreground text-xs">{statusHint}</p>
+              ) : null}
             </div>
           ) : null}
           {actions ?? (

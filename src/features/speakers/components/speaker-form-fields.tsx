@@ -6,6 +6,7 @@ import type { Control } from 'react-hook-form';
 
 import {
   CheckboxField,
+  PublicPathLink,
   SelectField,
   TextField,
   TextareaField,
@@ -20,11 +21,13 @@ const roleOptions = [
 interface SpeakerFormFieldsProps {
   control: Control<CreateSpeakerFormData> | Control<UpdateSpeakerFormData>;
   mode?: 'create' | 'edit';
+  publicPath?: string;
 }
 
 export function SpeakerFormFields({
   control,
   mode = 'create',
+  publicPath,
 }: SpeakerFormFieldsProps) {
   return (
     <div className="space-y-4">
@@ -49,7 +52,9 @@ export function SpeakerFormFields({
       {mode === 'edit' && (
         <TextField
           control={control as Control<UpdateSpeakerFormData>}
-          description="Changing this will change the speaker URL"
+          description={
+            publicPath ? <PublicPathLink path={publicPath} /> : undefined
+          }
           label="Slug"
           name="slug"
         />
@@ -64,7 +69,6 @@ export function SpeakerFormFields({
 
       <TextField
         control={control}
-        description="Church or organization affiliation"
         label="Ministry"
         name="ministry"
         placeholder="Grace Community Church"
