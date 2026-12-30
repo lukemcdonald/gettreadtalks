@@ -12,7 +12,6 @@ export function TopicFormFields({ control }: TopicFormFieldsProps) {
     <div className="space-y-4">
       <TextField
         control={control}
-        description="A short, descriptive name for this topic"
         label="Title"
         name="title"
         placeholder="Faith"
@@ -21,7 +20,6 @@ export function TopicFormFields({ control }: TopicFormFieldsProps) {
 
       <TextareaField
         control={control}
-        description="Brief description of this topic"
         label="Description"
         name="description"
         placeholder="Talks on living by faith rather than sight..."
