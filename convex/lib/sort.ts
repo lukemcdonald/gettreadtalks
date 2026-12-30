@@ -76,7 +76,7 @@ export function getCollectionComparator<
   }
 }
 
-export function byLastName<T extends { lastName: string }>(a: T, b: T): number {
+function byLastName<T extends { lastName: string }>(a: T, b: T): number {
   return a.lastName.localeCompare(b.lastName);
 }
 

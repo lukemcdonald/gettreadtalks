@@ -24,13 +24,13 @@ export function toSpeakerSummary(speaker: Doc<'speakers'>) {
   };
 }
 
-function publishedSpeakersQuery(ctx: QueryCtx) {
+function speakersQuery(ctx: QueryCtx) {
   return ctx.db.query('speakers').withIndex('by_lastName').order('asc');
 }
 
 export async function listPublishedSpeakers(ctx: QueryCtx) {
   return await filterSpeakersWithPublicContent(ctx, {
-    speakers: await publishedSpeakersQuery(ctx).collect(),
+    speakers: await speakersQuery(ctx).collect(),
   });
 }
 
@@ -38,9 +38,7 @@ export async function listPublishedSpeakersPage(
   ctx: QueryCtx,
   args: { paginationOpts: PaginationOptions }
 ) {
-  const result = await publishedSpeakersQuery(ctx).paginate(
-    args.paginationOpts
-  );
+  const result = await speakersQuery(ctx).paginate(args.paginationOpts);
 
   return {
     ...result,
@@ -97,7 +95,7 @@ export async function searchPublishedSpeakers(ctx: QueryCtx, args: SearchArgs) {
   return speakers.slice(0, args.limit);
 }
 
-export async function enrichSpeakersForAdmin(
+async function enrichSpeakersForAdmin(
   ctx: QueryCtx,
   args: { speakers: Doc<'speakers'>[] }
 ) {
@@ -158,7 +156,7 @@ export async function listSpeakersForAdmin(
           limit: LIST_SEARCH_LIMIT,
           queryText,
         })
-      : await publishedSpeakersQuery(ctx).collect();
+      : await speakersQuery(ctx).collect();
   const filtered = await filterSpeakersByStatus(ctx, {
     speakers,
     status: args.status,

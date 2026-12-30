@@ -104,8 +104,8 @@ function getTranscriptStage({
     return { kind: 'fetching' };
   }
 
-  if (fetch?.status === 'failed' && isTranscriptSourceUnsupported(fetch)) {
-    return { kind: 'unavailable', message: fetch.message };
+  if (isTranscriptSourceUnsupported(fetch)) {
+    return { kind: 'unavailable', message: fetch?.message };
   }
 
   if (fetch?.status === 'failed') {

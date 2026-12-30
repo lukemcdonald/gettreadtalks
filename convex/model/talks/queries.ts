@@ -11,7 +11,7 @@ import { v } from 'convex/values';
 
 import { query } from '../../_generated/server';
 import {
-  getTalkIdsByTopicSlugs,
+  loadTalkIdsByTopicSlugs,
   loadSpeakerIdsBySlugs,
 } from '../../lib/filters';
 import { rotateContent } from '../../lib/rotateContent';
@@ -357,7 +357,7 @@ async function listPublishedTalksForFormat(
     ? await loadSpeakerIdsBySlugs(ctx, { speakerSlugs })
     : undefined;
   const topicTalkIds = hasTopicFilter
-    ? await getTalkIdsByTopicSlugs(ctx, { topicSlugs })
+    ? await loadTalkIdsByTopicSlugs(ctx, { topicSlugs })
     : undefined;
   const result = await pageTalksFromSource(
     source,
@@ -473,7 +473,7 @@ export const listTalks = query({
     }
 
     if (hasTopicFilter) {
-      const topicTalkIds = await getTalkIdsByTopicSlugs(ctx, { topicSlugs });
+      const topicTalkIds = await loadTalkIdsByTopicSlugs(ctx, { topicSlugs });
 
       talks = talks.filter((talk) => topicTalkIds.has(talk._id));
     }

@@ -82,13 +82,6 @@ export async function loadTalkBySpeakerAndSlug(
   );
 }
 
-export async function talkSlugExistsForSpeaker(
-  ctx: QueryCtx | MutationCtx,
-  args: Parameters<typeof loadTalkBySpeakerAndSlug>[1]
-) {
-  return (await loadTalkBySpeakerAndSlug(ctx, args)) !== null;
-}
-
 export async function generateSlug(
   ctx: QueryCtx | MutationCtx,
   args: {

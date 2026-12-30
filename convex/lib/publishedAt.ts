@@ -55,15 +55,11 @@ export function getPublishedAt({
   wasPublished?: boolean;
 }): number | undefined {
   if (requestedPublishedAt === undefined || requestedPublishedAt === null) {
-    if (status !== 'published') {
-      return currentPublishedAt;
-    }
-
-    if (currentPublishedAt !== undefined || wasPublished) {
-      return currentPublishedAt;
-    }
-
-    return now;
+    const isFirstPublish =
+      status === 'published' &&
+      currentPublishedAt === undefined &&
+      !wasPublished;
+    return isFirstPublish ? now : currentPublishedAt;
   }
 
   if (

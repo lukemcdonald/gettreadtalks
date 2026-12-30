@@ -11,7 +11,7 @@ import {
   listUserFavoriteClips,
   listUserFavoriteSpeakers,
   listUserFavoriteTalks,
-  listUserFinishedTalks,
+  listFinishedTalksForUser,
 } from '../helpers';
 import { loadTalkDraftProgress } from './drafts';
 import { loadTalkGapsByReference, loadTalkGapsPage } from './gaps';
@@ -78,7 +78,7 @@ export const listUserFinishedTalksForMcp = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, args) => {
     await requireUserForMcp(ctx, { userId: args.userId });
-    const rows = await listUserFinishedTalks(ctx, {
+    const rows = await listFinishedTalksForUser(ctx, {
       limit: MCP_LIST_LIMIT,
       userId: args.userId,
     });

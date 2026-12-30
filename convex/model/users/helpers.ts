@@ -121,7 +121,7 @@ export async function listUserFavoriteTalks(
   return enriched.filter((x) => x !== null).slice(0, args.limit);
 }
 
-export async function listUserFinishedTalks(
+export async function listFinishedTalksForUser(
   ctx: QueryCtx,
   args: {
     limit: number;

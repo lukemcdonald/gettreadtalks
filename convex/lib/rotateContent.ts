@@ -54,11 +54,9 @@ export function rotateContent<T>(
 ): T[] {
   const { count = 1, seed } = options;
 
-  if (items.length === 0 || count >= items.length) {
+  if (count >= items.length) {
     return items.slice(0, count);
   }
 
-  const shuffled = seededShuffle(items, seed);
-
-  return shuffled.slice(0, count);
+  return seededShuffle(items, seed).slice(0, count);
 }

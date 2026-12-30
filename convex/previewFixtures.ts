@@ -1,7 +1,6 @@
 /** Preview seed records. Keep this module free of Convex server imports so E2E can import it. */
 
-export const PLACEHOLDER_DESCRIPTION =
-  'Placeholder content for preview testing.';
+const PLACEHOLDER_DESCRIPTION = 'Placeholder content for preview testing.';
 
 export const PREVIEW_SPEAKERS = {
   JOHN_DOE: {

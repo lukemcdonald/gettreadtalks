@@ -17,8 +17,8 @@ import { getPublishedAt, isFuturePublishedAt } from '../../lib/publishedAt';
 import {
   clearNullFields,
   getOrThrow,
+  loadTalkBySpeakerAndSlug,
   slugify,
-  talkSlugExistsForSpeaker,
 } from '../../lib/utils';
 import { statusType } from '../../lib/validators/shared';
 import { hasTalkTranscriptSource } from '../../lib/videoUrl';
@@ -67,11 +67,11 @@ async function applyTalkSlugUpdate(
   if (
     newSlug &&
     args.speakerId &&
-    (await talkSlugExistsForSpeaker(ctx, {
+    (await loadTalkBySpeakerAndSlug(ctx, {
       excludeId: args.talk._id,
       slug: newSlug,
       speakerId: args.speakerId,
-    }))
+    })) !== null
   ) {
     throwDuplicateSlug(
       'A talk with this slug already exists for this speaker',
@@ -110,11 +110,11 @@ async function assertTalkPublishable(
   }
 
   if (
-    await talkSlugExistsForSpeaker(ctx, {
+    (await loadTalkBySpeakerAndSlug(ctx, {
       excludeId: talk._id,
       slug: talk.slug,
       speakerId: talk.speakerId,
-    })
+    })) !== null
   ) {
     throwDuplicateSlug(
       'A talk with this slug already exists for this speaker',
@@ -179,25 +179,22 @@ async function startTalkGenerationRun(
 ) {
   const latest = await loadLatestTalkTranscriptFetch(ctx, { talkId });
   // A changed media URL deletes unfinished fetches, so this job is for the same media.
-  const job =
-    latest?.status === 'canceled' && latest.jobId
-      ? { jobId: latest.jobId, mediaUrl }
-      : undefined;
+  const jobId = latest?.status === 'canceled' ? latest.jobId : undefined;
   const generationRunId = await createTalkGenerationRunId(ctx, { talkId });
   const { runId } = await createPendingTalkTranscriptFetch(ctx, {
     continueDraft: true,
     generationRunId,
-    jobId: job?.jobId,
+    jobId,
     talkId,
   });
 
   await ctx.scheduler.runAfter(0, internal.talks.fetchTalkTranscript, {
     continueDraft: true,
     generationRunId,
+    jobId,
     mediaUrl,
     runId,
     talkId,
-    ...job,
   });
 }
 
@@ -232,10 +229,10 @@ export async function insertTalkAndStartGeneration(
   if (
     slug &&
     talkArgs.speakerId &&
-    (await talkSlugExistsForSpeaker(ctx, {
+    (await loadTalkBySpeakerAndSlug(ctx, {
       slug,
       speakerId: talkArgs.speakerId,
-    }))
+    })) !== null
   ) {
     throwDuplicateSlug(
       'Talk with this title already exists for this speaker',
@@ -584,7 +581,7 @@ export const destroyTalk = mutation({
       table: 'talks',
     });
 
-    await deleteTalkWithRelations(ctx, talk);
+    await deleteTalkWithRelations(ctx, { talk });
 
     return null;
   },

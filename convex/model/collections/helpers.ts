@@ -15,13 +15,13 @@ import { loadUntilFull, paginateArray } from '../../lib/utils';
 import { LIST_SEARCH_LIMIT, normalizeSearchQuery } from '../search/helpers';
 import { listTalksForCollection } from '../talks/helpers';
 
-function publishedCollectionsQuery(ctx: QueryCtx) {
+function collectionsQuery(ctx: QueryCtx) {
   return ctx.db.query('collections').order('desc');
 }
 
 export async function listPublishedCollections(ctx: QueryCtx) {
   return await filterCollectionsWithPublishedTalks(ctx, {
-    collections: await publishedCollectionsQuery(ctx).collect(),
+    collections: await collectionsQuery(ctx).collect(),
   });
 }
 
@@ -29,7 +29,7 @@ export async function listPublishedCollectionsPage(
   ctx: QueryCtx,
   args: { paginationOpts: PaginationOptions }
 ) {
-  const collectionPages = await publishedCollectionsQuery(ctx).paginate(
+  const collectionPages = await collectionsQuery(ctx).paginate(
     args.paginationOpts
   );
 
@@ -47,7 +47,7 @@ function collectionSearchQuery(ctx: QueryCtx, args: { queryText: string }) {
     .withSearchIndex('search_title', (q) => q.search('title', args.queryText));
 }
 
-export async function searchCollections(ctx: QueryCtx, args: SearchArgs) {
+async function searchCollections(ctx: QueryCtx, args: SearchArgs) {
   return await collectionSearchQuery(ctx, {
     queryText: args.queryText,
   }).take(args.limit);
@@ -76,7 +76,7 @@ export async function loadSpeakersForTalks(
   return speakers.filter((speaker) => speaker !== null);
 }
 
-export async function enrichCollectionsForAdmin(
+async function enrichCollectionsForAdmin(
   ctx: QueryCtx,
   args: { collections: Doc<'collections'>[] }
 ) {
@@ -133,7 +133,7 @@ export async function listCollectionsForAdmin(
           limit: LIST_SEARCH_LIMIT,
           queryText,
         })
-      : await publishedCollectionsQuery(ctx).collect();
+      : await collectionsQuery(ctx).collect();
   const filtered = await filterCollectionsByStatus(ctx, {
     collections,
     status: args.status,

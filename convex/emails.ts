@@ -24,9 +24,7 @@ const CHECK_SEND_RESULT_DELAY_MS = 45_000;
 // Resend's own retry ladder can take up to ~15 minutes to exhaust.
 const CHECK_SEND_RESULT_MAX_BUDGET_MS = 20 * 60 * 1000;
 
-const EMAIL_KINDS = ['welcome'] as const;
-type EmailKind = (typeof EMAIL_KINDS)[number];
-const vEmailKind = v.union(...EMAIL_KINDS.map((kind) => v.literal(kind)));
+type EmailKind = 'welcome';
 
 const EMAIL_ADDRESS_PATTERN = /[\w.+-]+@[\w-]+\.[\w.-]+/gu;
 
@@ -41,7 +39,7 @@ export const resend: Resend = new Resend(components.resend, {
 export const checkSendResult = internalAction({
   args: {
     emailId: vEmailId,
-    kind: vEmailKind,
+    kind: v.literal('welcome'),
     startedAt: v.number(),
   },
   returns: v.null(),
@@ -98,7 +96,6 @@ export const sendWelcomeEmail = internalAction({
   },
   handler: async (ctx, args) => {
     if (shouldSkipTestModeSend(args.email)) {
-      console.log('Skipping welcome email in Resend test mode');
       return null;
     }
 
@@ -120,7 +117,6 @@ export const sendWelcomeEmail = internalAction({
         },
         kind: 'welcome',
       });
-      console.log('Welcome email sent');
     } catch (error) {
       await reportEmailSendFailure('welcome', error);
       throwConvexError(500, 'Failed to send welcome email', {
@@ -148,10 +144,7 @@ function redactEmailAddresses(message: string): string {
   return message.replaceAll(EMAIL_ADDRESS_PATTERN, '[redacted]');
 }
 
-/**
- * Sends an email and schedules its follow-up status check in one step, so
- * every send function tracks failures the same way.
- */
+/** Sends an email and schedules its follow-up status check. */
 async function sendTrackedEmail(
   ctx: ActionCtx,
   args: {

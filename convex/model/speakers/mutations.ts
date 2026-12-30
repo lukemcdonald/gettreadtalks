@@ -63,15 +63,10 @@ export const destroySpeaker = mutation({
   args: {
     speakerId: v.id('speakers'),
   },
-  handler: async (ctx, args) => {
-    const { speakerId } = args;
-
+  handler: async (ctx, { speakerId }) => {
     await requireAdmin(ctx);
 
-    await getOrThrow(ctx, {
-      id: speakerId,
-      table: 'speakers',
-    });
+    await getOrThrow(ctx, { id: speakerId, table: 'speakers' });
 
     const talkWithSpeaker = await ctx.db
       .query('talks')
