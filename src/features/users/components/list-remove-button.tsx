@@ -23,7 +23,7 @@ export function ListRemoveButton({
   return (
     <Tooltip>
       <TooltipTrigger
-        render={() => (
+        render={
           <Button
             aria-label={label}
             loading={loading}
@@ -31,11 +31,11 @@ export function ListRemoveButton({
             size="icon-sm"
             type="button"
             variant="ghost"
-          >
-            {icon}
-          </Button>
-        )}
-      />
+          />
+        }
+      >
+        {icon}
+      </TooltipTrigger>
       <TooltipContent>
         <p>{label}</p>
       </TooltipContent>

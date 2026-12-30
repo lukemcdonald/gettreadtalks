@@ -8,7 +8,7 @@ import type {
 import { isTokenExpiring } from '@convex-dev/auth/ssr';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 
 import { api } from '@/convex/_generated/api';
@@ -16,7 +16,8 @@ import {
   AUTH_JWT_COOKIE,
   hasSessionCookieHeader,
 } from '@/services/auth/session-cookie';
-import { isAdmin } from '@/services/auth/utils';
+import { isAdmin, isRefusedTokenError } from '@/services/auth/utils';
+import { reportUnexpectedError } from '@/services/errors';
 
 const hasSessionCookie = cache(async () => {
   const headerList = await headers();
@@ -58,25 +59,48 @@ async function fetchAuthMutation<
 }
 
 /**
- * The signed-in user, or null. Convex verifies the token and the session
+ * Looks the user up once per request. Convex verifies the token and the session
  * before it returns a user, so a forged or revoked cookie reads as signed out.
  */
-const getCurrentUser = cache(async () => {
+const loadCurrentUser = cache(async () => {
   const token = await getAuthToken();
 
   if (!token) {
-    return null;
+    return { user: null };
   }
 
   try {
-    return await fetchQuery(api.users.getCurrentUser, {}, { token });
-  } catch {
-    return null;
+    return {
+      user: await fetchQuery(api.users.getCurrentUser, {}, { token }),
+    };
+  } catch (error) {
+    // An aborted prefetch rejects here too, and is not a failure.
+    unstable_rethrow(error);
+
+    if (isRefusedTokenError(error)) {
+      return { user: null };
+    }
+
+    reportUnexpectedError(error);
+
+    return { error, user: null };
   }
 });
 
+/** The signed-in user, or null, also when the lookup failed, so public pages still render. */
+const getCurrentUser = async () => {
+  const { user } = await loadCurrentUser();
+
+  return user;
+};
+
+/** Throws when the lookup failed, so a signed-in user is not sent to log in again. */
 const requireCurrentUser = async (redirectTo = '/login') => {
-  const user = await getCurrentUser();
+  const { error, user } = await loadCurrentUser();
+
+  if (error) {
+    throw error;
+  }
 
   if (!user) {
     redirect(redirectTo);

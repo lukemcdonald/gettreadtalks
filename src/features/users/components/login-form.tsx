@@ -16,6 +16,7 @@ import {
   AuthFormActions,
   AuthPasswordField,
 } from '@/features/users/components/auth-form';
+import { buildPathQuery } from '@/lib/entities/paths';
 import { track, waitForAnalytics } from '@/services/analytics';
 import { formatAuthError } from '@/services/auth/config';
 import { getSafeRedirect } from '@/utils';
@@ -90,7 +91,10 @@ export function LoginForm() {
       >
         <p className="text-muted-foreground text-center text-sm">
           Don&apos;t have an account?{' '}
-          <Link className="text-foreground hover:underline" href="/register">
+          <Link
+            className="text-foreground hover:underline"
+            href={`/register${buildPathQuery({ redirect: searchParams.get('redirect') ?? undefined })}`}
+          >
             Create one
           </Link>
         </p>
