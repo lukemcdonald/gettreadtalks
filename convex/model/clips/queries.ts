@@ -59,7 +59,6 @@ export const listClipSlugs = query({
   ),
 });
 
-/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getClip = query({
   args: {
     id: v.string(),

@@ -14,7 +14,7 @@ import {
 } from './helpers';
 import { userRole } from './validators';
 
-/** Bounds the documents one account page reads; well past what people save. */
+/** The most items one account list shows; well past what people save. */
 const USER_LIST_LIMIT = 500;
 
 export const getCurrentUser = query({

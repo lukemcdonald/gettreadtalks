@@ -91,7 +91,6 @@ export const listTalkSlugs = query({
   ),
 });
 
-/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getTalk = query({
   args: {
     id: v.string(),

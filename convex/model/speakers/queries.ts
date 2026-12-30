@@ -43,7 +43,6 @@ const speakerAdminPageValidator = paginationResultValidator(
   })
 );
 
-/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getSpeaker = query({
   args: {
     speakerId: v.string(),

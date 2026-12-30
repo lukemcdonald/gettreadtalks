@@ -55,7 +55,6 @@ export const listCollectionSlugs = query({
   ),
 });
 
-/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getCollection = query({
   args: {
     collectionId: v.string(),

@@ -37,22 +37,23 @@ export async function TalkEditorLoader({ params }: TalkEditorLoaderProps) {
     getLoginRedirect(buildEntityEditPath('talks', talkId))
   );
 
-  // The other queries refuse a malformed id, so the talk loads first.
-  const talk = await loadTalk(talkId);
+  const [talk, collections, speakers, topics] = await Promise.all([
+    loadTalk(talkId),
+    loadCollectionOptions(),
+    loadSpeakerOptions(),
+    loadTopicOptions(),
+  ]);
 
   if (!talk) {
     redirect(ADMIN_LIST_PATHS.talks);
   }
 
-  const [talkTopics, feature, transcript, collections, speakers, topics] =
-    await Promise.all([
-      loadTalkTopics(talkId),
-      loadTalkFeature(talkId),
-      loadTalkTranscript(talkId),
-      loadCollectionOptions(),
-      loadSpeakerOptions(),
-      loadTopicOptions(),
-    ]);
+  // These queries refuse a malformed id, so they wait until the talk is found.
+  const [talkTopics, feature, transcript] = await Promise.all([
+    loadTalkTopics(talkId),
+    loadTalkFeature(talkId),
+    loadTalkTranscript(talkId),
+  ]);
 
   return (
     <TalkEditorContainer

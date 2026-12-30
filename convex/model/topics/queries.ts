@@ -28,7 +28,6 @@ import {
   searchTopics,
 } from './helpers';
 
-/** Takes the id from a URL, so a malformed one reads as missing. */
 export const getTopic = query({
   args: {
     id: v.string(),
