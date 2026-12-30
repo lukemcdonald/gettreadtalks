@@ -6,7 +6,7 @@ import { asyncMap } from 'convex-helpers';
 import { getOneFrom } from 'convex-helpers/server/relationships';
 
 import { privateTalkFields } from '../model/talks/validators';
-import { throwNotFound } from './errors';
+import { throwNotFound, throwValidationError } from './errors';
 
 export function formatErrorMessage(error: unknown): string {
   if (error instanceof Error) {
@@ -18,12 +18,18 @@ export function formatErrorMessage(error: unknown): string {
   return 'Unknown error';
 }
 
+/** Slugs keep only these characters, so text with none of them has no public URL. */
+export const SLUG_TEXT_MESSAGE =
+  'Use at least one letter from A to Z or a number, so the page gets an address';
+
 export function slugify(text: string | undefined | null): string {
   if (!text) {
     return '';
   }
 
   return text
+    .normalize('NFD')
+    .replaceAll(/\p{M}/gu, '')
     .toLowerCase()
     .trim()
     .replaceAll(/[^\w\s-]/gu, '')
@@ -92,6 +98,11 @@ export async function generateSlug(
   }
 ) {
   const baseSlug = slugify(args.baseText);
+
+  if (!baseSlug) {
+    throwValidationError(SLUG_TEXT_MESSAGE, 'title');
+  }
+
   let candidateSlug = baseSlug;
   let counter = 2;
 
@@ -108,6 +119,16 @@ export async function generateSlug(
   }
 
   return candidateSlug;
+}
+
+/** The document for an id typed into a URL, or null when the id is malformed or gone. */
+export async function loadById<T extends TableNames>(
+  ctx: QueryCtx,
+  args: { id: string; table: T }
+): Promise<Doc<T> | null> {
+  const id = ctx.db.normalizeId(args.table, args.id);
+
+  return id ? await ctx.db.get(args.table, id) : null;
 }
 
 export async function getOrThrow<T extends TableNames>(

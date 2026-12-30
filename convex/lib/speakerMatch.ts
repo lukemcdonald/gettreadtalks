@@ -3,7 +3,7 @@ import type { Doc } from '../_generated/dataModel';
 type SpeakerNameFields = Pick<Doc<'speakers'>, 'firstName' | 'lastName'>;
 
 const SPEAKER_HONORIFIC_PATTERN =
-  /^(?:pastor|rev|reverend|dr|bishop|elder|brother|sister|father) /u;
+  /^(?:(?:pastor|rev|reverend|dr|bishop|elder|brother|sister|father) )+/u;
 
 function normalizeSpeakerName(name: string) {
   return name

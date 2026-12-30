@@ -7,7 +7,7 @@ import { runAdminFormAction } from '@/lib/forms/run-admin-form-action';
 import { blanksToNull, stripEmptyStrings } from '@/lib/forms/schemas';
 import { fetchAuthMutation } from '@/services/auth/server';
 
-import { collectionFormSchema } from '../schemas/collection-form';
+import { updateCollectionSchema } from '../schemas/collection-form';
 
 export async function updateCollectionAction(
   data: unknown,
@@ -24,6 +24,6 @@ export async function updateCollectionAction(
 
       return { collectionId };
     },
-    schema: collectionFormSchema,
+    schema: updateCollectionSchema,
   });
 }

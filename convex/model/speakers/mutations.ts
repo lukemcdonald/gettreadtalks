@@ -10,6 +10,7 @@ import {
   deleteAll,
   getOrThrow,
   slugExists,
+  SLUG_TEXT_MESSAGE,
   slugify,
 } from '../../lib/utils';
 import { requireAdmin } from '../auth/helpers';
@@ -36,6 +37,10 @@ export const createSpeaker = mutation({
     }
 
     const slug = slugify(`${args.firstName} ${args.lastName}`);
+
+    if (!slug) {
+      throwValidationError(SLUG_TEXT_MESSAGE, 'firstName');
+    }
 
     if (
       await slugExists(ctx, {

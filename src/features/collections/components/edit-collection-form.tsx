@@ -12,7 +12,7 @@ import { EntityEditorForm } from '@/components/editor-shell';
 import { toastManager } from '@/components/ui';
 import { useEditorSubmit } from '@/lib/forms/use-editor-submit';
 
-import { collectionFormSchema } from '../schemas/collection-form';
+import { updateCollectionSchema } from '../schemas/collection-form';
 import { CollectionFormFields } from './collection-form-fields';
 
 interface EditCollectionFormProps {
@@ -29,7 +29,7 @@ export function EditCollectionForm({
 }: EditCollectionFormProps) {
   const form = useForm<CollectionFormData>({
     mode: 'onBlur',
-    resolver: zodResolver(collectionFormSchema),
+    resolver: zodResolver(updateCollectionSchema),
     values: {
       description: collection.description ?? '',
       slug: collection.slug,

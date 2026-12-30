@@ -21,7 +21,7 @@ interface SpeakerAvatarFields {
 }
 
 function toSpeakerAvatarSlug(value: string) {
-  return slugify(value.normalize('NFD').replaceAll(/\p{M}/gu, ''));
+  return slugify(value);
 }
 
 function getSpeakerAvatarSlug({

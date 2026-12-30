@@ -71,4 +71,39 @@ describe('updateTopic', () => {
     expect(topic?.slug).toBe('hope-3');
     expect(topic?.description).toBeUndefined();
   });
+
+  it('keeps its numbered slug when the plain one is free again', async () => {
+    const t = createConvexTest();
+    const { asUser: asAdmin } = await signInAs(t, {
+      email: 'admin@example.test',
+      role: 'admin',
+    });
+    const id = await t.run(
+      async (ctx) => await insertTopic(ctx, { slug: 'grace-2' })
+    );
+
+    await asAdmin.mutation(api.topics.updateTopic, {
+      description: 'New.',
+      id,
+      title: 'Grace',
+    });
+    const topic = await t.run(async (ctx) => await ctx.db.get('topics', id));
+
+    expect(topic).toMatchObject({ description: 'New.', slug: 'grace-2' });
+  });
+
+  it('refuses a title that gives no address', async () => {
+    const t = createConvexTest();
+    const { asUser: asAdmin } = await signInAs(t, {
+      email: 'admin@example.test',
+      role: 'admin',
+    });
+    const id = await t.run(async (ctx) => await insertTopic(ctx));
+
+    await expect(
+      asAdmin.mutation(api.topics.updateTopic, { id, title: '恩典' })
+    ).rejects.toMatchObject({
+      data: { errorCode: ErrorCodes.VALIDATION_FAILED, field: 'title' },
+    });
+  });
 });
