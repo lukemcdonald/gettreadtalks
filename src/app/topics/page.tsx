@@ -48,7 +48,7 @@ export default async function TopicsPage({ searchParams }: TopicsPageProps) {
         />
       }
       sidebar={
-        <Suspense fallback={<SidebarFiltersSkeleton />}>
+        <Suspense fallback={<SidebarFiltersSkeleton fieldCount={1} />}>
           <TopicsSidebar topics={topicsWithTalks} />
         </Suspense>
       }

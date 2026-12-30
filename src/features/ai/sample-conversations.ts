@@ -59,7 +59,7 @@ export const talkSample: SampleConversation = {
       detail: 'is John Piper on the one passion worth living for',
     },
     {
-      detail: 'is Martin Loyd-Jones on Romans 6:23',
+      detail: 'is Martyn Lloyd-Jones on Romans 6:23',
       href: buildTalkPath({
         slug: 'the-gift-of-god',
         speaker: { slug: 'martin-loyd-jones' },

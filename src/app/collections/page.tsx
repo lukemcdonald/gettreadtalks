@@ -47,7 +47,7 @@ export default async function CollectionsPage({
         />
       }
       sidebar={
-        <Suspense fallback={<SidebarFiltersSkeleton />}>
+        <Suspense fallback={<SidebarFiltersSkeleton fieldCount={2} />}>
           <CollectionsSidebar speakers={speakers} />
         </Suspense>
       }

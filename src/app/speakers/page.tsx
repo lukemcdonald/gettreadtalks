@@ -47,7 +47,9 @@ export default async function SpeakersPage({
         />
       }
       sidebar={
-        <Suspense fallback={<SidebarFiltersSkeleton />}>
+        <Suspense
+          fallback={<SidebarFiltersSkeleton fieldCount={3} hasSearch />}
+        >
           <SpeakersSidebar speakers={speakers} />
         </Suspense>
       }

@@ -27,6 +27,7 @@ export function SortSelect({ label, options }: SortSelectProps) {
   const id = useId();
   const { current, isPending, updateUnlessDefault } = useFilterParam('sort');
   const defaultSort = firstSortValue(options);
+  const isKnownSort = options.some((option) => option.value === current);
 
   return (
     <div className="flex flex-col gap-2">
@@ -37,7 +38,7 @@ export function SortSelect({ label, options }: SortSelectProps) {
         onValueChange={(newValue) => {
           updateUnlessDefault(newValue, defaultSort);
         }}
-        value={current ?? defaultSort}
+        value={isKnownSort ? current : defaultSort}
       >
         <SelectTrigger id={id} size="lg">
           <SelectValue />

@@ -95,6 +95,7 @@ async function SpeakerRelatedContent({ speakerSlug }: { speakerSlug: string }) {
       collections={collections}
       hasFeaturedVideo={Boolean(featuredTalk)}
       speaker={speaker}
+      talkCount={talks.length}
       talks={remainingTalks}
       topics={topics}
     />

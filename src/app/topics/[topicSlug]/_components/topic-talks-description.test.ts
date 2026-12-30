@@ -13,6 +13,12 @@ describe('formatTopicDescription', () => {
     );
   });
 
+  it('gives no number for a topic without talks', () => {
+    expect(formatTopicDescription(undefined, 0, 'Grace')).toBe(
+      'Elevate your spiritual heartbeat with Christ centered talks on Grace.'
+    );
+  });
+
   it('names the topic and a single talk when the description is missing', () => {
     expect(formatTopicDescription(undefined, 1, 'Grace')).toBe(
       'Elevate your spiritual heartbeat with this Christ centered talk on Grace.'

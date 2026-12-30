@@ -51,6 +51,16 @@ describe('filters', () => {
     }
   );
 
+  it('shows the default sort when the URL has an unknown one', () => {
+    render(<SortSelect label="Sort by" options={options} />, {
+      searchParams: 'sort=popular',
+    });
+
+    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent(
+      'John Bunyan'
+    );
+  });
+
   it('types into one box and lists the matches', async () => {
     const { type } = render(
       <ComboboxMultiFilter

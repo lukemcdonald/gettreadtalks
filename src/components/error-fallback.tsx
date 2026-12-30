@@ -2,15 +2,11 @@
 
 import type { FallbackProps } from 'react-error-boundary';
 
-import { useRouter } from 'next/navigation';
-
 export function ErrorFallback({
   error,
   eventId,
   resetErrorBoundary,
 }: FallbackProps & { eventId?: string }) {
-  const router = useRouter();
-
   return (
     <main className="flex min-h-[400px] flex-col items-center justify-center p-8">
       <div className="max-w-md space-y-4 text-center">
@@ -56,13 +52,13 @@ export function ErrorFallback({
           >
             Try Again
           </button>
-          <button
+          {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- a client navigation keeps the failed root layout, and this screen, mounted */}
+          <a
             className="border-border text-foreground hover:bg-accent rounded-md border px-4 py-2"
-            onClick={() => router.push('/')}
-            type="button"
+            href="/"
           >
             Go Home
-          </button>
+          </a>
         </div>
       </div>
     </main>
