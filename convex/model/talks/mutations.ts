@@ -44,6 +44,7 @@ import {
   talkFormat,
   talkTranscriptFetchCost,
   talkTranscriptFetchErrorCode,
+  talkTranscriptSource,
 } from './validators';
 
 /** An empty slug falls back to the title, and a draft with neither has no slug yet. */
@@ -805,6 +806,7 @@ export const completeTalkTranscriptFetch = internalMutation({
     message: v.optional(v.string()),
     retryAfter: v.optional(v.number()),
     runId: v.id('talkTranscriptFetches'),
+    source: v.optional(talkTranscriptSource),
     sourceDescription: v.optional(v.string()),
     sourceTitle: v.optional(v.string()),
     status: v.union(v.literal('failed'), v.literal('success')),
@@ -855,7 +857,7 @@ export const completeTalkTranscriptFetch = internalMutation({
 
       const fields = {
         fetchedAt: Date.now(),
-        source: 'youtube_captions' as const,
+        source: args.source ?? ('youtube_captions' as const),
         sourceDescription: args.sourceDescription,
         sourceTitle: args.sourceTitle,
         status: 'done' as const,

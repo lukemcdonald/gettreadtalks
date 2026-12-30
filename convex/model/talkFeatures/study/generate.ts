@@ -4,7 +4,6 @@ import type { TalkSummaryPromptInput } from '../../talks/summary/prompt';
 
 import { internal } from '../../../_generated/api';
 import { toGenerateFailure } from '../../talks/generation/failure';
-import { STUDY_GENERATE_MESSAGES } from '../../talks/generation/messages';
 import {
   buildTalkSummaryPrompt,
   TALK_SUMMARY_MODEL,
@@ -42,6 +41,6 @@ export async function saveGeneratedTalkStudy(
 
     return { status: 'success' as const };
   } catch (error) {
-    return toGenerateFailure(error, STUDY_GENERATE_MESSAGES);
+    return await toGenerateFailure(error, 'study');
   }
 }

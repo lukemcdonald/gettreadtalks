@@ -59,14 +59,12 @@ export const checkSendResult = internalAction({
       return null;
     }
 
-    // Not yet in a terminal state -- reschedule while budget remains, since
-    // 'sent'/'delivery_delayed' can still transition to 'failed' later.
+    // Not yet handed to Resend -- reschedule while budget remains. 'sent' ends
+    // the check: only Resend's webhooks move it further, and none is registered.
     const isPending =
       status === null ||
       status.status === 'waiting' ||
-      status.status === 'queued' ||
-      status.status === 'sent' ||
-      status.status === 'delivery_delayed';
+      status.status === 'queued';
 
     if (isPending) {
       const withinBudget =

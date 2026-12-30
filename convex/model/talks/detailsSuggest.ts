@@ -12,6 +12,7 @@ import {
   TALK_DETAILS_SYSTEM_PROMPT,
   talkDetailsOutputSchema,
 } from './details/prompt';
+import { reportGenerateError } from './generation/failure';
 import { TALK_SUMMARY_MODEL } from './summary/prompt';
 import { parseTalkFormat } from './validators';
 
@@ -101,7 +102,8 @@ export async function saveSuggestedTalkDetails(
       title: source.sourceTitle.trim() || generated.title.trim() || undefined,
       topicIds,
     });
-  } catch {
+  } catch (error) {
+    await reportGenerateError(error, 'details');
     await setSuggestions({
       message: DETAILS_SUGGEST_ERROR_MESSAGE,
       status: 'failed',

@@ -10,6 +10,8 @@ import {
   insertTalk,
   serveAiGateway,
   serveMediaIdApi,
+  serveMinistryPage,
+  serveSentry,
   serveTranscriptsApi,
   signInAs,
 } from '../../test.setup';
@@ -314,6 +316,34 @@ describe('auto draft', () => {
     });
   });
 
+  it('records that a transcript came from the publisher page', async () => {
+    await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const pageUrl =
+        'https://www.gty.org/sermons/80-413/the-believers-ambition';
+      const words = Array.from({ length: 320 }, () => 'grace').join(' ');
+
+      serveMinistryPage(
+        pageUrl,
+        () =>
+          new HttpResponse(
+            `<div class="expand--content hide"><p>${words}</p></div>`
+          )
+      );
+      const talkId = await createTalk(
+        asAdmin,
+        speakerId,
+        'Published Transcript',
+        pageUrl
+      );
+
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      const saved = await loadDraft(t, talkId);
+
+      expect(saved.transcript?.source).toBe('speaker_published');
+    });
+  });
+
   it('stops when the transcript fetch fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
       replyWith({ body: { code: 'NO_TRANSCRIPT' }, status: 404 });
@@ -331,6 +361,7 @@ describe('auto draft', () => {
 
   it('drafts the study when summary generation fails', async () => {
     await withDraftNetwork(async ({ asAdmin, speakerId, t }) => {
+      const reports = serveSentry();
       serveAiGateway({ ...GATEWAY_REPLIES, summary: 'error' });
       const talkId = await createTalk(asAdmin, speakerId, 'Summary Failed');
 
@@ -342,6 +373,8 @@ describe('auto draft', () => {
       expect(saved.study).toMatchObject({
         body: GENERATED_STUDY,
       });
+      expect(reports).toHaveLength(1);
+      expect(reports[0]).toContain('Failed to draft talk summary: ');
     });
   });
 
