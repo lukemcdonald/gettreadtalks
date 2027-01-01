@@ -28,12 +28,6 @@ describe('TalkCard', () => {
     expect(screen.getByText('Acts 19:23-31')).toBeVisible();
   });
 
-  it('shows a format label when the talk has one', () => {
-    render(<TalkCard speaker={speaker} talk={{ ...talk, format: 'debate' }} />);
-
-    expect(screen.getByText('Debate')).toBeVisible();
-  });
-
   it('renders the title at the given heading level', () => {
     render(<TalkCard headingLevel={3} speaker={speaker} talk={talk} />);
 

@@ -1,7 +1,6 @@
 import { Link } from '@/components/ui/link';
 
 interface TalkCardSubtitleProps {
-  format?: string | null;
   scripture?: string | null;
   speakerHref?: string;
   speakerName?: string;
@@ -32,12 +31,11 @@ function SpeakerName({ href, name }: { href?: string; name: string }) {
 }
 
 export function TalkCardSubtitle({
-  format,
   scripture,
   speakerHref,
   speakerName,
 }: TalkCardSubtitleProps) {
-  if (!(format || scripture || speakerName)) {
+  if (!(scripture || speakerName)) {
     return;
   }
 
@@ -46,10 +44,8 @@ export function TalkCardSubtitle({
       {speakerName ? (
         <SpeakerName href={speakerHref} name={speakerName} />
       ) : null}
-      {speakerName && (scripture || format) ? <SubtitleSeparator /> : null}
+      {speakerName && scripture ? <SubtitleSeparator /> : null}
       {scripture ? <span className="min-w-0 truncate">{scripture}</span> : null}
-      {scripture && format ? <SubtitleSeparator /> : null}
-      {format ? <span className="shrink-0">{format}</span> : null}
     </span>
   );
 }

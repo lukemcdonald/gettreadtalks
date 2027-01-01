@@ -35,7 +35,10 @@ export default async function HomePage() {
             description={site.description}
             imageAlt="Billy Graham preaching"
             imageSrc="/billy-graham-preaching-header.jpg"
-            primaryAction={{ href: buildTalksPath(), label: 'Browse Talks' }}
+            primaryAction={{
+              href: buildTalksPath(),
+              label: 'Browse Talks',
+            }}
             secondaryAction={{
               href: buildSpeakersPath(),
               label: 'Explore Speakers',
@@ -56,7 +59,10 @@ export default async function HomePage() {
               </>
             }
             quickLinks={[
-              { href: buildTalksPath(), label: 'All Talks' },
+              {
+                href: buildTalksPath(),
+                label: 'All Talks',
+              },
               {
                 href: buildTalksPath({ query: { featured: true } }),
                 label: 'Featured Talks',
@@ -82,7 +88,10 @@ export default async function HomePage() {
             columns={{ md: 3, sm: 2 }}
             description="Have you listened to one of these faithful ministers of the Gospel?"
             quickLinks={[
-              { href: buildSpeakersPath(), label: 'All Speakers' },
+              {
+                href: buildSpeakersPath(),
+                label: 'All Speakers',
+              },
               {
                 href: buildSpeakersPath({ query: { sort: 'featured' } }),
                 label: 'Featured Speakers',
